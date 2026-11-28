@@ -168,7 +168,7 @@ async function submit() {
           </div>
         </Transition>
 
-        <div class="flex justify-end gap-2">
+        <div class="dialog-actions flex justify-end gap-2">
           <Button type="button" :label="t('common.cancel')" severity="secondary" text :disabled="busy" @click="visible = false" />
           <Button type="submit" :label="t('nodes.add.submit')" icon="pi pi-link" :loading="busy" :disabled="!linkValid" />
         </div>

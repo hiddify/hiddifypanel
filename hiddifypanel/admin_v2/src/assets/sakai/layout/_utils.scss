@@ -25,3 +25,13 @@
         top: calc(4rem + var(--safe-top, 0px) + 0.75rem) !important;
     }
 }
+
+/* A form dialog's button row (Cancel / Save): always at the bottom of the dialog, the form scrolls under it, also when
+   the form is longer than the screen. Put it on the row, the last thing in the dialog's content. */
+.dialog-actions {
+    position: sticky;
+    bottom: -1px;
+    z-index: 1;
+    padding: 0.75rem 0 0.1rem;
+    background: var(--p-dialog-background, var(--p-content-background));
+}
