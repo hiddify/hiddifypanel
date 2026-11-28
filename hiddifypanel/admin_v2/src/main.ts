@@ -17,6 +17,7 @@ import { i18n, primeVueLocale, setLocale } from './core/i18n'
 import { initApiClient, getRouterBase } from './core/api/client'
 import { stripEmoji } from '@/shared/utils/emoji-icons'
 import { setupTelegramMiniApp } from './core/telegramMiniApp'
+import { keepTooltipsClearOfTopbar } from '@/shared/composables/keepTooltipsClearOfTopbar'
 
 // Opened from the Telegram bot: full screen on a phone (nothing happens in a plain browser)
 setupTelegramMiniApp()
@@ -54,6 +55,7 @@ async function bootstrap() {
       detail: typeof message.detail === 'string' ? stripEmoji(message.detail) : message.detail,
     })
   app.mount('#app')
+  keepTooltipsClearOfTopbar()
 }
 
 bootstrap().catch((err) => {

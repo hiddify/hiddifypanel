@@ -77,25 +77,7 @@ const blurOnScroll = () => focused?.blur()
 const blurOnTapOutside = (event: PointerEvent) => {
   if (focused && !focused.contains(event.target as Node)) focused.blur()
 }
-/** The card opens above the tile, and PrimeVue only moves it below when it would leave the screen: for the first row
- *  of tiles it went under the fixed top bar instead (blurred by its glass, cut off). Then it goes below the tile, as
- *  PrimeVue does at the screen's edge. The card is created a moment after the tap or hover, while it fades in. */
-function keepCardClearOfTopbar(event: Event) {
-  const tile = event.currentTarget as HTMLElement & { $_ptooltipId?: string }
-  setTimeout(() =>
-    requestAnimationFrame(() => {
-      const card = tile.$_ptooltipId ? document.getElementById(tile.$_ptooltipId) : null
-      const barBottom = document.querySelector('.layout-topbar')?.getBoundingClientRect().bottom ?? 0
-      if (!card || card.getBoundingClientRect().top >= barBottom) return
-      card.classList.replace('p-tooltip-top', 'p-tooltip-bottom')
-      card.setAttribute('data-p-position', 'bottom')
-      ;(card as HTMLElement & { $_ptooltipPosition?: string }).$_ptooltipPosition = 'bottom'
-      card.style.top = `${tile.getBoundingClientRect().bottom + window.scrollY}px`
-    }),
-  )
-}
 function onFocus(event: FocusEvent) {
-  keepCardClearOfTopbar(event)
   if (!touch) return
   focused = event.currentTarget as HTMLElement
   document.addEventListener('scroll', blurOnScroll, { capture: true, passive: true })
@@ -110,7 +92,7 @@ onBeforeUnmount(onBlur)
 </script>
 
 <template>
-  <article v-tooltip:[tipArg]="tip" class="tile" :tabindex="touch && tip ? 0 : undefined" @focus="onFocus" @blur="onBlur" @mouseenter="keepCardClearOfTopbar" :style="{ '--tile-accent': accent }">
+  <article v-tooltip:[tipArg]="tip" class="tile" :tabindex="touch && tip ? 0 : undefined" @focus="onFocus" @blur="onBlur" :style="{ '--tile-accent': accent }">
     <div class="tile__top">
       <div class="min-w-0">
         <p class="tile__label">{{ label }}</p>
