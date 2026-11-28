@@ -751,11 +751,17 @@ async function submit() {
 .admin-form__caret--open {
   transform: rotate(180deg);
 }
+/* Always at the bottom of the dialog, also with Advanced open (as in the user form): the form scrolls under it */
 .admin-form__actions {
+  position: sticky;
+  bottom: -1px;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.5rem;
+  padding: 0.75rem 0 0.1rem;
+  background: var(--p-dialog-background, var(--p-content-background));
 }
 .admin-form__reset {
   margin-inline-end: auto;
