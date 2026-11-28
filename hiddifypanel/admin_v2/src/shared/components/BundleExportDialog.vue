@@ -30,9 +30,10 @@ function confirm() {
       <Checkbox v-model="excludeBuiltin" input-id="exclude-builtin" binary />
       <label for="exclude-builtin" class="cursor-pointer text-sm">{{ t('editor.excludeBuiltinTemplates') }}</label>
     </div>
-    <template #footer>
+    <!-- In the content, stuck to the bottom (as in the user form), not the dialog's footer -->
+    <div class="dialog-actions flex flex-wrap items-center justify-end gap-2">
       <Button :label="t('common.cancel')" text @click="visible = false" />
       <Button :label="t('proxy.export')" icon="pi pi-download" @click="confirm" />
-    </template>
+    </div>
   </Dialog>
 </template>

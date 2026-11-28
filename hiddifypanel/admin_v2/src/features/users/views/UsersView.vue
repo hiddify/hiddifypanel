@@ -415,10 +415,11 @@
         </div>
         <small class="al-note">{{ t('users.addLimits.note') }}</small>
       </form>
-      <template #footer>
+      <!-- In the content, stuck to the bottom (as in the user form), not the dialog's footer -->
+      <div class="dialog-actions flex flex-wrap items-center justify-end gap-2">
         <Button :label="t('common.cancel')" severity="secondary" text @click="limitsVisible = false" />
         <Button icon="pi pi-plus-circle" :label="t('users.addLimits.apply')" :loading="limitsBusy" :disabled="!limitsGb && !limitsDays" @click="applyLimits" />
-      </template>
+      </div>
     </Dialog>
     <Popover ref="bulkTagPop" append-to="body">
       <TagPicker :selected="bulkTagState.all" :partial="bulkTagState.some" :title="t('tags.bulk')" :hint="t('tags.bulkHint')" @toggle="bulkTag" @create="(id: number) => bulkTag(id, true)" />

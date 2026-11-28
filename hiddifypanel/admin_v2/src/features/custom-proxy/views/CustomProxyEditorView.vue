@@ -550,10 +550,11 @@
         class="w-full"
       />
     </HorizontalField>
-    <template #footer>
+    <!-- In the content, stuck to the bottom (as in the user form), not the dialog's footer -->
+    <div class="dialog-actions flex flex-wrap items-center justify-end gap-2">
       <Button :label="t('common.cancel')" text @click="addClientDialogVisible = false" />
       <Button :label="t('common.add')" icon="pi pi-plus" @click="confirmAddClient" />
-    </template>
+    </div>
   </Dialog>
   <ParentEnableDialog />
 </template>

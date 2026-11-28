@@ -168,9 +168,10 @@ async function copy(wallet: DonationWallet) {
         </div>
       </section>
     </div>
-    <template #footer>
+    <!-- In the content, stuck to the bottom (as in the user form), not the dialog's footer -->
+    <div class="dialog-actions flex flex-wrap items-center justify-end gap-2">
       <Button :label="t('donation.close')" severity="secondary" text @click="visible = false" />
-    </template>
+    </div>
   </Dialog>
 </template>
 

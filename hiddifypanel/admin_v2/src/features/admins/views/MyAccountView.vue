@@ -229,21 +229,23 @@
           </div>
           <Message severity="secondary" :closable="false" size="small" icon="pi pi-info-circle">{{ t('account.loginHint') }}</Message>
         </form>
-        <template #footer>
+        <!-- In the content, stuck to the bottom (as in the user form), not the dialog's footer -->
+        <div class="dialog-actions flex flex-wrap items-center justify-end gap-2">
           <Button :label="t('common.cancel')" severity="secondary" text @click="passwordDialog = false" />
           <Button icon="pi pi-check" :label="t('account.save')" :loading="saving" :disabled="!canSave" @click="savePassword" />
-        </template>
+        </div>
       </Dialog>
 
       <!-- Configs for all my users -->
       <Dialog v-model:visible="configsDialog" modal :draggable="false" :header="t('account.configsTitle')" :style="{ width: 'min(46rem, calc(100vw - 1.5rem))' }" :breakpoints="{ '640px': '100vw' }">
         <p class="account-card__sub mb-3">{{ t('account.configsSub') }}</p>
         <AdditionalConfigsEditor v-model="configs" :disabled="savingConfigs" :show-errors="configsTouched" :inherited="me.inherited_configs" />
-        <template #footer>
+        <!-- In the content, stuck to the bottom (as in the user form), not the dialog's footer -->
+        <div class="dialog-actions flex flex-wrap items-center justify-end gap-2">
           <small v-if="configsDirty" class="text-muted-color mr-auto">{{ t('account.configsUnsaved') }}</small>
           <Button :label="t('common.cancel')" severity="secondary" text @click="closeConfigs" />
           <Button icon="pi pi-check" :label="t('account.configsSave')" :loading="savingConfigs" :disabled="!configsDirty" @click="saveConfigs" />
-        </template>
+        </div>
       </Dialog>
     </template>
     <PwaInstallDialog v-model:visible="pwaVisible" manual />

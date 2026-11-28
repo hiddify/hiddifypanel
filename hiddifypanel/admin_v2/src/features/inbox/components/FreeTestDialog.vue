@@ -228,11 +228,12 @@ async function save(inherit = false) {
       </fieldset>
     </div>
 
-    <template #footer>
+    <!-- In the content, stuck to the bottom (as in the user form), not the dialog's footer -->
+    <div class="dialog-actions flex flex-wrap items-center justify-end gap-2">
       <Button v-if="free.own && !isSuperAdmin" :label="t('inbox.dialog.inherit')" icon="pi pi-sitemap" severity="secondary" text :disabled="busy" class="ftd-inherit" @click="save(true)" />
       <Button :label="t('common.cancel')" severity="secondary" text :disabled="busy" @click="visible = false" />
       <Button :label="t('inbox.dialog.save')" icon="pi pi-check" :loading="busy" :disabled="enabled && !valid" @click="save()" />
-    </template>
+    </div>
   </Dialog>
 </template>
 

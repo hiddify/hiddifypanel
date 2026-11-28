@@ -123,9 +123,10 @@
     <Dialog :visible="!!linkShown" modal :header="t('ssh.linkTitle')" :style="{ width: '34rem' }" :breakpoints="{ '640px': '94vw' }" @update:visible="(v) => !v && (linkShown = '')">
       <p class="mt-0 ssh-muted">{{ t('ssh.linkHint') }}</p>
       <InputText :model-value="linkShown" readonly dir="ltr" class="w-full" @focus="($event.target as HTMLInputElement).select()" />
-      <template #footer>
+      <!-- In the content, stuck to the bottom (as in the user form), not the dialog's footer -->
+      <div class="dialog-actions flex flex-wrap items-center justify-end gap-2">
         <Button :label="t('common.close')" @click="linkShown = ''" />
-      </template>
+      </div>
     </Dialog>
   </div>
 </template>

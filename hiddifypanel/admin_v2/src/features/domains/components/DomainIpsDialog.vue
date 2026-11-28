@@ -55,10 +55,11 @@ watch(visible, (open) => open && load())
         </li>
       </ul>
     </template>
-    <template #footer>
+    <!-- In the content, stuck to the bottom (as in the user form), not the dialog's footer -->
+    <div class="dialog-actions flex flex-wrap items-center justify-end gap-2">
       <Button :label="t('legacy.refresh')" icon="pi pi-refresh" severity="secondary" text :loading="loading" @click="load" />
       <Button :label="t('donation.close')" severity="secondary" @click="visible = false" />
-    </template>
+    </div>
   </Dialog>
 </template>
 

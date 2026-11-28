@@ -224,9 +224,10 @@
 
     <Dialog v-model:visible="certVisible" modal :draggable="false" :header="t('domains.getCert')" :style="{ width: 'min(32rem, calc(100vw - 1.5rem))' }" @after-hide="onCertClosed">
       <CertProgress v-if="certRow" :key="certKey" :domain-id="certRow.id" :domain="certRow.domain" :start="certStart" @finished="onCertFinished" />
-      <template #footer>
+      <!-- In the content, stuck to the bottom (as in the user form), not the dialog's footer -->
+      <div class="dialog-actions flex flex-wrap items-center justify-end gap-2">
         <Button :label="certDone ? t('domains.wizard.finish') : t('domains.wizard.continueBackground')" icon="pi pi-check" @click="certVisible = false" />
-      </template>
+      </div>
     </Dialog>
   </div>
 </template>
