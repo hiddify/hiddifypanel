@@ -1,8 +1,9 @@
 {#- Installed app (PWA) launch screen: instead of a white page until the app's script has loaded, the Hiddify logo
     fades in slowly in the middle (faint to full, a little blur and scale), then the screen fades out once the app has
     drawn into its root element. Not in a browser tab. Include it right after the app's root element, with:
-      splash_root: the id the app mounts into; splash_logo / splash_bg: the logo and background colors;
-      splash_logo_dark / splash_bg_dark / splash_dark_key: the same in dark mode, when localStorage[key] is '1'. -#}
+      splash_root: the id the app mounts into; splash_logo / splash_bg: the logo (or name) and background colors (a
+      background may be a gradient); splash_logo_dark / splash_bg_dark / splash_dark_key: the same in dark mode, when
+      localStorage[key] is '1'; splash_hex: the admin panel's hexagon logo (as in its top bar), embossed, glowing, standing on a surface. -#}
 <style>
   #pwa-splash {
     position: fixed;
@@ -17,15 +18,66 @@
   #pwa-splash[hidden] {
     display: none;
   }
-  #pwa-splash svg {
-    width: min(30vw, 132px);
-    height: auto;
+  #pwa-splash .pwa-splash__mark {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     color: var(--pwa-splash-logo, #1f2937);
     opacity: 0;
     transform: scale(0.94);
     filter: blur(6px);
     animation: pwa-splash-in 1.4s cubic-bezier(0.22, 0.61, 0.36, 1) 0.05s forwards;
-    will-change: opacity, transform, filter;
+  }
+  #pwa-splash .pwa-splash__logo {
+    display: block;
+    width: min(30vw, 132px);
+    height: auto;
+  }
+  /* The hexagon, all vector (no filters: Safari draws filters at a lower resolution). It stands on a surface: its
+     shadow lies flat on it, a wide soft oval, darkest right under the hexagon's bottom corner (gradients, no blur) */
+  #pwa-splash .pwa-splash__hexwrap {
+    position: relative;
+    width: min(38vw, 156px);
+  }
+  /* A soft blue light behind the hexagon: it lifts it off the page and makes the glass glow */
+  #pwa-splash .pwa-splash__glow {
+    position: absolute;
+    inset: 6% -8% -14%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(37, 99, 235, 0.36), rgba(59, 130, 246, 0.16) 55%, rgba(59, 130, 246, 0));
+  }
+  #pwa-splash .pwa-splash__hexwrap::before,
+  #pwa-splash .pwa-splash__hexwrap::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    border-radius: 50%;
+    transform: translateX(-50%);
+  }
+  #pwa-splash .pwa-splash__hexwrap::before {
+    bottom: -9%;
+    width: 112%;
+    height: 17%;
+    background: radial-gradient(closest-side, rgba(15, 23, 42, 0.26), rgba(15, 23, 42, 0.12) 55%, rgba(15, 23, 42, 0));
+  }
+  #pwa-splash .pwa-splash__hexwrap::after {
+    bottom: -3%;
+    width: 46%;
+    height: 7%;
+    background: radial-gradient(closest-side, rgba(15, 23, 42, 0.4), rgba(15, 23, 42, 0.16) 60%, rgba(15, 23, 42, 0));
+  }
+  #pwa-splash[data-dark='1'] .pwa-splash__hexwrap::before {
+    background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.25) 55%, rgba(0, 0, 0, 0));
+  }
+  #pwa-splash[data-dark='1'] .pwa-splash__hexwrap::after {
+    background: radial-gradient(closest-side, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.3) 60%, rgba(0, 0, 0, 0));
+  }
+  #pwa-splash .pwa-splash__hex {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: auto;
   }
   #pwa-splash.pwa-splash--out {
     opacity: 0;
@@ -33,20 +85,70 @@
   @keyframes pwa-splash-in {
     0% { opacity: 0; transform: scale(0.94); filter: blur(6px); }
     65% { filter: blur(0); }
-    100% { opacity: 1; transform: scale(1); filter: blur(0); }
+    100% { opacity: 1; transform: none; filter: none; }
   }
   @media (prefers-reduced-motion: reduce) {
-    #pwa-splash svg { animation-duration: 0.3s; }
+    #pwa-splash .pwa-splash__mark { animation-duration: 0.3s; animation-delay: 0s; }
   }
 </style>
 <div id="pwa-splash" aria-hidden="true" hidden>
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="146 169 348 310">
-    <g fill="currentColor" stroke="currentColor" stroke-width="12" stroke-linejoin="round">
-      <path d="M158,372 L234,328 L234,416 L283,416 L283,292 L356,249 L356,467 L283,467 L283,424 L234,424 L234,467 L158,467 Z"/>
-      <path d="M407,226 L482,181 L482,254 L407,254 Z"/>
-      <rect x="407" y="286" width="75" height="181"/>
-    </g>
-  </svg>
+  <div class="pwa-splash__mark">
+    {%- if splash_hex %}
+    {#- Hiddify Manager's hexagon (shared/components/HiddifyLogo.vue): a blue ring, a white glass tile, the logo in blue;
+        drawn here so it shows at once, embossed: a lit top on the glass, a bevel on the logo -#}
+    {% set hex = 'M970.14,310.98 L970.14,713.02 A109.95,109.95 0 0 1 915.16,808.25 L566.98,1009.27 A109.95,109.95 0 0 1 457.02,1009.27 L108.84,808.25 A109.95,109.95 0 0 1 53.86,713.02 L53.86,310.98 A109.95,109.95 0 0 1 108.84,215.75 L457.02,14.73 A109.95,109.95 0 0 1 566.98,14.73 L915.16,215.75 A109.95,109.95 0 0 1 970.14,310.98 Z' %}
+    <div class="pwa-splash__hexwrap">
+    <div class="pwa-splash__glow"></div>
+    <svg class="pwa-splash__hex" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" shape-rendering="geometricPrecision">
+      <defs>
+        <linearGradient id="pwa-splash-ring" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#6aa6ff" /><stop offset="0.5" stop-color="#3b7cf0" /><stop offset="1" stop-color="#1d4ed8" />
+        </linearGradient>
+        <linearGradient id="pwa-splash-ringlight" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffffff" stop-opacity="0.55" /><stop offset="0.45" stop-color="#ffffff" stop-opacity="0" />
+        </linearGradient>
+        <radialGradient id="pwa-splash-glass" cx="0.5" cy="0.32" r="0.78">
+          <stop offset="0" stop-color="#ffffff" /><stop offset="0.6" stop-color="#f3f6fc" /><stop offset="1" stop-color="#dfe6f3" />
+        </radialGradient>
+        <linearGradient id="pwa-splash-shine" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffffff" stop-opacity="0.9" /><stop offset="1" stop-color="#ffffff" stop-opacity="0" />
+        </linearGradient>
+        <linearGradient id="pwa-splash-ink" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#6aa4ff" /><stop offset="0.55" stop-color="#2f6ef0" /><stop offset="1" stop-color="#1a45c9" />
+        </linearGradient>
+        <clipPath id="pwa-splash-tile"><path d="{{ hex }}" transform="translate(512,512) scale(0.927) translate(-512,-512)" /></clipPath>
+        <!-- the logo's lit top rim: the logo minus itself moved down -->
+        <mask id="pwa-splash-rim" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+          <g fill="#fff" stroke="#fff" stroke-width="12" stroke-linejoin="round"><path d="M158,372 L234,328 L234,416 L283,416 L283,292 L356,249 L356,467 L283,467 L283,424 L234,424 L234,467 L158,467 Z" /><path d="M407,226 L482,181 L482,254 L407,254 Z" /><rect x="407" y="286" width="75" height="181" /></g>
+          <g fill="#000" stroke="#000" stroke-width="12" stroke-linejoin="round" transform="translate(0,7)"><path d="M158,372 L234,328 L234,416 L283,416 L283,292 L356,249 L356,467 L283,467 L283,424 L234,424 L234,467 L158,467 Z" /><path d="M407,226 L482,181 L482,254 L407,254 Z" /><rect x="407" y="286" width="75" height="181" /></g>
+        </mask>
+      </defs>
+      <path d="{{ hex }}" fill="url(#pwa-splash-ring)" />
+      <path d="{{ hex }}" fill="url(#pwa-splash-ringlight)" />
+      <g clip-path="url(#pwa-splash-tile)">
+        <rect width="1024" height="1024" fill="url(#pwa-splash-glass)" />
+        <ellipse cx="512" cy="150" rx="430" ry="230" fill="url(#pwa-splash-shine)" />
+      </g>
+      <g transform="translate(68.7,32.4) scale(1.385)" stroke-width="12" stroke-linejoin="round">
+        <!-- the logo's shadow on the glass: the same shapes, moved down, faint (vector, no blur filter) -->
+        <g fill="#1e3a8a" stroke="#1e3a8a" opacity="0.07" transform="translate(0,12)"><path d="M158,372 L234,328 L234,416 L283,416 L283,292 L356,249 L356,467 L283,467 L283,424 L234,424 L234,467 L158,467 Z" /><path d="M407,226 L482,181 L482,254 L407,254 Z" /><rect x="407" y="286" width="75" height="181" /></g>
+        <g fill="#1e3a8a" stroke="#1e3a8a" opacity="0.1" transform="translate(0,7)"><path d="M158,372 L234,328 L234,416 L283,416 L283,292 L356,249 L356,467 L283,467 L283,424 L234,424 L234,467 L158,467 Z" /><path d="M407,226 L482,181 L482,254 L407,254 Z" /><rect x="407" y="286" width="75" height="181" /></g>
+        <g fill="#1e3a8a" stroke="#1e3a8a" opacity="0.14" transform="translate(0,3.5)"><path d="M158,372 L234,328 L234,416 L283,416 L283,292 L356,249 L356,467 L283,467 L283,424 L234,424 L234,467 L158,467 Z" /><path d="M407,226 L482,181 L482,254 L407,254 Z" /><rect x="407" y="286" width="75" height="181" /></g>
+        <g fill="url(#pwa-splash-ink)" stroke="url(#pwa-splash-ink)"><path d="M158,372 L234,328 L234,416 L283,416 L283,292 L356,249 L356,467 L283,467 L283,424 L234,424 L234,467 L158,467 Z" /><path d="M407,226 L482,181 L482,254 L407,254 Z" /><rect x="407" y="286" width="75" height="181" /></g>
+        <rect x="140" y="160" width="360" height="330" fill="#ffffff" opacity="0.6" mask="url(#pwa-splash-rim)" />
+      </g>
+    </svg>
+    </div>
+    {%- else %}
+    <svg class="pwa-splash__logo" xmlns="http://www.w3.org/2000/svg" viewBox="146 169 348 310">
+      <g fill="currentColor" stroke="currentColor" stroke-width="12" stroke-linejoin="round">
+        <path d="M158,372 L234,328 L234,416 L283,416 L283,292 L356,249 L356,467 L283,467 L283,424 L234,424 L234,467 L158,467 Z"/>
+        <path d="M407,226 L482,181 L482,254 L407,254 Z"/>
+        <rect x="407" y="286" width="75" height="181"/>
+      </g>
+    </svg>
+    {%- endif %}
+  </div>
 </div>
 <script>
   (function () {
@@ -62,6 +164,7 @@
     } catch (e) {}
     splash.style.setProperty('--pwa-splash-bg', dark ? {{ (splash_bg_dark or splash_bg) | tojson }} : {{ splash_bg | tojson }})
     splash.style.setProperty('--pwa-splash-logo', dark ? {{ (splash_logo_dark or splash_logo) | tojson }} : {{ splash_logo | tojson }})
+    splash.dataset.dark = dark ? '1' : '0'
     splash.hidden = false
 
     // Shown at least until the logo has faded in, then faded out once the app has drawn something.
