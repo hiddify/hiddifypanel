@@ -322,7 +322,7 @@ function downloadTxt() {
 
       <FormError :error="error" :title="t('users.bulkCreate.failed')" />
 
-      <div class="ubc-actions dialog-actions">
+      <div class="ubc-actions ubc-actions--form dialog-actions">
         <Button type="button" :label="t('common.cancel')" severity="secondary" text :disabled="busy" @click="visible = false" />
         <!-- Create: on top of the users list; the menu adds them at the end instead. The button stays the form's submit (Enter). -->
         <SplitButton
@@ -354,7 +354,7 @@ function downloadTxt() {
         <label for="ubc-links" class="font-medium">{{ t('users.bulkCreate.links') }}</label>
         <Textarea id="ubc-links" v-model="linksText" rows="12" class="ubc-links" dir="ltr" spellcheck="false" readonly />
       </div>
-      <div class="ubc-actions dialog-actions">
+      <div class="ubc-actions">
         <Button type="button" icon="pi pi-download" :label="t('users.bulkCreate.download')" severity="secondary" outlined @click="downloadTxt" />
         <Button type="button" :icon="copied ? 'pi pi-check' : 'pi pi-copy'" :label="copied ? t('common.copied') : t('users.bulkCreate.copy')" @click="copyLinks" />
         <Button type="button" :label="t('common.done')" severity="secondary" text @click="visible = false" />
@@ -493,10 +493,11 @@ function downloadTxt() {
     width: 100%;
     justify-content: space-between;
   }
-  .ubc-actions {
+  /* the result step's buttons stack; the form's Cancel / Create stay one row (the sticky bar at the bottom) */
+  .ubc-actions:not(.ubc-actions--form) {
     flex-direction: column-reverse;
   }
-  .ubc-actions :deep(.p-button) {
+  .ubc-actions:not(.ubc-actions--form) :deep(.p-button) {
     width: 100%;
   }
 }
