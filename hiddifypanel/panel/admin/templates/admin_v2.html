@@ -31,7 +31,6 @@
       window.__PASSKEY_SUGGESTION__ = {{ passkey_suggestion | tojson }};
       window.__APP_ICON__ = {{ app_icon | tojson }};
     </script>
-    <link rel="stylesheet" crossorigin href="{{ static_css }}">
     <!-- The admin panel's own icon in the browser tab. The 256 px one is also the picture the install guide shows. -->
     <link rel="icon" type="image/png" sizes="32x32" href="{{ hutils.flask.app_icon_url('favicon-admin-32.png') }}">
     <link rel="icon" type="image/png" sizes="256x256" href="{{ hutils.flask.app_icon_url('favicon-admin-256.png') }}">
@@ -47,6 +46,10 @@
   </head>
   <body>
     <div id="app"></div>
+    {% with splash_root='app', splash_logo='#1f2937', splash_bg='#ffffff', splash_logo_dark='#e5e7eb', splash_bg_dark='#1a1b21', splash_dark_key='admin_v2_dark' %}{% include 'pwa_splash.html' %}{% endwith %}
+    <!-- After the launch screen: a stylesheet in the head holds back the first paint until it has loaded, so the
+         installed app showed a white page that long; here the launch screen is drawn first. -->
+    <link rel="stylesheet" crossorigin href="{{ static_css }}">
     <script type="module" crossorigin src="{{ static_js }}"></script>
   </body>
 </html>

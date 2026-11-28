@@ -29,12 +29,14 @@
       window.deepLink = {{ ("hiddify://import/%s"|format(profile_url)) | tojson }};
       window.__USER_FRONT_STATIC__ = {{ static_prefix | tojson }};
     </script>
-    {% if static_css %}
-    <link rel="stylesheet" crossorigin href="{{ static_css }}">
-    {% endif %}
   </head>
   <body>
     <div id="root"></div>
+    {% with splash_root='root', splash_logo='#0a84ff', splash_bg='#ffffff' %}{% include 'pwa_splash.html' %}{% endwith %}
+    <!-- After the launch screen, so it is drawn before this stylesheet has loaded (see admin_v2.html). -->
+    {% if static_css %}
+    <link rel="stylesheet" crossorigin href="{{ static_css }}">
+    {% endif %}
     <script type="module" crossorigin src="{{ static_js }}"></script>
   </body>
 </html>

@@ -1,0 +1,92 @@
+{#- Installed app (PWA) launch screen: instead of a white page until the app's script has loaded, the Hiddify logo
+    fades in slowly in the middle (faint to full, a little blur and scale), then the screen fades out once the app has
+    drawn into its root element. Not in a browser tab. Include it right after the app's root element, with:
+      splash_root: the id the app mounts into; splash_logo / splash_bg: the logo and background colors;
+      splash_logo_dark / splash_bg_dark / splash_dark_key: the same in dark mode, when localStorage[key] is '1'. -#}
+<style>
+  #pwa-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--pwa-splash-bg, #fff);
+    transition: opacity 0.5s ease;
+  }
+  #pwa-splash[hidden] {
+    display: none;
+  }
+  #pwa-splash svg {
+    width: min(30vw, 132px);
+    height: auto;
+    color: var(--pwa-splash-logo, #1f2937);
+    opacity: 0;
+    transform: scale(0.94);
+    filter: blur(6px);
+    animation: pwa-splash-in 1.4s cubic-bezier(0.22, 0.61, 0.36, 1) 0.05s forwards;
+    will-change: opacity, transform, filter;
+  }
+  #pwa-splash.pwa-splash--out {
+    opacity: 0;
+  }
+  @keyframes pwa-splash-in {
+    0% { opacity: 0; transform: scale(0.94); filter: blur(6px); }
+    65% { filter: blur(0); }
+    100% { opacity: 1; transform: scale(1); filter: blur(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #pwa-splash svg { animation-duration: 0.3s; }
+  }
+</style>
+<div id="pwa-splash" aria-hidden="true" hidden>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="146 169 348 310">
+    <g fill="currentColor" stroke="currentColor" stroke-width="12" stroke-linejoin="round">
+      <path d="M158,372 L234,328 L234,416 L283,416 L283,292 L356,249 L356,467 L283,467 L283,424 L234,424 L234,467 L158,467 Z"/>
+      <path d="M407,226 L482,181 L482,254 L407,254 Z"/>
+      <rect x="407" y="286" width="75" height="181"/>
+    </g>
+  </svg>
+</div>
+<script>
+  (function () {
+    var splash = document.getElementById('pwa-splash')
+    var app = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
+    if (!splash || !app) {
+      if (splash) splash.remove()
+      return
+    }
+    var dark = false
+    try {
+      dark = {{ (splash_dark_key or '') | tojson }} !== '' && localStorage.getItem({{ (splash_dark_key or '') | tojson }}) === '1'
+    } catch (e) {}
+    splash.style.setProperty('--pwa-splash-bg', dark ? {{ (splash_bg_dark or splash_bg) | tojson }} : {{ splash_bg | tojson }})
+    splash.style.setProperty('--pwa-splash-logo', dark ? {{ (splash_logo_dark or splash_logo) | tojson }} : {{ splash_logo | tojson }})
+    splash.hidden = false
+
+    // Shown at least until the logo has faded in, then faded out once the app has drawn something.
+    var MIN_MS = 1500
+    var start = Date.now()
+    var root = document.getElementById({{ splash_root | tojson }})
+    var done = false
+    function hide() {
+      if (done) return
+      done = true
+      setTimeout(function () {
+        splash.classList.add('pwa-splash--out')
+        setTimeout(function () { splash.remove() }, 550)
+      }, Math.max(0, MIN_MS - (Date.now() - start)))
+    }
+    if (root && root.childElementCount) hide()
+    else if (root && window.MutationObserver) {
+      var watch = new MutationObserver(function () {
+        if (root.childElementCount) {
+          watch.disconnect()
+          hide()
+        }
+      })
+      watch.observe(root, { childList: true })
+    }
+    setTimeout(hide, 15000) // never stays over the app (a script that failed to load, an old browser)
+  })()
+</script>
