@@ -1,5 +1,5 @@
 /**
- * Close PrimeVue's open overlays (menus, popovers, select lists, date pickers…) when the page itself scrolls.
+ * Close PrimeVue's open overlays (menus, popovers, select lists, date pickers, tooltips…) when the page itself scrolls.
  *
  * PrimeVue closes an overlay when a scrollable *element* around its button scrolls (overflow auto/scroll), but it never
  * listens to the page (the document), and the panel's pages scroll the document. So an open overlay stayed open while
@@ -24,6 +24,7 @@ const OVERLAYS = [
   '.p-tieredmenu-overlay',
   '.p-contextmenu',
   '.p-colorpicker-panel',
+  '.p-tooltip',
 ].join(',')
 /** How far the page must scroll (px) after an overlay opened before it closes */
 const DISTANCE = 8
@@ -42,6 +43,13 @@ export function closeOverlaysOnPageScroll(): void {
     // Gone at once: PrimeVue's fade-out (~150 ms) would otherwise ride along with the moving page. It removes the
     // element after the fade, inline style and all.
     for (const el of document.querySelectorAll<HTMLElement>(OVERLAYS)) el.style.visibility = 'hidden'
+    // A tooltip opened by a tap (the dashboard tiles: shown on focus, hidden on blur) closes with its element's blur;
+    // iOS kept it over the scrolled page, so it also goes from the page here (PrimeVue's own hide finds it gone).
+    const tips = document.querySelectorAll('.p-tooltip')
+    if (tips.length) {
+      ;(document.activeElement as HTMLElement | null)?.blur?.()
+      tips.forEach((t) => t.remove())
+    }
     // What PrimeVue's outside-tap listeners wait for (most use click, the date picker mousedown)
     for (const type of ['mousedown', 'click']) document.body.dispatchEvent(new MouseEvent(type, { bubbles: true }))
   }
