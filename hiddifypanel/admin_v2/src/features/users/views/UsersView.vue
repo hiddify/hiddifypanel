@@ -2506,8 +2506,9 @@ button.u-pill {
 @media (max-width: 767px) {
   .users-message-dialog.p-dialog {
     width: 100vw !important;
-    height: 100dvh;
-    max-height: 100dvh;
+    /* all of the mask: below the status bar in the installed app (_utils.scss) */
+    height: 100%;
+    max-height: 100%;
     margin: 0;
     border-radius: 0;
   }
