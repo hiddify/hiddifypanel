@@ -167,7 +167,9 @@ function domTooltip(above = false) {
     let x = Math.max(0, Math.min(chart.width - w, tooltip.caretX - w / 2))
     let y = tooltip.caretY - h - GAP
     if (y < top) {
-      if (tooltip.caretY + GAP + h <= bottom) y = tooltip.caretY + GAP
+      // Below the point; a point itself under the bar (the top of a tall bar): just below the bar
+      const below = Math.max(tooltip.caretY + GAP, top)
+      if (below + h <= bottom) y = below
       else {
         // No room above or below the point (a tall box, a point halfway up): beside it, inside what is seen. Below
         // it, the box ran past the chart's bottom and the card cut its last rows off.
