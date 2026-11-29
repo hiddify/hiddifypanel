@@ -57,6 +57,7 @@ export function nodeColor(id: number): string {
 interface TipChart {
   canvas: HTMLCanvasElement | null
   width: number
+  height: number
   tooltip?: { setActiveElements: (active: [], at: { x: number; y: number }) => void }
   update: (mode?: string) => void
 }
@@ -153,11 +154,27 @@ function domTooltip(above = false) {
     ;(tooltip.body ?? []).forEach((body, i) => body.lines.forEach((line) => row(line, '', tooltip.labelColors?.[i]?.backgroundColor ?? tooltip.labelColors?.[i]?.borderColor)))
     ;(tooltip.footer ?? []).forEach((line) => row(line, 'chart-tip__row--foot'))
     el.style.opacity = '1'
-    const x = Math.max(0, Math.min(chart.width - el.offsetWidth, tooltip.caretX - el.offsetWidth / 2))
-    const y = tooltip.caretY - el.offsetHeight - 14
-    el.style.left = `${x}px`
+    const w = el.offsetWidth
+    const h = el.offsetHeight
+    const GAP = 14
+    let x = Math.max(0, Math.min(chart.width - w, tooltip.caretX - w / 2))
+    let y = tooltip.caretY - h - GAP
     // ``above``: a short chart has no room inside it, the box goes over what is above it
-    el.style.top = `${y < 0 && !above ? tooltip.caretY + 14 : y}px`
+    if (y < 0 && !above) {
+      if (tooltip.caretY + GAP + h <= chart.height) y = tooltip.caretY + GAP
+      else {
+        // No room above or below the point (a tall box, a point halfway up): beside it, inside the chart. Below it,
+        // the box ran past the chart's bottom and the card cut its last rows off.
+        y = Math.max(0, Math.min(chart.height - h, tooltip.caretY - h / 2))
+        const right = tooltip.caretX + GAP
+        const left = tooltip.caretX - GAP - w
+        const rtl = el.dir === 'rtl'
+        if (rtl ? left >= 0 : right + w <= chart.width) x = rtl ? left : right
+        else if (rtl ? right + w <= chart.width : left >= 0) x = rtl ? right : left
+      }
+    }
+    el.style.left = `${x}px`
+    el.style.top = `${y}px`
   }
 }
 
