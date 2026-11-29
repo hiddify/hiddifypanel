@@ -32,7 +32,7 @@
   </head>
   <body>
     <div id="root"></div>
-    {% with splash_root='root', splash_logo='#0a84ff', splash_bg='#ffffff' %}{% include 'pwa_splash.html' %}{% endwith %}
+    {% with splash_root='root', splash_tile=true, splash_logo='#0a84ff', splash_bg='radial-gradient(130% 90% at 50% 38%, #f7faff 0%, #e6eefd 55%, #d3e0f9 100%)' %}{% include 'pwa_splash.html' %}{% endwith %}
     <!-- After the launch screen, so it is drawn before this stylesheet has loaded (see admin_v2.html). -->
     {% if static_css %}
     <link rel="stylesheet" crossorigin href="{{ static_css }}">
