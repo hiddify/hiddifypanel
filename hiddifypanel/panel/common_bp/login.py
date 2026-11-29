@@ -382,7 +382,9 @@ class LoginView(FlaskView):
                 # The installed app's status bar on Android: the user page's header color (Chrome ignores a
                 # theme-color this light from the page, but takes the manifest's); the admin page sets its own.
                 "theme_color": "#eaecf7",
-                "background_color": "#1a1b21",
+                # Android and desktop Chrome paint the window in it (with the icon) before the page loads, then the
+                # page's launch screen (templates/pwa_splash.html) takes over: its light blue, so there is no dark flash.
+                "background_color": "#eaf1fd",
                 "display": "standalone",
                 "scope": f"/",
                 "start_url": start_url + "?pwa=true",
