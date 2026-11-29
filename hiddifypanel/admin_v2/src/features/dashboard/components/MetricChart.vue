@@ -120,10 +120,13 @@ function applyPageFont() {
 
 /** The last pointer used on the page: a mouse, or a finger / pen */
 let lastPointer = 'mouse'
+/** The page scrolled since the finger went down: the finger is scrolling the page, not pointing at a column */
+let scrolledSinceDown = false
 if (typeof document !== 'undefined') {
   const note = (event: PointerEvent) => (lastPointer = event.pointerType || 'mouse')
-  document.addEventListener('pointerdown', note, { capture: true, passive: true })
+  document.addEventListener('pointerdown', (event) => ((scrolledSinceDown = false), note(event)), { capture: true, passive: true })
   document.addEventListener('pointermove', note, { capture: true, passive: true })
+  document.addEventListener('scroll', () => (scrolledSinceDown = true), { capture: true, passive: true })
 }
 /** After a tap the browser sends a "leave" (pointerout / pointerleave, and a compatibility mouseout), which Chart.js
  *  takes for the mouse leaving the chart: the tapped column's card closed at once (the column was picked for a moment
@@ -135,6 +138,10 @@ const keepTappedTip: Plugin = {
     const native = args.event.native
     const byFinger = native instanceof PointerEvent ? native.pointerType !== 'mouse' : lastPointer !== 'mouse'
     if (args.event.type === 'mouseout' && byFinger) return false
+    // A finger put on a chart to scroll the page: its moves during and after the scroll opened the chart's card, which
+    // then stayed open where the scroll left it (under the top bar). Once the page scrolls, the finger points at
+    // nothing until it is lifted and put down again; a plain tap still picks a column.
+    if (byFinger && scrolledSinceDown) return false
   },
 }
 
