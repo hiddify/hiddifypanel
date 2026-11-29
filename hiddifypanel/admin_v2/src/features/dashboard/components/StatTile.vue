@@ -184,10 +184,9 @@ onBeforeUnmount(onBlur)
   gap: 0.75rem;
 }
 .tile__label {
+  /* a narrow tile: the name goes on two lines rather than being cut off */
   margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.02em;
@@ -219,15 +218,13 @@ onBeforeUnmount(onBlur)
   align-items: center;
   gap: 0.3rem;
   margin: 0.2rem 0 0;
-  overflow: hidden;
   font-size: 0.68rem;
   font-weight: 550;
   color: var(--p-text-muted-color);
-  white-space: nowrap;
 }
 .tile__scope span {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .tile__scope i {
   font-size: 0.62rem;
@@ -310,11 +307,9 @@ html[dir='rtl'] .tile__ring-text b {
   text-align: end;
 }
 .tile__ring-text span {
-  overflow: hidden;
+  overflow-wrap: anywhere;
   font-size: 0.7rem;
   color: var(--p-text-muted-color);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .tile__compare {
   display: flex;
@@ -331,10 +326,9 @@ html[dir='rtl'] .tile__ring-text b {
   font-size: 0.68rem;
 }
 .tile__compare-label {
-  overflow: hidden;
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--p-text-muted-color);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .tile__compare-track {
   height: 0.42rem;
