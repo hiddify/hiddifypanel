@@ -4,11 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script>
-      // Installed app (PWA): iOS zooms the page into any focused field under 16px. maximum-scale=1 stops that
-      // auto-zoom (iOS still allows pinch zoom); viewport-fit=cover lets the page draw
-      // under the status bar (the top bar grows by it). In a browser tab the viewport stays as it is.
-      if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) {
-        document.querySelector('meta[name=viewport]').content += ', maximum-scale=1, viewport-fit=cover'
+      // iOS zooms the page into any focused field under 16px and keeps it zoomed after the keyboard closes (the
+      // dialog then looks cut off on the right). maximum-scale=1 stops that auto-zoom; iOS still allows pinch zoom.
+      // Not on Android, where it would block pinch zoom (Android does not auto-zoom), except in the installed app.
+      // Installed app (PWA): viewport-fit=cover lets the page draw under the status bar (the top bar grows by it).
+      var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
+      var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+      if (standalone || ios) {
+        document.querySelector('meta[name=viewport]').content += ', maximum-scale=1' + (standalone ? ', viewport-fit=cover' : '')
       }
     </script>
     <title>HiddifyManager</title>
