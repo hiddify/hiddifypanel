@@ -84,12 +84,19 @@ interface ExternalTooltipContext {
 /** The chart whose card is open. Touch never sends a "pointer left", so Chart.js keeps a tapped chart's card up; a
  *  finger put on another chart to scroll then opened a second one. One card at a time, and a scroll closes it. */
 let openTipChart: TipChart | null = null
+/** The open card itself: a live chart is made again when its data changes (the old one destroyed, its canvas gone), and
+ * its card, found from the canvas, then stayed open: a scroll left it where it was, under the top bar */
+let openTipEl: HTMLDivElement | null = null
 let scrollWatched = false
 
 function closeTip(chart: TipChart) {
-  if (openTipChart === chart) openTipChart = null
   const tip = chart.canvas?.parentElement?.querySelector<HTMLDivElement>(':scope > .chart-tip')
   if (tip) tip.style.opacity = '0'
+  if (openTipChart === chart) {
+    openTipChart = null
+    if (openTipEl) openTipEl.style.opacity = '0'
+    openTipEl = null
+  }
   if (!chart.canvas) return // destroyed
   chart.tooltip?.setActiveElements([], { x: 0, y: 0 })
   chart.update('none')
@@ -124,10 +131,13 @@ function domTooltip(above = false) {
     if (tooltip.opacity === 0) {
       el.style.opacity = '0'
       if (openTipChart === chart) openTipChart = null
+      if (openTipEl === el) openTipEl = null
       return
     }
     if (openTipChart && openTipChart !== chart) closeTip(openTipChart)
+    if (openTipEl && openTipEl !== el) openTipEl.style.opacity = '0'
     openTipChart = chart
+    openTipEl = el
     watchScroll()
     el.dir = document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr'
     el.replaceChildren()
