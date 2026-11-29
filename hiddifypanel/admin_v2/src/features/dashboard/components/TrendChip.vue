@@ -36,21 +36,29 @@ const text = computed(() => {
 </template>
 
 <style scoped>
+/* Never wider than what holds it: in a narrow tile (a phone with Display Zoom, a long language, Persian digits) the
+   label goes to a second line instead of running past the tile; the arrow and the number stay together */
 .trend {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.3rem;
+  column-gap: 0.3rem;
+  max-width: 100%;
   padding: 0.15rem 0.5rem;
-  border-radius: 999px;
+  border-radius: 0.8rem;
   font-size: 0.72rem;
   font-weight: 600;
   line-height: 1.4;
+}
+.trend > :not(.trend__label) {
   white-space: nowrap;
 }
 .trend i {
   font-size: 0.65rem;
 }
 .trend__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-weight: 500;
   opacity: 0.75;
 }
