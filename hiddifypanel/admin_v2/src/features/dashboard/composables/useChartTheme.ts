@@ -60,6 +60,8 @@ interface TipChart {
   height: number
   tooltip?: { setActiveElements: (active: [], at: { x: number; y: number }) => void }
   update: (mode?: string) => void
+  /** Chart.js's last pointer event, replayed on every update */
+  _lastEvent?: unknown
 }
 
 interface ExternalTooltipContext {
@@ -98,6 +100,9 @@ function closeTip(chart: TipChart) {
     openTipEl = null
   }
   if (!chart.canvas) return // destroyed
+  // Chart.js replays the last pointer event on each update: a live chart (Node Health, every few seconds) opened the
+  // closed card again where it was, after the page had scrolled it under the top bar
+  chart._lastEvent = null
   chart.tooltip?.setActiveElements([], { x: 0, y: 0 })
   chart.update('none')
 }
