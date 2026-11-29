@@ -118,14 +118,23 @@ function applyPageFont() {
   }
 }
 
-/** A finger lifted off the chart sends a pointer "leave", which Chart.js takes for the mouse leaving it: the tapped
- *  column's card closed at once (the column was picked for a moment only). That leave is ignored for a finger or a
- *  pen; a tap elsewhere or a scroll still closes the card (useChartTheme). A mouse leaving closes it as before. */
+/** The last pointer used on the page: a mouse, or a finger / pen */
+let lastPointer = 'mouse'
+if (typeof document !== 'undefined') {
+  const note = (event: PointerEvent) => (lastPointer = event.pointerType || 'mouse')
+  document.addEventListener('pointerdown', note, { capture: true, passive: true })
+  document.addEventListener('pointermove', note, { capture: true, passive: true })
+}
+/** After a tap the browser sends a "leave" (pointerout / pointerleave, and a compatibility mouseout), which Chart.js
+ *  takes for the mouse leaving the chart: the tapped column's card closed at once (the column was picked for a moment
+ *  only). While a finger or a pen is in use that leave is ignored; a tap elsewhere or a scroll still closes the card
+ *  (useChartTheme). A mouse leaving the chart closes it as before. */
 const keepTappedTip: Plugin = {
   id: 'keepTappedTip',
   beforeEvent(_chart, args) {
     const native = args.event.native
-    if (args.event.type === 'mouseout' && native instanceof PointerEvent && native.pointerType !== 'mouse') return false
+    const byFinger = native instanceof PointerEvent ? native.pointerType !== 'mouse' : lastPointer !== 'mouse'
+    if (args.event.type === 'mouseout' && byFinger) return false
   },
 }
 
