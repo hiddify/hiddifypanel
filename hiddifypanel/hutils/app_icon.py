@@ -29,6 +29,9 @@ ANY_TILE = 440  # the tile inside the 192 / 512 icons: a margin and a soft shado
 # name -> (parts to use, size in px, cut to the tile's shape)
 NAMES: dict[str, tuple[str, int, bool]] = {
     "apple-180": ("full", 180, False),  # iPhone: a full square, iOS cuts the shape out
+    # The largest icon a page names: iOS picks it for the share sheet header, and draws a see-through one (the
+    # 256 px tile) small on a white plate. The home screen keeps apple-180 (its exact size).
+    "apple-512": ("full", 512, False),
     "192": ("any", 192, True),  # computers
     "512": ("any", 512, True),
     "maskable-512": ("mask", 512, False),  # Android: a full square with a smaller hexagon, launchers cut their own shape
@@ -39,6 +42,7 @@ KINDS = ("admin", "user")
 STOCK = {
     kind: {
         "apple-180": f"app-icon-{kind}-apple-180.png",
+        "apple-512": f"app-icon-{kind}-apple-512.png",
         "192": f"app-icon-{kind}-192.png",
         "512": f"app-icon-{kind}-512.png",
         "maskable-512": f"app-icon-{kind}-maskable-512.png",

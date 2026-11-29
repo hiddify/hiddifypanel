@@ -16,6 +16,9 @@
     <link rel="icon" type="image/png" sizes="32x32" href="{{ hutils.flask.app_icon_url('favicon-user-32.png') }}">
     <link rel="icon" type="image/png" sizes="256x256" href="{{ hutils.flask.app_icon_url('favicon-user-256.png') }}">
     <link rel="apple-touch-icon" sizes="180x180" href="{{ hutils.flask.app_icon_url('app-icon-user-apple-180.png') }}">
+    <!-- Larger than the 256 px tab icon, so iOS shows this full square in the share sheet header (it drew the
+         see-through tab icon small on a white plate); the home screen still takes the 180 px one. -->
+    <link rel="apple-touch-icon" sizes="512x512" href="{{ hutils.flask.app_icon_url('app-icon-user-apple-512.png') }}">
     <link rel="manifest" href="{{ url_for('common_bp.LoginView:create_pwa_manifest', secret_uuid=g.account.uuid or '', icon=hutils.flask.icon_color('user')) }}">
     <!-- App Color: what the install guide needs to offer this page's app icon in other colors -->
     <script>window.__APP_ICON__ = {{ hutils.flask.app_icon_info('user', g.proxy_path) | tojson }};</script>
