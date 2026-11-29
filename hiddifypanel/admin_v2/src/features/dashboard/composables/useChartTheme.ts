@@ -157,15 +157,21 @@ function domTooltip(above = false) {
     const w = el.offsetWidth
     const h = el.offsetHeight
     const GAP = 14
+    // Where the box can go: inside the chart (``above``: also over what is above it), and only on the part of the
+    // page the person sees. The fixed top bar hides the top of a chart scrolled up under it: a box put above a point
+    // there was under the bar, cut off and blurred by its glass.
+    const box = chart.canvas.getBoundingClientRect()
+    const barBottom = document.querySelector('.layout-topbar')?.getBoundingClientRect().bottom ?? 0
+    const top = above ? barBottom - box.top : Math.max(0, barBottom - box.top)
+    const bottom = Math.min(above ? Infinity : chart.height, window.innerHeight - box.top)
     let x = Math.max(0, Math.min(chart.width - w, tooltip.caretX - w / 2))
     let y = tooltip.caretY - h - GAP
-    // ``above``: a short chart has no room inside it, the box goes over what is above it
-    if (y < 0 && !above) {
-      if (tooltip.caretY + GAP + h <= chart.height) y = tooltip.caretY + GAP
+    if (y < top) {
+      if (tooltip.caretY + GAP + h <= bottom) y = tooltip.caretY + GAP
       else {
-        // No room above or below the point (a tall box, a point halfway up): beside it, inside the chart. Below it,
-        // the box ran past the chart's bottom and the card cut its last rows off.
-        y = Math.max(0, Math.min(chart.height - h, tooltip.caretY - h / 2))
+        // No room above or below the point (a tall box, a point halfway up): beside it, inside what is seen. Below
+        // it, the box ran past the chart's bottom and the card cut its last rows off.
+        y = Math.max(top, Math.min(bottom - h, tooltip.caretY - h / 2))
         const right = tooltip.caretX + GAP
         const left = tooltip.caretX - GAP - w
         const rtl = el.dir === 'rtl'
