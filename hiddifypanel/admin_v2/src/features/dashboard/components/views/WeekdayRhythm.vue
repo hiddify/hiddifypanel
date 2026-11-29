@@ -4,7 +4,8 @@
  * tile's colour, the others in a lighter shade of it (emphasis, one hue), so the answer to "which day is busiest?"
  * is seen at once; the readout names it, or the column under the finger or the mouse.
  */
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
+import { usePick } from '../../composables/usePick'
 
 const props = defineProps<{
   points: { date: string; value: number }[]
@@ -49,7 +50,9 @@ const bars = computed(() =>
     return { ...d, x: i * col + (col - barW) / 2, y: H - BOTTOM - h, h }
   }),
 )
-const picked = ref<number | null>(null)
+const { picked, hover, tap, leave } = usePick()
+/** The column in full color (and its day in bold): the picked one, else the busiest day */
+const lit = (i: number, wd: number) => (picked.value != null ? picked.value === i : wd === busiest.value.wd)
 const readout = computed(() => {
   const d = picked.value != null ? days.value[picked.value]! : busiest.value
   return picked.value != null ? `${d.long} · ${props.averageLabel} ${props.format(d.value)}` : `${props.busiestLabel} · ${d.long} · ${props.format(d.value)}`
@@ -59,18 +62,18 @@ const readout = computed(() => {
 <template>
   <div class="wr">
     <p class="wr__readout" aria-live="polite">{{ readout }}</p>
-    <svg class="wr__chart" :viewBox="`0 0 ${W} ${H}`" role="img" :aria-label="readout" @mouseleave="picked = null">
+    <svg class="wr__chart" :viewBox="`0 0 ${W} ${H}`" role="img" :aria-label="readout" @pointerleave="leave">
       <line x1="0" :x2="W" :y1="H - BOTTOM" :y2="H - BOTTOM" class="wr__base" />
-      <g v-for="(b, i) in bars" :key="b.wd" class="wr__col" @mouseenter="picked = i" @click="picked = picked === i ? null : i">
+      <g v-for="(b, i) in bars" :key="b.wd" class="wr__col" @pointerenter="hover(i, $event)" @click="tap(i)">
         <rect :x="i * col" y="0" :width="col" :height="H" fill="transparent" />
         <path
           :d="`M${b.x} ${H - BOTTOM}V${b.y + 4}a4 4 0 0 1 4-4h${barW - 8}a4 4 0 0 1 4 4V${H - BOTTOM}z`"
-          :fill="b.wd === busiest.wd ? color : `color-mix(in srgb, ${color} 34%, var(--p-content-background))`"
+          :fill="lit(i, b.wd) ? color : `color-mix(in srgb, ${color} 34%, var(--p-content-background))`"
           class="wr__bar"
           :class="{ 'wr__bar--on': picked === i }"
           :style="{ animationDelay: `${i * 45}ms` }"
         />
-        <text :x="i * col + col / 2" :y="H - 4" text-anchor="middle" class="wr__label" :class="{ 'wr__label--on': b.wd === busiest.wd }">{{ b.short }}</text>
+        <text :x="i * col + col / 2" :y="H - 4" text-anchor="middle" class="wr__label" :class="{ 'wr__label--on': lit(i, b.wd) }">{{ b.short }}</text>
       </g>
     </svg>
   </div>
@@ -107,7 +110,9 @@ const readout = computed(() => {
   transform-box: fill-box;
   transform-origin: bottom;
   animation: wr-grow 0.6s cubic-bezier(0.32, 0.72, 0, 1) both;
-  transition: filter 0.15s;
+  transition:
+    filter 0.15s,
+    fill 0.2s;
 }
 .wr__bar--on {
   filter: brightness(1.08) saturate(1.1);
