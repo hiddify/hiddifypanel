@@ -5,7 +5,8 @@
  * line names the day under the finger or the mouse, and the busiest day otherwise. It never grows wider than its
  * tile: the squares shrink to fit, and grow to at most about 28 px, centred.
  */
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
+import { usePick } from '../../composables/usePick'
 
 const props = defineProps<{
   points: { date: string; value: number }[]
@@ -66,7 +67,7 @@ const weekdays = computed(() =>
 )
 const fill = (level: number) => (level === 0 ? 'color-mix(in srgb, var(--p-text-color) 7%, transparent)' : `color-mix(in srgb, ${props.color} ${[0, 30, 52, 76, 100][level]}%, var(--p-content-background))`)
 
-const picked = ref<number | null>(null)
+const { picked, hover, tap, leave } = usePick()
 const peak = computed(() => grid.value.cells.reduce<(typeof grid.value.cells)[number] | null>((best, c) => (!best || c.value > best.value ? c : best), null))
 const readout = computed(() => {
   const c = picked.value != null ? grid.value.cells[picked.value] : peak.value
@@ -79,7 +80,7 @@ const readout = computed(() => {
 <template>
   <div class="hm">
     <p class="hm__readout" aria-live="polite">{{ readout }}</p>
-    <svg class="hm__grid" :viewBox="`0 0 ${width} ${height}`" :style="{ maxWidth: `${width * 2.2}px` }" role="img" :aria-label="readout" @mouseleave="picked = null">
+    <svg class="hm__grid" :viewBox="`0 0 ${width} ${height}`" :style="{ maxWidth: `${width * 2.2}px` }" role="img" :aria-label="readout" @pointerleave="leave">
       <text v-for="m in grid.months" :key="`m${m.x}`" :x="m.x" y="10" class="hm__label">{{ m.label }}</text>
       <text v-for="w in weekdays" :key="`w${w.y}`" x="0" :y="w.y" class="hm__label">{{ w.label }}</text>
       <rect
@@ -94,8 +95,8 @@ const readout = computed(() => {
         class="hm__cell"
         :class="{ 'hm__cell--on': picked === i }"
         :style="{ animationDelay: `${Math.min(i * 6, 600)}ms` }"
-        @mouseenter="picked = i"
-        @click="picked = picked === i ? null : i"
+        @pointerenter="hover(i, $event)"
+        @click="tap(i)"
       />
     </svg>
     <div class="hm__legend" aria-hidden="true">

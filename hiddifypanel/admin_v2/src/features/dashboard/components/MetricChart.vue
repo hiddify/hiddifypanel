@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Chart from 'chart.js/auto'
+import type { Plugin } from 'chart.js'
 import { useChartTheme } from '../composables/useChartTheme'
 import type { ChartStyle } from '../composables/useChartStyle'
 import { buildChart, type MetricSeries } from '../utils/chart-datasets'
@@ -117,6 +118,17 @@ function applyPageFont() {
   }
 }
 
+/** A finger lifted off the chart sends a pointer "leave", which Chart.js takes for the mouse leaving it: the tapped
+ *  column's card closed at once (the column was picked for a moment only). That leave is ignored for a finger or a
+ *  pen; a tap elsewhere or a scroll still closes the card (useChartTheme). A mouse leaving closes it as before. */
+const keepTappedTip: Plugin = {
+  id: 'keepTappedTip',
+  beforeEvent(_chart, args) {
+    const native = args.event.native
+    if (args.event.type === 'mouseout' && native instanceof PointerEvent && native.pointerType !== 'mouse') return false
+  },
+}
+
 let dataSignature = ''
 let optionsSignature = ''
 
@@ -128,6 +140,7 @@ function createChart() {
     type: baseType.value,
     data: data.value,
     options: options.value,
+    plugins: [keepTappedTip],
   } as never)
   dataSignature = signature(data.value)
   optionsSignature = signature(options.value)

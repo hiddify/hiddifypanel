@@ -80,8 +80,9 @@ interface ExternalTooltipContext {
  * Persian and Latin (server names, units) in the wrong order; the browser's own layout of a right-to-left element gets
  * it right, so it is used in every language.
  */
-/** The chart whose card is open. Touch never sends a "pointer left", so Chart.js keeps a tapped chart's card up; a
- *  finger put on another chart to scroll then opened a second one. One card at a time, and a scroll closes it. */
+/** The chart whose card is open. A tapped chart keeps its card up (MetricChart ignores the "pointer left" a lifted
+ *  finger sends); a finger put on another chart to scroll then opened a second one. One card at a time, and a scroll
+ *  closes it. */
 let openTipChart: TipChart | null = null
 let scrollWatched = false
 
