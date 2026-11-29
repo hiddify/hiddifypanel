@@ -117,10 +117,11 @@ async function save() {
         <small v-else class="upf__hint">{{ t('account.userPage.customPageHint') }}</small>
       </div>
     </form>
-    <template #footer>
+    <!-- In the content, stuck to the bottom (as in the user form), not the dialog's footer -->
+    <div class="dialog-actions flex flex-wrap items-center justify-end gap-2">
       <Button :label="t('common.cancel')" severity="secondary" text @click="visible = false" />
       <Button icon="pi pi-check" :label="t('account.save')" :loading="saving" :disabled="!dirty || invalid" @click="save" />
-    </template>
+    </div>
   </Dialog>
 </template>
 

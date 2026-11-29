@@ -50,9 +50,10 @@ const hasFull = () => Boolean(props.parts?.full?.trim())
       <SupportFrame v-else key="lite" :html="html" :parts="parts" />
     </div>
     <p class="hpv-note"><i class="pi pi-info-circle" />{{ t('settings.htmlEditor.previewNote') }}</p>
-    <template #footer>
+    <!-- In the content, stuck to the bottom (as in the user form), not the dialog's footer -->
+    <div class="dialog-actions flex flex-wrap items-center justify-end gap-2">
       <Button :label="t('settings.htmlEditor.close')" severity="secondary" autofocus @click="visible = false" />
-    </template>
+    </div>
   </Dialog>
 </template>
 

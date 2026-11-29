@@ -198,10 +198,11 @@ onBeforeUnmount(() => window.clearTimeout(timer))
         </ul>
         <p class="m-0 text-muted-color text-sm">{{ t('dashboard.health.disable.kept') }}</p>
       </div>
-      <template #footer>
+      <!-- In the content, stuck to the bottom (as in the user form), not the dialog's footer -->
+      <div class="dialog-actions flex flex-wrap items-center justify-end gap-2">
         <Button :label="t('common.cancel')" severity="secondary" outlined autofocus @click="confirmVisible = false" />
         <Button :label="t('dashboard.health.disable.confirm', { n: dead.length }, dead.length)" icon="pi pi-ban" severity="danger" :loading="busy === 'disable'" @click="disableDead" />
-      </template>
+      </div>
     </Dialog>
   </DashCard>
 </template>

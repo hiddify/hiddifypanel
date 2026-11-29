@@ -456,9 +456,9 @@ async function submit() {
       <Message v-if="!editing" severity="secondary" :closable="false" size="small" icon="pi pi-key">{{ t('admins.form.passwordInfo') }}</Message>
       <Message v-if="error" severity="error" :closable="false"><span class="whitespace-pre-line">{{ error }}</span></Message>
 
-      <div class="admin-form__actions">
+      <!-- Out of the sticky button row: it stays one row on a phone, and this one is not an everyday action -->
+      <div v-if="admin" class="admin-form__reset-row">
         <Button
-          v-if="admin"
           type="button"
           icon="pi pi-key"
           :label="t('admins.resetPassword')"
@@ -468,6 +468,8 @@ async function submit() {
           class="admin-form__reset"
           @click="emit('resetPassword', admin)"
         />
+      </div>
+      <div class="admin-form__actions">
         <Button type="button" :label="t('common.cancel')" severity="secondary" text :disabled="busy" @click="visible = false" />
         <Button type="submit" :icon="editing ? 'pi pi-check' : 'pi pi-user-plus'" :label="editing ? t('common.save') : t('admins.form.create')" :loading="busy" :disabled="limitsInvalid || uuidError" />
       </div>
@@ -751,14 +753,20 @@ async function submit() {
 .admin-form__caret--open {
   transform: rotate(180deg);
 }
+/* Always at the bottom of the dialog, also with Advanced open (as in the user form): the form scrolls under it */
 .admin-form__actions {
+  position: sticky;
+  bottom: -1px;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.5rem;
+  padding: 0.75rem 0 0.1rem;
+  background: var(--p-dialog-background, var(--p-content-background));
 }
-.admin-form__reset {
-  margin-inline-end: auto;
+.admin-form__reset-row {
+  display: flex;
 }
 :global(.admin-form__node--muted .p-tree-node-label) {
   opacity: 0.55;

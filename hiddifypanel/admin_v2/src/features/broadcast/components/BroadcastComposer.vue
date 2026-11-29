@@ -178,10 +178,11 @@
 
     <Dialog v-model:visible="confirmVisible" modal :draggable="false" :header="t('broadcast.confirm.title')" :style="{ width: '26rem' }" :breakpoints="{ '575px': 'calc(100vw - 2rem)' }">
       <p class="bc-confirm">{{ t('broadcast.confirm.text', { n: recipients, audience: audience ? audienceLabel(audience) : '' }, recipients) }}</p>
-      <template #footer>
+      <!-- In the content, stuck to the bottom (as in the user form), not the dialog's footer -->
+      <div class="dialog-actions flex flex-wrap items-center justify-end gap-2">
         <Button :label="t('common.cancel')" severity="secondary" text @click="confirmVisible = false" />
         <Button :label="t('broadcast.send.button')" icon="pi pi-send" :loading="sending" @click="send" />
-      </template>
+      </div>
     </Dialog>
   </div>
 </template>

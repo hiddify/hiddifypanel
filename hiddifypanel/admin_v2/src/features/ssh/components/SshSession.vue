@@ -211,10 +211,11 @@
         <small>{{ hostKey?.algorithm }}</small>
         <code>{{ hostKey?.fingerprint }}</code>
       </div>
-      <template #footer>
+      <!-- In the content, stuck to the bottom (as in the user form), not the dialog's footer -->
+      <div class="dialog-actions flex flex-wrap items-center justify-end gap-2">
         <Button :label="t('common.cancel')" text @click="cancel" />
         <Button :label="t('ssh.trust')" icon="pi pi-check" :severity="hostKey?.changed ? 'danger' : undefined" @click="trustAndConnect" />
-      </template>
+      </div>
     </Dialog>
   </div>
 </template>

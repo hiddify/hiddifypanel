@@ -115,10 +115,11 @@ function openSettings() {
       </ul>
     </div>
     <Message v-if="error" severity="error" class="mt-3" :closable="false">{{ error }}</Message>
-    <template #footer>
+    <!-- In the content, stuck to the bottom (as in the user form), not the dialog's footer -->
+    <div class="dialog-actions flex flex-wrap items-center justify-end gap-2">
       <Button :label="t('common.cancel')" severity="secondary" outlined @click="visible = false" />
       <Button :label="t('proxy.goToSettings')" severity="secondary" text icon="pi pi-external-link" @click="openSettings" />
       <Button v-if="canQuickEnable" :label="t('proxy.quickEnable')" icon="pi pi-bolt" :loading="saving" @click="quickEnable" />
-    </template>
+    </div>
   </Dialog>
 </template>

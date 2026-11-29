@@ -273,7 +273,7 @@ async function copyIp(ip: string) {
           </ul>
         </section>
         <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
-        <div class="wz__actions">
+        <div class="wz__actions dialog-actions">
           <span />
           <Button type="submit" :label="detecting ? t('domains.wizard.checking') : t('domains.wizard.check')" icon="pi pi-search" icon-pos="right" :loading="detecting" :disabled="!cleanName || !!nameError || takenLocally" />
         </div>
@@ -297,7 +297,7 @@ async function copyIp(ip: string) {
           <TlsPicker v-model="tls" :locked="!tlsShown" :fit="tlsFit" :taken="takenFakeModes" />
         </section>
         <Message v-if="fit[kind] === 'bad'" severity="warn" size="small" :closable="false">{{ t(decoy && tlsMode === 'reality' ? 'domains.wizard.mismatch.reality' : `domains.wizard.mismatch.${kind}`) }}</Message>
-        <div class="wz__actions">
+        <div class="wz__actions dialog-actions">
           <Button :label="t('common.back')" icon="pi pi-arrow-left" severity="secondary" text @click="back" />
           <Button :label="t('domains.wizard.next')" icon="pi pi-arrow-right" icon-pos="right" @click="toAlias" />
         </div>
@@ -319,7 +319,7 @@ async function copyIp(ip: string) {
           </span>
         </div>
         <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
-        <div class="wz__actions">
+        <div class="wz__actions dialog-actions">
           <Button :label="t('common.back')" icon="pi pi-arrow-left" severity="secondary" text :disabled="step === 'saving'" @click="back" />
           <Button type="submit" :label="step === 'saving' ? t('domains.wizard.saving') : t('domains.wizard.add')" icon="pi pi-check" :loading="step === 'saving'" />
         </div>
@@ -329,7 +329,7 @@ async function copyIp(ip: string) {
       <div v-else-if="step === 'cert' && created" key="cert" class="wz__pane">
         <CertProgress :domain-id="created.id" :domain="created.domain" @finished="onCertFinished" />
         <Message v-for="w in warnings" :key="w" severity="warn" size="small" :closable="false"><span class="wz__warn">{{ plain(w) }}</span></Message>
-        <div class="wz__actions">
+        <div class="wz__actions dialog-actions">
           <Button :label="t('domains.wizard.moreSettings')" icon="pi pi-sliders-h" severity="secondary" text @click="editMore" />
           <Button :label="certOk === null ? t('domains.wizard.continueBackground') : t('domains.wizard.finish')" icon="pi pi-check" @click="visible = false" />
         </div>
@@ -341,7 +341,7 @@ async function copyIp(ip: string) {
         <h3 class="wz__q">{{ t('domains.wizard.added', { name: created?.domain || cleanName }) }}</h3>
         <p class="wz__lead">{{ t(decoy ? 'domains.wizard.noCertDecoy' : 'domains.wizard.noCert') }}</p>
         <Message v-for="w in warnings" :key="w" severity="warn" size="small" :closable="false"><span class="wz__warn">{{ plain(w) }}</span></Message>
-        <div class="wz__actions">
+        <div class="wz__actions dialog-actions">
           <Button :label="t('domains.wizard.moreSettings')" icon="pi pi-sliders-h" severity="secondary" text @click="editMore" />
           <Button :label="t('domains.wizard.finish')" icon="pi pi-check" @click="visible = false" />
         </div>

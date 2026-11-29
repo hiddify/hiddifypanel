@@ -104,14 +104,15 @@ function close() {
       <RunPanel v-else-if="run" :key="run.started" :action="run.action" :file="run.log" :started="run.started" :sources="run" @finished="onFinished" @close="close" />
     </template>
 
-    <template #footer>
+    <!-- In the content, stuck to the bottom (as in the user form), not the dialog's footer -->
+    <div class="dialog-actions flex flex-wrap items-center justify-end gap-2">
       <template v-if="stage === 'confirm' && action">
         <Button :label="t('common.cancel')" severity="secondary" text @click="close" />
         <Button :label="t(`apply.action.${action}.button`)" :icon="meta?.icon" :severity="meta?.danger ? 'danger' : undefined" @click="start" />
       </template>
       <Button v-else-if="stage === 'error'" :label="t('donation.close')" severity="secondary" @click="close" />
       <Button v-else-if="stage === 'running'" :label="finished ? t('donation.close') : t('apply.run.hide')" severity="secondary" :text="!finished" @click="close" />
-    </template>
+    </div>
   </Dialog>
 </template>
 

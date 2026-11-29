@@ -60,7 +60,7 @@ async function save() {
       <p class="m-0 text-muted-color text-sm">{{ t('account.configsSub') }}</p>
       <AdditionalConfigsEditor v-model="rows" :disabled="busy" :show-errors="touched" />
       <Message v-if="error" severity="error" :closable="false"><span class="whitespace-pre-line">{{ error }}</span></Message>
-      <div class="flex justify-end gap-2">
+      <div class="dialog-actions flex justify-end gap-2">
         <Button :label="t('common.cancel')" severity="secondary" text :disabled="busy" @click="visible = false" />
         <Button icon="pi pi-check" :label="t('account.configsSave')" :loading="busy" @click="save" />
       </div>

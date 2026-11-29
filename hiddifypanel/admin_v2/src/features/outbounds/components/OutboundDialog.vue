@@ -258,7 +258,7 @@ async function submit() {
 
       <Message v-if="error" severity="error" :closable="false"><span class="whitespace-pre-line">{{ error }}</span></Message>
 
-      <div class="flex flex-wrap justify-end gap-2">
+      <div class="dialog-actions flex flex-wrap justify-end gap-2">
         <Button type="button" :label="t('common.cancel')" severity="secondary" text :disabled="busy" @click="visible = false" />
         <Button type="submit" :icon="editing ? 'pi pi-check' : 'pi pi-plus'" :label="editing ? t('common.save') : t('outbounds.dialog.add')" :loading="busy" />
       </div>

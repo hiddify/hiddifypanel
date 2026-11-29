@@ -322,7 +322,7 @@ function downloadTxt() {
 
       <FormError :error="error" :title="t('users.bulkCreate.failed')" />
 
-      <div class="ubc-actions">
+      <div class="ubc-actions ubc-actions--form dialog-actions">
         <Button type="button" :label="t('common.cancel')" severity="secondary" text :disabled="busy" @click="visible = false" />
         <!-- Create: on top of the users list; the menu adds them at the end instead. The button stays the form's submit (Enter). -->
         <SplitButton
@@ -493,10 +493,11 @@ function downloadTxt() {
     width: 100%;
     justify-content: space-between;
   }
-  .ubc-actions {
+  /* the result step's buttons stack; the form's Cancel / Create stay one row (the sticky bar at the bottom) */
+  .ubc-actions:not(.ubc-actions--form) {
     flex-direction: column-reverse;
   }
-  .ubc-actions :deep(.p-button) {
+  .ubc-actions:not(.ubc-actions--form) :deep(.p-button) {
     width: 100%;
   }
 }

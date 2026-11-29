@@ -59,10 +59,11 @@
     <p class="sv__hint sv__path" dir="ltr">{{ nodePath.length ? nodePath.join(' › ') : t('configTester.sub.whole') }}</p>
     <Textarea v-model="nodeText" class="sv__node font-mono" dir="ltr" :rows="16" :auto-resize="false" spellcheck="false" fluid />
     <Message v-if="nodeError" severity="error" class="mt-2" :closable="false">{{ nodeError }}</Message>
-    <template #footer>
+    <!-- In the content, stuck to the bottom (as in the user form), not the dialog's footer -->
+    <div class="dialog-actions flex flex-wrap items-center justify-end gap-2">
       <Button :label="t('common.cancel')" severity="secondary" text @click="nodeOpen = false" />
       <Button icon="pi pi-check" :label="t('configTester.sub.apply')" @click="applyNode" />
-    </template>
+    </div>
   </Dialog>
 </template>
 

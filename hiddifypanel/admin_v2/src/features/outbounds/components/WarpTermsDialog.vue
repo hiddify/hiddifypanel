@@ -19,12 +19,13 @@
       <Checkbox v-model="checked" binary input-id="warp-tos-accept" :disabled="busy" />
       <label for="warp-tos-accept">{{ t('outbounds.terms.check') }}</label>
     </div>
-    <template #footer>
+    <!-- In the content, stuck to the bottom (as in the user form), not the dialog's footer -->
+    <div class="dialog-actions flex flex-wrap items-center justify-end gap-2">
       <div class="warp-terms__actions">
         <Button type="button" :label="t('outbounds.terms.cancel')" severity="secondary" text :disabled="busy" @click="cancel" />
         <Button type="button" :label="t('outbounds.terms.accept')" icon="pi pi-check" :disabled="!checked || busy" :loading="busy" @click="accept" />
       </div>
-    </template>
+    </div>
   </Dialog>
 </template>
 

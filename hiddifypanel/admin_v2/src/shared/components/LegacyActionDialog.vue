@@ -126,10 +126,11 @@ function reload() {
         @load="onLoad"
       />
     </div>
-    <template #footer>
+    <!-- In the content, stuck to the bottom (as in the user form), not the dialog's footer -->
+    <div class="dialog-actions flex flex-wrap items-center justify-end gap-2">
       <Button v-if="action?.method === 'get'" icon="pi pi-refresh" :label="t('legacy.refresh')" severity="secondary" text @click="reload" />
       <Button :label="t('donation.close')" severity="secondary" @click="visible = false" />
-    </template>
+    </div>
   </Dialog>
 </template>
 

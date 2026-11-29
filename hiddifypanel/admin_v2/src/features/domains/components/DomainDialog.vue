@@ -368,12 +368,13 @@ async function save() {
 
       <Message v-if="error" severity="error" :closable="false" class="dd__error">{{ error }}</Message>
       <button type="submit" hidden />
+      <!-- In the content, stuck to the bottom (as in the user form), not the dialog's footer: the form shows under it -->
+      <div class="dialog-actions flex justify-end gap-2">
+        <Button type="button" :label="t('common.cancel')" severity="secondary" text @click="visible = false" />
+        <Button type="submit" :label="t('common.save')" icon="pi pi-check" :loading="busy" :disabled="!canSave" />
+      </div>
     </form>
 
-    <template #footer>
-      <Button :label="t('common.cancel')" severity="secondary" text @click="visible = false" />
-      <Button :label="t('common.save')" icon="pi pi-check" :loading="busy" :disabled="!canSave" @click="save" />
-    </template>
   </Dialog>
 </template>
 
