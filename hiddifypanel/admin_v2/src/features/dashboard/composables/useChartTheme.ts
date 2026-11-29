@@ -57,8 +57,11 @@ export function nodeColor(id: number): string {
 interface TipChart {
   canvas: HTMLCanvasElement | null
   width: number
+  height: number
   tooltip?: { setActiveElements: (active: [], at: { x: number; y: number }) => void }
   update: (mode?: string) => void
+  /** Chart.js's last pointer event, replayed on every update */
+  _lastEvent?: unknown
 }
 
 interface ExternalTooltipContext {
@@ -83,13 +86,23 @@ interface ExternalTooltipContext {
 /** The chart whose card is open. Touch never sends a "pointer left", so Chart.js keeps a tapped chart's card up; a
  *  finger put on another chart to scroll then opened a second one. One card at a time, and a scroll closes it. */
 let openTipChart: TipChart | null = null
+/** The open card itself: a live chart is made again when its data changes (the old one destroyed, its canvas gone), and
+ * its card, found from the canvas, then stayed open: a scroll left it where it was, under the top bar */
+let openTipEl: HTMLDivElement | null = null
 let scrollWatched = false
 
 function closeTip(chart: TipChart) {
-  if (openTipChart === chart) openTipChart = null
   const tip = chart.canvas?.parentElement?.querySelector<HTMLDivElement>(':scope > .chart-tip')
   if (tip) tip.style.opacity = '0'
+  if (openTipChart === chart) {
+    openTipChart = null
+    if (openTipEl) openTipEl.style.opacity = '0'
+    openTipEl = null
+  }
   if (!chart.canvas) return // destroyed
+  // Chart.js replays the last pointer event on each update: a live chart (Node Health, every few seconds) opened the
+  // closed card again where it was, after the page had scrolled it under the top bar
+  chart._lastEvent = null
   chart.tooltip?.setActiveElements([], { x: 0, y: 0 })
   chart.update('none')
 }
@@ -123,10 +136,13 @@ function domTooltip(above = false) {
     if (tooltip.opacity === 0) {
       el.style.opacity = '0'
       if (openTipChart === chart) openTipChart = null
+      if (openTipEl === el) openTipEl = null
       return
     }
     if (openTipChart && openTipChart !== chart) closeTip(openTipChart)
+    if (openTipEl && openTipEl !== el) openTipEl.style.opacity = '0'
     openTipChart = chart
+    openTipEl = el
     watchScroll()
     el.dir = document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr'
     el.replaceChildren()
@@ -153,11 +169,35 @@ function domTooltip(above = false) {
     ;(tooltip.body ?? []).forEach((body, i) => body.lines.forEach((line) => row(line, '', tooltip.labelColors?.[i]?.backgroundColor ?? tooltip.labelColors?.[i]?.borderColor)))
     ;(tooltip.footer ?? []).forEach((line) => row(line, 'chart-tip__row--foot'))
     el.style.opacity = '1'
-    const x = Math.max(0, Math.min(chart.width - el.offsetWidth, tooltip.caretX - el.offsetWidth / 2))
-    const y = tooltip.caretY - el.offsetHeight - 14
+    const w = el.offsetWidth
+    const h = el.offsetHeight
+    const GAP = 14
+    // Where the box can go: inside the chart (``above``: also over what is above it), and only on the part of the
+    // page the person sees. The fixed top bar hides the top of a chart scrolled up under it: a box put above a point
+    // there was under the bar, cut off and blurred by its glass.
+    const box = chart.canvas.getBoundingClientRect()
+    const barBottom = document.querySelector('.layout-topbar')?.getBoundingClientRect().bottom ?? 0
+    const top = above ? barBottom - box.top : Math.max(0, barBottom - box.top)
+    const bottom = Math.min(above ? Infinity : chart.height, window.innerHeight - box.top)
+    let x = Math.max(0, Math.min(chart.width - w, tooltip.caretX - w / 2))
+    let y = tooltip.caretY - h - GAP
+    if (y < top) {
+      // Below the point; a point itself under the bar (the top of a tall bar): just below the bar
+      const below = Math.max(tooltip.caretY + GAP, top)
+      if (below + h <= bottom) y = below
+      else {
+        // No room above or below the point (a tall box, a point halfway up): beside it, inside what is seen. Below
+        // it, the box ran past the chart's bottom and the card cut its last rows off.
+        y = Math.max(top, Math.min(bottom - h, tooltip.caretY - h / 2))
+        const right = tooltip.caretX + GAP
+        const left = tooltip.caretX - GAP - w
+        const rtl = el.dir === 'rtl'
+        if (rtl ? left >= 0 : right + w <= chart.width) x = rtl ? left : right
+        else if (rtl ? right + w <= chart.width : left >= 0) x = rtl ? right : left
+      }
+    }
     el.style.left = `${x}px`
-    // ``above``: a short chart has no room inside it, the box goes over what is above it
-    el.style.top = `${y < 0 && !above ? tooltip.caretY + 14 : y}px`
+    el.style.top = `${y}px`
   }
 }
 
