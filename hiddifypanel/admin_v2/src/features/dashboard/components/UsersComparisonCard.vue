@@ -148,7 +148,7 @@ const onlineShare = computed(() => {
     <template #actions>
       <ChartViewSwitch v-model="view" :options="viewOptions" :label="t('dashboard.views.switch')" />
       <ChartStyleButton v-model="style" :types="view === 'bars' ? BAR_TYPES : []" :toggles="view === 'bars' ? ['grid'] : []" :accent="SERIES.online" @reset="resetStyle" />
-      <SelectButton v-model="mode" :options="modeOptions" option-label="label" option-value="value" :allow-empty="false" size="small" :aria-label="t('dashboard.usersComparison')">
+      <SelectButton v-model="mode" class="users-modes" :options="modeOptions" option-label="label" option-value="value" :allow-empty="false" size="small" :aria-label="t('dashboard.usersComparison')">
         <template #option="{ option }">
           <span class="users-mode"><i :class="option.icon" />{{ option.label }}</span>
         </template>
@@ -225,6 +225,19 @@ const onlineShare = computed(() => {
   align-items: center;
   gap: 0.35rem;
   font-size: 0.78rem;
+}
+/* On a narrow card the two modes share its width: a long label wraps instead of running past the card */
+.users-modes {
+  max-width: 100%;
+}
+.users-modes :deep(.p-togglebutton) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.users-modes .users-mode {
+  white-space: normal;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .users-compare__note {
   display: flex;

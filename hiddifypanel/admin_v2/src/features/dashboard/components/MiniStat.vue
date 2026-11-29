@@ -47,9 +47,8 @@ defineProps<{
   letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--p-text-muted-color);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* A long label (German, Burmese, a narrow phone) goes on to a second line instead of being cut */
+  overflow-wrap: anywhere;
 }
 .mini__value {
   margin: 0.1rem 0 0;
