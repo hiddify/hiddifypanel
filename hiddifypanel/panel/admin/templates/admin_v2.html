@@ -46,7 +46,7 @@
   </head>
   <body>
     <div id="app"></div>
-    {% with splash_root='app', splash_hex=true, splash_logo='#29384a', splash_bg='radial-gradient(130% 90% at 50% 38%, #f7faff 0%, #e6eefd 55%, #d3e0f9 100%)', splash_logo_dark='#e6ecfa', splash_bg_dark='radial-gradient(130% 90% at 50% 38%, #1d2847 0%, #131b35 55%, #0b1022 100%)', splash_dark_key='admin_v2_dark' %}{% include 'pwa_splash.html' %}{% endwith %}
+    {% with splash_color=hutils.flask.icon_color('admin'), splash_root='app', splash_hex=true, splash_logo='#29384a', splash_bg='radial-gradient(130% 90% at 50% 38%, #f7faff 0%, #e6eefd 55%, #d3e0f9 100%)', splash_logo_dark='#e6ecfa', splash_bg_dark='radial-gradient(130% 90% at 50% 38%, #1d2847 0%, #131b35 55%, #0b1022 100%)', splash_dark_key='admin_v2_dark' %}{% include 'pwa_splash.html' %}{% endwith %}
     <!-- After the launch screen: a stylesheet in the head holds back the first paint until it has loaded, so the
          installed app showed a white page that long; here the launch screen is drawn first. -->
     <link rel="stylesheet" crossorigin href="{{ static_css }}">

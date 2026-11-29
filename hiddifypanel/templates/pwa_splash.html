@@ -4,7 +4,8 @@
       splash_root: the id the app mounts into; splash_logo / splash_bg: the logo (or name) and background colors (a
       background may be a gradient); splash_logo_dark / splash_bg_dark / splash_dark_key: the same in dark mode, when
       localStorage[key] is '1'; splash_hex: the admin panel's hexagon logo (as in its top bar), embossed, glowing, standing on a surface; splash_tile: the user page's
-      blue tile icon, the same way. -#}
+      blue tile icon, the same way; splash_color: the color chosen for the app icon (hutils.flask.icon_color), the logo
+      takes its shades (none: the stock blue). -#}
 <style>
   #pwa-splash {
     position: fixed;
@@ -45,7 +46,7 @@
     position: absolute;
     inset: 6% -8% -14%;
     border-radius: 50%;
-    background: radial-gradient(closest-side, rgba(37, 99, 235, 0.36), rgba(59, 130, 246, 0.16) 55%, rgba(59, 130, 246, 0));
+    background: radial-gradient(closest-side, var(--pwa-glow-a, rgba(37, 99, 235, 0.36)), var(--pwa-glow-b, rgba(59, 130, 246, 0.16)) 55%, rgba(59, 130, 246, 0));
   }
   #pwa-splash .pwa-splash__hexwrap::before,
   #pwa-splash .pwa-splash__hexwrap::after {
@@ -84,7 +85,7 @@
   }
   #pwa-splash .pwa-splash__hexwrap--tile .pwa-splash__glow {
     inset: 12% 2% -2%;
-    background: radial-gradient(closest-side, rgba(10, 132, 255, 0.36), rgba(10, 132, 255, 0.15) 55%, rgba(10, 132, 255, 0));
+    background: radial-gradient(closest-side, var(--pwa-glow-a, rgba(10, 132, 255, 0.36)), var(--pwa-glow-b, rgba(10, 132, 255, 0.15)) 55%, rgba(10, 132, 255, 0));
   }
   #pwa-splash[data-dark='1'] .pwa-splash__hexwrap::before {
     background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.25) 55%, rgba(0, 0, 0, 0));
@@ -122,7 +123,7 @@
     <svg class="pwa-splash__hex" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" shape-rendering="geometricPrecision">
       <defs>
         <linearGradient id="pwa-splash-ring" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#6aa6ff" /><stop offset="0.5" stop-color="#3b7cf0" /><stop offset="1" stop-color="#1d4ed8" />
+          <stop offset="0" style="stop-color: var(--pwa-c1, #6aa6ff)" /><stop offset="0.5" style="stop-color: var(--pwa-c2, #3b7cf0)" /><stop offset="1" style="stop-color: var(--pwa-c3, #1d4ed8)" />
         </linearGradient>
         <linearGradient id="pwa-splash-ringlight" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#ffffff" stop-opacity="0.55" /><stop offset="0.45" stop-color="#ffffff" stop-opacity="0" />
@@ -134,7 +135,7 @@
           <stop offset="0" stop-color="#ffffff" stop-opacity="0.9" /><stop offset="1" stop-color="#ffffff" stop-opacity="0" />
         </linearGradient>
         <linearGradient id="pwa-splash-ink" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#6aa4ff" /><stop offset="0.55" stop-color="#2f6ef0" /><stop offset="1" stop-color="#1a45c9" />
+          <stop offset="0" style="stop-color: var(--pwa-c1, #6aa4ff)" /><stop offset="0.55" style="stop-color: var(--pwa-c2, #2f6ef0)" /><stop offset="1" style="stop-color: var(--pwa-c3, #1a45c9)" />
         </linearGradient>
         <clipPath id="pwa-splash-tile"><path d="{{ hex }}" transform="translate(512,512) scale(0.927) translate(-512,-512)" /></clipPath>
         <!-- the logo's lit top rim: the logo minus itself moved down -->
@@ -151,9 +152,9 @@
       </g>
       <g transform="translate(68.7,32.4) scale(1.385)" stroke-width="12" stroke-linejoin="round">
         <!-- the logo's shadow on the glass: the same shapes, moved down, faint (vector, no blur filter) -->
-        <g fill="#1e3a8a" stroke="#1e3a8a" opacity="0.07" transform="translate(0,12)"><path d="M158,372 L234,328 L234,416 L283,416 L283,292 L356,249 L356,467 L283,467 L283,424 L234,424 L234,467 L158,467 Z" /><path d="M407,226 L482,181 L482,254 L407,254 Z" /><rect x="407" y="286" width="75" height="181" /></g>
-        <g fill="#1e3a8a" stroke="#1e3a8a" opacity="0.1" transform="translate(0,7)"><path d="M158,372 L234,328 L234,416 L283,416 L283,292 L356,249 L356,467 L283,467 L283,424 L234,424 L234,467 L158,467 Z" /><path d="M407,226 L482,181 L482,254 L407,254 Z" /><rect x="407" y="286" width="75" height="181" /></g>
-        <g fill="#1e3a8a" stroke="#1e3a8a" opacity="0.14" transform="translate(0,3.5)"><path d="M158,372 L234,328 L234,416 L283,416 L283,292 L356,249 L356,467 L283,467 L283,424 L234,424 L234,467 L158,467 Z" /><path d="M407,226 L482,181 L482,254 L407,254 Z" /><rect x="407" y="286" width="75" height="181" /></g>
+        <g style="fill: var(--pwa-c4, #1e3a8a); stroke: var(--pwa-c4, #1e3a8a)" opacity="0.07" transform="translate(0,12)"><path d="M158,372 L234,328 L234,416 L283,416 L283,292 L356,249 L356,467 L283,467 L283,424 L234,424 L234,467 L158,467 Z" /><path d="M407,226 L482,181 L482,254 L407,254 Z" /><rect x="407" y="286" width="75" height="181" /></g>
+        <g style="fill: var(--pwa-c4, #1e3a8a); stroke: var(--pwa-c4, #1e3a8a)" opacity="0.1" transform="translate(0,7)"><path d="M158,372 L234,328 L234,416 L283,416 L283,292 L356,249 L356,467 L283,467 L283,424 L234,424 L234,467 L158,467 Z" /><path d="M407,226 L482,181 L482,254 L407,254 Z" /><rect x="407" y="286" width="75" height="181" /></g>
+        <g style="fill: var(--pwa-c4, #1e3a8a); stroke: var(--pwa-c4, #1e3a8a)" opacity="0.14" transform="translate(0,3.5)"><path d="M158,372 L234,328 L234,416 L283,416 L283,292 L356,249 L356,467 L283,467 L283,424 L234,424 L234,467 L158,467 Z" /><path d="M407,226 L482,181 L482,254 L407,254 Z" /><rect x="407" y="286" width="75" height="181" /></g>
         <g fill="url(#pwa-splash-ink)" stroke="url(#pwa-splash-ink)"><path d="M158,372 L234,328 L234,416 L283,416 L283,292 L356,249 L356,467 L283,467 L283,424 L234,424 L234,467 L158,467 Z" /><path d="M407,226 L482,181 L482,254 L407,254 Z" /><rect x="407" y="286" width="75" height="181" /></g>
         <rect x="140" y="160" width="360" height="330" fill="#ffffff" opacity="0.6" mask="url(#pwa-splash-rim)" />
       </g>
@@ -167,10 +168,10 @@
     <svg class="pwa-splash__hex" xmlns="http://www.w3.org/2000/svg" viewBox="-72 -56 1168 1168" shape-rendering="geometricPrecision">
       <defs>
         <linearGradient id="pwa-splash-tilebody" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#3ea0ff" /><stop offset="0.5" stop-color="#1688ff" /><stop offset="1" stop-color="#0866e0" />
+          <stop offset="0" style="stop-color: var(--pwa-c1, #3ea0ff)" /><stop offset="0.5" style="stop-color: var(--pwa-c2, #1688ff)" /><stop offset="1" style="stop-color: var(--pwa-c3, #0866e0)" />
         </linearGradient>
         <radialGradient id="pwa-splash-tileedge" cx="0.5" cy="0.5" r="0.72">
-          <stop offset="0.62" stop-color="#ffffff" stop-opacity="0" /><stop offset="1" stop-color="#cfe6ff" stop-opacity="0.6" />
+          <stop offset="0.62" stop-color="#ffffff" stop-opacity="0" /><stop offset="1" style="stop-color: var(--pwa-c0, #cfe6ff)" stop-opacity="0.6" />
         </radialGradient>
         <linearGradient id="pwa-splash-tileshine" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#ffffff" stop-opacity="0.42" /><stop offset="1" stop-color="#ffffff" stop-opacity="0" />
@@ -180,7 +181,7 @@
         </linearGradient>
         <linearGradient id="pwa-splash-tilebevel" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#ffffff" stop-opacity="0.75" /><stop offset="0.35" stop-color="#ffffff" stop-opacity="0.08" />
-          <stop offset="0.7" stop-color="#0a4fc4" stop-opacity="0.08" /><stop offset="1" stop-color="#063a9a" stop-opacity="0.6" />
+          <stop offset="0.7" style="stop-color: var(--pwa-c3, #0a4fc4)" stop-opacity="0.08" /><stop offset="1" style="stop-color: var(--pwa-c4, #063a9a)" stop-opacity="0.6" />
         </linearGradient>
         <path id="pwa-splash-tileshape" d="M1012.0,512.0 L1011.9,628.4 L1011.7,665.6 L1011.4,692.6 L1010.9,714.6 L1010.3,733.4 L1009.5,750.1 L1008.6,765.1 L1007.6,778.8 L1006.4,791.4 L1005.1,803.2 L1003.7,814.2 L1002.1,824.6 L1000.3,834.4 L998.4,843.7 L996.4,852.5 L994.2,860.9 L991.9,868.9 L989.4,876.6 L986.8,883.9 L984.0,890.9 L981.1,897.7 L978.0,904.1 L974.8,910.3 L971.4,916.3 L967.8,922.0 L964.0,927.4 L960.1,932.7 L956.0,937.8 L951.7,942.6 L947.3,947.3 L942.6,951.7 L937.8,956.0 L932.7,960.1 L927.4,964.0 L922.0,967.8 L916.3,971.4 L910.3,974.8 L904.1,978.0 L897.7,981.1 L890.9,984.0 L883.9,986.8 L876.6,989.4 L868.9,991.9 L860.9,994.2 L852.5,996.4 L843.7,998.4 L834.4,1000.3 L824.6,1002.1 L814.2,1003.7 L803.2,1005.1 L791.4,1006.4 L778.8,1007.6 L765.1,1008.6 L750.1,1009.5 L733.4,1010.3 L714.6,1010.9 L692.6,1011.4 L665.6,1011.7 L628.4,1011.9 L512.0,1012.0 L395.6,1011.9 L358.4,1011.7 L331.4,1011.4 L309.4,1010.9 L290.6,1010.3 L273.9,1009.5 L258.9,1008.6 L245.2,1007.6 L232.6,1006.4 L220.8,1005.1 L209.8,1003.7 L199.4,1002.1 L189.6,1000.3 L180.3,998.4 L171.5,996.4 L163.1,994.2 L155.1,991.9 L147.4,989.4 L140.1,986.8 L133.1,984.0 L126.3,981.1 L119.9,978.0 L113.7,974.8 L107.7,971.4 L102.0,967.8 L96.6,964.0 L91.3,960.1 L86.2,956.0 L81.4,951.7 L76.7,947.3 L72.3,942.6 L68.0,937.8 L63.9,932.7 L60.0,927.4 L56.2,922.0 L52.6,916.3 L49.2,910.3 L46.0,904.1 L42.9,897.7 L40.0,890.9 L37.2,883.9 L34.6,876.6 L32.1,868.9 L29.8,860.9 L27.6,852.5 L25.6,843.7 L23.7,834.4 L21.9,824.6 L20.3,814.2 L18.9,803.2 L17.6,791.4 L16.4,778.8 L15.4,765.1 L14.5,750.1 L13.7,733.4 L13.1,714.6 L12.6,692.6 L12.3,665.6 L12.1,628.4 L12.0,512.0 L12.1,395.6 L12.3,358.4 L12.6,331.4 L13.1,309.4 L13.7,290.6 L14.5,273.9 L15.4,258.9 L16.4,245.2 L17.6,232.6 L18.9,220.8 L20.3,209.8 L21.9,199.4 L23.7,189.6 L25.6,180.3 L27.6,171.5 L29.8,163.1 L32.1,155.1 L34.6,147.4 L37.2,140.1 L40.0,133.1 L42.9,126.3 L46.0,119.9 L49.2,113.7 L52.6,107.7 L56.2,102.0 L60.0,96.6 L63.9,91.3 L68.0,86.2 L72.3,81.4 L76.7,76.7 L81.4,72.3 L86.2,68.0 L91.3,63.9 L96.6,60.0 L102.0,56.2 L107.7,52.6 L113.7,49.2 L119.9,46.0 L126.3,42.9 L133.1,40.0 L140.1,37.2 L147.4,34.6 L155.1,32.1 L163.1,29.8 L171.5,27.6 L180.3,25.6 L189.6,23.7 L199.4,21.9 L209.8,20.3 L220.8,18.9 L232.6,17.6 L245.2,16.4 L258.9,15.4 L273.9,14.5 L290.6,13.7 L309.4,13.1 L331.4,12.6 L358.4,12.3 L395.6,12.1 L512.0,12.0 L628.4,12.1 L665.6,12.3 L692.6,12.6 L714.6,13.1 L733.4,13.7 L750.1,14.5 L765.1,15.4 L778.8,16.4 L791.4,17.6 L803.2,18.9 L814.2,20.3 L824.6,21.9 L834.4,23.7 L843.7,25.6 L852.5,27.6 L860.9,29.8 L868.9,32.1 L876.6,34.6 L883.9,37.2 L890.9,40.0 L897.7,42.9 L904.1,46.0 L910.3,49.2 L916.3,52.6 L922.0,56.2 L927.4,60.0 L932.7,63.9 L937.8,68.0 L942.6,72.3 L947.3,76.7 L951.7,81.4 L956.0,86.2 L960.1,91.3 L964.0,96.6 L967.8,102.0 L971.4,107.7 L974.8,113.7 L978.0,119.9 L981.1,126.3 L984.0,133.1 L986.8,140.1 L989.4,147.4 L991.9,155.1 L994.2,163.1 L996.4,171.5 L998.4,180.3 L1000.3,189.6 L1002.1,199.4 L1003.7,209.8 L1005.1,220.8 L1006.4,232.6 L1007.6,245.2 L1008.6,258.9 L1009.5,273.9 L1010.3,290.6 L1010.9,309.4 L1011.4,331.4 L1011.7,358.4 L1011.9,395.6 Z" />
         <clipPath id="pwa-splash-tileclip"><use href="#pwa-splash-tileshape" /></clipPath>
@@ -191,7 +192,7 @@
       </defs>
       <!-- the shadow around the tile: its outline, a little bigger and lower each time, each very faint, so they add up
            to a soft shadow (vector, no blur filter) -->
-      <g fill="#16306b" fill-opacity="0.024"><use href="#pwa-splash-tileshape" transform="translate(512,514.3) scale(1.0017,1.0025) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,516.6) scale(1.0034,1.0050) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,518.9) scale(1.0051,1.0075) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,521.2) scale(1.0068,1.0100) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,523.5) scale(1.0085,1.0125) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,525.8) scale(1.0102,1.0150) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,528.1) scale(1.0119,1.0175) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,530.4) scale(1.0136,1.0200) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,532.7) scale(1.0153,1.0225) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,535.0) scale(1.0170,1.0250) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,537.3) scale(1.0187,1.0275) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,539.6) scale(1.0204,1.0300) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,541.9) scale(1.0221,1.0325) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,544.2) scale(1.0238,1.0350) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,546.5) scale(1.0255,1.0375) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,548.8) scale(1.0272,1.0400) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,551.1) scale(1.0289,1.0425) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,553.4) scale(1.0306,1.0450) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,555.7) scale(1.0323,1.0475) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,558.0) scale(1.0340,1.0500) translate(-512,-512)" /></g>
+      <g style="fill: var(--pwa-c5, #16306b)" fill-opacity="0.024"><use href="#pwa-splash-tileshape" transform="translate(512,514.3) scale(1.0017,1.0025) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,516.6) scale(1.0034,1.0050) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,518.9) scale(1.0051,1.0075) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,521.2) scale(1.0068,1.0100) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,523.5) scale(1.0085,1.0125) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,525.8) scale(1.0102,1.0150) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,528.1) scale(1.0119,1.0175) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,530.4) scale(1.0136,1.0200) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,532.7) scale(1.0153,1.0225) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,535.0) scale(1.0170,1.0250) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,537.3) scale(1.0187,1.0275) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,539.6) scale(1.0204,1.0300) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,541.9) scale(1.0221,1.0325) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,544.2) scale(1.0238,1.0350) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,546.5) scale(1.0255,1.0375) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,548.8) scale(1.0272,1.0400) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,551.1) scale(1.0289,1.0425) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,553.4) scale(1.0306,1.0450) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,555.7) scale(1.0323,1.0475) translate(-512,-512)" /><use href="#pwa-splash-tileshape" transform="translate(512,558.0) scale(1.0340,1.0500) translate(-512,-512)" /></g>
       <use href="#pwa-splash-tileshape" fill="url(#pwa-splash-tilebody)" />
       <g clip-path="url(#pwa-splash-tileclip)">
         <use href="#pwa-splash-tileshape" fill="url(#pwa-splash-tileedge)" />
@@ -200,9 +201,9 @@
       </g>
       <g transform="translate(-64,-71) scale(1.8)" stroke-width="12" stroke-linejoin="round">
         <!-- the logo's shadow on the glass: the same shapes, moved down, faint (vector, no blur filter) -->
-        <g fill="#0a3d99" stroke="#0a3d99" opacity="0.1" transform="translate(0,10)"><path d="M158,372 L234,328 L234,416 L283,416 L283,292 L356,249 L356,467 L283,467 L283,424 L234,424 L234,467 L158,467 Z" /><path d="M407,226 L482,181 L482,254 L407,254 Z" /><rect x="407" y="286" width="75" height="181" /></g>
-        <g fill="#0a3d99" stroke="#0a3d99" opacity="0.14" transform="translate(0,6)"><path d="M158,372 L234,328 L234,416 L283,416 L283,292 L356,249 L356,467 L283,467 L283,424 L234,424 L234,467 L158,467 Z" /><path d="M407,226 L482,181 L482,254 L407,254 Z" /><rect x="407" y="286" width="75" height="181" /></g>
-        <g fill="#0a3d99" stroke="#0a3d99" opacity="0.2" transform="translate(0,3)"><path d="M158,372 L234,328 L234,416 L283,416 L283,292 L356,249 L356,467 L283,467 L283,424 L234,424 L234,467 L158,467 Z" /><path d="M407,226 L482,181 L482,254 L407,254 Z" /><rect x="407" y="286" width="75" height="181" /></g>
+        <g style="fill: var(--pwa-c4, #0a3d99); stroke: var(--pwa-c4, #0a3d99)" opacity="0.1" transform="translate(0,10)"><path d="M158,372 L234,328 L234,416 L283,416 L283,292 L356,249 L356,467 L283,467 L283,424 L234,424 L234,467 L158,467 Z" /><path d="M407,226 L482,181 L482,254 L407,254 Z" /><rect x="407" y="286" width="75" height="181" /></g>
+        <g style="fill: var(--pwa-c4, #0a3d99); stroke: var(--pwa-c4, #0a3d99)" opacity="0.14" transform="translate(0,6)"><path d="M158,372 L234,328 L234,416 L283,416 L283,292 L356,249 L356,467 L283,467 L283,424 L234,424 L234,467 L158,467 Z" /><path d="M407,226 L482,181 L482,254 L407,254 Z" /><rect x="407" y="286" width="75" height="181" /></g>
+        <g style="fill: var(--pwa-c4, #0a3d99); stroke: var(--pwa-c4, #0a3d99)" opacity="0.2" transform="translate(0,3)"><path d="M158,372 L234,328 L234,416 L283,416 L283,292 L356,249 L356,467 L283,467 L283,424 L234,424 L234,467 L158,467 Z" /><path d="M407,226 L482,181 L482,254 L407,254 Z" /><rect x="407" y="286" width="75" height="181" /></g>
         <g fill="url(#pwa-splash-white)" stroke="url(#pwa-splash-white)"><path d="M158,372 L234,328 L234,416 L283,416 L283,292 L356,249 L356,467 L283,467 L283,424 L234,424 L234,467 L158,467 Z" /><path d="M407,226 L482,181 L482,254 L407,254 Z" /><rect x="407" y="286" width="75" height="181" /></g>
         <rect x="140" y="160" width="360" height="330" fill="#ffffff" opacity="0.9" mask="url(#pwa-splash-tilerim)" />
       </g>
@@ -234,6 +235,18 @@
     splash.style.setProperty('--pwa-splash-bg', dark ? {{ (splash_bg_dark or splash_bg) | tojson }} : {{ splash_bg | tojson }})
     splash.style.setProperty('--pwa-splash-logo', dark ? {{ (splash_logo_dark or splash_logo) | tojson }} : {{ splash_logo | tojson }})
     splash.dataset.dark = dark ? '1' : '0'
+    // The color chosen for the app icon (App Color): the logo in its shades, as the installed icon. None: the stock blue.
+    var chosen = {{ (splash_color or '') | tojson }}
+    if (/^[0-9a-fA-F]{6}$/.test(chosen)) {
+      var rgb = [0, 2, 4].map(function (i) { return parseInt(chosen.slice(i, i + 2), 16) })
+      var mix = function (to, t) {
+        return '#' + rgb.map(function (c) { return ('0' + Math.round(c + (to - c) * t).toString(16)).slice(-2) }).join('')
+      }
+      var shades = { c0: mix(255, 0.78), c1: mix(255, 0.32), c2: mix(0, 0.02), c3: mix(0, 0.24), c4: mix(0, 0.5), c5: mix(0, 0.7) }
+      for (var k in shades) splash.style.setProperty('--pwa-' + k, shades[k])
+      splash.style.setProperty('--pwa-glow-a', 'rgba(' + rgb.join(',') + ',0.36)')
+      splash.style.setProperty('--pwa-glow-b', 'rgba(' + rgb.join(',') + ',0.15)')
+    }
     splash.hidden = false
 
     // Shown at least until the logo has faded in, then faded out once the app has drawn something.
