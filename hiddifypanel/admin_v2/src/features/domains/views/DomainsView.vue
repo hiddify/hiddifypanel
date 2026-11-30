@@ -64,6 +64,7 @@
             'dm-row--new': d.id === justChanged,
             'dm-row--lifted': d.id === rowDrag.lifted.value,
             'dm-row--held': d.id === rowDrag.held.value,
+            'dm-row--bumped': d.id === rowDrag.bumped.value,
           }"
         >
           <!-- Head: order, type, the address (copy) and its badges; the actions at the far side -->
@@ -612,6 +613,11 @@ function move(d: DomainRow, delta: number) {
  */
 const rowDrag = useDragSort({
   item: (id) => document.querySelector<HTMLElement>(`[data-domain-id="${id}"]`),
+  // Pinned domains stay on top: one dragged above them stops under them, and they shake (locked)
+  locked: (id) => {
+    const row = state.value?.domains.find((r) => r.id === id)
+    return !!row && pinned(row)
+  },
   onDrop: (ids, from, to) => {
     if (filtering.value) return false
     const id = ids[from] as number
@@ -944,6 +950,34 @@ onBeforeUnmount(() => feed?.stop())
   color: #fff;
   background: var(--p-indigo-500, #6366f1);
   box-shadow: 0 2px 6px -2px color-mix(in srgb, var(--p-indigo-500, #6366f1) 70%, transparent);
+}
+/* A pinned row another domain is dragged against: a small shake, it is locked in its place */
+.dm-row--bumped {
+  animation: dm-locked-shake 0.4s ease-in-out;
+}
+@keyframes dm-locked-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-4px);
+  }
+  40% {
+    transform: translateX(4px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dm-row--bumped {
+    animation: none;
+    outline: 2px solid var(--p-amber-500, #f59e0b);
+  }
 }
 /* Pinned (sub-link only): always first in the list, a pin on the number's corner */
 .dm-row__pin {
