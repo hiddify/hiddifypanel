@@ -42,7 +42,7 @@
 
     <div v-else class="settings-layout">
       <!-- Category navigation: sidebar on desktop, scrollable chips on mobile -->
-      <nav ref="navEl" class="settings-nav" :aria-label="t('settings.categories')">
+      <nav ref="navEl" class="settings-nav" :class="{ 'settings-nav--empty': !visibleCategories.length }" :aria-label="t('settings.categories')">
         <button
           v-for="cat in visibleCategories"
           :key="cat.id"
@@ -864,9 +864,17 @@ onBeforeUnmount(() => {
 }
 
 /* Mobile: the category list becomes a sticky, horizontally scrolling chip bar. */
+/* A search that matches nothing leaves no category: the empty nav's card (a bare white bar on a phone) goes; on a
+   desktop its column stays, so the "no match" note keeps its place */
+.settings-nav--empty {
+  visibility: hidden;
+}
 @media (max-width: 991px) {
   .settings-layout {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .settings-nav--empty {
+    display: none;
   }
   .settings-nav {
     top: calc(4.25rem + var(--safe-top));
