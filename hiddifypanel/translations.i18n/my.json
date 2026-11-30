@@ -1274,7 +1274,8 @@
         "title": "ဒိုမိန်းတစ်ခု ထည့်ရန်",
         "tlsQ": "ဘယ် TLS လဲ?",
         "unlikely": "DNS မကိုက်ညီပါ"
-      }
+      },
+      "pinnedTop": "အမြဲ အပေါ်ဆုံး - “subscription link သာ” ဒိုမိန်းများ ပထမ လာသည်"
     },
     "donation": {
       "close": "ပိတ်ရန်",

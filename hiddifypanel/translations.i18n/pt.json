@@ -1272,7 +1272,8 @@
         "title": "Adicionar um domínio",
         "tlsQ": "Qual TLS?",
         "unlikely": "O DNS não corresponde"
-      }
+      },
+      "pinnedTop": "Sempre no topo: domínios “só link de assinatura” vêm primeiro"
     },
     "donation": {
       "close": "Fechar",

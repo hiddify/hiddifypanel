@@ -1916,7 +1916,8 @@
         "title": "Domen goş",
         "tlsQ": "Haýsy TLS?",
         "unlikely": "DNS gabat gelmeýär"
-      }
+      },
+      "pinnedTop": "Hemişe ýokarda: “diňe abuna baglanyşygy” domenleri birinji gelýär"
     },
     "donation": {
       "close": "Ýap",

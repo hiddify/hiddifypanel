@@ -1916,7 +1916,8 @@
         "title": "Domen qoʻshish",
         "tlsQ": "Qaysi TLS?",
         "unlikely": "DNS mos kelmaydi"
-      }
+      },
+      "pinnedTop": "Doim tepada: “faqat obuna havolasi” domenlari birinchi keladi"
     },
     "donation": {
       "close": "Yopish",

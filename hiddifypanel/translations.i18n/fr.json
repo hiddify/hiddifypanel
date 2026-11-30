@@ -1916,7 +1916,8 @@
         "title": "Ajouter un domaine",
         "tlsQ": "Quel TLS ?",
         "unlikely": "Le DNS ne correspond pas"
-      }
+      },
+      "pinnedTop": "Toujours en haut : les domaines « lien d’abonnement seul » viennent en premier"
     },
     "donation": {
       "close": "Fermer",
