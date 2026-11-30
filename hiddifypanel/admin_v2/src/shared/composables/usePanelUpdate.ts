@@ -1,6 +1,16 @@
 import { reactive, ref } from 'vue'
 import { getHttp } from '@/core/api/client'
 
+/** One published version of the panel on GitHub */
+export interface PanelRelease {
+  version: string
+  /** ISO time it was published */
+  date: string | null
+  url: string | null
+  /** the release's own notes (markdown), '' when it has none */
+  notes: string
+}
+
 /** The panel's version against the latest release (the server asks GitHub at most once a day, or on "Check now") */
 export interface PanelUpdateStatus {
   current: string
@@ -10,6 +20,51 @@ export interface PanelUpdateStatus {
   /** unix seconds of the server's last look */
   checked_at: number | null
   error: string | null
+  /** the latest release and the latest pre-release (only while it is ahead of the release) */
+  release: PanelRelease | null
+  prerelease: PanelRelease | null
+  previous_release: string | null
+}
+
+/** The changelog's groups: Conventional Commits types */
+export type ChangeKind = 'feat' | 'fix' | 'perf' | 'style' | 'other'
+
+export interface PanelChange {
+  text: string
+  scope: string
+  sha: string
+  url: string
+  date: string | null
+  /** the pull request, when the commit names one */
+  pr: string | null
+}
+
+/** What changed from ``base`` to ``head``: GitHub's compare of the two tags, grouped */
+export interface PanelChanges {
+  base: string
+  head: string
+  total: number
+  /** GitHub listed only part of the commits (it stops at 250) */
+  partial: boolean
+  url: string
+  groups: { kind: ChangeKind; items: PanelChange[] }[]
+}
+
+const changesAsked = new Map<string, Promise<PanelChanges>>()
+
+/** The changes between two versions; each pair is asked once per page load (the server keeps it a week) */
+export function loadPanelChanges(base: string, head: string): Promise<PanelChanges> {
+  const key = `${base}...${head}`
+  let run = changesAsked.get(key)
+  if (!run) {
+    run = getHttp()
+      .get<PanelChanges>('panel-version/changes/', { params: { base, head }, timeout: 30_000 })
+      .then(({ data }) => data)
+    // a failed look can be tried again
+    run.catch(() => changesAsked.delete(key))
+    changesAsked.set(key, run)
+  }
+  return run
 }
 
 /** Shared by the bell (its update notice) and the Update card on the Actions page */

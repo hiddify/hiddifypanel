@@ -832,7 +832,40 @@
         "daily": "پنل خودش روزی یک بار بررسی می‌کند",
         "lastChecked": "آخرین بررسی {when}",
         "checkShort": "بررسی نسخه",
-        "checkingShort": "در حال بررسی…"
+        "checkingShort": "در حال بررسی…",
+        "changelog": "تغییرات نسخه‌ها",
+        "changelogHint": "چه چیزهایی بین نسخه‌ها عوض شده",
+        "release": "نسخه‌ی پایدار",
+        "prerelease": "پیش‌انتشار",
+        "installed": "نصب‌شده",
+        "yourChannel": "کانال شما",
+        "noPrerelease": "پیش‌انتشاری جلوتر از نسخه‌ی پایدار نیست",
+        "compare": {
+          "update": "به‌روزرسانی شما",
+          "pre": "پیش‌انتشار در برابر پایدار",
+          "release": "آخرین نسخه‌ی پایدار"
+        },
+        "from": "از",
+        "to": "به",
+        "published": "منتشرشده در {when}",
+        "notes": "یادداشت انتشار",
+        "changesFailed": "تغییرات بارگذاری نشد",
+        "retry": "دوباره امتحان کنید",
+        "noChanges": "بین این دو نسخه تغییری نیست",
+        "all": "همه",
+        "kind": {
+          "feat": "ویژگی‌های تازه",
+          "fix": "رفع اشکال‌ها",
+          "perf": "سرعت و کارایی",
+          "style": "طراحی",
+          "other": "تغییرات دیگر"
+        },
+        "openCommit": "باز کردن commit",
+        "openPr": "باز کردن pull request",
+        "noReleases": "هنوز نسخه‌ای پیدا نشد",
+        "partial": "GitHub فقط ۲۵۰ commit اول از {total} را نشان می‌دهد؛ همه را در GitHub ببینید.",
+        "onGithub": "دیدن در GitHub",
+        "close": "بستن"
       }
     },
     "applyNotice": {

@@ -677,7 +677,63 @@
       "subtitle": "使更改生效、更新服务器并查看各项运行状况",
       "takes": "大约所需时间",
       "title": "应用与状态",
-      "watch": "查看进度"
+      "watch": "查看进度",
+      "version": {
+        "current": "当前版本",
+        "check": "检查更新",
+        "checking": "正在检查…",
+        "newAvailable": "有新版本可用",
+        "newHint": "使用下方的“更新”按钮更新面板。",
+        "latest": "您的面板已是最新版本",
+        "latestHint": "{version} 是最新版本。",
+        "failed": "无法检查更新",
+        "failedHint": "服务器无法连接 GitHub，请稍后再试。",
+        "channel": {
+          "release": "正式版",
+          "beta": "测试版",
+          "develop": "开发版"
+        },
+        "app": "Hiddify 面板",
+        "newTitle": "新版本",
+        "newBadge": "新",
+        "daily": "面板每天会自动检查一次",
+        "lastChecked": "上次检查：{when}",
+        "checkShort": "立即检查",
+        "checkingShort": "正在检查…",
+        "changelog": "更新日志",
+        "changelogHint": "各版本之间的变化",
+        "release": "正式版",
+        "prerelease": "预发布版",
+        "installed": "已安装",
+        "yourChannel": "您的通道",
+        "noPrerelease": "没有比正式版更新的预发布版",
+        "compare": {
+          "update": "您的更新",
+          "pre": "预发布版对比正式版",
+          "release": "最新正式版"
+        },
+        "from": "从",
+        "to": "到",
+        "published": "发布于 {when}",
+        "notes": "发布说明",
+        "changesFailed": "无法加载更改",
+        "retry": "重试",
+        "noChanges": "这两个版本之间没有更改",
+        "all": "全部",
+        "kind": {
+          "feat": "新功能",
+          "fix": "修复",
+          "perf": "性能",
+          "style": "设计",
+          "other": "其他更改"
+        },
+        "openCommit": "打开提交",
+        "openPr": "打开拉取请求",
+        "noReleases": "尚未找到任何版本",
+        "partial": "GitHub 仅列出 {total} 个提交中的前 250 个；在 GitHub 上查看全部。",
+        "onGithub": "在 GitHub 上查看",
+        "close": "关闭"
+      }
     },
     "applyNotice": {
       "apply": "已保存。请应用配置使更改生效。",
@@ -1575,7 +1631,13 @@
       "dismiss": "关闭",
       "new": "新",
       "title": "通知",
-      "unread": "{n} 条新通知 | {n} 条新通知"
+      "unread": "{n} 条新通知 | {n} 条新通知",
+      "update": {
+        "title": "面板新版本 {version}",
+        "current": "您当前为 {version}。",
+        "heading": "面板新版本",
+        "cta": "前往更新"
+      }
     },
     "operatorIps": {
       "name": {

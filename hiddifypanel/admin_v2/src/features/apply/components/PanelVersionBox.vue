@@ -2,13 +2,16 @@
 /**
  * The Update card's version box, in the style of iOS's Software Update: the panel as an app (its icon, name and
  * version, the channel), and under a hairline the answer of the check (the button sits beside Update): checking, a
- * newer release (which one), up to date, or could not check. A footnote says when the panel last looked.
+ * newer release (which one), up to date, or could not check. Then the two tracks side by side, the latest release and
+ * the latest pre-release, and a Changelog row that opens what changed between them. A footnote says when the panel
+ * last looked.
  */
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import HiddifyLogo from '@/shared/components/HiddifyLogo.vue'
 import UpdateGlyph from '@/shared/components/UpdateGlyph.vue'
-import appIcon from '@/assets/images/hiddify-hexagon-blue.svg?url'
-import { loadPanelUpdate, panelCheck, panelUpdate } from '@/shared/composables/usePanelUpdate'
+import ChangelogDialog from '@/features/apply/components/ChangelogDialog.vue'
+import { loadPanelUpdate, panelCheck, panelUpdate, type PanelRelease } from '@/shared/composables/usePanelUpdate'
 import { optionIcon } from '@/features/settings/option-icons'
 
 const { t, locale } = useI18n()
@@ -24,6 +27,22 @@ const state = computed<'checking' | 'new' | 'ok' | 'warn' | null>(() => {
   if (panelCheck.failed || status.value?.error) return 'warn'
   return 'ok'
 })
+
+const changelog = ref(false)
+
+/** The two tracks: each in its channel's Settings colour; "yours" is the one the panel follows */
+const tracks = computed(() => {
+  const s = status.value
+  if (!s?.release) return []
+  const look = (mode: string) => optionIcon('package_mode', mode) ?? { icon: 'pi pi-verified', color: 'var(--p-green-500)' }
+  const row = (key: 'release' | 'prerelease', release: PanelRelease | null, mode: string, yours: boolean) => ({ key, release, look: look(mode), yours })
+  return [row('release', s.release, 'release', s.channel === 'release'), row('prerelease', s.prerelease, s.channel === 'develop' ? 'develop' : 'beta', s.channel !== 'release')]
+})
+
+function day(iso: string | null | undefined) {
+  if (!iso) return ''
+  return new Intl.DateTimeFormat(locale.value, { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(iso))
+}
 
 const checkedAgo = computed(() => {
   const at = status.value?.checked_at
@@ -46,8 +65,8 @@ onMounted(() => void loadPanelUpdate())
   <section class="pv" :class="state ? `pv--${state}` : ''" :style="{ '--pv-channel': channelLook.color }">
     <div class="pv__group">
       <div class="pv__app">
-        <!-- the panel's own app icon: the blue hexagon (white glass, blue ring and logo) -->
-        <img class="pv__icon" :src="appIcon" alt="" aria-hidden="true" width="44" height="44" />
+        <!-- the panel's own app icon, in the theme's colour -->
+        <HiddifyLogo class="pv__icon" aria-hidden="true" />
         <div class="pv__app-text">
           <b>{{ t('apply.version.app') }}</b>
           <span
@@ -85,7 +104,38 @@ onMounted(() => void loadPanelUpdate())
           <span v-if="state === 'new'" class="pv__badge">{{ t('apply.version.newBadge') }}</span>
         </div>
       </Transition>
+
+      <!-- the two tracks: the latest release and the latest pre-release -->
+      <div v-if="tracks.length" class="pv__tracks">
+        <div
+          v-for="tr in tracks"
+          :key="tr.key"
+          class="pv__track"
+          :class="{ 'is-yours': tr.yours, 'is-empty': !tr.release }"
+          :style="{ '--tk': tr.look.color }"
+        >
+          <span class="pv__track-label"><i :class="tr.look.icon" aria-hidden="true" />{{ t(`apply.version.${tr.key}`) }}</span>
+          <template v-if="tr.release">
+            <bdi class="pv__track-version" dir="ltr">{{ tr.release.version }}</bdi>
+            <span class="pv__track-date">{{ day(tr.release.date) }}</span>
+            <span v-if="tr.release.version === status?.current" class="pv__track-tag">{{ t('apply.version.installed') }}</span>
+            <span v-else-if="tr.yours" class="pv__track-tag pv__track-tag--soft">{{ t('apply.version.yourChannel') }}</span>
+          </template>
+          <span v-else class="pv__track-none">{{ t('apply.version.noPrerelease') }}</span>
+        </div>
+      </div>
+
+      <!-- what changed between the versions -->
+      <button v-if="tracks.length" type="button" class="pv__row" @click="changelog = true">
+        <span class="pv__row-icon"><i class="pi pi-list-check" aria-hidden="true" /></span>
+        <span class="pv__row-text">
+          <b>{{ t('apply.version.changelog') }}</b>
+          <span>{{ t('apply.version.changelogHint') }}</span>
+        </span>
+        <i class="pi pi-angle-right pv__row-chevron" aria-hidden="true" />
+      </button>
     </div>
+    <ChangelogDialog v-model:visible="changelog" />
     <p class="pv__foot">
       {{ t('apply.version.daily') }}<template v-if="checkedAgo"> · {{ t('apply.version.lastChecked', { when: checkedAgo }) }}</template>
     </p>
@@ -131,7 +181,7 @@ html.app-dark .pv__group {
   flex: none;
   width: 2.75rem;
   height: 2.75rem;
-  filter: drop-shadow(0 4px 8px rgb(10 132 255 / 0.28));
+  filter: drop-shadow(0 4px 8px color-mix(in srgb, var(--p-primary-color) 30%, transparent));
 }
 .pv__app-text {
   display: flex;
@@ -236,6 +286,163 @@ html.app-dark .pv__new-number {
       0 4px 14px -2px rgb(22 163 74 / 0.75),
       inset 0 1px 0 rgb(255 255 255 / 0.35);
   }
+}
+/* the two tracks, as two small cards under a hairline */
+.pv__tracks {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+  padding: 0.75rem 0.85rem;
+}
+.pv__tracks::before,
+.pv__row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 0.85rem 0;
+  border-top: 0.5px solid color-mix(in srgb, var(--p-text-color) 12%, transparent);
+}
+.pv__track {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  padding: 0.6rem 0.7rem;
+  border-radius: 0.85rem;
+  background: color-mix(in srgb, var(--p-content-background) 70%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--p-text-color) 10%, transparent);
+  transition:
+    box-shadow 0.3s,
+    background 0.3s;
+}
+/* the track the panel follows: lit in its colour */
+.pv__track.is-yours {
+  background:
+    radial-gradient(120% 130% at 100% 0%, color-mix(in srgb, var(--tk) 18%, transparent), transparent 65%),
+    color-mix(in srgb, var(--p-content-background) 80%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--tk) 45%, transparent),
+    0 6px 16px -10px color-mix(in srgb, var(--tk) 70%, transparent);
+}
+.pv__track-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.68rem;
+  font-weight: 650;
+  color: var(--tk);
+}
+.pv__track-label i {
+  font-size: 0.62rem;
+}
+.pv__track-version {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.pv__track-date {
+  font-size: 0.68rem;
+  color: var(--p-text-muted-color);
+}
+.pv__track-tag {
+  position: absolute;
+  top: 0.5rem;
+  inset-inline-end: 0.55rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--tk);
+}
+.pv__track-tag--soft {
+  color: var(--tk);
+  background: color-mix(in srgb, var(--tk) 15%, transparent);
+}
+.pv__track.is-empty .pv__track-label {
+  color: var(--p-text-muted-color);
+}
+.pv__track-none {
+  margin-top: 0.2rem;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--p-text-muted-color);
+}
+/* the Changelog row: an iOS disclosure cell */
+.pv__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.pv__row:hover {
+  background: color-mix(in srgb, var(--p-text-color) 4%, transparent);
+}
+.pv__row:active {
+  background: color-mix(in srgb, var(--p-text-color) 8%, transparent);
+}
+.pv__row:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: -2px;
+}
+.pv__row-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  margin-inline: 0.375rem;
+  border-radius: 0.6rem;
+  color: #fff;
+  background: linear-gradient(145deg, #a78bfa, #7c3aed);
+  box-shadow: 0 5px 12px -5px rgb(124 58 237 / 0.7);
+}
+.pv__row-icon i {
+  font-size: 0.9rem;
+}
+.pv__row-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+.pv__row-text b {
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+.pv__row-text span {
+  font-size: 0.74rem;
+  color: var(--p-text-muted-color);
+}
+.pv__row-chevron {
+  flex: none;
+  font-size: 0.85rem;
+  color: var(--p-text-muted-color);
+  transition: transform 0.2s;
+}
+.pv__row:hover .pv__row-chevron {
+  transform: translateX(2px);
+}
+html[dir='rtl'] .pv__row-chevron {
+  transform: scaleX(-1);
+}
+html[dir='rtl'] .pv__row:hover .pv__row-chevron {
+  transform: scaleX(-1) translateX(2px);
 }
 /* iOS's footnote under a group */
 .pv__foot {

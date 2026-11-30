@@ -725,7 +725,63 @@
       "subtitle": "Appliquez les modifications, mettez à jour le serveur et voyez où en est tout le reste",
       "takes": "Durée approximative",
       "title": "Appliquer et état",
-      "watch": "Suivre"
+      "watch": "Suivre",
+      "version": {
+        "current": "Version actuelle",
+        "check": "Rechercher des mises à jour",
+        "checking": "Vérification…",
+        "newAvailable": "Une nouvelle version est disponible",
+        "newHint": "Mettez le panneau à jour avec le bouton Mettre à jour ci-dessous.",
+        "latest": "Votre panneau est à jour",
+        "latestHint": "{version} est la version la plus récente.",
+        "failed": "Impossible de vérifier les mises à jour",
+        "failedHint": "Le serveur n'a pas pu joindre GitHub. Réessayez plus tard.",
+        "channel": {
+          "release": "Stable",
+          "beta": "Bêta",
+          "develop": "Développement"
+        },
+        "app": "Panneau Hiddify",
+        "newTitle": "Nouvelle version",
+        "newBadge": "Nouveau",
+        "daily": "Le panneau vérifie de lui-même une fois par jour",
+        "lastChecked": "dernière vérification {when}",
+        "checkShort": "Vérifier",
+        "checkingShort": "Vérification…",
+        "changelog": "Journal des modifications",
+        "changelogHint": "Ce qui a changé entre les versions",
+        "release": "Stable",
+        "prerelease": "Préversion",
+        "installed": "Installée",
+        "yourChannel": "Votre canal",
+        "noPrerelease": "Aucune préversion en avance sur la version stable",
+        "compare": {
+          "update": "Votre mise à jour",
+          "pre": "Préversion vs stable",
+          "release": "Dernière version stable"
+        },
+        "from": "De",
+        "to": "À",
+        "published": "Publiée le {when}",
+        "notes": "Notes de version",
+        "changesFailed": "Impossible de charger les modifications",
+        "retry": "Réessayer",
+        "noChanges": "Aucune modification entre ces versions",
+        "all": "Tout",
+        "kind": {
+          "feat": "Nouveautés",
+          "fix": "Corrections",
+          "perf": "Performances",
+          "style": "Design",
+          "other": "Autres modifications"
+        },
+        "openCommit": "Ouvrir le commit",
+        "openPr": "Ouvrir la pull request",
+        "noReleases": "Aucune version trouvée pour l'instant",
+        "partial": "GitHub n'affiche que les 250 premiers des {total} commits ; voyez-les tous sur GitHub.",
+        "onGithub": "Voir sur GitHub",
+        "close": "Fermer"
+      }
     },
     "applyNotice": {
       "apply": "Enregistré. Appliquez les configurations pour que les modifications prennent effet.",
@@ -2469,7 +2525,13 @@
       "dismiss": "Ignorer",
       "new": "Nouveau",
       "title": "Notifications",
-      "unread": "{n} nouvelle notification | {n} nouvelles notifications"
+      "unread": "{n} nouvelle notification | {n} nouvelles notifications",
+      "update": {
+        "title": "Nouvelle version du panneau {version}",
+        "current": "Vous avez la {version}.",
+        "heading": "Nouvelle version du panneau",
+        "cta": "Aller à la mise à jour"
+      }
     },
     "operatorIps": {
       "add": "Ajouter",

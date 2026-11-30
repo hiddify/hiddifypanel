@@ -677,7 +677,63 @@
       "subtitle": "Aplique alterações, atualize o servidor e veja como tudo está funcionando",
       "takes": "Quanto tempo leva, aproximadamente",
       "title": "Aplicar e status",
-      "watch": "Acompanhar"
+      "watch": "Acompanhar",
+      "version": {
+        "current": "Versão atual",
+        "check": "Verificar atualizações",
+        "checking": "Verificando…",
+        "newAvailable": "Uma nova versão está disponível",
+        "newHint": "Atualize o painel com o botão Atualizar abaixo.",
+        "latest": "Seu painel está na versão mais recente",
+        "latestHint": "{version} é a versão mais recente.",
+        "failed": "Não foi possível verificar atualizações",
+        "failedHint": "O servidor não conseguiu acessar o GitHub. Tente novamente mais tarde.",
+        "channel": {
+          "release": "Estável",
+          "beta": "Beta",
+          "develop": "Desenvolvimento"
+        },
+        "app": "Painel Hiddify",
+        "newTitle": "Nova versão",
+        "newBadge": "Novo",
+        "daily": "O painel verifica sozinho uma vez por dia",
+        "lastChecked": "última verificação {when}",
+        "checkShort": "Verificar",
+        "checkingShort": "Verificando…",
+        "changelog": "Registro de alterações",
+        "changelogHint": "O que mudou entre as versões",
+        "release": "Estável",
+        "prerelease": "Pré-lançamento",
+        "installed": "Instalada",
+        "yourChannel": "Seu canal",
+        "noPrerelease": "Nenhum pré-lançamento à frente da versão estável",
+        "compare": {
+          "update": "Sua atualização",
+          "pre": "Pré-lançamento vs estável",
+          "release": "Última versão estável"
+        },
+        "from": "De",
+        "to": "Para",
+        "published": "Publicada em {when}",
+        "notes": "Notas da versão",
+        "changesFailed": "Não foi possível carregar as alterações",
+        "retry": "Tentar novamente",
+        "noChanges": "Nenhuma alteração entre estas versões",
+        "all": "Todas",
+        "kind": {
+          "feat": "Novidades",
+          "fix": "Correções",
+          "perf": "Desempenho",
+          "style": "Design",
+          "other": "Outras alterações"
+        },
+        "openCommit": "Abrir o commit",
+        "openPr": "Abrir o pull request",
+        "noReleases": "Nenhuma versão encontrada ainda",
+        "partial": "O GitHub lista só os primeiros 250 de {total} commits; veja todos no GitHub.",
+        "onGithub": "Ver no GitHub",
+        "close": "Fechar"
+      }
     },
     "applyNotice": {
       "apply": "Salvo. Aplique as configs para que as alterações entrem em vigor.",
@@ -1575,7 +1631,13 @@
       "dismiss": "Dispensar",
       "new": "Nova",
       "title": "Notificações",
-      "unread": "{n} nova notificação | {n} novas notificações"
+      "unread": "{n} nova notificação | {n} novas notificações",
+      "update": {
+        "title": "Nova versão do painel {version}",
+        "current": "Você tem a {version}.",
+        "heading": "Nova versão do painel",
+        "cta": "Ir para Atualizar"
+      }
     },
     "outbounds": {
       "add": "Adicionar outbound",

@@ -832,7 +832,40 @@
         "daily": "The panel checks by itself once a day",
         "lastChecked": "last checked {when}",
         "checkShort": "Check Now",
-        "checkingShort": "Checking…"
+        "checkingShort": "Checking…",
+        "changelog": "Changelog",
+        "changelogHint": "What changed between the versions",
+        "release": "Release",
+        "prerelease": "Pre-release",
+        "installed": "Installed",
+        "yourChannel": "Your channel",
+        "noPrerelease": "No pre-release ahead of the release",
+        "compare": {
+          "update": "Your update",
+          "pre": "Pre-release vs release",
+          "release": "Latest release"
+        },
+        "from": "From",
+        "to": "To",
+        "published": "Published {when}",
+        "notes": "Release notes",
+        "changesFailed": "Couldn't load the changes",
+        "retry": "Try Again",
+        "noChanges": "No changes between these versions",
+        "all": "All",
+        "kind": {
+          "feat": "New features",
+          "fix": "Fixes",
+          "perf": "Performance",
+          "style": "Design",
+          "other": "Other changes"
+        },
+        "openCommit": "Open the commit",
+        "openPr": "Open the pull request",
+        "noReleases": "No release found yet",
+        "partial": "GitHub lists only the first 250 of {total} commits; see them all on GitHub.",
+        "onGithub": "View on GitHub",
+        "close": "Close"
       }
     },
     "applyNotice": {
