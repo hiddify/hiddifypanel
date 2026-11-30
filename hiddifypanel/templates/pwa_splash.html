@@ -26,9 +26,10 @@
     align-items: center;
     color: var(--pwa-splash-logo, #1f2937);
     opacity: 0;
-    transform: scale(0.94);
-    filter: blur(6px);
-    animation: pwa-splash-in 1.4s cubic-bezier(0.22, 0.61, 0.36, 1) 0.05s forwards;
+    /* Only its opacity changes, quickly: it grew from 94% and sharpened from a blur, and over a long fade its dark
+       lower half (and the shadow under it) showed well before its light top, so the logo looked as if it rose */
+    /* not before iOS has finished opening the app (pwa-splash-wait, set below) */
+    animation: pwa-splash-in 0.5s ease-in-out var(--pwa-splash-wait, 0.05s) forwards;
   }
   #pwa-splash .pwa-splash__logo {
     display: block;
@@ -104,9 +105,8 @@
     opacity: 0;
   }
   @keyframes pwa-splash-in {
-    0% { opacity: 0; transform: scale(0.94); filter: blur(6px); }
-    65% { filter: blur(0); }
-    100% { opacity: 1; transform: none; filter: none; }
+    0% { opacity: 0; }
+    100% { opacity: 1; }
   }
   @media (prefers-reduced-motion: reduce) {
     #pwa-splash .pwa-splash__mark { animation-duration: 0.3s; animation-delay: 0s; }
@@ -247,6 +247,10 @@
       splash.style.setProperty('--pwa-glow-a', 'rgba(' + rgb.join(',') + ',0.36)')
       splash.style.setProperty('--pwa-glow-b', 'rgba(' + rgb.join(',') + ',0.15)')
     }
+    // iOS opens the app with its window growing out of the home screen icon (low on the screen) for about half a
+    // second: a page ready that early had its logo fade in during that, and it rose from the bottom with the window.
+    // The logo fades in from 0.6 s after the tap on (the page's start, performance.now()), at once when later.
+    splash.style.setProperty('--pwa-splash-wait', Math.max(50, 600 - Math.round(performance.now())) + 'ms')
     splash.hidden = false
 
     // Shown at least until the logo has faded in, then faded out once the app has drawn something.
