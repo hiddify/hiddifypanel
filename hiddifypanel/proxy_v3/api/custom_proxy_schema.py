@@ -375,6 +375,11 @@ class CustomProxyMetaSchema(Schema):
 
 
 class CustomProxyExportInputSchema(Schema):
+    class Meta:
+        # The editor posts its whole form, which holds what the API returned (id, builtin, blocked_by, …): an
+        # export takes the fields it knows and ignores the rest (it was refused, "Export failed", every time)
+        unknown = EXCLUDE
+
     name = fields.String(allow_none=True)
     slug = fields.String(allow_none=True)
     enable = fields.Boolean(allow_none=True)
@@ -396,6 +401,11 @@ class CustomProxyExportInputSchema(Schema):
 
 
 class ProxyBaseConfigExportInputSchema(Schema):
+    class Meta:
+        # The editor posts its whole form, which holds what the API returned (id, builtin, blocked_by, …): an
+        # export takes the fields it knows and ignores the rest (it was refused, "Export failed", every time)
+        unknown = EXCLUDE
+
     side = fields.String(allow_none=True)
     core = fields.String(allow_none=True)
     version = fields.String(allow_none=True)
