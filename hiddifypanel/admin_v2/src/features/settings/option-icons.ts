@@ -53,7 +53,7 @@ export const OPTION_ICONS: Record<string, Record<string, OptionIcon>> = {
   },
   package_mode: {
     release: { icon: 'pi pi-verified', color: GREEN },
-    beta: { icon: 'pi pi-wrench', color: AMBER },
+    beta: { icon: 'pi pi-wrench', color: ORANGE },
     develop: { icon: 'pi pi-code', color: RED },
   },
   common_proxy_core: {

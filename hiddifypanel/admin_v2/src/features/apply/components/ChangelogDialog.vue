@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
- * The panel's changelog: what changed between two versions, from GitHub's compare of their tags. The admin picks the
- * comparison (their own update, the pre-release against the release, or what the latest release brought); a hero shows
- * the two versions, chips count each kind of change and filter the list, and the list groups the changes by kind.
+ * The panel's changelog: what changed in each track's latest version (a release since the release before it, a beta
+ * since the version before it, develop since the latest tag), nothing compared by hand. Buttons on top pick the track,
+ * always in the same order, left to right: release, beta and, on a develop install, develop. A card shows the version,
+ * chips count each kind of change and filter the list, and the list groups the changes by kind.
  */
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -10,7 +11,8 @@ import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import HiddifyLogo from '@/shared/components/HiddifyLogo.vue'
 import UpdateGlyph from '@/shared/components/UpdateGlyph.vue'
-import { loadPanelChanges, panelUpdate, type ChangeKind, type PanelChanges } from '@/shared/composables/usePanelUpdate'
+import { loadPanelChanges, panelUpdate, type ChangeKind, type PanelChanges, type PanelTrack } from '@/shared/composables/usePanelUpdate'
+import { TRACK_LOOK, ownTrack, shownTracks } from '@/features/apply/track-look'
 
 const visible = defineModel<boolean>('visible', { required: true })
 const { t, locale } = useI18n()
@@ -24,29 +26,20 @@ const KINDS: Record<ChangeKind, { icon: string; color: string }> = {
   other: { icon: 'pi pi-ellipsis-h', color: '#64748b' },
 }
 
-interface Comparison {
-  key: 'update' | 'pre' | 'release'
-  base: string
-  head: string
-  /** the head is a pre-release */
-  pre: boolean
-}
-
 const status = computed(() => panelUpdate.value)
-
-/** The comparisons there are, the most useful first; two with the same versions are one */
-const comparisons = computed<Comparison[]>(() => {
+const tracks = computed(() => shownTracks(status.value))
+const picked = ref<PanelTrack | null>(null)
+/** The shown track: the admin's pick, else the one this panel follows */
+const track = computed<PanelTrack>(() => (picked.value && tracks.value.includes(picked.value) ? picked.value : ownTrack(status.value)))
+const info = computed(() => status.value?.[track.value] ?? null)
+const look = computed(() => TRACK_LOOK[track.value])
+/** This panel runs the shown version */
+const isInstalled = computed(() => {
   const s = status.value
-  if (!s) return []
-  const list: Comparison[] = []
-  if (s.outdated && s.latest) list.push({ key: 'update', base: s.current, head: s.latest, pre: s.latest === s.prerelease?.version })
-  if (s.release && s.prerelease) list.push({ key: 'pre', base: s.release.version, head: s.prerelease.version, pre: true })
-  if (s.release && s.previous_release) list.push({ key: 'release', base: s.previous_release, head: s.release.version, pre: false })
-  return list.filter((c, i) => list.findIndex((o) => o.base === c.base && o.head === c.head) === i)
+  if (!s || !info.value) return false
+  // a develop build carries a release's number: only develop can be the installed one there
+  return track.value === 'develop' ? !!info.value.commit && info.value.commit === s.installed?.commit : !s.installed && info.value.version === s.current
 })
-
-const picked = ref<Comparison['key'] | null>(null)
-const comparison = computed(() => comparisons.value.find((c) => c.key === picked.value) ?? comparisons.value[0] ?? null)
 
 const changes = ref<PanelChanges | null>(null)
 const loading = ref(false)
@@ -54,37 +47,29 @@ const failed = ref(false)
 const filter = ref<ChangeKind | null>(null)
 
 async function load() {
-  const c = comparison.value
-  if (!c) return
-  loading.value = true
+  const tr = track.value
+  const version = info.value?.version
+  changes.value = null
   failed.value = false
   filter.value = null
+  if (!version) return
+  loading.value = true
   try {
-    const answer = await loadPanelChanges(c.base, c.head)
-    // the admin may have picked another comparison meanwhile
-    if (comparison.value === c) changes.value = answer
+    const answer = await loadPanelChanges(tr, version)
+    // the admin may have picked another track meanwhile
+    if (track.value === tr) changes.value = answer
   } catch {
-    if (comparison.value === c) failed.value = true
+    if (track.value === tr) failed.value = true
   } finally {
-    if (comparison.value === c) loading.value = false
+    if (track.value === tr) loading.value = false
   }
 }
 
-watch([visible, comparison], ([open]) => {
-  if (!open) return
-  changes.value = null
-  void load()
-})
 watch(visible, (open) => {
   if (open) picked.value = null
 })
-
-/** The head's release, for its date and its own notes */
-const headRelease = computed(() => {
-  const c = comparison.value
-  const s = status.value
-  if (!c || !s) return null
-  return [s.release, s.prerelease].find((r) => r?.version === c.head) ?? null
+watch([visible, track, () => info.value?.version], ([open]) => {
+  if (open) void load()
 })
 
 const counts = computed(() => changes.value?.groups.map((g) => ({ kind: g.kind, count: g.items.length })) ?? [])
@@ -125,48 +110,44 @@ const delay = (i: number) => `${Math.min(i, 14) * 28}ms`
     </template>
 
     <div class="cl">
-      <!-- which two versions: an iOS segmented control -->
-      <div v-if="comparisons.length > 1" class="cl-seg" role="tablist">
+      <!-- the tracks, always left to right: release, beta, develop (in every language) -->
+      <div class="cl-seg" role="tablist" dir="ltr">
         <button
-          v-for="c in comparisons"
-          :key="c.key"
+          v-for="tr in tracks"
+          :key="tr"
           type="button"
           role="tab"
           class="cl-seg__item"
-          :class="{ 'is-on': comparison?.key === c.key }"
-          :aria-selected="comparison?.key === c.key"
-          @click="picked = c.key"
+          :class="{ 'is-on': track === tr }"
+          :style="{ '--tk': TRACK_LOOK[tr].color }"
+          :aria-selected="track === tr"
+          @click="picked = tr"
         >
-          {{ t(`apply.version.compare.${c.key}`) }}
+          <i :class="TRACK_LOOK[tr].icon" aria-hidden="true" />{{ t(`apply.version.track.${tr}`) }}
         </button>
       </div>
 
-      <template v-if="comparison">
-        <!-- the two versions, with the jump between them -->
-        <div class="cl-hero" :class="{ 'cl-hero--pre': comparison.pre }">
-          <div class="cl-hero__ver">
-            <span>{{ t('apply.version.from') }}</span>
-            <bdi dir="ltr">{{ comparison.base }}</bdi>
+      <template v-if="info">
+        <!-- the version itself, in its track's colour -->
+        <div class="cl-hero" :style="{ '--h': look.color }">
+          <div class="cl-hero__top">
+            <span class="cl-hero__kind"><i :class="look.icon" aria-hidden="true" />{{ t(`apply.version.track.${track}`) }}</span>
+            <span v-if="isInstalled" class="cl-hero__tag">{{ t('apply.version.installed') }}</span>
           </div>
-          <div class="cl-hero__arrow" aria-hidden="true">
-            <i class="pi pi-arrow-right" />
-          </div>
-          <div class="cl-hero__ver cl-hero__ver--to">
-            <span
-              >{{ t('apply.version.to') }}
-              <em class="cl-hero__kind">{{ t(comparison.pre ? 'apply.version.prerelease' : 'apply.version.release') }}</em></span
-            >
-            <bdi dir="ltr">{{ comparison.head }}</bdi>
-          </div>
-          <p v-if="headRelease?.date" class="cl-hero__date"><i class="pi pi-calendar" aria-hidden="true" /> {{ t('apply.version.published', { when: day(headRelease.date) }) }}</p>
+          <bdi class="cl-hero__version" dir="ltr"
+            >{{ info.version }}<small v-if="info.commit" class="cl-hero__commit">{{ info.commit }}</small></bdi
+          >
+          <p class="cl-hero__sub">
+            {{ track === 'develop' ? t('apply.version.developHint') : t('apply.version.changesIn') }}
+            <template v-if="info.date"> · {{ t('apply.version.published', { when: day(info.date) }) }}</template>
+          </p>
         </div>
 
         <!-- the release's own notes, when its workflow wrote any -->
-        <section v-if="headRelease?.notes" class="cl-notes">
+        <section v-if="info.notes" class="cl-notes">
           <h4><i class="pi pi-megaphone" aria-hidden="true" /> {{ t('apply.version.notes') }}</h4>
-          <p dir="auto">{{ headRelease.notes }}</p>
+          <p dir="auto">{{ info.notes }}</p>
         </section>
-
         <!-- loading: rows of shimmer -->
         <div v-if="loading" class="cl-skel" aria-busy="true">
           <div class="cl-skel__chips"><span v-for="i in 4" :key="i" /></div>
@@ -309,114 +290,87 @@ const delay = (i: number) => `${Math.min(i, 14) * 28}ms`
     color 0.25s,
     box-shadow 0.25s;
 }
+.cl-seg__item i {
+  margin-inline-end: 0.35rem;
+  font-size: 0.72rem;
+  color: var(--tk);
+}
 .cl-seg__item.is-on {
   background: var(--p-content-background);
-  color: var(--p-text-color);
+  color: var(--tk);
   box-shadow:
     0 3px 8px -2px rgb(0 0 0 / 0.14),
     0 0 0 0.5px rgb(0 0 0 / 0.05);
 }
 
-/* the two versions on a soft glow of the theme colour (amber when the head is a pre-release) */
+/* the version on a soft glow of its track's colour */
 .cl-hero {
   --h: var(--p-primary-color);
   position: relative;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 1.1rem 1.1rem 0.95rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 1rem 1.1rem 0.95rem;
   border-radius: 1.2rem;
   overflow: hidden;
   background:
     radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--h) 22%, transparent), transparent 60%),
-    radial-gradient(90% 120% at 0% 100%, color-mix(in srgb, var(--h) 12%, transparent), transparent 65%),
+    radial-gradient(90% 120% at 0% 100%, color-mix(in srgb, var(--h) 10%, transparent), transparent 65%),
     color-mix(in srgb, var(--p-text-color) 3.5%, transparent);
-  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--h) 30%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--h) 35%, transparent);
+  transition: background 0.4s;
 }
-.cl-hero--pre {
-  --h: #f59e0b;
-}
-.cl-hero__ver {
+.cl-hero__top {
   display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  min-width: 0;
-}
-.cl-hero__ver--to {
-  align-items: flex-end;
-  text-align: end;
-}
-.cl-hero__ver span {
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--p-text-muted-color);
-}
-.cl-hero__ver bdi {
-  font-size: 1.45rem;
-  font-weight: 750;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-.cl-hero__ver--to bdi {
-  background: linear-gradient(135deg, var(--h), color-mix(in srgb, var(--h) 55%, var(--p-text-color)));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  align-items: center;
+  gap: 0.4rem;
 }
 .cl-hero__kind {
-  margin-inline-start: 0.25rem;
-  padding: 0.05rem 0.4rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.12rem 0.55rem;
   border-radius: 999px;
-  font-style: normal;
-  font-size: 0.64rem;
+  font-size: 0.7rem;
+  font-weight: 700;
   color: var(--h);
   background: color-mix(in srgb, var(--h) 15%, transparent);
 }
-.cl-hero__arrow {
-  display: grid;
-  place-items: center;
-  width: 2.4rem;
-  height: 2.4rem;
-  border-radius: 50%;
+.cl-hero__kind i {
+  font-size: 0.64rem;
+}
+.cl-hero__tag {
+  padding: 0.12rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
   color: #fff;
-  background: linear-gradient(145deg, color-mix(in srgb, var(--h) 80%, #fff), var(--h));
-  box-shadow:
-    0 8px 18px -6px color-mix(in srgb, var(--h) 70%, transparent),
-    inset 0 1px 0 rgb(255 255 255 / 0.4);
+  background: var(--h);
 }
-.cl-hero__arrow i {
-  font-size: 0.9rem;
-  animation: cl-nudge 2.2s ease-in-out infinite;
+.cl-hero__version {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: 1.75rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(135deg, var(--h), color-mix(in srgb, var(--h) 50%, var(--p-text-color)));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  overflow-wrap: anywhere;
 }
-html[dir='rtl'] .cl-hero__arrow i {
-  transform: scaleX(-1);
-  animation-name: cl-nudge-rtl;
+.cl-hero__commit {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  font-weight: 600;
+  -webkit-text-fill-color: var(--p-text-muted-color);
 }
-@keyframes cl-nudge {
-  50% {
-    transform: translateX(3px);
-  }
-}
-@keyframes cl-nudge-rtl {
-  0%,
-  100% {
-    transform: scaleX(-1);
-  }
-  50% {
-    transform: scaleX(-1) translateX(3px);
-  }
-}
-.cl-hero__date {
-  grid-column: 1 / -1;
-  margin: 0.15rem 0 0;
-  font-size: 0.72rem;
+.cl-hero__sub {
+  margin: 0;
+  font-size: 0.76rem;
   color: var(--p-text-muted-color);
-  text-align: center;
-}
-.cl-hero__date i {
-  font-size: 0.68rem;
 }
 
 .cl-notes {
@@ -724,17 +678,27 @@ html[dir='rtl'] .cl-item__meta {
 
 @media (max-width: 480px) {
   .cl-hero {
-    padding: 0.95rem 0.85rem 0.85rem;
+    padding: 0.9rem 0.85rem 0.85rem;
   }
-  .cl-hero__ver bdi {
-    font-size: 1.15rem;
+  .cl-hero__version {
+    font-size: 1.45rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .cl-item,
-  .cl-hero__arrow i,
   .cl-skel span {
     animation: none;
   }
+}
+</style>
+
+<style>
+/* In the installed app iOS blurs the status bar and a band below it (--safe-top): the dialog, tall with a long list,
+   stays below that band instead of being centered on the whole screen. 0 in a browser tab. */
+.p-dialog-mask:has(> .cl-dialog) {
+  padding-top: var(--safe-top, 0px);
+}
+.p-dialog.cl-dialog {
+  max-height: calc(100% - 1.5rem);
 }
 </style>

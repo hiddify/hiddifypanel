@@ -1,9 +1,15 @@
 import { reactive, ref } from 'vue'
 import { getHttp } from '@/core/api/client'
 
-/** One published version of the panel on GitHub */
+/** The panel's tracks: release and beta always, develop on a develop install */
+export type PanelTrack = 'release' | 'beta' | 'develop'
+
+/** The latest version of a track on GitHub (develop: the newest commit of the dev branch) */
 export interface PanelRelease {
+  /** develop: MM-DDTHH:MM of its commit, as a develop build names itself */
   version: string
+  /** develop: the short commit */
+  commit?: string
   /** ISO time it was published */
   date: string | null
   url: string | null
@@ -20,10 +26,12 @@ export interface PanelUpdateStatus {
   /** unix seconds of the server's last look */
   checked_at: number | null
   error: string | null
-  /** the latest release and the latest pre-release (only while it is ahead of the release) */
   release: PanelRelease | null
-  prerelease: PanelRelease | null
-  previous_release: string | null
+  beta: PanelRelease | null
+  /** only on a develop install */
+  develop: PanelRelease | null
+  /** the build a develop panel runs, else null */
+  installed: { version: string; commit: string } | null
 }
 
 /** The changelog's groups: Conventional Commits types */
@@ -39,10 +47,11 @@ export interface PanelChange {
   pr: string | null
 }
 
-/** What changed from ``base`` to ``head``: GitHub's compare of the two tags, grouped */
+/** What changed in a track's latest version (since the version before it), grouped */
 export interface PanelChanges {
+  track: PanelTrack
+  version: string
   base: string
-  head: string
   total: number
   /** GitHub listed only part of the commits (it stops at 250) */
   partial: boolean
@@ -52,13 +61,13 @@ export interface PanelChanges {
 
 const changesAsked = new Map<string, Promise<PanelChanges>>()
 
-/** The changes between two versions; each pair is asked once per page load (the server keeps it a week) */
-export function loadPanelChanges(base: string, head: string): Promise<PanelChanges> {
-  const key = `${base}...${head}`
+/** What changed in a track's latest version; asked once per page load and version (the server keeps it a week) */
+export function loadPanelChanges(track: PanelTrack, version: string): Promise<PanelChanges> {
+  const key = `${track}:${version}`
   let run = changesAsked.get(key)
   if (!run) {
     run = getHttp()
-      .get<PanelChanges>('panel-version/changes/', { params: { base, head }, timeout: 30_000 })
+      .get<PanelChanges>('panel-version/changes/', { params: { track }, timeout: 30_000 })
       .then(({ data }) => data)
     // a failed look can be tried again
     run.catch(() => changesAsked.delete(key))

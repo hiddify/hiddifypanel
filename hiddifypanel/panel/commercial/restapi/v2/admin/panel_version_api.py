@@ -2,10 +2,12 @@
 
 The answer is kept 24 hours (so the panel asks GitHub at most once a day, whoever opens it); ``?force=1`` (the
 "Check for updates" button) asks again at once. A release install looks only at releases; a beta or develop install also
-at pre-releases. The answer also names the latest release and the latest pre-release, so the admin sees both tracks.
+at pre-releases. The answer also names the latest version of each track: release and beta always, and develop (the
+newest commit of the dev branch) on a develop install, with the build this panel runs.
 
-The changelog between two versions (``/panel-version/changes/``) is built from GitHub's compare of their tags: the
-commits, grouped by their Conventional Commits type. A pair of tags never changes, so its answer is kept a week.
+``/panel-version/changes/?track=`` is what changed in that track's latest version, nothing compared by the admin: a
+release since the release before it, a beta since the version before it, develop since the latest tag. GitHub's release
+notes are empty, so the changes are the commits of GitHub's compare, grouped by their Conventional Commits type.
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ from packaging.version import InvalidVersion, Version
 
 from hiddifypanel import __version__ as current_version
 from hiddifypanel.auth import login_required
+from hiddifypanel.build_info import build_commit
 from hiddifypanel.cache import redis_client
 from hiddifypanel.hutils import LazyLoader
 from hiddifypanel.models import Role
@@ -31,12 +34,14 @@ CHECK_EVERY_S = 24 * 3600
 #: a failed look is tried again sooner than a day
 RETRY_AFTER_ERROR_S = 3600
 REDIS_KEY = "hiddify:panel_update_check"
-RELEASES_URL = "https://api.github.com/repos/hiddify/hiddifypanel/releases?per_page=30"
-COMPARE_URL = "https://api.github.com/repos/hiddify/hiddifypanel/compare/v{base}...v{head}"
-COMPARE_HTML = "https://github.com/hiddify/hiddifypanel/compare/v{base}...v{head}"
-COMMIT_HTML = "https://github.com/hiddify/hiddifypanel/commit/{sha}"
-PR_HTML = "https://github.com/hiddify/hiddifypanel/pull/{number}"
+API = "https://api.github.com/repos/hiddify/hiddifypanel"
+HTML = "https://github.com/hiddify/hiddifypanel"
+RELEASES_URL = f"{API}/releases?per_page=30"
+#: the develop track: the newest commit of the dev branch
+DEV_BRANCH = "dev"
+DEV_COMMIT_URL = f"{API}/commits/{DEV_BRANCH}"
 CHANGES_KEY = "hiddify:panel_changes:{base}:{head}"
+#: two tags never change; develop's pair is named by its commit, so a new commit is a new key
 CHANGES_KEEP_S = 7 * 24 * 3600
 #: release notes the release workflow writes when it has none
 EMPTY_NOTES = ("", "error in change log")
@@ -48,6 +53,7 @@ GROUPS = ("feat", "fix", "perf", "style", "other")
 #: commits that only make the release, not a change
 SKIP_TYPES = ("release", "chore", "ci", "build", "test", "tests")
 GITHUB_HEADERS = {"Accept": "application/vnd.github+json", "User-Agent": "hiddify-panel"}
+TRACKS = ("release", "beta", "develop")
 
 
 def _version(text: str) -> Version | None:
@@ -63,46 +69,66 @@ def _channel() -> str:
     return mode if mode in ("release", "beta", "develop") else "release"
 
 
+def _develop_install() -> bool:
+    """A develop panel: the develop channel, or a panel installed from a commit (the admin UI shows it as DEV)"""
+    return _channel() == "develop" or bool(build_commit().commit)
+
+
 def _notes(body) -> str:
     """The release's own notes, or '' when the release workflow left none"""
     text = str(body or "").strip()
     return "" if text.lower() in EMPTY_NOTES else text[:6000]
 
 
-def _fetch_releases(channel: str) -> dict:
-    """The highest version on the channel, and the latest release and pre-release; raises when GitHub cannot be asked."""
-    response = requests.get(RELEASES_URL, timeout=10, headers=GITHUB_HEADERS)
+def _get(url: str, timeout: int = 10):
+    response = requests.get(url, timeout=timeout, headers=GITHUB_HEADERS)
     response.raise_for_status()
+    return response.json()
+
+
+def _fetch_develop() -> dict:
+    """The newest commit of the dev branch: ``version`` as a develop build names itself (MM-DDTHH:MM, UTC)"""
+    data = _get(DEV_COMMIT_URL)
+    sha = str(data.get("sha") or "")
+    date = ((data.get("commit") or {}).get("committer") or {}).get("date") or ""
+    # 2026-11-30T17:46:00Z -> 11-30T17:46
+    return {"version": date[5:16], "commit": sha[:7], "sha": sha, "date": date or None, "url": f"{HTML}/commit/{sha}", "notes": ""}
+
+
+def _fetch_releases(channel: str, develop: bool) -> dict:
+    """The highest version on the channel, the latest of each track and every tag; raises when GitHub cannot be asked."""
     found: list[tuple[Version, dict]] = []
-    for release in response.json():
-        if release.get("draft"):
-            continue
+    for release in _get(RELEASES_URL):
         version = _version(str(release.get("tag_name", "")))
-        if version:
+        if version and not release.get("draft"):
             found.append((version, release))
     found.sort(key=lambda pair: pair[0], reverse=True)
 
-    def track(prerelease: bool) -> list[dict]:
-        return [
-            {"version": str(version), "date": release.get("published_at"), "url": release.get("html_url"), "notes": _notes(release.get("body"))}
-            for version, release in found
-            if bool(release.get("prerelease") or version.is_prerelease) == prerelease
-        ]
+    def latest(prerelease: bool) -> dict | None:
+        for version, release in found:
+            if bool(release.get("prerelease") or version.is_prerelease) == prerelease:
+                return {"version": str(version), "date": release.get("published_at"), "url": release.get("html_url"), "notes": _notes(release.get("body"))}
+        return None
 
-    releases, prereleases = track(False), track(True)
-    release = releases[0] if releases else None
-    # a pre-release only counts while it is ahead of the latest release
-    prerelease = prereleases[0] if prereleases and (not release or Version(prereleases[0]["version"]) > Version(release["version"])) else None
-    best = release if channel == "release" else max((r for r in (release, prerelease) if r), key=lambda r: Version(r["version"]), default=None)
-    if best is None:
+    release, beta = latest(False), latest(True)
+    on_channel = [r for r in (release, beta if channel != "release" else None) if r]
+    if not on_channel:
         raise ValueError("no release found")
     return {
-        "latest": best["version"],
+        "latest": str(max(Version(r["version"]) for r in on_channel)),
         "release": release,
-        "prerelease": prerelease,
-        "previous_release": releases[1]["version"] if len(releases) > 1 else None,
+        "beta": beta,
+        # a failed look at the dev branch only leaves that track out
+        "develop": _try(_fetch_develop) if develop else None,
         "versions": [str(version) for version, _ in found],
     }
+
+
+def _try(fetch):
+    try:
+        return fetch()
+    except Exception:
+        return None
 
 
 def _stored() -> dict:
@@ -113,28 +139,32 @@ def _stored() -> dict:
 
 
 def panel_update_status(force: bool = False) -> dict:
-    """``current``, ``latest``, ``outdated``, ``channel``, ``checked_at`` (unix seconds), ``error`` (a failed look), and
-    the two tracks: ``release`` and ``prerelease`` (``version``, ``date``, ``url``, ``notes``) and ``previous_release``."""
+    """``current``, ``latest``, ``outdated``, ``channel``, ``checked_at`` (unix seconds), ``error`` (a failed look), the
+    tracks ``release``, ``beta`` and, on a develop install, ``develop`` (``version``, ``date``, ``url``, ``notes``), and
+    ``installed``: the build a develop panel runs (``version``, ``commit``), else null."""
     channel = _channel()
+    develop = _develop_install()
     stored = _stored()
     age = time.time() - float(stored.get("checked_at") or 0)
-    # "release" was added later: an answer stored before it is asked again
-    fresh = stored.get("channel") == channel and "release" in stored and age < (RETRY_AFTER_ERROR_S if stored.get("error") else CHECK_EVERY_S)
+    # an answer stored by an older panel (no "beta") or for another kind of install is asked again
+    fresh = stored.get("channel") == channel and "beta" in stored and bool(stored.get("develop_install")) == develop
+    fresh = fresh and age < (RETRY_AFTER_ERROR_S if stored.get("error") else CHECK_EVERY_S)
     if force or not fresh:
         try:
-            stored = {**_fetch_releases(channel), "error": None}
+            stored = {**_fetch_releases(channel, develop), "error": None}
         except Exception as e:
             # a failed look keeps the last answer it had
             keep = stored if stored.get("channel") == channel else {}
-            stored = {key: keep.get(key) for key in ("latest", "release", "prerelease", "previous_release", "versions")}
+            stored = {key: keep.get(key) for key in ("latest", "release", "beta", "develop", "versions")}
             stored["error"] = str(e)[:200]
-        stored.update(channel=channel, checked_at=int(time.time()))
+        stored.update(channel=channel, develop_install=develop, checked_at=int(time.time()))
         try:
             redis_client.set(REDIS_KEY, json.dumps(stored), ex=CHECK_EVERY_S * 2)
         except Exception:
             pass
     latest = stored.get("latest")
     now, new = _version(current_version), _version(latest or "")
+    build = build_commit()
     return {
         "current": current_version,
         "latest": latest,
@@ -143,8 +173,9 @@ def panel_update_status(force: bool = False) -> dict:
         "checked_at": stored.get("checked_at"),
         "error": stored.get("error"),
         "release": stored.get("release"),
-        "prerelease": stored.get("prerelease"),
-        "previous_release": stored.get("previous_release"),
+        "beta": stored.get("beta"),
+        "develop": stored.get("develop") if develop else None,
+        "installed": {"version": build.version or current_version, "commit": build.commit} if develop else None,
     }
 
 
@@ -165,14 +196,14 @@ def _change(commit: dict) -> tuple[str, dict] | None:
         "text": text[:1].upper() + text[1:],
         "scope": scope[:40],
         "sha": sha[:7],
-        "url": COMMIT_HTML.format(sha=sha),
+        "url": f"{HTML}/commit/{sha}",
         "date": (info.get("committer") or {}).get("date"),
-        "pr": PR_HTML.format(number=pr[1]) if pr else None,
+        "pr": f"{HTML}/pull/{pr[1]}" if pr else None,
     }
 
 
-def panel_changes(base: str, head: str) -> dict:
-    """What changed from ``base`` to ``head`` (two released versions): the groups of commits, newest first"""
+def _compare(base: str, head: str) -> dict:
+    """The groups of commits from ``base`` to ``head`` (refs: tags or a commit), newest first; kept in Redis"""
     key = CHANGES_KEY.format(base=base, head=head)
     try:
         cached = redis_client.get(key)
@@ -180,9 +211,7 @@ def panel_changes(base: str, head: str) -> dict:
             return json.loads(cached)
     except Exception:
         pass
-    response = requests.get(COMPARE_URL.format(base=base, head=head), timeout=15, headers=GITHUB_HEADERS)
-    response.raise_for_status()
-    data = response.json()
+    data = _get(f"{API}/compare/{base}...{head}", timeout=15)
     groups: dict[str, list] = {group: [] for group in GROUPS}
     seen: set[str] = set()
     for commit in reversed(data.get("commits") or []):
@@ -191,13 +220,12 @@ def panel_changes(base: str, head: str) -> dict:
         if change and change[1]["text"].lower() not in seen:
             seen.add(change[1]["text"].lower())
             groups[change[0]].append(change[1])
+    total = int(data.get("total_commits") or 0)
     answer = {
-        "base": base,
-        "head": head,
-        "total": int(data.get("total_commits") or 0),
+        "total": total,
         # GitHub lists at most 250 commits of a compare
-        "partial": int(data.get("total_commits") or 0) > len(data.get("commits") or []),
-        "url": COMPARE_HTML.format(base=base, head=head),
+        "partial": total > len(data.get("commits") or []),
+        "url": f"{HTML}/compare/{base}...{head}",
         "groups": [{"kind": group, "items": items} for group, items in groups.items() if items],
     }
     try:
@@ -207,11 +235,37 @@ def panel_changes(base: str, head: str) -> dict:
     return answer
 
 
+def _below(versions: list[str], version: str, release_only: bool) -> str | None:
+    """The tag just below ``version`` (only releases when ``release_only``)"""
+    mine = Version(version)
+    lower = [Version(v) for v in versions if Version(v) < mine and not (release_only and Version(v).is_prerelease)]
+    return str(max(lower)) if lower else None
+
+
+def panel_changes(track: str) -> dict:
+    """What changed in the track's latest version: ``track``, ``version``, ``base`` and the groups"""
+    stored = _stored()
+    versions = stored.get("versions") or []
+    head_info = stored.get(track)
+    if not head_info or not versions:
+        raise LookupError("no version for this track yet")
+    if track == "develop":
+        # what the dev branch has that no tag has yet
+        base = max(versions, key=Version)
+        base_ref, head_ref = f"v{base}", head_info["sha"]
+    else:
+        base = _below(versions, head_info["version"], release_only=track == "release")
+        if not base:
+            raise LookupError("no version before this one")
+        base_ref, head_ref = f"v{base}", f"v{head_info['version']}"
+    return {"track": track, "version": head_info["version"], "base": base, **_compare(base_ref, head_ref)}
+
+
 class PanelVersionApi(MethodView):
     decorators = [login_required({Role.super_admin})]
 
     def get(self):
-        """System: Panel version and the latest release"""
+        """System: Panel version and the latest version of each track"""
         return panel_update_status(force=request.args.get("force") in ("1", "true", "yes"))
 
 
@@ -219,13 +273,13 @@ class PanelChangesApi(MethodView):
     decorators = [login_required({Role.super_admin})]
 
     def get(self):
-        """System: What changed between two panel versions"""
-        base, head = request.args.get("base", ""), request.args.get("head", "")
-        # only versions GitHub listed (or this panel's own): nothing else goes into the GitHub URL
-        known = set(_stored().get("versions") or []) | {str(_version(current_version) or "")}
-        if not base or not head or base == head or base not in known or head not in known:
-            abort(400, "unknown versions")
+        """System: What changed in a track's latest version"""
+        track = request.args.get("track", "")
+        if track not in TRACKS or (track == "develop" and not _develop_install()):
+            abort(400, "unknown track")
         try:
-            return panel_changes(base, head)
+            return panel_changes(track)
+        except LookupError as e:
+            abort(404, str(e))
         except Exception as e:
             abort(502, str(e)[:200])

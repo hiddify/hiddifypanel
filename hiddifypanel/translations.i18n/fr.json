@@ -749,19 +749,9 @@
         "checkShort": "Vérifier",
         "checkingShort": "Vérification…",
         "changelog": "Journal des modifications",
-        "changelogHint": "Ce qui a changé entre les versions",
-        "release": "Stable",
-        "prerelease": "Préversion",
+        "changelogHint": "Les nouveautés de chaque version",
         "installed": "Installée",
         "yourChannel": "Votre canal",
-        "noPrerelease": "Aucune préversion en avance sur la version stable",
-        "compare": {
-          "update": "Votre mise à jour",
-          "pre": "Préversion vs stable",
-          "release": "Dernière version stable"
-        },
-        "from": "De",
-        "to": "À",
         "published": "Publiée le {when}",
         "notes": "Notes de version",
         "changesFailed": "Impossible de charger les modifications",
@@ -780,7 +770,16 @@
         "noReleases": "Aucune version trouvée pour l'instant",
         "partial": "GitHub n'affiche que les 250 premiers des {total} commits ; voyez-les tous sur GitHub.",
         "onGithub": "Voir sur GitHub",
-        "close": "Fermer"
+        "close": "Fermer",
+        "track": {
+          "release": "Stable",
+          "beta": "Bêta",
+          "develop": "Développement",
+          "installed": "Version installée"
+        },
+        "changesIn": "Modifications de cette version",
+        "developHint": "Pas encore publiée : les dernières modifications de la branche dev",
+        "noVersion": "Aucune version pour l'instant"
       }
     },
     "applyNotice": {

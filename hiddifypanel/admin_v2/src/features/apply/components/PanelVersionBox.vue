@@ -2,23 +2,24 @@
 /**
  * The Update card's version box, in the style of iOS's Software Update: the panel as an app (its icon, name and
  * version, the channel), and under a hairline the answer of the check (the button sits beside Update): checking, a
- * newer release (which one), up to date, or could not check. Then the two tracks side by side, the latest release and
- * the latest pre-release, and a Changelog row that opens what changed between them. A footnote says when the panel
- * last looked.
+ * newer release (which one), up to date, or could not check. Then the latest version of each track (release and
+ * beta; on a develop install also develop and the build it runs, four in all), and a Changelog row that opens what
+ * changed in each. A footnote says when the panel last looked.
  */
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import HiddifyLogo from '@/shared/components/HiddifyLogo.vue'
 import UpdateGlyph from '@/shared/components/UpdateGlyph.vue'
 import ChangelogDialog from '@/features/apply/components/ChangelogDialog.vue'
-import { loadPanelUpdate, panelCheck, panelUpdate, type PanelRelease } from '@/shared/composables/usePanelUpdate'
-import { optionIcon } from '@/features/settings/option-icons'
+import ChangelogGlyph from '@/features/apply/components/ChangelogGlyph.vue'
+import { loadPanelUpdate, panelCheck, panelUpdate } from '@/shared/composables/usePanelUpdate'
+import { TRACK_LOOK, ownTrack, shownTracks } from '@/features/apply/track-look'
 
 const { t, locale } = useI18n()
 
 const status = computed(() => panelUpdate.value)
-/** The channel in Settings' own colour and icon (Package Update Mode: release green, beta amber, develop red) */
-const channelLook = computed(() => optionIcon('package_mode', status.value?.channel ?? 'release') ?? { icon: 'pi pi-verified', color: 'var(--p-green-500)' })
+/** The channel in Settings' own colour and icon (release green, beta orange, develop red; develop on a develop install) */
+const channelLook = computed(() => TRACK_LOOK[ownTrack(status.value)])
 /** "Up to date" only after the admin asked; a new version whenever it is known */
 const state = computed<'checking' | 'new' | 'ok' | 'warn' | null>(() => {
   if (panelCheck.checking) return 'checking'
@@ -30,13 +31,41 @@ const state = computed<'checking' | 'new' | 'ok' | 'warn' | null>(() => {
 
 const changelog = ref(false)
 
-/** The two tracks: each in its channel's Settings colour; "yours" is the one the panel follows */
-const tracks = computed(() => {
+interface TrackCard {
+  key: string
+  label: string
+  icon: string
+  color: string
+  version: string | null
+  commit?: string
+  date?: string | null
+  /** the panel follows this track */
+  yours: boolean
+  installed: boolean
+}
+
+/** The cards: each track in its colour (release green, beta orange, develop red); a develop install adds the build it runs */
+const tracks = computed<TrackCard[]>(() => {
   const s = status.value
-  if (!s?.release) return []
-  const look = (mode: string) => optionIcon('package_mode', mode) ?? { icon: 'pi pi-verified', color: 'var(--p-green-500)' }
-  const row = (key: 'release' | 'prerelease', release: PanelRelease | null, mode: string, yours: boolean) => ({ key, release, look: look(mode), yours })
-  return [row('release', s.release, 'release', s.channel === 'release'), row('prerelease', s.prerelease, s.channel === 'develop' ? 'develop' : 'beta', s.channel !== 'release')]
+  if (!s?.release && !s?.beta) return []
+  const own = ownTrack(s)
+  const cards: TrackCard[] = shownTracks(s).map((key) => {
+    const info = s[key]
+    return {
+      key,
+      label: t(`apply.version.track.${key}`),
+      ...TRACK_LOOK[key],
+      version: info?.version ?? null,
+      commit: info?.commit,
+      date: info?.date,
+      yours: key === own,
+      // a develop build carries a release's number: only its develop card is the installed one
+      installed: !!info && (key === 'develop' ? !!info.commit && info.commit === s.installed?.commit : !s.installed && info.version === s.current),
+    }
+  })
+  if (s.installed)
+    cards.push({ key: 'installed', label: t('apply.version.track.installed'), icon: 'pi pi-server', color: 'var(--p-primary-color)', version: s.installed.version, commit: s.installed.commit, yours: false, installed: false })
+  return cards
 })
 
 function day(iso: string | null | undefined) {
@@ -73,7 +102,7 @@ onMounted(() => void loadPanelUpdate())
             >{{ t('apply.version.current') }} <bdi class="pv__number" dir="ltr">{{ status?.current ?? '—' }}</bdi></span
           >
         </div>
-        <span v-if="status" class="pv__channel"><i :class="channelLook.icon" aria-hidden="true" />{{ t(`apply.version.channel.${status.channel}`) }}</span>
+        <span v-if="status" class="pv__channel"><i :class="channelLook.icon" aria-hidden="true" />{{ t(`apply.version.track.${ownTrack(status)}`) }}</span>
       </div>
 
       <Transition name="pv-row">
@@ -105,29 +134,31 @@ onMounted(() => void loadPanelUpdate())
         </div>
       </Transition>
 
-      <!-- the two tracks: the latest release and the latest pre-release -->
+      <!-- the latest version of each track (two, or four on a develop install) -->
       <div v-if="tracks.length" class="pv__tracks">
         <div
           v-for="tr in tracks"
           :key="tr.key"
           class="pv__track"
-          :class="{ 'is-yours': tr.yours, 'is-empty': !tr.release }"
-          :style="{ '--tk': tr.look.color }"
+          :class="{ 'is-yours': tr.yours, 'is-empty': !tr.version, 'is-build': tr.key === 'installed' }"
+          :style="{ '--tk': tr.color }"
         >
-          <span class="pv__track-label"><i :class="tr.look.icon" aria-hidden="true" />{{ t(`apply.version.${tr.key}`) }}</span>
-          <template v-if="tr.release">
-            <bdi class="pv__track-version" dir="ltr">{{ tr.release.version }}</bdi>
-            <span class="pv__track-date">{{ day(tr.release.date) }}</span>
-            <span v-if="tr.release.version === status?.current" class="pv__track-tag">{{ t('apply.version.installed') }}</span>
+          <span class="pv__track-label"><i :class="tr.icon" aria-hidden="true" />{{ tr.label }}</span>
+          <template v-if="tr.version">
+            <bdi class="pv__track-version" dir="ltr">{{ tr.version }}</bdi>
+            <span class="pv__track-date"
+              ><bdi v-if="tr.commit" class="pv__track-commit" dir="ltr">{{ tr.commit }}</bdi>{{ tr.commit && tr.date ? ' · ' : '' }}{{ day(tr.date) }}</span
+            >
+            <span v-if="tr.installed" class="pv__track-tag">{{ t('apply.version.installed') }}</span>
             <span v-else-if="tr.yours" class="pv__track-tag pv__track-tag--soft">{{ t('apply.version.yourChannel') }}</span>
           </template>
-          <span v-else class="pv__track-none">{{ t('apply.version.noPrerelease') }}</span>
+          <span v-else class="pv__track-none">{{ t('apply.version.noVersion') }}</span>
         </div>
       </div>
 
       <!-- what changed between the versions -->
       <button v-if="tracks.length" type="button" class="pv__row" @click="changelog = true">
-        <span class="pv__row-icon"><i class="pi pi-list-check" aria-hidden="true" /></span>
+        <ChangelogGlyph class="pv__row-icon" size="2rem" />
         <span class="pv__row-text">
           <b>{{ t('apply.version.changelog') }}</b>
           <span>{{ t('apply.version.changelogHint') }}</span>
@@ -367,6 +398,13 @@ html.app-dark .pv__new-number {
 .pv__track.is-empty .pv__track-label {
   color: var(--p-text-muted-color);
 }
+.pv__track-commit {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+/* the build a develop panel runs: a plain card, not a track */
+.pv__track.is-build {
+  background: color-mix(in srgb, var(--tk) 6%, var(--p-content-background));
+}
 .pv__track-none {
   margin-top: 0.2rem;
   font-size: 0.72rem;
@@ -400,19 +438,7 @@ html.app-dark .pv__new-number {
   outline-offset: -2px;
 }
 .pv__row-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 2rem;
-  height: 2rem;
   margin-inline: 0.375rem;
-  border-radius: 0.6rem;
-  color: #fff;
-  background: linear-gradient(145deg, #a78bfa, #7c3aed);
-  box-shadow: 0 5px 12px -5px rgb(124 58 237 / 0.7);
-}
-.pv__row-icon i {
-  font-size: 0.9rem;
 }
 .pv__row-text {
   display: flex;

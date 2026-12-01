@@ -834,19 +834,9 @@
         "checkShort": "Check Now",
         "checkingShort": "Checking…",
         "changelog": "Changelog",
-        "changelogHint": "What changed between the versions",
-        "release": "Release",
-        "prerelease": "Pre-release",
+        "changelogHint": "What's new in each version",
         "installed": "Installed",
         "yourChannel": "Your channel",
-        "noPrerelease": "No pre-release ahead of the release",
-        "compare": {
-          "update": "Your update",
-          "pre": "Pre-release vs release",
-          "release": "Latest release"
-        },
-        "from": "From",
-        "to": "To",
         "published": "Published {when}",
         "notes": "Release notes",
         "changesFailed": "Couldn't load the changes",
@@ -865,7 +855,16 @@
         "noReleases": "No release found yet",
         "partial": "GitHub lists only the first 250 of {total} commits; see them all on GitHub.",
         "onGithub": "View on GitHub",
-        "close": "Close"
+        "close": "Close",
+        "track": {
+          "release": "Release",
+          "beta": "Beta",
+          "develop": "Develop",
+          "installed": "Installed build"
+        },
+        "changesIn": "Changes in this version",
+        "developHint": "Not released yet: the newest changes on the dev branch",
+        "noVersion": "No version yet"
       }
     },
     "applyNotice": {
