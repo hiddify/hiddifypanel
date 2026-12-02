@@ -501,8 +501,8 @@
         "show": "Afficher le mot de passe",
         "username": "Nom d'utilisateur"
       },
-      "deleteMessage": "Cet administrateur est supprimé et ses utilisateurs vous sont transférés.",
-      "deleteMessageWithSubs": "Cet administrateur et son {count} sous-administrateur sont supprimés, et leurs utilisateurs vous sont transférés. | Cet administrateur et ses {count} sous-administrateurs sont supprimés, et leurs utilisateurs vous sont transférés.",
+      "deleteMessage": "Cet administrateur est supprimé et ses utilisateurs sont transférés à l'administrateur supérieur.",
+      "deleteMessageWithSubs": "Cet administrateur et son {count} sous-administrateur sont supprimés, et leurs utilisateurs sont transférés à l'administrateur supérieur. | Cet administrateur et ses {count} sous-administrateurs sont supprimés, et leurs utilisateurs sont transférés à l'administrateur supérieur.",
       "deleteTitle": "Supprimer {name} ?",
       "deleted": "{name} supprimé",
       "empty": {
@@ -4863,7 +4863,6 @@
     "up_starting": "Démarrage de la mise à jour…",
     "bl_no_key": "Ce téléphone ne contient pas votre clé de verrouillage. Rouvrez votre lien d'administrateur depuis le panneau pour reconfigurer les verrous.",
     "bu_expired": "Cette confirmation n'est plus valide (déjà utilisée ou trop ancienne). Choisissez à nouveau l'action.",
-    "am_at_your_limit": "Votre propre limite est de {n} : un admin sous votre responsabilité ne peut pas en recevoir plus.",
     "bl_no_page": "Cette action est verrouillée et la page d'empreinte digitale ne peut pas s'ouvrir : le panneau a besoin d'un domaine avec un certificat valide."
   },
   "cdn": "🔀 CDN (Cloudflare Proxy, ...)",

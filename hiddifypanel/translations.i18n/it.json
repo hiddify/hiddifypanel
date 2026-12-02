@@ -501,8 +501,8 @@
         "show": "Mostra password",
         "username": "Nome utente"
       },
-      "deleteMessage": "Questo amministratore viene eliminato e i suoi utenti passano a te.",
-      "deleteMessageWithSubs": "Questo amministratore e il suo {count} sub-amministratore vengono eliminati e i loro utenti passano a te. | Questo amministratore e i suoi {count} sub-amministratori vengono eliminati e i loro utenti passano a te.",
+      "deleteMessage": "Questo amministratore viene eliminato e i suoi utenti passano all'amministratore superiore.",
+      "deleteMessageWithSubs": "Questo amministratore e il suo {count} sub-amministratore vengono eliminati e i loro utenti passano all'amministratore superiore. | Questo amministratore e i suoi {count} sub-amministratori vengono eliminati e i loro utenti passano all'amministratore superiore.",
       "deleteTitle": "Eliminare {name}?",
       "deleted": "{name} eliminato",
       "empty": {
@@ -4863,7 +4863,6 @@
     "up_starting": "Avvio dell'aggiornamento…",
     "bl_no_key": "Questo telefono non ha la tua chiave di blocco. Riapri il link da amministratore dal pannello per impostare di nuovo i blocchi.",
     "bu_expired": "Questa conferma non è più valida (già premuta o scaduta). Scegli di nuovo l'azione.",
-    "am_at_your_limit": "Il tuo limite è {n}: un admin sotto di te non può averne di più.",
     "bl_no_page": "Questa azione è bloccata e la pagina dell'impronta digitale non può aprirsi: il pannello richiede un dominio con un certificato valido."
   },
   "cdn": "🔀 CDN (proxy Cloudflare, ...)",

@@ -501,8 +501,8 @@
         "show": "Parolayı göster",
         "username": "Kullanıcı adı"
       },
-      "deleteMessage": "Bu yönetici silinir ve kullanıcıları size devredilir.",
-      "deleteMessageWithSubs": "Bu yönetici ve {count} alt yöneticisi silinir, kullanıcıları size devredilir. | Bu yönetici ve {count} alt yöneticisi silinir, kullanıcıları size devredilir.",
+      "deleteMessage": "Bu yönetici silinir ve kullanıcıları üstündeki yöneticiye devredilir.",
+      "deleteMessageWithSubs": "Bu yönetici ve {count} alt yöneticisi silinir, kullanıcıları üstündeki yöneticiye devredilir. | Bu yönetici ve {count} alt yöneticisi silinir, kullanıcıları üstündeki yöneticiye devredilir.",
       "deleteTitle": "{name} silinsin mi?",
       "deleted": "{name} silindi",
       "empty": {
@@ -4863,7 +4863,6 @@
     "up_starting": "Güncelleme başlatılıyor…",
     "bl_no_key": "Bu telefonda kilit anahtarınız yok. Kilitleri yeniden ayarlamak için yönetici bağlantınızı panelden tekrar açın.",
     "bu_expired": "Bu onay artık geçerli değil (zaten basıldı veya eski). İşlemi yeniden seçin.",
-    "am_at_your_limit": "Kendi limitiniz {n}: size bağlı bir yönetici bundan fazlasını alamaz.",
     "bl_no_page": "Bu işlem kilitli ve parmak izi sayfası açılamıyor: panelin geçerli sertifikaya sahip bir alan adına ihtiyacı var."
   },
   "cdn": "🔀 CDN (Cloudflare Proxy, ...)",

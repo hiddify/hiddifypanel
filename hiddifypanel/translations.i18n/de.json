@@ -501,8 +501,8 @@
         "show": "Passwort anzeigen",
         "username": "Benutzername"
       },
-      "deleteMessage": "Dieser Admin wird gelöscht und seine Benutzer gehen an Sie über.",
-      "deleteMessageWithSubs": "Dieser Admin und sein {count} Unteradmin werden gelöscht, und ihre Benutzer gehen an Sie über. | Dieser Admin und seine {count} Unteradmins werden gelöscht, und ihre Benutzer gehen an Sie über.",
+      "deleteMessage": "Dieser Admin wird gelöscht und seine Benutzer gehen an den übergeordneten Admin über.",
+      "deleteMessageWithSubs": "Dieser Admin und sein {count} Unteradmin werden gelöscht, und ihre Benutzer gehen an den übergeordneten Admin über. | Dieser Admin und seine {count} Unteradmins werden gelöscht, und ihre Benutzer gehen an den übergeordneten Admin über.",
       "deleteTitle": "{name} löschen?",
       "deleted": "{name} gelöscht",
       "empty": {
@@ -4863,7 +4863,6 @@
     "up_starting": "Update wird gestartet…",
     "bl_no_key": "Dieses Telefon hat Ihren Sperrschlüssel nicht. Öffnen Sie Ihren Admin-Link erneut im Panel, um die Sperren neu einzurichten.",
     "bu_expired": "Diese Bestätigung ist nicht mehr gültig (bereits gedrückt oder veraltet). Wählen Sie die Aktion erneut.",
-    "am_at_your_limit": "Ihr eigenes Limit beträgt {n}: Ein Admin unter Ihnen kann nicht mehr erhalten.",
     "bl_no_page": "Diese Aktion ist gesperrt und die Fingerabdruck-Seite kann nicht geöffnet werden: Das Panel benötigt eine Domain mit gültigem Zertifikat."
   },
   "cdn": "🔀 CDN (Cloudflare-Proxy, ...)",

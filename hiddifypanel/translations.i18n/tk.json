@@ -501,8 +501,8 @@
         "show": "Paroly görkez",
         "username": "Ulanyjy ady"
       },
-      "deleteMessage": "Bu admin pozulýar we onuň ulanyjylary size geçýär.",
-      "deleteMessageWithSubs": "Bu admin we onuň {count} kömekçi admini pozulýar, olaryň ulanyjylary size geçýär. | Bu admin we onuň {count} kömekçi admini pozulýar, olaryň ulanyjylary size geçýär.",
+      "deleteMessage": "Bu admin pozulýar we onuň ulanyjylary ýokarky admine geçýär.",
+      "deleteMessageWithSubs": "Bu admin we onuň {count} kömekçi admini pozulýar, olaryň ulanyjylary ýokarky admine geçýär. | Bu admin we onuň {count} kömekçi admini pozulýar, olaryň ulanyjylary ýokarky admine geçýär.",
       "deleteTitle": "{name} pozulsunmy?",
       "deleted": "{name} pozuldy",
       "empty": {
@@ -4863,7 +4863,6 @@
     "up_starting": "Täzelenme başlanýar…",
     "bl_no_key": "Bu telefonda gulp açaryňyz ýok. Gulplary täzeden sazlamak üçin admin salgyňyzy panelden ýene açyň.",
     "bu_expired": "Bu tassyklama indi güýçde däl (öň basylypdyr ýa-da könelipdir). Hereketi ýene saýlaň.",
-    "am_at_your_limit": "Siziň öz limitiňiz {n}: size degişli admin bundan köp alyp bilmez.",
     "bl_no_page": "Bu amal gulplanan we barmak yzy sahypasy açylyp bilmeýär: panele ygtybarly sertifikatly domen gerek."
   },
   "cdn": "🔀 CDN (Cloudflare Proksi, ...)",

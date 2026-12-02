@@ -501,8 +501,8 @@
         "show": "Mostrar contraseña",
         "username": "Nombre de usuario"
       },
-      "deleteMessage": "Este administrador se elimina y sus usuarios pasan a usted.",
-      "deleteMessageWithSubs": "Este administrador y su {count} subadministrador se eliminan, y sus usuarios pasan a usted. | Este administrador y sus {count} subadministradores se eliminan, y sus usuarios pasan a usted.",
+      "deleteMessage": "Este administrador se elimina y sus usuarios pasan al administrador superior.",
+      "deleteMessageWithSubs": "Este administrador y su {count} subadministrador se eliminan, y sus usuarios pasan al administrador superior. | Este administrador y sus {count} subadministradores se eliminan, y sus usuarios pasan al administrador superior.",
       "deleteTitle": "¿Eliminar a {name}?",
       "deleted": "{name} eliminado",
       "empty": {
@@ -4863,7 +4863,6 @@
     "up_starting": "Iniciando la actualización…",
     "bl_no_key": "Este teléfono no tiene tu clave de bloqueo. Abre de nuevo tu enlace de administrador desde el panel para configurar los bloqueos otra vez.",
     "bu_expired": "Esa confirmación ya no es válida (ya se pulsó o es antigua). Elige la acción de nuevo.",
-    "am_at_your_limit": "Tu propio límite es {n}: un administrador a tu cargo no puede recibir más.",
     "bl_no_page": "Esta acción está bloqueada y no se puede abrir la página de la huella digital: el panel necesita un dominio con un certificado válido."
   },
   "cdn": "🔀 CDN (proxy de Cloudflare, ...)",

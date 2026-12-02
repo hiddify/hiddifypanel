@@ -460,8 +460,8 @@
         "show": "Mostrar senha",
         "username": "Nome de usuário"
       },
-      "deleteMessage": "Este administrador é excluído e seus usuários passam para você.",
-      "deleteMessageWithSubs": "Este administrador e seu {count} subadministrador são excluídos, e os usuários deles passam para você. | Este administrador e seus {count} subadministradores são excluídos, e os usuários deles passam para você.",
+      "deleteMessage": "Este administrador é excluído e seus usuários passam para o administrador acima.",
+      "deleteMessageWithSubs": "Este administrador e seu {count} subadministrador são excluídos, e os usuários deles passam para o administrador acima. | Este administrador e seus {count} subadministradores são excluídos, e os usuários deles passam para o administrador acima.",
       "deleteTitle": "Excluir {name}?",
       "deleted": "{name} excluído",
       "empty": {
@@ -3628,7 +3628,6 @@
     "up_starting": "Iniciando a atualização…",
     "bl_no_key": "Este telefone não tem a sua chave de bloqueio. Abra novamente o seu link de administrador no painel para configurar os bloqueios de novo.",
     "bu_expired": "Essa confirmação não é mais válida (já foi usada ou está antiga). Escolha a ação novamente.",
-    "am_at_your_limit": "O seu próprio limite é {n}: um administrador abaixo de você não pode receber mais.",
     "bl_no_page": "Esta ação está bloqueada e a página da impressão digital não pode ser aberta: o painel precisa de um domínio com certificado válido."
   },
   "cdn": "CDN (Cloudflare Proxy, ...)",
