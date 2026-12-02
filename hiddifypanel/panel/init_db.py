@@ -32,6 +32,10 @@ def _v214(child_id):
     their users (agents have limits)."""
     if child_id != 0:
         return
+    # A node's admins are its parent's: the parent's changed rows come over the sync, and the parent's own owner (not
+    # this node's account 1) stays a super admin here.
+    if hutils.node.is_child():
+        return
     from hiddifypanel import admin_capabilities as caps
     from hiddifypanel.models.admin import AdminMode, AdminUser
 
