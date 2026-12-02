@@ -27,11 +27,17 @@ MAX_DB_VERSION = 214
 
 
 def _v214(child_id):
-    """Two roles only: the owner is the one Super Admin, everyone else is an Agent whose permissions are its
-    capabilities. Admins keep the capabilities they had; other super admins get every capability and room for
-    their users (agents have limits)."""
+    """Two roles only: the owner is the one Super Admin, everyone else is an Agent (see ``one_super_admin``)."""
     if child_id != 0:
         return
+    one_super_admin()
+
+
+def one_super_admin() -> None:
+    """Two roles only: the owner (account 1) is the one Super Admin, everyone else is an Agent whose permissions are its
+    capabilities. Admins keep the capabilities they had; other super admins get every capability and room for their
+    users (agents have limits). Runs after every upgrade too (nothing to do once done): a panel whose db_version passed
+    214 through another migration first still gets it."""
     # A node's admins are its parent's: the parent's changed rows come over the sync, and the parent's own owner (not
     # this node's account 1) stays a super admin here.
     if hutils.node.is_child():
@@ -42,7 +48,7 @@ def _v214(child_id):
     owner_id = 1
     for admin in AdminUser.query_with_deleted().filter(AdminUser.id != owner_id, AdminUser.mode != AdminMode.agent).all():
         was_super = admin.mode == AdminMode.super_admin
-        admin.capabilities = caps.full() if was_super else caps.of(admin)
+        admin.capabilities = caps.full() if was_super else caps.own(admin)
         admin.can_add_admin = caps.sync_can_add_admin(admin.capabilities)
         if was_super:
             users = admin.recursive_users_query().count()
@@ -1798,6 +1804,10 @@ def init_db():
     # set_hconfig(ConfigEnum.db_version, 172, commit=True)
     db_version = current_db_version()
     if db_version >= latest_db_version():
+        # Nothing to migrate, but the two roles still hold: db_version may have passed 214 through another
+        # migration first (a cheap query once done).
+        one_super_admin()
+        db.session.commit()
         return
 
     db.create_all()
@@ -1993,4 +2003,6 @@ def migrate(db_version):
     AdminUser.get_super_admin()  # to create super admin if not exist
 
     upgrade_database()
+    db.session.commit()
+    one_super_admin()
     db.session.commit()

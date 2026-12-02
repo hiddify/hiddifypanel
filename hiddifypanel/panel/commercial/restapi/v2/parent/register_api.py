@@ -63,7 +63,8 @@ class RegisterApi(MethodView):
         try:
             with steplog.step(reg, "parent", "store the node's admins, users and domains", admins=len(panel_data.admin_users), users=len(panel_data.users), domains=len(panel_data.domains)):
                 # The admins' traffic counters are this panel's (it adds the nodes' usage to them): a node's copy would set them back.
-                admin_exclude = {"default_outbound_slug", "usage_mode", "current_usage_GB", "start_date", "last_reset_time"}
+                # Roles and permissions are this panel's too: a node's account 1 is a super admin there, an agent here.
+                admin_exclude = {"default_outbound_slug", "usage_mode", "current_usage_GB", "start_date", "last_reset_time", "mode", "capabilities", "can_add_admin"}
                 AdminUser.bulk_register([a.model_dump(exclude=admin_exclude) for a in panel_data.admin_users], commit=False)
                 User.bulk_register([u.model_dump(exclude={"preferred_outbound_slug"}) for u in panel_data.users], commit=False)
                 Domain.bulk_register(panel_data.domains, remove=True, commit=False, force_child_unique_id=child.unique_id)

@@ -210,7 +210,7 @@ class AdminUser(BaseAccount):
             # Keep capabilities.add_sub_admins in sync when only the legacy flag is sent.
             from hiddifypanel import admin_capabilities as caps
 
-            current = caps.of(dbuser) if dbuser.capabilities else caps.defaults_for_mode(dbuser.mode, can_add_admin=row.can_add_admin)
+            current = caps.own(dbuser) if dbuser.capabilities else caps.defaults_for_mode(dbuser.mode, can_add_admin=row.can_add_admin)
             current[caps.ADD_SUB_ADMINS] = bool(row.can_add_admin)
             dbuser.capabilities = current
         if row.max_users is not None:

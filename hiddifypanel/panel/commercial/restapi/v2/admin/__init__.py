@@ -404,7 +404,7 @@ def validate_admin_write_payload(payload: dict, *, target: AdminUser | None = No
         proposed = dict(out.get("capabilities") or {})
         if "can_add_admin" in out and out["can_add_admin"] is not None and caps.ADD_SUB_ADMINS not in proposed:
             proposed[caps.ADD_SUB_ADMINS] = bool(out["can_add_admin"])
-        merged = caps.merge_for_actor(actor, proposed, existing=None if target is None else caps.of(target), creating=target is None)
+        merged = caps.merge_for_actor(actor, proposed, existing=None if target is None else caps.own(target), creating=target is None)
         out["capabilities"] = merged
         out["can_add_admin"] = caps.sync_can_add_admin(merged)
 

@@ -118,7 +118,8 @@ def require(capability: str) -> None:
 
 
 def merge_for_actor(actor: Any, proposed: Any, *, existing: Any = None, creating: bool = False) -> dict[str, bool]:
-    """Capabilities a parent may write onto a sub-admin.
+    """Capabilities a parent may write onto a sub-admin (``existing``: the target's ``own``, not ``of``, so a limit
+    set by an admin above is never stored on it).
 
     - Keys the actor lacks are left as in ``existing`` (creating: agent defaults).
     - The actor cannot turn on / change a capability it does not have.

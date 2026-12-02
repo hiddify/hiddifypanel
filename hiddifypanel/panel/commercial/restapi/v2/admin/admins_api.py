@@ -305,7 +305,7 @@ def _clean_payload(body: dict, *, target: AdminUser | None) -> dict:
         proposed = dict(body.get("capabilities") or {})
         if "can_add_admin" in body and caps.ADD_SUB_ADMINS not in proposed:
             proposed[caps.ADD_SUB_ADMINS] = bool(body.get("can_add_admin"))
-        merged = caps.merge_for_actor(actor, proposed, existing=None if creating else caps.of(target), creating=creating)
+        merged = caps.merge_for_actor(actor, proposed, existing=None if creating else caps.own(target), creating=creating)
         if merged[caps.ADD_SUB_ADMINS] and not caps.has(actor, caps.ADD_SUB_ADMINS):
             abort(403, "You can not allow adding sub-admins")
         out["capabilities"] = merged
@@ -418,7 +418,7 @@ class AdminsTreeApi(MethodView):
         payload.setdefault("uuid", str(uuid_lib.uuid4()))
         payload["mode"] = AdminMode.agent
         admin = AdminUser.add_or_update(commit=False, **payload)
-        admin.capabilities = payload.get("capabilities") or caps.of(admin)
+        admin.capabilities = payload.get("capabilities") or caps.own(admin)
         admin.can_add_admin = caps.sync_can_add_admin(admin.capabilities)
         admin.additional_configs = configs
         if "override_settings" in body:
