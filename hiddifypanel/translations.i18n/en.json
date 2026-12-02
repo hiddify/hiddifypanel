@@ -858,12 +858,9 @@
         "close": "Close",
         "track": {
           "release": "Release",
-          "beta": "Beta",
-          "develop": "Develop",
-          "installed": "Installed build"
+          "beta": "Beta"
         },
         "changesIn": "Changes in this version",
-        "developHint": "Not released yet: the newest changes on the dev branch",
         "noVersion": "No version yet"
       }
     },

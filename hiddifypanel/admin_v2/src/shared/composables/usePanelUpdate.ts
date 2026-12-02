@@ -1,15 +1,12 @@
 import { reactive, ref } from 'vue'
 import { getHttp } from '@/core/api/client'
 
-/** The panel's tracks: release and beta always, develop on a develop install */
-export type PanelTrack = 'release' | 'beta' | 'develop'
+/** The panel's tracks */
+export type PanelTrack = 'release' | 'beta'
 
-/** The latest version of a track on GitHub (develop: the newest commit of the dev branch) */
+/** The latest version of a track on GitHub */
 export interface PanelRelease {
-  /** develop: MM-DDTHH:MM of its commit, as a develop build names itself */
   version: string
-  /** develop: the short commit */
-  commit?: string
   /** ISO time it was published */
   date: string | null
   url: string | null
@@ -28,10 +25,6 @@ export interface PanelUpdateStatus {
   error: string | null
   release: PanelRelease | null
   beta: PanelRelease | null
-  /** only on a develop install */
-  develop: PanelRelease | null
-  /** the build a develop panel runs, else null */
-  installed: { version: string; commit: string } | null
 }
 
 /** The changelog's groups: Conventional Commits types */

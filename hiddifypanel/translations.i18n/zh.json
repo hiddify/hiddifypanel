@@ -725,12 +725,9 @@
         "close": "关闭",
         "track": {
           "release": "正式版",
-          "beta": "测试版",
-          "develop": "开发版",
-          "installed": "已安装的构建"
+          "beta": "测试版"
         },
         "changesIn": "此版本的更改",
-        "developHint": "尚未发布：dev 分支上的最新更改",
         "noVersion": "暂无版本"
       }
     },

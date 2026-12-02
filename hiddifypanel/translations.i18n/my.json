@@ -727,12 +727,9 @@
         "close": "ပိတ်ရန်",
         "track": {
           "release": "တည်ငြိမ်",
-          "beta": "Beta",
-          "develop": "ဖွံ့ဖြိုးဆဲ",
-          "installed": "ထည့်သွင်းထားသော build"
+          "beta": "Beta"
         },
         "changesIn": "ဤဗားရှင်းရှိ ပြောင်းလဲမှုများ",
-        "developHint": "မထုတ်ဝေရသေးပါ: dev branch ၏ နောက်ဆုံးပြောင်းလဲမှုများ",
         "noVersion": "ဗားရှင်း မရှိသေးပါ"
       }
     },

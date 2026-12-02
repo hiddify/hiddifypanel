@@ -773,12 +773,9 @@
         "close": "Fermer",
         "track": {
           "release": "Stable",
-          "beta": "Bêta",
-          "develop": "Développement",
-          "installed": "Version installée"
+          "beta": "Bêta"
         },
         "changesIn": "Modifications de cette version",
-        "developHint": "Pas encore publiée : les dernières modifications de la branche dev",
         "noVersion": "Aucune version pour l'instant"
       }
     },

@@ -725,12 +725,9 @@
         "close": "Fechar",
         "track": {
           "release": "Estável",
-          "beta": "Beta",
-          "develop": "Desenvolvimento",
-          "installed": "Versão instalada"
+          "beta": "Beta"
         },
         "changesIn": "Alterações desta versão",
-        "developHint": "Ainda não lançada: as alterações mais recentes do ramo dev",
         "noVersion": "Nenhuma versão ainda"
       }
     },

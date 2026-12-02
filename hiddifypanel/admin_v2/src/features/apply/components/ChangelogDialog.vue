@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * The panel's changelog: what changed in each track's latest version (a release since the release before it, a beta
- * since the version before it, develop since the latest tag), nothing compared by hand. Buttons on top pick the track,
- * always in the same order, left to right: release, beta and, on a develop install, develop. A card shows the version,
+ * since the version before it), nothing compared by hand. Buttons on top pick the track, always in the same order,
+ * left to right: release, beta. A card shows the version,
  * chips count each kind of change and filter the list, and the list groups the changes by kind.
  */
 import { computed, ref, watch } from 'vue'
@@ -12,7 +12,7 @@ import Dialog from 'primevue/dialog'
 import HiddifyLogo from '@/shared/components/HiddifyLogo.vue'
 import UpdateGlyph from '@/shared/components/UpdateGlyph.vue'
 import { loadPanelChanges, panelUpdate, type ChangeKind, type PanelChanges, type PanelTrack } from '@/shared/composables/usePanelUpdate'
-import { TRACK_LOOK, ownTrack, shownTracks } from '@/features/apply/track-look'
+import { TRACKS, TRACK_LOOK, ownTrack } from '@/features/apply/track-look'
 
 const visible = defineModel<boolean>('visible', { required: true })
 const { t, locale } = useI18n()
@@ -27,18 +27,17 @@ const KINDS: Record<ChangeKind, { icon: string; color: string }> = {
 }
 
 const status = computed(() => panelUpdate.value)
-const tracks = computed(() => shownTracks(status.value))
+const tracks = TRACKS
 const picked = ref<PanelTrack | null>(null)
 /** The shown track: the admin's pick, else the one this panel follows */
-const track = computed<PanelTrack>(() => (picked.value && tracks.value.includes(picked.value) ? picked.value : ownTrack(status.value)))
+const track = computed<PanelTrack>(() => (picked.value ?? ownTrack(status.value)))
 const info = computed(() => status.value?.[track.value] ?? null)
 const look = computed(() => TRACK_LOOK[track.value])
 /** This panel runs the shown version */
 const isInstalled = computed(() => {
   const s = status.value
   if (!s || !info.value) return false
-  // a develop build carries a release's number: only develop can be the installed one there
-  return track.value === 'develop' ? !!info.value.commit && info.value.commit === s.installed?.commit : !s.installed && info.value.version === s.current
+  return info.value.version === s.current
 })
 
 const changes = ref<PanelChanges | null>(null)
@@ -110,7 +109,7 @@ const delay = (i: number) => `${Math.min(i, 14) * 28}ms`
     </template>
 
     <div class="cl">
-      <!-- the tracks, always left to right: release, beta, develop (in every language) -->
+      <!-- the tracks, always left to right: release, beta (in every language) -->
       <div class="cl-seg" role="tablist" dir="ltr">
         <button
           v-for="tr in tracks"
@@ -134,11 +133,9 @@ const delay = (i: number) => `${Math.min(i, 14) * 28}ms`
             <span class="cl-hero__kind"><i :class="look.icon" aria-hidden="true" />{{ t(`apply.version.track.${track}`) }}</span>
             <span v-if="isInstalled" class="cl-hero__tag">{{ t('apply.version.installed') }}</span>
           </div>
-          <bdi class="cl-hero__version" dir="ltr"
-            >{{ info.version }}<small v-if="info.commit" class="cl-hero__commit">{{ info.commit }}</small></bdi
-          >
+          <bdi class="cl-hero__version" dir="ltr">{{ info.version }}</bdi>
           <p class="cl-hero__sub">
-            {{ track === 'develop' ? t('apply.version.developHint') : t('apply.version.changesIn') }}
+            {{ t('apply.version.changesIn') }}
             <template v-if="info.date"> · {{ t('apply.version.published', { when: day(info.date) }) }}</template>
           </p>
         </div>
@@ -360,12 +357,6 @@ const delay = (i: number) => `${Math.min(i, 14) * 28}ms`
   background-clip: text;
   color: transparent;
   overflow-wrap: anywhere;
-}
-.cl-hero__commit {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.8rem;
-  font-weight: 600;
-  -webkit-text-fill-color: var(--p-text-muted-color);
 }
 .cl-hero__sub {
   margin: 0;
