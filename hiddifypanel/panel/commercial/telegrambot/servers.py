@@ -41,7 +41,8 @@ _KEEP = 7 * 24 * 3600
 
 
 def _operator(admin: AdminUser | None) -> bool:
-    return admin is not None and admin.mode != AdminMode.agent
+    """Nodes and server health are the whole server's: the super admin's only (agents see their own users)."""
+    return admin is not None and admin.mode == AdminMode.super_admin
 
 
 # --------------------------------------------------------------------------- nodes
@@ -209,7 +210,7 @@ def _load(key: str) -> dict[str, float]:
 
 
 def _operators() -> list[AdminUser]:
-    return AdminUser.query.filter(AdminUser.telegram_id.isnot(None), AdminUser.telegram_id != 0, AdminUser.deleted.is_(False), AdminUser.mode != AdminMode.agent).all()
+    return AdminUser.query.filter(AdminUser.telegram_id.isnot(None), AdminUser.telegram_id != 0, AdminUser.deleted.is_(False), AdminUser.mode == AdminMode.super_admin).all()
 
 
 def _tell(chat_id: int, text: str, markup) -> None:

@@ -12,7 +12,7 @@ from .schema import AdminSchema
 
 
 class AdminUsersApi(MethodView):
-    decorators = [login_required({Role.super_admin, Role.admin})]
+    decorators = [login_required({Role.super_admin, Role.admin, Role.agent})]
 
     @app.output(list[AdminSchema])
     def get(self):

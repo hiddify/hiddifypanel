@@ -349,7 +349,8 @@ def admin_schema_for_caller(admin: AdminUser):
 def validate_admin_write_payload(payload: dict, *, target: AdminUser | None = None) -> dict:
     """Reject privilege escalation on admin create/update payloads.
 
-    - Assigned ``mode`` must not exceed the caller's mode.
+    - Assigned ``mode`` must not exceed the caller's mode; nobody becomes a second super admin, and the old
+      ``admin`` mode is stored as ``agent``.
     - Capabilities / ``can_add_admin``: cannot change your own; cannot grant what you lack.
     - Non-super callers create/update others under themselves; self-patches never
       rewrite ``parent_admin_uuid`` (that would make the admin its own parent).
@@ -389,11 +390,14 @@ def validate_admin_write_payload(payload: dict, *, target: AdminUser | None = No
                 abort(400, f"{key} can be at most {mine:g} (your own limit)")
 
     if "mode" in out and out["mode"] is not None:
+        # One Super Admin (the owner); everyone else is an agent ("admin" is an old name for it).
         requested = _as_admin_mode(out["mode"])
+        if requested == AdminMode.admin:
+            requested = AdminMode.agent
         if _ADMIN_MODE_RANK[requested] > actor_rank:
             abort(403, "Cannot assign a mode higher than your own")
-        if requested == AdminMode.super_admin and actor_mode != AdminMode.super_admin:
-            abort(403, "Only super_admin can assign super_admin")
+        if requested == AdminMode.super_admin and not (self_target and actor_mode == AdminMode.super_admin):
+            abort(403, "The panel has one super admin; other admins are agents")
         out["mode"] = requested
 
     if "capabilities" in out or "can_add_admin" in out:

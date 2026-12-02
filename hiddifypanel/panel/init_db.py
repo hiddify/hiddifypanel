@@ -23,7 +23,28 @@ from hiddifypanel.proxy_v3.template_catalog.custom_proxy_presets import (
 )
 from hiddifypanel.proxy_v3.tls_store_sync import import_legacy_certificates, migrate_certs_to_data_cert
 
-MAX_DB_VERSION = 212
+MAX_DB_VERSION = 214
+
+
+def _v214(child_id):
+    """Two roles only: the owner is the one Super Admin, everyone else is an Agent whose permissions are its
+    capabilities. Admins keep the capabilities they had; other super admins get every capability and room for
+    their users (agents have limits)."""
+    if child_id != 0:
+        return
+    from hiddifypanel import admin_capabilities as caps
+    from hiddifypanel.models.admin import AdminMode, AdminUser
+
+    owner_id = 1
+    for admin in AdminUser.query_with_deleted().filter(AdminUser.id != owner_id, AdminUser.mode != AdminMode.agent).all():
+        was_super = admin.mode == AdminMode.super_admin
+        admin.capabilities = caps.full() if was_super else caps.of(admin)
+        admin.can_add_admin = caps.sync_can_add_admin(admin.capabilities)
+        if was_super:
+            users = admin.recursive_users_query().count()
+            admin.max_users = max(admin.max_users or 0, users + 100)
+            admin.max_active_users = max(admin.max_active_users or 0, users + 100)
+        admin.mode = AdminMode.agent
 
 
 def _v212(child_id):

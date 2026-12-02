@@ -11,7 +11,7 @@ from .schema import AdminSchema, PatchAdminSchema, SuccessfulSchema
 
 
 class AdminUserApi(MethodView):
-    decorators = [login_required({Role.super_admin, Role.admin})]
+    decorators = [login_required({Role.super_admin, Role.admin, Role.agent})]
 
     def _scoped_admin(self, uuid):
         admin = AdminUser.by_uuid(uuid)

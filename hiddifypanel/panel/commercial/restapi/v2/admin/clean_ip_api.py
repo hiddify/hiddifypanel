@@ -16,12 +16,14 @@ import json
 import re
 import secrets
 import time
+from functools import wraps
 
 from apiflask import abort
 from loguru import logger
 from flask import Response, request
 from flask.views import MethodView
 
+from hiddifypanel import admin_capabilities as caps
 from hiddifypanel import g
 from hiddifypanel.auth import login_required
 from hiddifypanel.cache import cache, redis_client
@@ -33,7 +35,18 @@ from hiddifypanel.models.proxy_base_config import BaseConfigSide, ProxyBaseConfi
 from hiddifypanel.panel import reality_watch
 
 
-ROLES = {Role.super_admin, Role.admin}
+ROLES = {Role.super_admin, Role.admin, Role.agent}
+
+
+def _domains_capability(view):
+    """The scanner writes clean IPs into a CDN domain: for those who may change domains (the super admin always)."""
+
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        caps.require(caps.MODIFY_DOMAINS)
+        return view(*args, **kwargs)
+
+    return wrapped
 TOKEN_TTL = 24 * 3600
 _KEY = "hiddify:clean-ip:{}"
 # https://www.cloudflare.com/ips-v4/
@@ -45,7 +58,7 @@ CLOUDFLARE_RANGES = [
 
 
 class AsnNamesApi(MethodView):
-    decorators = [login_required(ROLES)]
+    decorators = [_domains_capability, login_required(ROLES)]
 
     def get(self):
         """Scanner: the companies of AS numbers (?asn=254,42337), for "AS…" operators; unknown ones are left out"""
@@ -54,7 +67,7 @@ class AsnNamesApi(MethodView):
 
 
 class CleanIpNetworkApi(MethodView):
-    decorators = [login_required(ROLES)]
+    decorators = [_domains_capability, login_required(ROLES)]
 
     def get(self):
         """Clean IP scanner: the network (ISP) this page is opened from"""
@@ -156,7 +169,7 @@ def _int(value, default: int, lo: int, hi: int) -> int:
 
 
 class CleanIpTokenApi(MethodView):
-    decorators = [login_required(ROLES)]
+    decorators = [_domains_capability, login_required(ROLES)]
 
     def post(self):
         """Scanner: a one-day command for another device: the IP full test (``kind`` "ip", with upload) or the REALITY
@@ -194,7 +207,7 @@ class CleanIpTokenApi(MethodView):
 
 
 class CleanIpTokenStatusApi(MethodView):
-    decorators = [login_required(ROLES)]
+    decorators = [_domains_capability, login_required(ROLES)]
 
     def get(self, token: str):
         """Clean IP scanner: the reports sent with this command so far"""
