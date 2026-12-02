@@ -454,12 +454,10 @@ class AdminUser(BaseAccount):
             left = self.quota_left(key)
             if left is not None:
                 room = min(room, math.floor(left + 1e-6))
+        # Traffic: only for users that get some (a 0 GB user takes nothing of it)
         left = self.quota_left("max_total_usage_GB")
-        if left is not None:
-            if left <= 1e-6:
-                return 0
-            if gb_each > 0:
-                room = min(room, math.floor(left / gb_each + 1e-6))
+        if left is not None and gb_each > 0:
+            room = min(room, max(0, math.floor(left / gb_each + 1e-6)))
         return max(0, room)
 
     def room_to_activate(self, wanted: int) -> int:
