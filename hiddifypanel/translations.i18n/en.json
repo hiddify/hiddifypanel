@@ -2976,7 +2976,35 @@
       "dismiss": "Dismiss",
       "new": "New",
       "title": "Notifications",
-      "unread": "{n} new notification | {n} new notifications"
+      "unread": "{n} new notification | {n} new notifications",
+      "quota": {
+        "title": "Your quota changed",
+        "up": {
+          "max_total_usage_GB": "{by} gave you {n} GB more traffic.",
+          "max_users": "{by} gave you {n} more user. | {by} gave you {n} more users.",
+          "max_active_users": "{by} gave you {n} more active user. | {by} gave you {n} more active users."
+        },
+        "down": {
+          "max_total_usage_GB": "{by} took {n} GB of traffic from you.",
+          "max_users": "{by} took {n} user from your quota. | {by} took {n} users from your quota.",
+          "max_active_users": "{by} took {n} active user from your quota. | {by} took {n} active users from your quota."
+        },
+        "limited": {
+          "max_total_usage_GB": "{by} set your traffic quota to {total} GB.",
+          "max_users": "{by} set your user quota to {total}.",
+          "max_active_users": "{by} set your active-user quota to {total}."
+        },
+        "unlimited": {
+          "max_total_usage_GB": "{by} removed your traffic limit.",
+          "max_users": "{by} removed your user limit.",
+          "max_active_users": "{by} removed your active-user limit."
+        },
+        "now": {
+          "max_total_usage_GB": "Your traffic quota is now {total} GB.",
+          "max_users": "Your user quota is now {total}.",
+          "max_active_users": "Your active-user quota is now {total}."
+        }
+      }
     },
     "operatorIps": {
       "add": "Add",

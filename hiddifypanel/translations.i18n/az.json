@@ -2469,7 +2469,35 @@
       "dismiss": "Bağla",
       "new": "Yeni",
       "title": "Bildirişlər",
-      "unread": "{n} yeni bildiriş | {n} yeni bildiriş"
+      "unread": "{n} yeni bildiriş | {n} yeni bildiriş",
+      "quota": {
+        "title": "Kvotanız dəyişdi",
+        "up": {
+          "max_total_usage_GB": "{by} sizə {n} GB əlavə trafik verdi.",
+          "max_users": "{by} sizə {n} əlavə istifadəçi verdi. | {by} sizə {n} əlavə istifadəçi verdi.",
+          "max_active_users": "{by} sizə {n} əlavə aktiv istifadəçi verdi. | {by} sizə {n} əlavə aktiv istifadəçi verdi."
+        },
+        "down": {
+          "max_total_usage_GB": "{by} kvotanızdan {n} GB trafiki azaltdı.",
+          "max_users": "{by} kvotanızdan {n} istifadəçini azaltdı. | {by} kvotanızdan {n} istifadəçini azaltdı.",
+          "max_active_users": "{by} kvotanızdan {n} aktiv istifadəçini azaltdı. | {by} kvotanızdan {n} aktiv istifadəçini azaltdı."
+        },
+        "limited": {
+          "max_total_usage_GB": "{by} trafik kvotanızı {total} GB təyin etdi.",
+          "max_users": "{by} istifadəçi kvotanızı {total} təyin etdi.",
+          "max_active_users": "{by} aktiv istifadəçi kvotanızı {total} təyin etdi."
+        },
+        "unlimited": {
+          "max_total_usage_GB": "{by} trafik limitinizi götürdü.",
+          "max_users": "{by} istifadəçi limitinizi götürdü.",
+          "max_active_users": "{by} aktiv istifadəçi limitinizi götürdü."
+        },
+        "now": {
+          "max_total_usage_GB": "Trafik kvotanız indi {total} GB təşkil edir.",
+          "max_users": "İstifadəçi kvotanız indi {total} təşkil edir.",
+          "max_active_users": "Aktiv istifadəçi kvotanız indi {total} təşkil edir."
+        }
+      }
     },
     "operatorIps": {
       "add": "Əlavə et",

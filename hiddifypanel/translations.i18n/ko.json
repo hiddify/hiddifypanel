@@ -2469,7 +2469,35 @@
       "dismiss": "닫기",
       "new": "새 알림",
       "title": "알림",
-      "unread": "새 알림 {n}개 | 새 알림 {n}개"
+      "unread": "새 알림 {n}개 | 새 알림 {n}개",
+      "quota": {
+        "title": "할당량이 변경되었습니다",
+        "up": {
+          "max_total_usage_GB": "{by}님이 트래픽 {n} GB를 추가로 부여했습니다.",
+          "max_users": "{by}님이 사용자 {n}명을 추가로 부여했습니다. | {by}님이 사용자 {n}명을 추가로 부여했습니다.",
+          "max_active_users": "{by}님이 활성 사용자 {n}명을 추가로 부여했습니다. | {by}님이 활성 사용자 {n}명을 추가로 부여했습니다."
+        },
+        "down": {
+          "max_total_usage_GB": "{by}님이 할당량에서 트래픽 {n} GB를 차감했습니다.",
+          "max_users": "{by}님이 할당량에서 사용자 {n}명을 차감했습니다. | {by}님이 할당량에서 사용자 {n}명을 차감했습니다.",
+          "max_active_users": "{by}님이 할당량에서 활성 사용자 {n}명을 차감했습니다. | {by}님이 할당량에서 활성 사용자 {n}명을 차감했습니다."
+        },
+        "limited": {
+          "max_total_usage_GB": "{by}님이 트래픽 할당량을 {total} GB로 설정했습니다.",
+          "max_users": "{by}님이 사용자 할당량을 {total}명으로 설정했습니다.",
+          "max_active_users": "{by}님이 활성 사용자 할당량을 {total}명으로 설정했습니다."
+        },
+        "unlimited": {
+          "max_total_usage_GB": "{by}님이 트래픽 제한을 해제했습니다.",
+          "max_users": "{by}님이 사용자 제한을 해제했습니다.",
+          "max_active_users": "{by}님이 활성 사용자 제한을 해제했습니다."
+        },
+        "now": {
+          "max_total_usage_GB": "현재 트래픽 할당량은 {total} GB입니다.",
+          "max_users": "현재 사용자 할당량은 {total}명입니다.",
+          "max_active_users": "현재 활성 사용자 할당량은 {total}명입니다."
+        }
+      }
     },
     "operatorIps": {
       "add": "추가",

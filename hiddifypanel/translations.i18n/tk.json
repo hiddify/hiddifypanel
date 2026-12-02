@@ -2469,7 +2469,35 @@
       "dismiss": "Ýok et",
       "new": "Täze",
       "title": "Bildirişler",
-      "unread": "{n} täze bildiriş | {n} täze bildiriş"
+      "unread": "{n} täze bildiriş | {n} täze bildiriş",
+      "quota": {
+        "title": "Kwotaňyz üýtgedi",
+        "up": {
+          "max_total_usage_GB": "{by} size {n} GB goşmaça trafik berdi.",
+          "max_users": "{by} size {n} goşmaça ulanyjy berdi. | {by} size {n} goşmaça ulanyjy berdi.",
+          "max_active_users": "{by} size {n} goşmaça işjeň ulanyjy berdi. | {by} size {n} goşmaça işjeň ulanyjy berdi."
+        },
+        "down": {
+          "max_total_usage_GB": "{by} kwotaňyzdan {n} GB trafigi azaltdy.",
+          "max_users": "{by} kwotaňyzdan {n} ulanyjyny azaltdy. | {by} kwotaňyzdan {n} ulanyjyny azaltdy.",
+          "max_active_users": "{by} kwotaňyzdan {n} işjeň ulanyjyny azaltdy. | {by} kwotaňyzdan {n} işjeň ulanyjyny azaltdy."
+        },
+        "limited": {
+          "max_total_usage_GB": "{by} trafik kwotaňyzy {total} GB etdi.",
+          "max_users": "{by} ulanyjy kwotaňyzy {total} etdi.",
+          "max_active_users": "{by} işjeň ulanyjy kwotaňyzy {total} etdi."
+        },
+        "unlimited": {
+          "max_total_usage_GB": "{by} trafik çäginizi aýyrdy.",
+          "max_users": "{by} ulanyjy çäginizi aýyrdy.",
+          "max_active_users": "{by} işjeň ulanyjy çäginizi aýyrdy."
+        },
+        "now": {
+          "max_total_usage_GB": "Trafik kwotaňyz häzir {total} GB.",
+          "max_users": "Ulanyjy kwotaňyz häzir {total}.",
+          "max_active_users": "Işjeň ulanyjy kwotaňyz häzir {total}."
+        }
+      }
     },
     "operatorIps": {
       "add": "Goş",

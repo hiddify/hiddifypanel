@@ -2469,7 +2469,35 @@
       "dismiss": "Ignora",
       "new": "Nuova",
       "title": "Notifiche",
-      "unread": "{n} nuova notifica | {n} nuove notifiche"
+      "unread": "{n} nuova notifica | {n} nuove notifiche",
+      "quota": {
+        "title": "La tua quota è cambiata",
+        "up": {
+          "max_total_usage_GB": "{by} ti ha dato {n} GB di traffico in più.",
+          "max_users": "{by} ti ha dato {n} utente in più. | {by} ti ha dato {n} utenti in più.",
+          "max_active_users": "{by} ti ha dato {n} utente attivo in più. | {by} ti ha dato {n} utenti attivi in più."
+        },
+        "down": {
+          "max_total_usage_GB": "{by} ti ha tolto {n} GB di traffico.",
+          "max_users": "{by} ha tolto {n} utente dalla tua quota. | {by} ha tolto {n} utenti dalla tua quota.",
+          "max_active_users": "{by} ha tolto {n} utente attivo dalla tua quota. | {by} ha tolto {n} utenti attivi dalla tua quota."
+        },
+        "limited": {
+          "max_total_usage_GB": "{by} ha impostato la tua quota di traffico a {total} GB.",
+          "max_users": "{by} ha impostato la tua quota di utenti a {total}.",
+          "max_active_users": "{by} ha impostato la tua quota di utenti attivi a {total}."
+        },
+        "unlimited": {
+          "max_total_usage_GB": "{by} ha rimosso il tuo limite di traffico.",
+          "max_users": "{by} ha rimosso il tuo limite di utenti.",
+          "max_active_users": "{by} ha rimosso il tuo limite di utenti attivi."
+        },
+        "now": {
+          "max_total_usage_GB": "La tua quota di traffico ora è di {total} GB.",
+          "max_users": "La tua quota di utenti ora è di {total}.",
+          "max_active_users": "La tua quota di utenti attivi ora è di {total}."
+        }
+      }
     },
     "operatorIps": {
       "add": "Aggiungi",

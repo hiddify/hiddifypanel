@@ -2469,7 +2469,35 @@
       "dismiss": "አሰናብት",
       "new": "አዲስ",
       "title": "ማሳወቂያዎች",
-      "unread": "{n} አዲስ ማሳወቂያ | {n} አዲስ ማሳወቂያዎች"
+      "unread": "{n} አዲስ ማሳወቂያ | {n} አዲስ ማሳወቂያዎች",
+      "quota": {
+        "title": "ኮታዎ ተቀይሯል",
+        "up": {
+          "max_total_usage_GB": "{by} {n} GB ተጨማሪ ትራፊክ ሰጥቶዎታል።",
+          "max_users": "{by} {n} ተጨማሪ ተጠቃሚ ሰጥቶዎታል። | {by} {n} ተጨማሪ ተጠቃሚዎች ሰጥቶዎታል።",
+          "max_active_users": "{by} {n} ተጨማሪ ንቁ ተጠቃሚ ሰጥቶዎታል። | {by} {n} ተጨማሪ ንቁ ተጠቃሚዎች ሰጥቶዎታል።"
+        },
+        "down": {
+          "max_total_usage_GB": "{by} ከኮታዎ {n} GB ትራፊክ ቀንሷል።",
+          "max_users": "{by} ከኮታዎ {n} ተጠቃሚ ቀንሷል። | {by} ከኮታዎ {n} ተጠቃሚዎች ቀንሷል።",
+          "max_active_users": "{by} ከኮታዎ {n} ንቁ ተጠቃሚ ቀንሷል። | {by} ከኮታዎ {n} ንቁ ተጠቃሚዎች ቀንሷል።"
+        },
+        "limited": {
+          "max_total_usage_GB": "{by} የትራፊክ ኮታዎን {total} GB አድርጎ አስቀምጧል።",
+          "max_users": "{by} የተጠቃሚ ኮታዎን {total} አድርጎ አስቀምጧል።",
+          "max_active_users": "{by} የንቁ ተጠቃሚ ኮታዎን {total} አድርጎ አስቀምጧል።"
+        },
+        "unlimited": {
+          "max_total_usage_GB": "{by} የትራፊክ ገደብዎን አስወግዷል።",
+          "max_users": "{by} የተጠቃሚ ገደብዎን አስወግዷል።",
+          "max_active_users": "{by} የንቁ ተጠቃሚ ገደብዎን አስወግዷል።"
+        },
+        "now": {
+          "max_total_usage_GB": "የትራፊክ ኮታዎ አሁን {total} GB ነው።",
+          "max_users": "የተጠቃሚ ኮታዎ አሁን {total} ነው።",
+          "max_active_users": "የንቁ ተጠቃሚ ኮታዎ አሁን {total} ነው።"
+        }
+      }
     },
     "operatorIps": {
       "add": "ጨምር",

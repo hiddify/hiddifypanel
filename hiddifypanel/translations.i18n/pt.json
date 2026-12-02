@@ -1575,7 +1575,35 @@
       "dismiss": "Dispensar",
       "new": "Nova",
       "title": "Notificações",
-      "unread": "{n} nova notificação | {n} novas notificações"
+      "unread": "{n} nova notificação | {n} novas notificações",
+      "quota": {
+        "title": "Sua cota foi alterada",
+        "up": {
+          "max_total_usage_GB": "{by} deu a você mais {n} GB de tráfego.",
+          "max_users": "{by} deu a você mais {n} usuário. | {by} deu a você mais {n} usuários.",
+          "max_active_users": "{by} deu a você mais {n} usuário ativo. | {by} deu a você mais {n} usuários ativos."
+        },
+        "down": {
+          "max_total_usage_GB": "{by} tirou {n} GB de tráfego da sua cota.",
+          "max_users": "{by} tirou {n} usuário da sua cota. | {by} tirou {n} usuários da sua cota.",
+          "max_active_users": "{by} tirou {n} usuário ativo da sua cota. | {by} tirou {n} usuários ativos da sua cota."
+        },
+        "limited": {
+          "max_total_usage_GB": "{by} definiu sua cota de tráfego em {total} GB.",
+          "max_users": "{by} definiu sua cota de usuários em {total}.",
+          "max_active_users": "{by} definiu sua cota de usuários ativos em {total}."
+        },
+        "unlimited": {
+          "max_total_usage_GB": "{by} removeu seu limite de tráfego.",
+          "max_users": "{by} removeu seu limite de usuários.",
+          "max_active_users": "{by} removeu seu limite de usuários ativos."
+        },
+        "now": {
+          "max_total_usage_GB": "Sua cota de tráfego agora é de {total} GB.",
+          "max_users": "Sua cota de usuários agora é de {total}.",
+          "max_active_users": "Sua cota de usuários ativos agora é de {total}."
+        }
+      }
     },
     "outbounds": {
       "add": "Adicionar outbound",

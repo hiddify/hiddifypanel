@@ -2469,7 +2469,35 @@
       "dismiss": "Verwerfen",
       "new": "Neu",
       "title": "Benachrichtigungen",
-      "unread": "{n} neue Benachrichtigung | {n} neue Benachrichtigungen"
+      "unread": "{n} neue Benachrichtigung | {n} neue Benachrichtigungen",
+      "quota": {
+        "title": "Ihr Kontingent wurde geändert",
+        "up": {
+          "max_total_usage_GB": "{by} hat Ihnen {n} GB mehr Datenverkehr gegeben.",
+          "max_users": "{by} hat Ihnen {n} Benutzer mehr gegeben. | {by} hat Ihnen {n} Benutzer mehr gegeben.",
+          "max_active_users": "{by} hat Ihnen {n} aktiven Benutzer mehr gegeben. | {by} hat Ihnen {n} aktive Benutzer mehr gegeben."
+        },
+        "down": {
+          "max_total_usage_GB": "{by} hat Ihr Kontingent um {n} GB Datenverkehr verringert.",
+          "max_users": "{by} hat Ihr Kontingent um {n} Benutzer verringert. | {by} hat Ihr Kontingent um {n} Benutzer verringert.",
+          "max_active_users": "{by} hat Ihr Kontingent um {n} aktiven Benutzer verringert. | {by} hat Ihr Kontingent um {n} aktive Benutzer verringert."
+        },
+        "limited": {
+          "max_total_usage_GB": "{by} hat Ihr Datenverkehr-Kontingent auf {total} GB festgelegt.",
+          "max_users": "{by} hat Ihr Benutzer-Kontingent auf {total} festgelegt.",
+          "max_active_users": "{by} hat Ihr Kontingent für aktive Benutzer auf {total} festgelegt."
+        },
+        "unlimited": {
+          "max_total_usage_GB": "{by} hat Ihre Datenverkehr-Begrenzung aufgehoben.",
+          "max_users": "{by} hat Ihre Benutzer-Begrenzung aufgehoben.",
+          "max_active_users": "{by} hat Ihre Begrenzung für aktive Benutzer aufgehoben."
+        },
+        "now": {
+          "max_total_usage_GB": "Ihr Datenverkehr-Kontingent beträgt jetzt {total} GB.",
+          "max_users": "Ihr Benutzer-Kontingent beträgt jetzt {total}.",
+          "max_active_users": "Ihr Kontingent für aktive Benutzer beträgt jetzt {total}."
+        }
+      }
     },
     "operatorIps": {
       "add": "Hinzufügen",

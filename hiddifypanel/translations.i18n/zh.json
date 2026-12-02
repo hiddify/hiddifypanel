@@ -1575,7 +1575,35 @@
       "dismiss": "关闭",
       "new": "新",
       "title": "通知",
-      "unread": "{n} 条新通知 | {n} 条新通知"
+      "unread": "{n} 条新通知 | {n} 条新通知",
+      "quota": {
+        "title": "你的配额已变更",
+        "up": {
+          "max_total_usage_GB": "{by} 为你增加了 {n} GB 流量。",
+          "max_users": "{by} 为你增加了 {n} 个用户。 | {by} 为你增加了 {n} 个用户。",
+          "max_active_users": "{by} 为你增加了 {n} 个活跃用户。 | {by} 为你增加了 {n} 个活跃用户。"
+        },
+        "down": {
+          "max_total_usage_GB": "{by} 从你的配额中扣除了 {n} GB 流量。",
+          "max_users": "{by} 从你的配额中扣除了 {n} 个用户。 | {by} 从你的配额中扣除了 {n} 个用户。",
+          "max_active_users": "{by} 从你的配额中扣除了 {n} 个活跃用户。 | {by} 从你的配额中扣除了 {n} 个活跃用户。"
+        },
+        "limited": {
+          "max_total_usage_GB": "{by} 将你的流量配额设为 {total} GB。",
+          "max_users": "{by} 将你的用户配额设为 {total}。",
+          "max_active_users": "{by} 将你的活跃用户配额设为 {total}。"
+        },
+        "unlimited": {
+          "max_total_usage_GB": "{by} 取消了你的流量限制。",
+          "max_users": "{by} 取消了你的用户数限制。",
+          "max_active_users": "{by} 取消了你的活跃用户数限制。"
+        },
+        "now": {
+          "max_total_usage_GB": "你的流量配额现为 {total} GB。",
+          "max_users": "你的用户配额现为 {total}。",
+          "max_active_users": "你的活跃用户配额现为 {total}。"
+        }
+      }
     },
     "operatorIps": {
       "name": {

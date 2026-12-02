@@ -2469,7 +2469,35 @@
       "dismiss": "Sluiten",
       "new": "Nieuw",
       "title": "Meldingen",
-      "unread": "{n} nieuwe melding | {n} nieuwe meldingen"
+      "unread": "{n} nieuwe melding | {n} nieuwe meldingen",
+      "quota": {
+        "title": "Je quotum is gewijzigd",
+        "up": {
+          "max_total_usage_GB": "{by} heeft je {n} GB extra verkeer gegeven.",
+          "max_users": "{by} heeft je {n} gebruiker extra gegeven. | {by} heeft je {n} gebruikers extra gegeven.",
+          "max_active_users": "{by} heeft je {n} actieve gebruiker extra gegeven. | {by} heeft je {n} actieve gebruikers extra gegeven."
+        },
+        "down": {
+          "max_total_usage_GB": "{by} heeft {n} GB verkeer van je quotum afgehaald.",
+          "max_users": "{by} heeft {n} gebruiker van je quotum afgehaald. | {by} heeft {n} gebruikers van je quotum afgehaald.",
+          "max_active_users": "{by} heeft {n} actieve gebruiker van je quotum afgehaald. | {by} heeft {n} actieve gebruikers van je quotum afgehaald."
+        },
+        "limited": {
+          "max_total_usage_GB": "{by} heeft je verkeersquotum ingesteld op {total} GB.",
+          "max_users": "{by} heeft je gebruikersquotum ingesteld op {total}.",
+          "max_active_users": "{by} heeft je quotum voor actieve gebruikers ingesteld op {total}."
+        },
+        "unlimited": {
+          "max_total_usage_GB": "{by} heeft je verkeerslimiet verwijderd.",
+          "max_users": "{by} heeft je gebruikerslimiet verwijderd.",
+          "max_active_users": "{by} heeft je limiet voor actieve gebruikers verwijderd."
+        },
+        "now": {
+          "max_total_usage_GB": "Je verkeersquotum is nu {total} GB.",
+          "max_users": "Je gebruikersquotum is nu {total}.",
+          "max_active_users": "Je quotum voor actieve gebruikers is nu {total}."
+        }
+      }
     },
     "operatorIps": {
       "add": "Toevoegen",

@@ -2977,7 +2977,35 @@
       "dismiss": "بستن",
       "new": "جدید",
       "title": "اعلان‌ها",
-      "unread": "{n} اعلان جدید | {n} اعلان جدید"
+      "unread": "{n} اعلان جدید | {n} اعلان جدید",
+      "quota": {
+        "title": "سهمیه شما تغییر کرد",
+        "up": {
+          "max_total_usage_GB": "{by} به شما {n} گیگ ترافیک اضافه داد.",
+          "max_users": "{by} به شما {n} کاربر اضافه داد.",
+          "max_active_users": "{by} به شما {n} کاربر فعال اضافه داد."
+        },
+        "down": {
+          "max_total_usage_GB": "{by} {n} گیگ از ترافیک شما کم کرد.",
+          "max_users": "{by} {n} کاربر از سهمیه شما کم کرد.",
+          "max_active_users": "{by} {n} کاربر فعال از سهمیه شما کم کرد."
+        },
+        "limited": {
+          "max_total_usage_GB": "{by} سهمیه ترافیک شما را {total} گیگ تعیین کرد.",
+          "max_users": "{by} سهمیه کاربر شما را {total} تعیین کرد.",
+          "max_active_users": "{by} سهمیه کاربر فعال شما را {total} تعیین کرد."
+        },
+        "unlimited": {
+          "max_total_usage_GB": "{by} سقف ترافیک شما را برداشت.",
+          "max_users": "{by} سقف کاربر شما را برداشت.",
+          "max_active_users": "{by} سقف کاربر فعال شما را برداشت."
+        },
+        "now": {
+          "max_total_usage_GB": "سهمیه ترافیک شما اکنون {total} گیگ است.",
+          "max_users": "سهمیه کاربر شما اکنون {total} است.",
+          "max_active_users": "سهمیه کاربر فعال شما اکنون {total} است."
+        }
+      }
     },
     "operatorIps": {
       "add": "اضافه کردن",
