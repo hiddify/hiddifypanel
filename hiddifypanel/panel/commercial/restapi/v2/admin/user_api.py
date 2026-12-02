@@ -34,9 +34,6 @@ class UserApi(MethodView):
         user = self._scoped_user(uuid)
 
         payload = data.model_dump(exclude_unset=True)
-        # Re-enable respects max_active_users only; max_users must not block edits.
-        if payload.get("enable") and not user.enable and not AdminUser.owner_of(user).can_activate_more_users():
-            abort(400, "Active user limit reached: disable another user or raise max active users")
         if "added_by_uuid" in payload:
             payload["added_by_uuid"] = resolve_added_by_uuid(payload.get("added_by_uuid"))
         # More data given out (a higher limit, usage wiped, a move to another sub-admin): within the admins' traffic
@@ -45,8 +42,14 @@ class UserApi(MethodView):
         new_limit = int(payload["usage_limit_GB"] * ONE_GIG) if payload.get("usage_limit_GB") is not None else old_limit
         new_usage = int(payload["current_usage_GB"] * ONE_GIG) if payload.get("current_usage_GB") is not None else old_usage
         wiped = max(0, old_usage - new_usage)
-        if new_owner and new_owner.id != old_owner_id and (problem := AdminUser.move_problem(user, old_owner_id, new_owner.id)):
-            abort(400, problem)
+        # Turning it on needs its (new) owner's active-user quota; a move needs the new owner's quotas
+        turning_on = bool(payload.get("enable")) and not user.enable
+        if turning_on and not (new_owner or AdminUser.owner_of(user)).can_activate_more_users():
+            abort(400, "Active user limit reached: disable another user or raise max active users")
+        if new_owner and new_owner.id != old_owner_id:
+            active = user.is_active or turning_on
+            if problem := AdminUser.move_problem(user, old_owner_id, new_owner.id, active=active and not turning_on):
+                abort(400, problem)
         require_given_traffic(old_owner_id, new_owner.id if new_owner else old_owner_id, old_limit, new_limit, wiped)
         # The wiped usage stays given out by the owner it was checked for (the new one on a move)
         AdminUser.spend_traffic(new_owner.id if new_owner else old_owner_id, wiped)

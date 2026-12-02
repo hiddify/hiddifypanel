@@ -230,6 +230,14 @@ def _tree_stats(admins: list[AdminUser]) -> dict[int, dict]:
         totals[admin.id]["quota_left"] = {
             k: (None if (limit := admin.quota_limit(k)) is None else round(limit - q[k], 3)) for k in q
         }
+    # An admin without a limit of its own spends the quota of the first one above it that has it: that is what it has
+    # left (as the server checks it)
+    for admin in admins:
+        left = totals[admin.id]["quota_left"]
+        for k in [k for k, v in left.items() if v is None and admin.quota_limit(k) is None]:
+            holder = admin.quota_holder(k)
+            if holder is not None:
+                left[k] = totals[holder.id]["quota_left"][k] if holder.id in totals else round(holder.quota_limit(k) - holder.quota_used(k), 3)
     return totals
 
 
@@ -516,11 +524,15 @@ class AdminTreeItemApi(MethodView):
         if "telegram_id" in payload:
             admin.telegram_id = payload.pop("telegram_id")  # upsert skips None: set it here so it can be cleared
         if body.get("reset_usage") and not _is_super(admin):
-            # Its spent traffic is given again, out of its parent's quota
+            # Its spent traffic is given again, out of its parent's quota (with a raise of its traffic quota in the same
+            # save, both). Without a traffic limit of its own it already spends its parent's: moving it up changes nothing.
             parent = admin.parent_admin
-            spent_GB = (admin.spent_traffic or 0) / 1024**3
-            if parent is not None and spent_GB > 1e-9 and not AdminUser.traffic_fits({parent.id: spent_GB}):
-                abort(400, "Traffic limit reached: the admin above has not enough traffic left for this reset")
+            own_limit = admin.quota_limit("max_total_usage_GB")
+            if parent is not None and own_limit is not None:
+                new_limit = payload.get("max_total_usage_GB", own_limit) or 0
+                need = (admin.spent_traffic or 0) / 1024**3 + max(0.0, new_limit - own_limit)
+                if need > 1e-9 and not AdminUser.traffic_fits({parent.id: need}):
+                    abort(400, "Traffic limit reached: the admin above has not enough traffic left for this reset")
             admin.reset_usage(by_parent=True)
         AdminUser.add_or_update(commit=False, old_uuid=admin.uuid, uuid=admin.uuid, **payload)
         db.session.commit()

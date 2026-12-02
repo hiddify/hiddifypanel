@@ -124,6 +124,15 @@ def _up_to_left(parent: AdminUser, key: str, wanted: int) -> int:
     return wanted if left is None else max(0, min(wanted, int(left)))
 
 
+def has_quota_left(admin: AdminUser) -> bool:
+    """Whether ``admin`` has some of every quota left to give a new agent (users, active users, traffic)."""
+    for key in AdminUser.QUOTA_KEYS:
+        left = admin.quota_left(key)
+        if left is not None and left < (0.01 if key == "max_total_usage_GB" else 1):
+            return False
+    return True
+
+
 def create_agent(ctx: Ctx, name: str) -> AdminUser:
     admin = ctx.admin
     assert admin
@@ -139,6 +148,8 @@ def create_agent(ctx: Ctx, name: str) -> AdminUser:
         # Its quotas leave its creator's at once: at most what the creator has left
         max_users=_up_to_left(admin, "max_users", 100),
         max_active_users=_up_to_left(admin, "max_active_users", 100),
+        # Under a traffic-limited creator it can not be unlimited (as the panel): it starts with up to 10 GB of what is left
+        max_total_usage_GB=None if (left_GB := admin.quota_left("max_total_usage_GB")) is None else min(10.0, round(left_GB, 2)),
     )
     db.session.add(agent)
     db.session.commit()
@@ -218,5 +229,9 @@ def on_name(ctx: Ctx, text: str) -> None:
     """The typed name of the new agent."""
     if not allowed(ctx) or not can_create(ctx) or accounts.is_read_only():
         return
+    # Its quotas leave the creator's at once: nothing left to give, no new agent
+    assert ctx.admin
+    if not has_quota_left(ctx.admin):
+        return ctx.toast(ctx.tr(T.limit_reached), alert=True)
     agent = create_agent(ctx, text)
     ctx.show(card_screen(ctx, agent, ctx.tr(T.am_created, name=agent.name)))

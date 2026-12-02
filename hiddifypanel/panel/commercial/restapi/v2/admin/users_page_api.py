@@ -156,10 +156,10 @@ def _number(body: dict, key: str, *, low: float, high: float, integer: bool) -> 
 TRAFFIC_LIMIT_MESSAGE = "Traffic limit reached: you (or an admin above you) gave out all the traffic you may give"
 
 
-def _require_traffic(need: dict[int, float], *, skip_ids: set[int] | frozenset[int] = frozenset()) -> None:
+def _require_traffic(need: dict[int, float]) -> None:
     """Abort unless the traffic about to be given out (GB per owning admin id) fits every limit it counts for."""
     need = {owner: gb for owner, gb in need.items() if gb > 1e-9}
-    if need and not AdminUser.traffic_fits(need, skip_ids=skip_ids):
+    if need and not AdminUser.traffic_fits(need):
         abort(400, TRAFFIC_LIMIT_MESSAGE)
 
 
@@ -179,6 +179,13 @@ def require_given_traffic(old_owner_id: int | None, new_owner_id: int | None, ol
 
 
 def _apply_fields(user: User, body: dict[str, Any], *, creating: bool) -> None:
+    # The quota checks below read the stored rows: no flush of this user's half-applied change before them (a lookup
+    # such as the owner's would otherwise write the new limit first, and the change would count twice)
+    with db.session.no_autoflush:
+        _apply_fields_now(user, body, creating=creating)
+
+
+def _apply_fields_now(user: User, body: dict[str, Any], *, creating: bool) -> None:
     old_limit, old_owner_id = (user.usage_limit or 0), user.added_by
     if creating or "name" in body:
         name = str(body.get("name") or "").strip()[:512]
@@ -198,8 +205,9 @@ def _apply_fields(user: User, body: dict[str, Any], *, creating: bool) -> None:
         # Creating is gated in post(); here only enable off→on checks the *active* ceiling —
         # max_users must not block editing or turning someone back on.
         if want and not user.enable:
-            # The active-user quota of the agent the user belongs to
-            if not creating and not AdminUser.owner_of(user).can_activate_more_users():
+            # The active-user quota of the agent the user belongs to (the new one when it moves too)
+            moving_to = AdminUser.by_uuid(str(body["owner_uuid"])) if body.get("owner_uuid") else None
+            if not creating and not (moving_to or AdminUser.owner_of(user)).can_activate_more_users():
                 abort(400, "Active user limit reached: disable another user or raise max active users")
         user.enable = want
     if "mode" in body:
@@ -215,17 +223,13 @@ def _apply_fields(user: User, body: dict[str, Any], *, creating: bool) -> None:
         owner = AdminUser.by_uuid(str(body["owner_uuid"]))
         if not owner or owner.id not in _visible_admin_ids():
             abort(403, "The owner must be you or one of your sub-admins")
-        if not creating and owner.id != old_owner_id:
-            with db.session.no_autoflush:
-                if problem := AdminUser.move_problem(user, old_owner_id, owner.id):
-                    abort(400, problem)
+        if not creating and owner.id != old_owner_id and (problem := AdminUser.move_problem(user, old_owner_id, owner.id)):
+            abort(400, problem)
         user.added_by = owner.id
 
     if not creating:
         wiped = (user.current_usage or 0) if body.get("reset_usage") else 0
-        # The sums read the stored rows: without a flush of this user's new limit/owner, so the change counts once
-        with db.session.no_autoflush:
-            require_given_traffic(old_owner_id, user.added_by, old_limit, user.usage_limit or 0, wiped)
+        require_given_traffic(old_owner_id, user.added_by, old_limit, user.usage_limit or 0, wiped)
 
     # Quick actions (classic "reset package days" / "reset usage" switches).
     if body.get("reset_days"):

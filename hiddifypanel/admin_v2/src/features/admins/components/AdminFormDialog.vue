@@ -184,7 +184,11 @@ type QuotaField = (typeof QUOTA_KEYS)[number]
 function room(key: QuotaField): number | null {
   const left = parentRow.value?.stats.quota_left?.[key]
   if (left == null) return null
-  const already = props.admin && props.admin.parent_uuid === parentRow.value?.uuid ? (props.admin.limits?.[key] ?? 0) : 0
+  // What it already takes there: its limit (or, with none of its own, what it uses)
+  const already =
+    props.admin && props.admin.parent_uuid === parentRow.value?.uuid
+      ? (props.admin.limits?.[key] || props.admin.stats.quota_used?.[key] || 0)
+      : 0
   return Math.max(0, Math.round((left + already) * 100) / 100)
 }
 /** The least an existing admin can get of a quota: what it already uses (its users and its sub-admins' quotas). */

@@ -403,6 +403,12 @@ def validate_admin_write_payload(payload: dict, *, target: AdminUser | None = No
         else:
             out["parent_admin_uuid"] = actor.uuid
 
+    # max_online_users is not a quota (never enforced): only never above the caller's own (0 = no limit)
+    if actor_mode != AdminMode.super_admin and not self_target:
+        value, mine = out.get("max_online_users"), getattr(actor, "max_online_users", None)
+        if value is not None and mine and (value == 0 or value > mine):
+            abort(400, f"max_online_users can be at most {mine:g} (your own limit)")
+
     # Quotas (users, active users, traffic) leave the parent's at once: they must fit what it has left, and an
     # existing sub-admin's can not go below what it already uses (as the Admins page).
     if not self_target and _as_admin_mode(out.get("mode") or getattr(target, "mode", None) or AdminMode.agent) != AdminMode.super_admin:
