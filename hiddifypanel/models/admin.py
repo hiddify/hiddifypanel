@@ -274,42 +274,124 @@ class AdminUser(BaseAccount):
     def usage_should_reset(self) -> bool:
         return should_reset(self.usage_mode, self.start_date, self.last_reset_time)
 
-    def reset_usage(self) -> None:
-        """A new period: the used traffic and what its users' resets spent start again from 0. The admins above still
-        count what it spent (it was given out from their traffic too): it moves up to its parent."""
+    def reset_usage(self, *, by_parent: bool = False) -> None:
+        """A new period: the used traffic and what its users' resets spent start again from 0.
+
+        ``by_parent``: its parent resets it by hand. The traffic it had spent is then given again, out of the parent's
+        quota (it moves up). On its own reset period it does not: the quota its parent gave it is a quota per period.
+        """
         self.last_reset_time = datetime.date.today()
         self.current_usage = 0
         parent = self.parent_admin
-        if self.spent_traffic and parent is not None and parent.id != self.id:
+        if by_parent and self.spent_traffic and parent is not None and parent.id != self.id:
             parent.spent_traffic = (parent.spent_traffic or 0) + self.spent_traffic
         self.spent_traffic = 0
 
-    def given_traffic_GB(self) -> float:
-        """Traffic this admin and its sub-admins gave out (what max_total_usage_GB limits): their users' limits, plus what
-        those users used before an admin reset or renewed them, or deleted them."""
+    # ------------------------------------------------------------------ quotas (reservation model)
+    # An agent's quota (max_users, max_active_users, max_total_usage_GB) is spent by its own users AND by the quotas it
+    # gives its sub-agents: a sub-agent's quota leaves its parent's at once. So what an agent has left is exactly what
+    # it may still give, and every check looks at one agent only: the owner of the change (or, for an agent without
+    # that limit, the first agent above it that has it).
+    QUOTA_KEYS = ("max_users", "max_active_users", "max_total_usage_GB")
+
+    def quota_limit(self, key: str) -> float | None:
+        """This agent's own ``key`` limit; None: none of its own (a super admin; traffic: empty or 0)."""
+        if self.mode == AdminMode.super_admin:
+            return None
+        value = getattr(self, key)
+        if key == "max_total_usage_GB":
+            return value or None
+        return value
+
+    def _direct_sub_admins(self) -> list[AdminUser]:
+        return [a for a in AdminUser.query.filter(AdminUser.parent_admin_id == self.id, AdminUser.id != self.id).all()]
+
+    def _own_quota_use(self, key: str) -> float:
+        """What this agent's own users take of ``key`` (traffic: their limits plus what its resets/renews/deletes spent)."""
         from .user import User
 
-        ids = self.recursive_sub_admins_ids()
-        limits = db.session.query(func.coalesce(func.sum(User.usage_limit), 0)).filter(User.added_by.in_(ids), User.deleted.is_(False)).scalar()
-        spent = db.session.query(func.coalesce(func.sum(AdminUser.spent_traffic), 0)).filter(AdminUser.id.in_(ids)).scalar()
+        own = User.query.filter(User.added_by == self.id, User.deleted.is_(False))
+        if key == "max_users":
+            return own.count()
+        if key == "max_active_users":
+            return sum(1 for u in own.all() if u.is_active)
+        limits = db.session.query(func.coalesce(func.sum(User.usage_limit), 0)).filter(User.added_by == self.id, User.deleted.is_(False)).scalar()
         # MySQL sums come back as Decimal
-        return (int(limits or 0) + int(spent or 0)) / 1024**3
+        return (int(limits or 0) + int(self.spent_traffic or 0)) / 1024**3
+
+    def quota_charge(self, key: str, _seen: set[int] | None = None) -> float:
+        """What this agent takes of its parent's ``key`` quota: its own limit, or (no limit of its own) what it uses."""
+        limit = self.quota_limit(key)
+        return float(limit) if limit is not None else self.quota_used(key, _seen)
+
+    def quota_used(self, key: str, _seen: set[int] | None = None) -> float:
+        """How much of its ``key`` quota this agent has used: its own users plus the quotas of its sub-agents."""
+        seen = _seen if _seen is not None else set()
+        if self.id in seen:
+            return 0.0
+        seen.add(self.id)
+        return self._own_quota_use(key) + sum(a.quota_charge(key, seen) for a in self._direct_sub_admins() if a.id not in seen)
+
+    def quota_holder(self, key: str) -> AdminUser | None:
+        """The agent whose ``key`` quota a change here counts against: this one, or the first above it with that limit
+        (None: no limit up to the super admin)."""
+        admin: AdminUser | None = self
+        seen: set[int] = set()
+        while admin is not None and admin.id not in seen and admin.mode != AdminMode.super_admin:
+            if admin.quota_limit(key) is not None:
+                return admin
+            seen.add(admin.id)
+            admin = admin.parent_admin
+        return None
+
+    def quota_left(self, key: str) -> float | None:
+        """What is left of the ``key`` quota a change here counts against (None: no limit)."""
+        holder = self.quota_holder(key)
+        if holder is None:
+            return None
+        return holder.quota_limit(key) - holder.quota_used(key)
+
+    def given_traffic_GB(self) -> float:
+        """Traffic this agent gave out (what max_total_usage_GB limits): its users' limits, what its resets, renews and
+        deletes spent, and the traffic quotas of its sub-agents."""
+        return self.quota_used("max_total_usage_GB")
 
     @classmethod
     def traffic_fits(cls, extra_GB_by_owner: dict[int, float], *, skip_ids: set[int] | frozenset[int] = frozenset()) -> bool:
         """Whether giving out this much more traffic (GB per owning admin id: a higher limit, a usage reset, a new user)
-        stays within the traffic limit of every admin it counts for (the owners and the admins above them, but
-        ``skip_ids``: admins that already count it, e.g. above both the old and the new owner of a moved user)."""
+        fits the traffic quota it counts against (the owner's, or the first agent above it with one; ``skip_ids``:
+        agents that already count it)."""
         need: dict[int, float] = {}
-        limited: dict[int, AdminUser] = {}
+        holders: dict[int, AdminUser] = {}
         for owner_id, gb in extra_GB_by_owner.items():
             owner = db.session.get(cls, owner_id) if gb > 0 else None
-            for admin in owner.limited_ancestors() if owner else []:
-                if admin.max_total_usage_GB and admin.id not in skip_ids:
-                    need[admin.id] = need.get(admin.id, 0.0) + gb
-                    limited[admin.id] = admin
+            holder = owner.quota_holder("max_total_usage_GB") if owner else None
+            if holder is not None and holder.id not in skip_ids:
+                need[holder.id] = need.get(holder.id, 0.0) + gb
+                holders[holder.id] = holder
         # a little slack: GB values go through float conversions on the way
-        return all(limited[i].given_traffic_GB() + gb <= limited[i].max_total_usage_GB + 1e-6 for i, gb in need.items())
+        return all(holders[i].given_traffic_GB() + gb <= holders[i].max_total_usage_GB + 1e-6 for i, gb in need.items())
+
+    def sub_quota_problem(self, key: str, value: float | None, *, child: AdminUser | None = None) -> str | None:
+        """Why this agent can not give a sub-agent (``child``: an existing one, already under it) a ``key`` quota of
+        ``value`` (None: no limit), or None when it can. The quota leaves this agent's at once, so it must fit what is
+        left; and an existing sub-agent's quota can not go below what it already uses."""
+        if value is not None and key == "max_total_usage_GB" and value <= 0:
+            value = None
+        if child is not None and value is not None:
+            used = child.quota_used(key)
+            if value + 1e-6 < used:
+                return f"{key} can not be lower than what the sub-admin already uses ({used:g})"
+        holder = self.quota_holder(key)
+        if holder is None:
+            return None
+        if value is None:
+            return f"{key} needs a limit: yours is limited"
+        current = child.quota_charge(key) if child is not None and child.parent_admin_id == self.id else 0.0
+        left = holder.quota_limit(key) - holder.quota_used(key) + current
+        if value > left + 1e-6:
+            return f"{key} can be at most {max(0.0, left):g} (what you have left)"
+        return None
 
     @classmethod
     def spend_traffic(cls, owner_id: int | None, used_bytes: int) -> None:
@@ -360,57 +442,85 @@ class AdminUser(BaseAccount):
             )
         )
 
-    def _room_for_users(self, wanted: int, gb_each: float = 0) -> int:
-        """How many of ``wanted`` new users (``gb_each`` GB each) fit under this admin's max_users, max_active_users and
-        the traffic it may still give out. The users it already has are not affected."""
-        if self.max_total_usage_GB:
-            left = self.max_total_usage_GB - self.given_traffic_GB()
-            if left <= 1e-6:
-                return 0
-            if gb_each > 0:
-                wanted = min(wanted, math.floor(left / gb_each + 1e-6))
-        users_count = self.recursive_users_query().count()
-        max_users = self.max_users if self.max_users is not None else 10**9
-        max_active = self.max_active_users if self.max_active_users is not None else 10**9
-        room = min(wanted, max_users - users_count)
-        # Every user counts as active at most, so the active ceiling needs a look only when the users alone pass it.
-        if users_count + room > max_active:
-            actives = sum(1 for u in self.recursive_users_query().all() if u.is_active)
-            room = min(room, max_active - actives)
-        return max(0, room)
-
-    def _has_room_to_activate_user(self, *, excluding_user_id: int | None = None) -> bool:
-        """Room to turn an existing inactive user on again (max_active_users only).
-
-        The user already counts toward max_users, so that ceiling must not block edits or re-enable.
-        ``excluding_user_id`` skips a row that is already ``is_active`` in-session after the form applied.
-        """
-        # Its limit is already given out (max_total_usage_GB): turning it on again gives nothing more.
-        max_active = self.max_active_users if self.max_active_users is not None else 10**9
-        actives = sum(1 for u in self.recursive_users_query().all() if u.is_active and u.id != excluding_user_id)
-        return actives < max_active
-
     def can_have_more_users(self, gb: float = 0) -> bool:
-        """Room to create one more user (``gb`` GB): a sub-admin's users also count against its parents' limits."""
+        """Room to create one more user (``gb`` GB) under this agent's quotas."""
         return self.room_for_users(1, gb) >= 1
 
     def room_for_users(self, wanted: int, gb_each: float = 0) -> int:
-        """How many of ``wanted`` new users (``gb_each`` GB each) this admin may create now (its parents' limits too):
-        one check for a whole batch."""
-        return min([wanted, *(admin._room_for_users(wanted, gb_each) for admin in self.limited_ancestors())])
-
-    def room_to_activate(self, wanted: int) -> int:
-        """How many of ``wanted`` inactive users may be turned on now (this admin's and its parents' limits)."""
+        """How many of ``wanted`` new users (``gb_each`` GB each) this agent may create now: what is left of its user,
+        active-user (a new user is active) and traffic quotas. One check for a whole batch."""
         room = wanted
-        for admin in self.limited_ancestors():
-            if admin.max_active_users is not None:
-                actives = sum(1 for u in admin.recursive_users_query().all() if u.is_active)
-                room = min(room, admin.max_active_users - actives)
+        for key in ("max_users", "max_active_users"):
+            left = self.quota_left(key)
+            if left is not None:
+                room = min(room, math.floor(left + 1e-6))
+        left = self.quota_left("max_total_usage_GB")
+        if left is not None:
+            if left <= 1e-6:
+                return 0
+            if gb_each > 0:
+                room = min(room, math.floor(left / gb_each + 1e-6))
         return max(0, room)
 
+    def room_to_activate(self, wanted: int) -> int:
+        """How many of ``wanted`` inactive users may be turned on now (what is left of the active-user quota)."""
+        left = self.quota_left("max_active_users")
+        return wanted if left is None else max(0, min(wanted, math.floor(left + 1e-6)))
+
     def can_activate_more_users(self, *, excluding_user_id: int | None = None) -> bool:
-        """Whether this admin may re-enable / activate an existing user under max_active_users."""
-        return all(admin._has_room_to_activate_user(excluding_user_id=excluding_user_id) for admin in self.limited_ancestors())
+        """Whether this agent may turn one more user on (max_active_users). ``excluding_user_id``: a user already
+        turned on in this session (the form applied it), so it does not count against itself."""
+        holder = self.quota_holder("max_active_users")
+        if holder is None:
+            return True
+        used = holder.quota_used("max_active_users")
+        if excluding_user_id is not None:
+            from .user import User
+
+            u = db.session.get(User, excluding_user_id)
+            owner = db.session.get(AdminUser, u.added_by) if u is not None and u.added_by else None
+            holder_of_user = owner.quota_holder("max_active_users") if owner else None
+            if u.is_active and holder_of_user is not None and holder_of_user.id == holder.id:
+                used -= 1
+        return used < holder.quota_limit("max_active_users")
+
+    @classmethod
+    def owner_of(cls, user) -> AdminUser:
+        """The agent a user belongs to (its quotas count the user)."""
+        return (db.session.get(cls, user.added_by) if user.added_by else None) or cls.get_super_admin()
+
+    @classmethod
+    def move_problem(cls, user, old_owner_id: int | None, new_owner_id: int) -> str | None:
+        """Why ``user`` can not move from one agent to another (its user / active-user quota is full), or None. Within
+        the same quota a move takes nothing more."""
+        old = db.session.get(cls, old_owner_id) if old_owner_id else None
+        new = db.session.get(cls, new_owner_id)
+        for key in ("max_users", "max_active_users"):
+            if key == "max_active_users" and not user.is_active:
+                continue
+            holder = new.quota_holder(key) if new else None
+            if holder is None or (old is not None and (h := old.quota_holder(key)) is not None and h.id == holder.id):
+                continue
+            if holder.quota_limit(key) - holder.quota_used(key) < 1 - 1e-6:
+                return "User limit reached: the new owner has no users or active users left"
+        return None
+
+    @classmethod
+    def activations_that_fit(cls, users: list) -> list:
+        """The ``users`` (to be turned on) that fit what is left of their owners' active-user quotas, in order."""
+        left: dict[int, float] = {}
+        fit = []
+        for user in users:
+            holder = cls.owner_of(user).quota_holder("max_active_users")
+            if holder is None:
+                fit.append(user)
+                continue
+            if holder.id not in left:
+                left[holder.id] = holder.quota_limit("max_active_users") - holder.quota_used("max_active_users")
+            if left[holder.id] >= 1 - 1e-6:
+                left[holder.id] -= 1
+                fit.append(user)
+        return fit
 
     def recursive_sub_admins_ids(self, depth=20, seen=None):
         if seen is None:
@@ -425,23 +535,26 @@ class AdminUser(BaseAccount):
         return sub_admin_ids
 
     def remove(self, commit: bool = True) -> None:
-        """Delete this admin and its sub-admins (kept as deleted); their users and usage go to the admin who deletes them."""
+        """Delete this admin and its sub-admins (kept as deleted); their users and usage go to its parent."""
         if self.id == 1 or self.id == g.account.id:
             # raise ValidationError(_("Owner can not be deleted!"))
             from apiflask import abort
             from flask_babel import gettext as __
 
             abort(422, __("Owner can not be deleted!"))
+        # Its parent takes its users: the parent had given it its quotas, so the users and what it gave out always fit
+        # there (only the part it had not used comes back to the parent).
+        heir = self.parent_admin if self.parent_admin is not None and self.parent_admin_id != self.id else g.account
         users = self.recursive_users_query().all()
         for u in users:
-            u.added_by = g.account.id
+            u.added_by = heir.id
 
         ids = self.recursive_sub_admins_ids()
-        DailyUsage.query.filter(DailyUsage.admin_id.in_(ids)).update({"admin_id": g.account.id})
+        DailyUsage.query.filter(DailyUsage.admin_id.in_(ids)).update({"admin_id": heir.id})
         for admin in AdminUser.query.filter(AdminUser.id.in_(ids)).all():
             # What they gave out stays given out, now by the admin who takes their users
-            if admin.spent_traffic and admin.id != g.account.id:
-                g.account.spent_traffic = (g.account.spent_traffic or 0) + admin.spent_traffic
+            if admin.spent_traffic and admin.id != heir.id:
+                heir.spent_traffic = (heir.spent_traffic or 0) + admin.spent_traffic
                 admin.spent_traffic = 0
             admin.soft_delete(commit=False)
         if commit:

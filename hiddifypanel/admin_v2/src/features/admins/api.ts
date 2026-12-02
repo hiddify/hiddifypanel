@@ -64,7 +64,14 @@ export interface AdminStats {
   online: number
   /** The admin's own traffic counter: its users' and its sub-admins' users' traffic since its last reset. */
   usage_GB: number
+  /** Of its quotas: what it used (its own users, what it spent, and the quotas it gave its sub-admins). */
+  quota_used?: Record<QuotaKey, number>
+  /** What it has left of each quota (null: no limit of its own). */
+  quota_left?: Record<QuotaKey, number | null>
 }
+
+/** Quotas: a sub-admin's leave its parent's at once. */
+export type QuotaKey = 'max_users' | 'max_active_users' | 'max_total_usage_GB'
 
 /** When the admin's traffic counter goes back to zero (as for users). */
 export interface AdminUsagePeriod {

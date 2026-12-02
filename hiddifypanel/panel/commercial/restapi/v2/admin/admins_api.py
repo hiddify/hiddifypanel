@@ -199,8 +199,37 @@ def _tree_stats(admins: list[AdminUser]) -> dict[int, dict]:
 
     for admin_id in ids:
         walk(admin_id, set())
+
+    # Quotas (reservation): what each admin used of its own (its own users, what it spent, and the quotas it gave its
+    # sub-admins; a sub-admin without a limit of its own passes its use up) and what it has left.
+    by_id = {a.id: a for a in admins}
+    used: dict[int, dict[str, float]] = {}
+
+    def quota_used(admin_id: int, seen: set[int]) -> dict[str, float]:
+        if admin_id in used:
+            return used[admin_id]
+        seen.add(admin_id)
+        own = direct[admin_id]
+        out = {"max_users": own["total"], "max_active_users": own["active"], "max_total_usage_GB": own["given"] / 1024**3}
+        for child in children.get(admin_id, []):
+            if child in seen:
+                continue
+            child_used = quota_used(child, seen)
+            for key in out:
+                limit = by_id[child].quota_limit(key)
+                out[key] += limit if limit is not None else child_used[key]
+        used[admin_id] = out
+        return out
+
+    for admin in admins:
+        quota_used(admin.id, set())
     for admin in admins:
         totals[admin.id]["usage_GB"] = round(totals[admin.id].pop("given") / 1024**3, 3)
+        q = used[admin.id]
+        totals[admin.id]["quota_used"] = {k: round(v, 3) for k, v in q.items()}
+        totals[admin.id]["quota_left"] = {
+            k: (None if (limit := admin.quota_limit(k)) is None else round(limit - q[k], 3)) for k in q
+        }
     return totals
 
 
@@ -318,16 +347,18 @@ def _clean_payload(body: dict, *, target: AdminUser | None) -> dict:
             if not creating and key not in body:
                 continue
             value = _number(body, key, integer=key != "max_total_usage_GB")
-            mine = None if _is_super(actor) else getattr(actor, key)
             if key in REQUIRED_LIMITS:
                 if value is None:
                     if not creating:
                         abort(400, f"{key} is required")
-                    value = min(100, mine) if mine is not None else 100
+                    value = None  # set below from what the parent has left
             elif not value:
                 value = 0  # 0 = no limit
-            if mine and (value > mine or (key in OPTIONAL_LIMITS and value == 0)):
-                abort(400, f"{key} can be at most {mine:g} (your own limit)")
+            if key == "max_online_users":
+                # Not a quota (never enforced): only never above the caller's own
+                mine = None if _is_super(actor) else getattr(actor, key)
+                if mine and (value == 0 or value > mine):
+                    abort(400, f"{key} can be at most {mine:g} (your own limit)")
             out[key] = value
         if "usage_mode" in body:
             try:
@@ -345,6 +376,23 @@ def _clean_payload(body: dict, *, target: AdminUser | None) -> dict:
         if not caps.has(parent, caps.ADD_SUB_ADMINS) and parent.id != actor.id:
             abort(400, "The parent admin is not allowed to have sub-admins")
         out["parent_admin_uuid"] = parent.uuid
+    else:
+        parent = target.parent_admin if target is not None else None
+
+    # Quotas (users, active users, traffic) leave the parent's at once: they must fit what it has left, and an existing
+    # sub-admin's can not go below what it already uses. Checked for what changes, and for all of them on a move.
+    if parent is not None and not (target is not None and _is_super(target)):
+        moved = target is not None and target.parent_admin_id != parent.id
+        for key in AdminUser.QUOTA_KEYS:
+            if creating and key in REQUIRED_LIMITS and out.get(key) is None:
+                left = parent.quota_left(key)
+                out[key] = 100 if left is None else max(0, min(100, int(left)))
+            if not (creating or moved or key in out):
+                continue
+            value = out[key] if key in out else getattr(target, key)
+            problem = parent.sub_quota_problem(key, value or None if key == "max_total_usage_GB" else value, child=target)
+            if problem:
+                abort(400, problem)
     return out
 
 
@@ -468,7 +516,12 @@ class AdminTreeItemApi(MethodView):
         if "telegram_id" in payload:
             admin.telegram_id = payload.pop("telegram_id")  # upsert skips None: set it here so it can be cleared
         if body.get("reset_usage") and not _is_super(admin):
-            admin.reset_usage()
+            # Its spent traffic is given again, out of its parent's quota
+            parent = admin.parent_admin
+            spent_GB = (admin.spent_traffic or 0) / 1024**3
+            if parent is not None and spent_GB > 1e-9 and not AdminUser.traffic_fits({parent.id: spent_GB}):
+                abort(400, "Traffic limit reached: the admin above has not enough traffic left for this reset")
+            admin.reset_usage(by_parent=True)
         AdminUser.add_or_update(commit=False, old_uuid=admin.uuid, uuid=admin.uuid, **payload)
         db.session.commit()
         hutils.node.parent.notify_childs_users_changed()
@@ -477,7 +530,7 @@ class AdminTreeItemApi(MethodView):
         return {"status": 200, "msg": "ok"}
 
     def delete(self, uuid):
-        """Admins page: delete a sub-admin (its sub-admins too; their users move to you)"""
+        """Admins page: delete a sub-admin (its sub-admins too; their users move to its parent)"""
         node_read_only.deny_write_on_node()
         admin = _managed_target(uuid)
         admin.remove()

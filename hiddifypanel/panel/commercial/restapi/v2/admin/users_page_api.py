@@ -165,17 +165,17 @@ def _require_traffic(need: dict[int, float], *, skip_ids: set[int] | frozenset[i
 
 def require_given_traffic(old_owner_id: int | None, new_owner_id: int | None, old_limit: int, new_limit: int, wiped: int) -> None:
     """An edit gives out more traffic when it raises a user's limit (bytes), wipes some of its usage (a reset, ``wiped``
-    bytes), or moves it to a sub-admin whose limits did not count it yet (max_total_usage_GB: traffic given out)."""
-    if new_owner_id == old_owner_id or old_owner_id is None:
+    bytes), or moves it to an agent whose traffic quota did not count it yet. A change counts against one quota: the
+    owner's (or the first agent above it with a traffic limit)."""
+    old_owner = db.session.get(AdminUser, old_owner_id) if old_owner_id else None
+    new_owner = db.session.get(AdminUser, new_owner_id) if new_owner_id else None
+    old_holder = old_owner.quota_holder("max_total_usage_GB") if old_owner else None
+    new_holder = new_owner.quota_holder("max_total_usage_GB") if new_owner else None
+    if old_owner is None or (old_holder and new_holder and old_holder.id == new_holder.id) or old_holder is new_holder:
         _require_traffic({new_owner_id: (new_limit - old_limit + wiped) / ONE_GIG})
         return
-    old_owner = db.session.get(AdminUser, old_owner_id)
-    new_owner = db.session.get(AdminUser, new_owner_id) if new_owner_id else None
-    counted = {a.id for a in old_owner.limited_ancestors()} if old_owner else set()
-    new_chain = {a.id for a in new_owner.limited_ancestors()} if new_owner else set()
-    # The new branch counts all of it; the admins that counted it before count only what changes
-    _require_traffic({new_owner_id: (new_limit + wiped) / ONE_GIG}, skip_ids=counted)
-    _require_traffic({new_owner_id: (new_limit - old_limit + wiped) / ONE_GIG}, skip_ids=new_chain - counted)
+    # Another quota: it takes all of it there
+    _require_traffic({new_owner_id: (new_limit + wiped) / ONE_GIG})
 
 
 def _apply_fields(user: User, body: dict[str, Any], *, creating: bool) -> None:
@@ -198,8 +198,8 @@ def _apply_fields(user: User, body: dict[str, Any], *, creating: bool) -> None:
         # Creating is gated in post(); here only enable off→on checks the *active* ceiling —
         # max_users must not block editing or turning someone back on.
         if want and not user.enable:
-            actor = g.account
-            if actor and not actor.can_activate_more_users():
+            # The active-user quota of the agent the user belongs to
+            if not creating and not AdminUser.owner_of(user).can_activate_more_users():
                 abort(400, "Active user limit reached: disable another user or raise max active users")
         user.enable = want
     if "mode" in body:
@@ -215,6 +215,10 @@ def _apply_fields(user: User, body: dict[str, Any], *, creating: bool) -> None:
         owner = AdminUser.by_uuid(str(body["owner_uuid"]))
         if not owner or owner.id not in _visible_admin_ids():
             abort(403, "The owner must be you or one of your sub-admins")
+        if not creating and owner.id != old_owner_id:
+            with db.session.no_autoflush:
+                if problem := AdminUser.move_problem(user, old_owner_id, owner.id):
+                    abort(400, problem)
         user.added_by = owner.id
 
     if not creating:
@@ -306,8 +310,6 @@ class UsersPageApi(MethodView):
         node_read_only.deny_write_on_node()
         body = request.get_json(silent=True) or {}
         actor: AdminUser = g.account
-        if not actor.can_have_more_users():
-            abort(400, "User limit reached: you (or an admin above you) reached the max users, active users or total traffic")
         body.setdefault("usage_limit_GB", 100)
         new_uuid = str(body.get("uuid") or uuid_lib.uuid4()).strip().lower()
         if not _UUID_RE.match(new_uuid):
@@ -320,8 +322,11 @@ class UsersPageApi(MethodView):
         user = User(uuid=new_uuid, added_by=actor.id, enable=True, mode=UserMode.no_reset, current_usage=0)
         body.setdefault("package_days", 30)
         _apply_fields(user, body, creating=True)
-        # Its data is given out by its owner (an owner picked in the form may be a sub-admin)
-        _require_traffic({user.added_by: (user.usage_limit or 0) / ONE_GIG})
+        # Its owner's quotas (an owner picked in the form may be a sub-admin): users, active users, its data
+        with db.session.no_autoflush:
+            if not db.session.get(AdminUser, user.added_by).can_have_more_users():
+                abort(400, "User limit reached: you have no users, active users or traffic left")
+            _require_traffic({user.added_by: (user.usage_limit or 0) / ONE_GIG})
         db.session.add(user)
         db.session.commit()
         if hconfig(ConfigEnum.first_setup):
@@ -455,8 +460,8 @@ class UsersBulkApi(MethodView):
                 AdminUser.spend_traffic(user.added_by, user.current_usage or 0)
         if action == "enable":
             # The active ceiling once for all of them (per user it counted every user again: minutes for thousands)
-            turning_on = sum(1 for user in users if not user.enable)
-            if turning_on and actor.room_to_activate(turning_on) < turning_on:
+            turning_on = [user for user in users if not user.enable]
+            if turning_on and len(AdminUser.activations_that_fit(turning_on)) < len(turning_on):
                 abort(400, "Active user limit reached: disable another user or raise max active users")
         # One UPDATE per chunk of users, in SQL: per user it was an UPDATE each, and reading the users back after the
         # commit one SELECT each (20 000 queries for 10 000 users).

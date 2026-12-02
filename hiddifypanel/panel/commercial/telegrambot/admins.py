@@ -49,15 +49,6 @@ def visible(ctx: Ctx, admin_id: int) -> AdminUser | None:
     return next((a for a in under(ctx) if a.id == admin_id), None)
 
 
-def own_limit(ctx: Ctx, key: str) -> int | None:
-    """The admin's own ``key`` limit, which nobody under them may pass (as the panel's Admins page); None: no limit
-    (the owner and super admins, or 0 = unlimited)."""
-    admin = ctx.admin
-    if admin is None or admin.mode == AdminMode.super_admin:
-        return None
-    return getattr(admin, key, None) or None
-
-
 def _users(a: AdminUser, *, active: bool = True) -> tuple[int, int]:
     """(all, active) users of ``a``; the list asks only the count (the database), the card the active ones too."""
     query = a.recursive_users_query()
@@ -127,6 +118,12 @@ def card_screen(ctx: Ctx, a: AdminUser, note: str | None = None) -> Screen:
     return Screen("\n".join(lines), keyboard(*rows))
 
 
+def _up_to_left(parent: AdminUser, key: str, wanted: int) -> int:
+    """``wanted``, or what ``parent`` has left of its ``key`` quota when that is less."""
+    left = parent.quota_left(key)
+    return wanted if left is None else max(0, min(wanted, int(left)))
+
+
 def create_agent(ctx: Ctx, name: str) -> AdminUser:
     admin = ctx.admin
     assert admin
@@ -139,8 +136,9 @@ def create_agent(ctx: Ctx, name: str) -> AdminUser:
         parent_admin_id=admin.id,
         can_add_admin=False,
         capabilities=caps.merge_for_actor(admin, {}, existing=None, creating=True),
-        max_users=min(100, own_limit(ctx, "max_users") or 100),
-        max_active_users=min(100, own_limit(ctx, "max_active_users") or 100),
+        # Its quotas leave its creator's at once: at most what the creator has left
+        max_users=_up_to_left(admin, "max_users", 100),
+        max_active_users=_up_to_left(admin, "max_active_users", 100),
     )
     db.session.add(agent)
     db.session.commit()
@@ -187,10 +185,12 @@ def show_admin_card(ctx: Ctx, args: list[str]) -> None:
         case "users" | "active" if value in LIMIT_STEPS:
             key = "max_users" if action == "users" else "max_active_users"
             now = getattr(a, key) or 0
-            cap = own_limit(ctx, key)
-            new = min(now + value, cap or MAX_LIMIT)
-            if new <= now:  # already at the admin's own limit: theirs is the most they can give
-                return ctx.toast(ctx.tr(T.am_at_your_limit, n=cap or MAX_LIMIT), alert=True)
+            # The raise leaves its parent's quota at once: at most what the parent has left
+            parent = a.parent_admin
+            left = parent.quota_left(key) if parent is not None else None
+            new = min(now + value, MAX_LIMIT, now + int(left) if left is not None else MAX_LIMIT)
+            if new <= now:
+                return ctx.toast(ctx.tr(T.limit_reached), alert=True)
             setattr(a, key, new)
             note = ctx.tr(T.am_limit_up, n=new - now)
         case _:

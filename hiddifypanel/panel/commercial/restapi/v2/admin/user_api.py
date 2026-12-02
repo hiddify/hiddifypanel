@@ -35,7 +35,7 @@ class UserApi(MethodView):
 
         payload = data.model_dump(exclude_unset=True)
         # Re-enable respects max_active_users only; max_users must not block edits.
-        if payload.get("enable") and not user.enable and g.account and not g.account.can_activate_more_users():
+        if payload.get("enable") and not user.enable and not AdminUser.owner_of(user).can_activate_more_users():
             abort(400, "Active user limit reached: disable another user or raise max active users")
         if "added_by_uuid" in payload:
             payload["added_by_uuid"] = resolve_added_by_uuid(payload.get("added_by_uuid"))
@@ -45,6 +45,8 @@ class UserApi(MethodView):
         new_limit = int(payload["usage_limit_GB"] * ONE_GIG) if payload.get("usage_limit_GB") is not None else old_limit
         new_usage = int(payload["current_usage_GB"] * ONE_GIG) if payload.get("current_usage_GB") is not None else old_usage
         wiped = max(0, old_usage - new_usage)
+        if new_owner and new_owner.id != old_owner_id and (problem := AdminUser.move_problem(user, old_owner_id, new_owner.id)):
+            abort(400, problem)
         require_given_traffic(old_owner_id, new_owner.id if new_owner else old_owner_id, old_limit, new_limit, wiped)
         # The wiped usage stays given out by the owner it was checked for (the new one on a move)
         AdminUser.spend_traffic(new_owner.id if new_owner else old_owner_id, wiped)

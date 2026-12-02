@@ -332,8 +332,6 @@ def assert_actor_can_create_admin() -> None:
 
 #: An admin's own limits and usage: never changed by the admin itself.
 _ADMIN_LIMIT_FIELDS = ("max_users", "max_active_users", "max_online_users", "max_total_usage_GB", "usage_mode", "current_usage_GB")
-#: Limits a parent gives a sub-admin: at most its own.
-_ADMIN_CAPPED_LIMITS = ("max_users", "max_active_users", "max_online_users", "max_total_usage_GB")
 
 
 def admin_schema_for_caller(admin: AdminUser):
@@ -381,12 +379,6 @@ def validate_admin_write_payload(payload: dict, *, target: AdminUser | None = No
     if "default_outbound_slug" in out and out["default_outbound_slug"] is not None:
         caps.require(caps.OVERRIDE_PREFERRED_OUTBOUND)
 
-    if actor_mode != AdminMode.super_admin and not self_target:
-        # A sub-admin's limits stay within the caller's own (0 = no limit)
-        for key in _ADMIN_CAPPED_LIMITS:
-            value, mine = out.get(key), getattr(actor, key, None)
-            if value is not None and mine and (value == 0 or value > mine):
-                abort(400, f"{key} can be at most {mine:g} (your own limit)")
 
     if "mode" in out and out["mode"] is not None:
         requested = _as_admin_mode(out["mode"])
@@ -410,6 +402,22 @@ def validate_admin_write_payload(payload: dict, *, target: AdminUser | None = No
             out.pop("parent_admin_uuid", None)
         else:
             out["parent_admin_uuid"] = actor.uuid
+
+    # Quotas (users, active users, traffic) leave the parent's at once: they must fit what it has left, and an
+    # existing sub-admin's can not go below what it already uses (as the Admins page).
+    if not self_target and _as_admin_mode(out.get("mode") or getattr(target, "mode", None) or AdminMode.agent) != AdminMode.super_admin:
+        parent_uuid = out.get("parent_admin_uuid")
+        parent = AdminUser.by_uuid(parent_uuid, create=False) if parent_uuid else (target.parent_admin if target is not None else actor)
+        moved = target is not None and parent is not None and target.parent_admin_id != parent.id
+        if parent is not None:
+            for key in AdminUser.QUOTA_KEYS:
+                if not (target is None or moved or out.get(key) is not None):
+                    continue
+                value = out.get(key) if out.get(key) is not None else (getattr(target, key) if target is not None else None)
+                if value is None and key != "max_total_usage_GB":
+                    value = AdminUser.__table__.c[key].default.arg  # what a new row gets
+                if problem := parent.sub_quota_problem(key, value, child=target):
+                    abort(400, problem)
 
     return out
 

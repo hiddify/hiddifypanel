@@ -36,12 +36,6 @@ class UsersApi(MethodView):
         if payload.get("preferred_outbound_slug"):
             caps.require(caps.OVERRIDE_PREFERRED_OUTBOUND)
 
-        if not g.account.can_have_more_users():
-            abort(
-                400,
-                "User limit reached: you (or an admin above you) reached the max users, active users or total traffic",
-            )
-
         if payload.get("uuid"):
             existing = User.query.filter(User.uuid == payload["uuid"]).first()
             if existing and not existing.deleted:
@@ -52,6 +46,8 @@ class UsersApi(MethodView):
         payload["added_by_uuid"] = resolve_added_by_uuid(payload.get("added_by_uuid"))
         # Its data is given out by its owner and the admins above (max_total_usage_GB)
         owner = AdminUser.by_uuid(payload["added_by_uuid"]) if payload.get("added_by_uuid") else g.account
+        if not owner.can_have_more_users():
+            abort(400, "User limit reached: you have no users, active users or traffic left")
         # (no usage_limit_GB sent: the user gets the column default, which is given out too)
         limit_GB = payload.get("usage_limit_GB")
         new_limit = int(limit_GB * ONE_GIG) if limit_GB is not None else User.__table__.c.usage_limit.default.arg

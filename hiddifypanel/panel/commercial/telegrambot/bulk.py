@@ -13,7 +13,7 @@ import json
 from loguru import logger
 
 from hiddifypanel.database import db
-from hiddifypanel.models import User
+from hiddifypanel.models import AdminUser, User
 
 from . import accounts, advanced
 from .accounts import Filter
@@ -143,8 +143,8 @@ def confirm_screen(ctx: Ctx, f: Filter, action: str, value: int) -> Screen:
 def _within_active_limit(admin, users: list[User], waking: list[User]) -> tuple[list[User], int]:
     """``users`` cut to the admin's room for active users: ``waking`` (the ones the action may turn on) while they fit,
     the others always."""
-    room = admin.room_to_activate(len(waking)) if waking else 0
-    left_out = {u.id for u in waking[room:]}
+    fit = {u.id for u in AdminUser.activations_that_fit(waking)}
+    left_out = {u.id for u in waking if u.id not in fit}
     return [u for u in users if u.id not in left_out], len(left_out)
 
 
