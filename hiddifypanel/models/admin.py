@@ -196,6 +196,10 @@ class AdminUser(BaseAccount):
 
         if row.mode is not None:
             dbuser.mode = row.mode
+        # Account 1 is this panel's owner, its Super Admin: also on a node, where the parent's list (which has the
+        # node's owner as an agent) would otherwise leave the node without one.
+        if dbuser.id == 1:
+            dbuser.mode = AdminMode.super_admin
         if row.has("capabilities") and row.capabilities is not None:
             from hiddifypanel import admin_capabilities as caps
 
