@@ -815,7 +815,6 @@
         "current": "Current version",
         "check": "Check for Updates",
         "checking": "Checking…",
-        "newAvailable": "A new version is available",
         "newHint": "Update the panel with the Update button below.",
         "latest": "Your panel is on the latest version",
         "latestHint": "{version} is the newest release.",

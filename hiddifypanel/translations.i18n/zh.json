@@ -682,7 +682,6 @@
         "current": "当前版本",
         "check": "检查更新",
         "checking": "正在检查…",
-        "newAvailable": "有新版本可用",
         "newHint": "使用下方的“更新”按钮更新面板。",
         "latest": "您的面板已是最新版本",
         "latestHint": "{version} 是最新版本。",

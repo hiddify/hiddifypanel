@@ -730,7 +730,6 @@
         "current": "Version actuelle",
         "check": "Rechercher des mises à jour",
         "checking": "Vérification…",
-        "newAvailable": "Une nouvelle version est disponible",
         "newHint": "Mettez le panneau à jour avec le bouton Mettre à jour ci-dessous.",
         "latest": "Votre panneau est à jour",
         "latestHint": "{version} est la version la plus récente.",

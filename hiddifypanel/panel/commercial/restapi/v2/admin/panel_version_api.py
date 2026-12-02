@@ -34,7 +34,8 @@ RETRY_AFTER_ERROR_S = 3600
 REDIS_KEY = "hiddify:panel_update_check"
 API = "https://api.github.com/repos/hiddify/hiddifypanel"
 HTML = "https://github.com/hiddify/hiddifypanel"
-RELEASES_URL = f"{API}/releases?per_page=30"
+#: the most GitHub gives in one page: enough to reach the release before the latest even after many betas
+RELEASES_URL = f"{API}/releases?per_page=100"
 CHANGES_KEY = "hiddify:panel_changes:{base}:{head}"
 #: two tags never change
 CHANGES_KEEP_S = 7 * 24 * 3600
@@ -100,6 +101,8 @@ def _fetch_releases(channel: str) -> dict:
         "release": release,
         "beta": beta,
         "versions": [str(version) for version, _ in found],
+        # each version's own tag, as GitHub has it (the compare needs the real name)
+        "tags": {str(version): str(release.get("tag_name")) for version, release in found},
     }
 
 
@@ -116,8 +119,8 @@ def panel_update_status(force: bool = False) -> dict:
     channel = _channel()
     stored = _stored()
     age = time.time() - float(stored.get("checked_at") or 0)
-    # an answer stored by an older panel (no "beta") is asked again
-    fresh = stored.get("channel") == channel and "beta" in stored
+    # an answer stored by an older panel (no "tags") is asked again
+    fresh = stored.get("channel") == channel and "tags" in stored
     fresh = fresh and age < (RETRY_AFTER_ERROR_S if stored.get("error") else CHECK_EVERY_S)
     if force or not fresh:
         try:
@@ -125,7 +128,7 @@ def panel_update_status(force: bool = False) -> dict:
         except Exception as e:
             # a failed look keeps the last answer it had
             keep = stored if stored.get("channel") == channel else {}
-            stored = {key: keep.get(key) for key in ("latest", "release", "beta", "versions")}
+            stored = {key: keep.get(key) for key in ("latest", "release", "beta", "versions", "tags")}
             stored["error"] = str(e)[:200]
         stored.update(channel=channel, checked_at=int(time.time()))
         try:
@@ -219,7 +222,9 @@ def panel_changes(track: str) -> dict:
     base = _below(versions, head_info["version"], release_only=track == "release")
     if not base:
         raise LookupError("no version before this one")
-    return {"track": track, "version": head_info["version"], "base": base, **_compare(f"v{base}", f"v{head_info['version']}")}
+    tags = stored.get("tags") or {}
+    tag = lambda version: tags.get(version) or f"v{version}"  # noqa: E731
+    return {"track": track, "version": head_info["version"], "base": base, **_compare(tag(base), tag(head_info["version"]))}
 
 
 class PanelVersionApi(MethodView):

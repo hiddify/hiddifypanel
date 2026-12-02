@@ -682,7 +682,6 @@
         "current": "Versão atual",
         "check": "Verificar atualizações",
         "checking": "Verificando…",
-        "newAvailable": "Uma nova versão está disponível",
         "newHint": "Atualize o painel com o botão Atualizar abaixo.",
         "latest": "Seu painel está na versão mais recente",
         "latestHint": "{version} é a versão mais recente.",

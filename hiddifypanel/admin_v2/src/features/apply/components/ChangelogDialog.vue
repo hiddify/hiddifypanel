@@ -51,8 +51,9 @@ async function load() {
   changes.value = null
   failed.value = false
   filter.value = null
+  // a track with no version yet shows its empty state, not the shimmer of the track picked before
+  loading.value = !!version
   if (!version) return
-  loading.value = true
   try {
     const answer = await loadPanelChanges(tr, version)
     // the admin may have picked another track meanwhile
