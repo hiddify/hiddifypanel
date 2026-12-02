@@ -729,7 +729,9 @@
           "beta": "Beta"
         },
         "changesIn": "ဤဗားရှင်းရှိ ပြောင်းလဲမှုများ",
-        "noVersion": "ဗားရှင်း မရှိသေးပါ"
+        "noVersion": "ဗားရှင်း မရှိသေးပါ",
+        "developTitle": "develop ဗားရှင်းကို အသုံးပြုနေသည်",
+        "developHint": "၎င်းသည် dev branch ကို လိုက်သည်: Update က နောက်ဆုံးပြောင်းလဲမှုများကို ထည့်သွင်းသည်။"
       }
     },
     "applyNotice": {

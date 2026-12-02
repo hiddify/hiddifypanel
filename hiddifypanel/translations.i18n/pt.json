@@ -727,7 +727,9 @@
           "beta": "Beta"
         },
         "changesIn": "Alterações desta versão",
-        "noVersion": "Nenhuma versão ainda"
+        "noVersion": "Nenhuma versão ainda",
+        "developTitle": "Você está na versão de desenvolvimento",
+        "developHint": "Ela segue o ramo dev: Atualizar instala as alterações mais recentes."
       }
     },
     "applyNotice": {

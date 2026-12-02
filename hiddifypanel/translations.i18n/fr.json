@@ -775,7 +775,9 @@
           "beta": "Bêta"
         },
         "changesIn": "Modifications de cette version",
-        "noVersion": "Aucune version pour l'instant"
+        "noVersion": "Aucune version pour l'instant",
+        "developTitle": "Vous êtes sur la version de développement",
+        "developHint": "Elle suit la branche dev : Mettre à jour installe ses dernières modifications."
       }
     },
     "applyNotice": {

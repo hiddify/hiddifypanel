@@ -11,8 +11,8 @@ import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import HiddifyLogo from '@/shared/components/HiddifyLogo.vue'
 import UpdateGlyph from '@/shared/components/UpdateGlyph.vue'
-import { loadPanelChanges, panelUpdate, type ChangeKind, type PanelChanges, type PanelTrack } from '@/shared/composables/usePanelUpdate'
-import { TRACKS, TRACK_LOOK, ownTrack } from '@/features/apply/track-look'
+import { isStaleVersion, loadPanelChanges, loadPanelUpdate, panelUpdate, type ChangeKind, type PanelChanges, type PanelTrack } from '@/shared/composables/usePanelUpdate'
+import { TRACKS, ownTrack, trackLook } from '@/features/apply/track-look'
 
 const visible = defineModel<boolean>('visible', { required: true })
 const { t, locale } = useI18n()
@@ -30,9 +30,9 @@ const status = computed(() => panelUpdate.value)
 const tracks = TRACKS
 const picked = ref<PanelTrack | null>(null)
 /** The shown track: the admin's pick, else the one this panel follows */
-const track = computed<PanelTrack>(() => (picked.value ?? ownTrack(status.value)))
+const track = computed<PanelTrack>(() => picked.value ?? ownTrack(status.value) ?? 'release')
 const info = computed(() => status.value?.[track.value] ?? null)
-const look = computed(() => TRACK_LOOK[track.value])
+const look = computed(() => trackLook(track.value))
 /** This panel runs the shown version */
 const isInstalled = computed(() => {
   const s = status.value
@@ -58,8 +58,10 @@ async function load() {
     const answer = await loadPanelChanges(tr, version)
     // the admin may have picked another track meanwhile
     if (track.value === tr) changes.value = answer
-  } catch {
-    if (track.value === tr) failed.value = true
+  } catch (error) {
+    // the server has a newer version of this track: load the versions again, the watch below asks for its changes
+    if (isStaleVersion(error)) void loadPanelUpdate()
+    else if (track.value === tr) failed.value = true
   } finally {
     if (track.value === tr) loading.value = false
   }
@@ -119,11 +121,11 @@ const delay = (i: number) => `${Math.min(i, 14) * 28}ms`
           role="tab"
           class="cl-seg__item"
           :class="{ 'is-on': track === tr }"
-          :style="{ '--tk': TRACK_LOOK[tr].color }"
+          :style="{ '--tk': trackLook(tr).color }"
           :aria-selected="track === tr"
           @click="picked = tr"
         >
-          <i :class="TRACK_LOOK[tr].icon" aria-hidden="true" />{{ t(`apply.version.track.${tr}`) }}
+          <i :class="trackLook(tr).icon" aria-hidden="true" />{{ t(`apply.version.track.${tr}`) }}
         </button>
       </div>
 

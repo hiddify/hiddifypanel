@@ -1,15 +1,18 @@
+import { optionIcon } from '@/features/settings/option-icons'
 import type { PanelTrack, PanelUpdateStatus } from '@/shared/composables/usePanelUpdate'
-
-/** Each track's icon and colour, as Settings' Package Update Mode shows them: release green, beta orange */
-export const TRACK_LOOK: Record<PanelTrack, { icon: string; color: string }> = {
-  release: { icon: 'pi pi-verified', color: 'var(--p-green-500)' },
-  beta: { icon: 'pi pi-wrench', color: 'var(--p-orange-500)' },
-}
 
 /** The tracks, left to right */
 export const TRACKS: PanelTrack[] = ['release', 'beta']
 
-/** The track this panel follows: release, else beta (a beta or develop install also looks at pre-releases) */
-export function ownTrack(status: PanelUpdateStatus | null): PanelTrack {
-  return !status || status.channel === 'release' ? 'release' : 'beta'
+/** A track's (or channel's) icon and colour: Settings' own for Package Update Mode (release green, beta orange,
+ *  develop red) */
+export function trackLook(mode: string): { icon: string; color: string } {
+  const look = optionIcon('package_mode', mode)
+  return { icon: look?.icon ?? 'pi pi-verified', color: look?.color ?? 'var(--p-green-500)' }
+}
+
+/** The track this panel follows; none on a develop install (it updates to the dev branch, not to a tag) */
+export function ownTrack(status: PanelUpdateStatus | null): PanelTrack | null {
+  if (status?.channel === 'develop') return null
+  return status?.channel === 'beta' ? 'beta' : 'release'
 }

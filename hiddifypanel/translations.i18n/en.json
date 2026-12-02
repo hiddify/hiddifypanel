@@ -860,7 +860,9 @@
           "beta": "Beta"
         },
         "changesIn": "Changes in this version",
-        "noVersion": "No version yet"
+        "noVersion": "No version yet",
+        "developTitle": "You're on the develop version",
+        "developHint": "It follows the dev branch: Update installs its newest changes."
       }
     },
     "applyNotice": {

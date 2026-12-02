@@ -5,21 +5,20 @@
  * newer release (which one), up to date, or could not check. Then the latest version of each track (release and
  * beta), and a Changelog row that opens what changed in each. A footnote says when the panel last looked.
  */
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import HiddifyLogo from '@/shared/components/HiddifyLogo.vue'
 import UpdateGlyph from '@/shared/components/UpdateGlyph.vue'
 import ChangelogDialog from '@/features/apply/components/ChangelogDialog.vue'
 import ChangelogGlyph from '@/features/apply/components/ChangelogGlyph.vue'
 import { loadPanelUpdate, panelCheck, panelUpdate } from '@/shared/composables/usePanelUpdate'
-import { TRACKS, TRACK_LOOK, ownTrack } from '@/features/apply/track-look'
-import { optionIcon } from '@/features/settings/option-icons'
+import { TRACKS, ownTrack, trackLook } from '@/features/apply/track-look'
 
 const { t, locale } = useI18n()
 
 const status = computed(() => panelUpdate.value)
 /** The channel in Settings' own colour and icon (Package Update Mode: release green, beta orange, develop red) */
-const channelLook = computed(() => optionIcon('package_mode', status.value?.channel ?? 'release') ?? TRACK_LOOK.release)
+const channelLook = computed(() => trackLook(status.value?.channel ?? 'release'))
 /** "Up to date" only after the admin asked; a new version whenever it is known */
 const state = computed<'checking' | 'new' | 'ok' | 'warn' | null>(() => {
   if (panelCheck.checking) return 'checking'
@@ -53,7 +52,7 @@ const tracks = computed<TrackCard[]>(() => {
     return {
       key,
       label: t(`apply.version.track.${key}`),
-      ...TRACK_LOOK[key],
+      ...trackLook(key),
       version: info?.version ?? null,
       date: info?.date,
       yours: key === own,
@@ -67,10 +66,15 @@ function day(iso: string | null | undefined) {
   return new Intl.DateTimeFormat(locale.value, { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(iso))
 }
 
+/** "Last checked …" moves on while the page stays open */
+const now = ref(Date.now())
+let ticker: ReturnType<typeof setInterval> | undefined
+onUnmounted(() => clearInterval(ticker))
+
 const checkedAgo = computed(() => {
   const at = status.value?.checked_at
   if (!at) return ''
-  const diff = at - Date.now() / 1000
+  const diff = at - now.value / 1000
   const rtf = new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' })
   for (const [unit, size] of [
     ['day', 86400],
@@ -81,7 +85,10 @@ const checkedAgo = computed(() => {
   return rtf.format(0, 'minute')
 })
 
-onMounted(() => void loadPanelUpdate())
+onMounted(() => {
+  void loadPanelUpdate()
+  ticker = setInterval(() => (now.value = Date.now()), 30_000)
+})
 </script>
 
 <template>
@@ -96,7 +103,7 @@ onMounted(() => void loadPanelUpdate())
             >{{ t('apply.version.current') }} <bdi class="pv__number" dir="ltr">{{ status?.current ?? '—' }}</bdi></span
           >
         </div>
-        <span v-if="status" class="pv__channel"><i :class="channelLook.icon" aria-hidden="true" />{{ t(`apply.version.channel.${status.channel}`) }}</span>
+        <span v-if="status" class="pv__channel"><i :class="channelLook.icon" aria-hidden="true" />{{ t(status.channel === 'develop' ? 'apply.version.channel.develop' : `apply.version.track.${status.channel}`) }}</span>
       </div>
 
       <Transition name="pv-row">
@@ -114,6 +121,11 @@ onMounted(() => void loadPanelUpdate())
                 >{{ t('apply.version.newTitle') }} <bdi class="pv__new-number" dir="ltr">{{ status?.latest }}</bdi></b
               >
               <span>{{ t('apply.version.newHint') }}</span>
+            </template>
+            <!-- develop updates to the newest commit of dev, not to a tag: nothing to compare -->
+            <template v-else-if="state === 'ok' && status?.channel === 'develop'">
+              <b>{{ t('apply.version.developTitle') }}</b>
+              <span>{{ t('apply.version.developHint') }}</span>
             </template>
             <template v-else-if="state === 'ok'">
               <b>{{ t('apply.version.latest') }}</b>

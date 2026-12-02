@@ -1,8 +1,10 @@
 """Is there a newer panel? The latest hiddifypanel release on GitHub against this panel's version.
 
 The answer is kept 24 hours (so the panel asks GitHub at most once a day, whoever opens it); ``?force=1`` (the
-"Check for updates" button) asks again at once. A release install looks only at releases; a beta or develop install also
-at pre-releases. The answer also names the latest version of each track: release and beta.
+"Check for updates" button) asks again, at most once a minute. Each install is measured against what its Update installs
+(scripts/update.sh): a release install against the latest release, a beta install against the latest pre-release (GitHub's
+own flag, as the installer reads it). A develop install updates to the dev branch, not to a tag, so it is never told of a
+tag. The answer also names the latest version of each track: release and beta.
 
 ``/panel-version/changes/?track=`` is what changed in that track's latest version, nothing compared by the admin: a
 release since the release before it, a beta since the version before it. GitHub's release
@@ -32,6 +34,11 @@ CHECK_EVERY_S = 24 * 3600
 #: a failed look is tried again sooner than a day
 RETRY_AFTER_ERROR_S = 3600
 REDIS_KEY = "hiddify:panel_update_check"
+#: one look at GitHub at a time, whoever asks (an expired answer and several open tabs)
+LOCK_KEY = "hiddify:panel_update_check:lock"
+LOCK_S = 30
+#: "Check now" asks GitHub again at most this often
+FORCE_EVERY_S = 60
 API = "https://api.github.com/repos/hiddify/hiddifypanel"
 HTML = "https://github.com/hiddify/hiddifypanel"
 #: the most GitHub gives in one page: enough to reach the release before the latest even after many betas
@@ -71,14 +78,15 @@ def _notes(body) -> str:
     return "" if text.lower() in EMPTY_NOTES else text[:6000]
 
 
-def _get(url: str, timeout: int = 10):
+def _get(url: str, timeout: int = 6):
     response = requests.get(url, timeout=timeout, headers=GITHUB_HEADERS)
     response.raise_for_status()
     return response.json()
 
 
 def _fetch_releases(channel: str) -> dict:
-    """The highest version on the channel, the latest of each track and every tag; raises when GitHub cannot be asked."""
+    """The version the channel's Update installs, the latest of each track and every tag; raises when GitHub cannot be
+    asked. A beta is what GitHub flags as a pre-release, as the installer reads it."""
     found: list[tuple[Version, dict]] = []
     for release in _get(RELEASES_URL):
         version = _version(str(release.get("tag_name", "")))
@@ -88,19 +96,21 @@ def _fetch_releases(channel: str) -> dict:
 
     def latest(prerelease: bool) -> dict | None:
         for version, release in found:
-            if bool(release.get("prerelease") or version.is_prerelease) == prerelease:
+            if bool(release.get("prerelease")) == prerelease:
                 return {"version": str(version), "date": release.get("published_at"), "url": release.get("html_url"), "notes": _notes(release.get("body"))}
         return None
 
     release, beta = latest(False), latest(True)
-    on_channel = [r for r in (release, beta if channel != "release" else None) if r]
-    if not on_channel:
+    if not release and not beta:
         raise ValueError("no release found")
+    on_channel = {"release": release, "beta": beta}.get(channel)
     return {
-        "latest": str(max(Version(r["version"]) for r in on_channel)),
+        # develop updates to the dev branch: no tag to offer
+        "latest": on_channel["version"] if on_channel else None,
         "release": release,
         "beta": beta,
         "versions": [str(version) for version, _ in found],
+        "prereleases": [str(version) for version, release in found if release.get("prerelease")],
         # each version's own tag, as GitHub has it (the compare needs the real name)
         "tags": {str(version): str(release.get("tag_name")) for version, release in found},
     }
@@ -113,29 +123,40 @@ def _stored() -> dict:
         return {}
 
 
+def _lock() -> bool:
+    """This request may ask GitHub: no other one is asking now (held at most LOCK_S); True when Redis is away"""
+    try:
+        return bool(redis_client.set(LOCK_KEY, "1", nx=True, ex=LOCK_S))
+    except Exception:
+        return True
+
+
 def panel_update_status(force: bool = False) -> dict:
     """``current``, ``latest``, ``outdated``, ``channel``, ``checked_at`` (unix seconds), ``error`` (a failed look), and
     the tracks ``release`` and ``beta`` (``version``, ``date``, ``url``, ``notes``)."""
     channel = _channel()
     stored = _stored()
     age = time.time() - float(stored.get("checked_at") or 0)
-    # an answer stored by an older panel (no "tags") is asked again
-    fresh = stored.get("channel") == channel and "tags" in stored
+    # an answer stored by an older panel (no "prereleases") is asked again
+    fresh = stored.get("channel") == channel and "prereleases" in stored
     fresh = fresh and age < (RETRY_AFTER_ERROR_S if stored.get("error") else CHECK_EVERY_S)
-    if force or not fresh:
+    if force and fresh and age < FORCE_EVERY_S:
+        force = False
+    if (force or not fresh) and _lock():
         try:
             stored = {**_fetch_releases(channel), "error": None}
         except Exception as e:
             # a failed look keeps the last answer it had
             keep = stored if stored.get("channel") == channel else {}
-            stored = {key: keep.get(key) for key in ("latest", "release", "beta", "versions", "tags")}
+            stored = {key: keep.get(key) for key in ("latest", "release", "beta", "versions", "prereleases", "tags")}
             stored["error"] = str(e)[:200]
         stored.update(channel=channel, checked_at=int(time.time()))
         try:
             redis_client.set(REDIS_KEY, json.dumps(stored), ex=CHECK_EVERY_S * 2)
+            redis_client.delete(LOCK_KEY)
         except Exception:
             pass
-    latest = stored.get("latest")
+    latest = stored.get("latest") if stored.get("channel") == channel else None
     now, new = _version(current_version), _version(latest or "")
     return {
         "current": current_version,
@@ -205,21 +226,29 @@ def _compare(base: str, head: str) -> dict:
     return answer
 
 
-def _below(versions: list[str], version: str, release_only: bool) -> str | None:
-    """The tag just below ``version`` (only releases when ``release_only``)"""
+def _below(versions: list[str], version: str, skip: set[str]) -> str | None:
+    """The version just below ``version``, leaving out ``skip``"""
     mine = Version(version)
-    lower = [Version(v) for v in versions if Version(v) < mine and not (release_only and Version(v).is_prerelease)]
+    lower = [Version(v) for v in versions if v not in skip and Version(v) < mine]
     return str(max(lower)) if lower else None
 
 
-def panel_changes(track: str) -> dict:
-    """What changed in the track's latest version: ``track``, ``version``, ``base`` and the groups"""
+class StaleVersion(Exception):
+    """The admin's page shows another version of the track than the server's answer now names"""
+
+
+def panel_changes(track: str, version: str | None = None) -> dict:
+    """What changed in the track's latest version: ``track``, ``version``, ``base`` and the groups. ``version`` is the
+    one the admin sees: another one raises StaleVersion (the page reloads the versions first)."""
     stored = _stored()
     versions = stored.get("versions") or []
     head_info = stored.get(track)
     if not head_info or not versions:
         raise LookupError("no version for this track yet")
-    base = _below(versions, head_info["version"], release_only=track == "release")
+    if version and version != head_info["version"]:
+        raise StaleVersion(head_info["version"])
+    # a release since the release before it; a beta since whatever came before it
+    base = _below(versions, head_info["version"], skip=set(stored.get("prereleases") or []) if track == "release" else set())
     if not base:
         raise LookupError("no version before this one")
     tags = stored.get("tags") or {}
@@ -244,7 +273,9 @@ class PanelChangesApi(MethodView):
         if track not in TRACKS:
             abort(400, "unknown track")
         try:
-            return panel_changes(track)
+            return panel_changes(track, request.args.get("version") or None)
+        except StaleVersion as e:
+            abort(409, f"the latest {track} is now {e}")
         except LookupError as e:
             abort(404, str(e))
         except Exception as e:

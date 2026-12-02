@@ -727,7 +727,9 @@
           "beta": "测试版"
         },
         "changesIn": "此版本的更改",
-        "noVersion": "暂无版本"
+        "noVersion": "暂无版本",
+        "developTitle": "您使用的是开发版",
+        "developHint": "它跟随 dev 分支：“更新”会安装其最新更改。"
       }
     },
     "applyNotice": {
