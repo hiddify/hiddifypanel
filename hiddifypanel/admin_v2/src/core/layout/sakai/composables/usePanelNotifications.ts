@@ -5,6 +5,7 @@ import { hasCapability, isChildPanel, isSuperAdmin, panelNotices, type PanelNoti
 import { domainProblems, domainSaveWarnings, loadDomainProblems } from '@/shared/composables/useDomainNotices'
 import { configHealthProblems, loadConfigHealth, problemKind } from '@/shared/composables/useConfigHealth'
 import { loadNodeProblems, nodeProblems } from '@/shared/composables/useNodeNotices'
+import { loadQuotaNotices, quotaNotices } from '@/shared/composables/useQuotaNotices'
 
 export type PanelNoticeSeverity = PanelNotice['severity']
 
@@ -47,10 +48,12 @@ function saveKeys(storageKey: string, keys: Set<string>) {
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 /** Config health is looked at again this often (it runs every 6 hours, or on "Check now" from the dashboard) */
 const HEALTH_REFRESH_MS = 10 * 60_000
+/** An agent's quota notices (an admin above it raised or lowered its quotas) are looked at again this often */
+const QUOTA_REFRESH_MS = 2 * 60_000
 
 export function usePanelNotifications() {
   const toast = useToast()
-  const { t, te } = useI18n()
+  const { t, te, locale } = useI18n()
 
   /** Config health problems as notices: where it fails and what to look at (the dashboard card has the details). */
   const healthNotices = computed<PanelNotice[]>(() =>
@@ -105,7 +108,32 @@ export function usePanelNotifications() {
       }
     }),
   )
-  const extra = computed(() => [...healthNotices.value, ...domainNotices.value, ...nodeNotices.value])
+  /** Changes to this agent's own quotas by an admin above it: what was given or taken, and what it has now. */
+  const quotaChangeNotices = computed<PanelNotice[]>(() =>
+    quotaNotices.value.map((q) => {
+      const gb = q.key === 'max_total_usage_GB'
+      const fmt = (v: number) => (gb ? Number(v.toFixed(2)).toLocaleString(locale.value) : Math.round(v).toLocaleString(locale.value))
+      const by = q.by || '—'
+      let line: string
+      let up = true
+      if (q.new === null) line = t(`notifications.quota.unlimited.${q.key}`, { by })
+      else if (q.old === null) line = t(`notifications.quota.limited.${q.key}`, { by, total: fmt(q.new) })
+      else {
+        up = q.new > q.old
+        const n = Math.abs(q.new - q.old)
+        line = t(`notifications.quota.${up ? 'up' : 'down'}.${q.key}`, { by, n: fmt(n) }, gb ? 2 : Math.round(n))
+      }
+      const now = q.new === null ? '' : escapeHtml(t(`notifications.quota.now.${q.key}`, { total: fmt(q.new) }))
+      const when = escapeHtml(new Date(q.at).toLocaleString(locale.value, { dateStyle: 'medium', timeStyle: 'short' }))
+      return {
+        id: `quota:${q.id}`,
+        severity: up ? 'success' : 'warn',
+        summary: `<b>${escapeHtml(t('notifications.quota.title'))}</b><br>${escapeHtml(line)}`,
+        detail: [now, when].filter(Boolean).join('<br>'),
+      }
+    }),
+  )
+  const extra = computed(() => [...healthNotices.value, ...domainNotices.value, ...nodeNotices.value, ...quotaChangeNotices.value])
   // Errors first: a config or a certificate that does not work matters more than the panel's advice
   const notices = computed(() => [...extra.value.filter((n) => n.severity === 'error'), ...panelNotices.value, ...extra.value.filter((n) => n.severity !== 'error')])
   let healthTimer = 0
@@ -155,11 +183,28 @@ export function usePanelNotifications() {
     }
   }
 
+  // Agents: their quota notices now, every few minutes and when the tab comes back
+  let quotaTimer = 0
+  function refreshQuota() {
+    window.clearTimeout(quotaTimer)
+    if (!isSuperAdmin.value) void loadQuotaNotices()
+    quotaTimer = window.setTimeout(refreshQuota, QUOTA_REFRESH_MS)
+  }
+  function onVisible() {
+    if (document.visibilityState === 'visible') refreshQuota()
+  }
+
   onMounted(() => {
     showToasts()
     refreshHealth()
+    refreshQuota()
+    document.addEventListener('visibilitychange', onVisible)
   })
-  onBeforeUnmount(() => window.clearTimeout(healthTimer))
+  onBeforeUnmount(() => {
+    window.clearTimeout(healthTimer)
+    window.clearTimeout(quotaTimer)
+    document.removeEventListener('visibilitychange', onVisible)
+  })
 
   watch(notices, (items) => {
     showToasts(items)

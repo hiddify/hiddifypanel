@@ -17,6 +17,7 @@ from hiddifypanel import g, hutils
 from hiddifypanel.auth import login_required
 from hiddifypanel.database import db
 from hiddifypanel import admin_overrides
+from hiddifypanel.models.quota_notice import QuotaNotice, quota_snapshot, record_quota_changes
 from hiddifypanel.models import AdminUser, ConfigEnum, Domain, DomainType, User, hconfig
 from hiddifypanel.models.admin import AdminMode
 from hiddifypanel.models.config_enum import Lang
@@ -488,6 +489,9 @@ class AdminsTreeApi(MethodView):
         if body.get("alias"):
             db.session.flush()
             _apply_alias(admin, body.get("alias"))
+        db.session.flush()
+        # The new agent sees what it was given
+        record_quota_changes(admin, None, actor)
         db.session.commit()
         hutils.node.parent.notify_childs_users_changed()
         if "default_outbound" in body:
@@ -503,6 +507,7 @@ class AdminTreeItemApi(MethodView):
         node_read_only.deny_write_on_node()
         admin = _managed_target(uuid)
         body = request.get_json(silent=True) or {}
+        quota_before = quota_snapshot(admin)
         payload = _clean_payload(body, target=admin)
         if "additional_configs" in body:
             caps.require(caps.ADD_EXTRA_SUBLINKS)
@@ -535,6 +540,8 @@ class AdminTreeItemApi(MethodView):
                     abort(400, "Traffic limit reached: the admin above has not enough traffic left for this reset")
             admin.reset_usage(by_parent=True)
         AdminUser.add_or_update(commit=False, old_uuid=admin.uuid, uuid=admin.uuid, **payload)
+        # The agent sees what was raised or lowered (only that agent: not its sub-agents)
+        record_quota_changes(admin, quota_before, g.account)
         db.session.commit()
         hutils.node.parent.notify_childs_users_changed()
         if "default_outbound" in body:
@@ -731,3 +738,14 @@ class MyAdminPasswordApi(MethodView):
             return {"message": creds.PASSWORD_MESSAGE, "code": "weak", "problems": problems}, 400
         actor.update_password(new)
         return {"status": 200, "msg": "ok"}
+
+
+class MyQuotaNoticesApi(MethodView):
+    decorators = [login_required(ALL_ROLES)]
+
+    def get(self):
+        """The bell: changes to my quotas made by an admin above me (the last 30 days, newest first)"""
+        actor: AdminUser = g.account
+        if _is_super(actor):
+            return {"notices": []}
+        return {"notices": [n.to_dict() for n in QuotaNotice.recent_for(actor.id)]}

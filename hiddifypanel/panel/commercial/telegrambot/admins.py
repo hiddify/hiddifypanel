@@ -152,6 +152,10 @@ def create_agent(ctx: Ctx, name: str) -> AdminUser:
         max_total_usage_GB=None if (left_GB := admin.quota_left("max_total_usage_GB")) is None else min(10.0, round(left_GB, 2)),
     )
     db.session.add(agent)
+    db.session.flush()
+    from hiddifypanel.models.quota_notice import record_quota_changes
+
+    record_quota_changes(agent, None, admin)  # the new agent sees what it was given
     db.session.commit()
     from hiddifypanel import hutils
 
@@ -202,7 +206,11 @@ def show_admin_card(ctx: Ctx, args: list[str]) -> None:
             new = min(now + value, MAX_LIMIT, now + int(left) if left is not None else MAX_LIMIT)
             if new <= now:
                 return ctx.toast(ctx.tr(T.limit_reached), alert=True)
+            from hiddifypanel.models.quota_notice import quota_snapshot, record_quota_changes
+
+            before = quota_snapshot(a)
             setattr(a, key, new)
+            record_quota_changes(a, before, ctx.admin)  # the agent sees it in the panel's bell
             note = ctx.tr(T.am_limit_up, n=new - now)
         case _:
             return ctx.toast(ctx.tr(T.unknown))
