@@ -453,7 +453,7 @@
       "viewlogsHint": "Die Protokolldateien des Systems durchsuchen."
     },
     "admins": {
-      "add": "Admin hinzufügen",
+      "add": "Agent hinzufügen",
       "canAddHint": "Dieser Admin kann eigene Unteradmins erstellen",
       "canAddShort": "Fügt Unteradmins hinzu",
       "capability": {
@@ -537,9 +537,9 @@
         "configs": "Konfigurationen für die Benutzer dieses Admins",
         "configsCount": "{n} Konfiguration | {n} Konfigurationen",
         "configsHint": "Wird zum Abo jedes Benutzers dieses Admins und seiner Unteradmins hinzugefügt.",
-        "create": "Admin erstellen",
-        "createSubtitle": "Erstellt einen Agenten. Für ihn wird ein sicheres Passwort erzeugt.",
-        "createTitle": "Neuer Admin",
+        "create": "Agent erstellen",
+        "createSubtitle": "Wählen Sie unter Berechtigungen, was dieser Agent darf. Für ihn wird ein sicheres Passwort erzeugt.",
+        "createTitle": "Neuer Agent",
         "editSubtitle": "Änderungen werden sofort wirksam.",
         "editTitle": "{name} bearbeiten",
         "emptyNoLimit": "Leer lassen für kein Limit",
@@ -4726,8 +4726,7 @@
     "am_new_agent": "➕ Neuer Agent",
     "am_name_prompt": "Gib den Namen des neuen Agenten ein.",
     "am_created": "Agent {name} erstellt: Kopiere unten seinen Panel-Link.",
-    "am_owner": "Inhaber",
-    "am_admin": "Admin",
+    "am_super_admin": "Super-Admin",
     "am_agent": "Agent",
     "am_on": "Kann sich anmelden",
     "am_off": "Ausgeschaltet",

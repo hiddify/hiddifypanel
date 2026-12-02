@@ -102,7 +102,7 @@
                   </div>
                   <div class="admins-who__tags">
                     <span class="admins-mode" :class="`admins-mode--${row(node).mode}`">
-                      <i class="pi" :class="row(node).mode === 'super_admin' ? 'pi-crown' : row(node).mode === 'admin' ? 'pi-shield' : 'pi-user'" />{{ t(`admins.mode.${row(node).mode}`) }}
+                      <i class="pi" :class="row(node).mode === 'super_admin' ? 'pi-crown' : 'pi-user'" />{{ t(`admins.mode.${row(node).mode}`) }}
                     </span>
                     <span
                       v-if="row(node).mode !== 'super_admin' && row(node).can_add_admin"
@@ -312,12 +312,9 @@ function rowClass(admin: AdminRow): string {
   return [admin.is_me ? 'admins-row--me' : '', admin.uuid === justChanged.value ? 'admins-row--new' : ''].join(' ').trim()
 }
 
-const MODE_ORDER: AdminMode[] = ['super_admin', 'admin', 'agent']
-/** Modes that exist in the tree (super admin and agent always). */
-const modeOptions = computed(() => {
-  const present = new Set<AdminMode>(['super_admin', 'agent', ...(tree.value?.admins ?? []).map((a) => a.mode)])
-  return MODE_ORDER.filter((mode) => present.has(mode)).map((mode) => ({ value: mode, label: t(`admins.mode.${mode}`) }))
-})
+/** The two roles: the Super Admin (the owner) and agents. */
+const MODE_ORDER: AdminMode[] = ['super_admin', 'agent']
+const modeOptions = computed(() => MODE_ORDER.map((mode) => ({ value: mode, label: t(`admins.mode.${mode}`) })))
 /** Every permission, as in the edit dialog, then "none". */
 const permOptions = computed<{ value: AdminCapability | 'none'; label: string; icon: string }[]>(() => [
   ...ADMIN_CAPABILITIES.map((key) => ({ value: key, label: t(`admins.capability.${key}`), icon: CAPABILITY_ICON[key] })),
@@ -929,9 +926,6 @@ button.admins-avatar:focus-visible {
 }
 .admins-mode--super_admin {
   --mode-color: var(--p-amber-600, #d97706);
-}
-.admins-mode--admin {
-  --mode-color: var(--p-violet-500, #8b5cf6);
 }
 
 .admins-empty-search {

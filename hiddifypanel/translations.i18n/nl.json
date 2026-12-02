@@ -453,7 +453,7 @@
       "viewlogsHint": "Blader door de logbestanden van het systeem."
     },
     "admins": {
-      "add": "Beheerder toevoegen",
+      "add": "Agent toevoegen",
       "canAddHint": "Deze beheerder kan eigen subbeheerders aanmaken",
       "canAddShort": "Voegt subbeheerders toe",
       "capability": {
@@ -537,9 +537,9 @@
         "configs": "Configuraties voor de gebruikers van deze beheerder",
         "configsCount": "{n} configuratie | {n} configuraties",
         "configsHint": "Toegevoegd aan het abonnement van elke gebruiker van deze beheerder en van zijn subbeheerders.",
-        "create": "Beheerder aanmaken",
-        "createSubtitle": "Maakt een agent aan. Er wordt een veilig wachtwoord voor gegenereerd.",
-        "createTitle": "Nieuwe beheerder",
+        "create": "Agent aanmaken",
+        "createSubtitle": "Kies bij Machtigingen wat deze agent mag doen. Er wordt een veilig wachtwoord voor gegenereerd.",
+        "createTitle": "Nieuwe agent",
         "editSubtitle": "Wijzigingen worden direct toegepast.",
         "editTitle": "{name} bewerken",
         "emptyNoLimit": "Laat leeg voor geen limiet",
@@ -4726,8 +4726,7 @@
     "am_new_agent": "➕ Nieuwe agent",
     "am_name_prompt": "Typ de naam van de nieuwe agent.",
     "am_created": "Agent {name} gemaakt: kopieer hieronder zijn paneellink.",
-    "am_owner": "Eigenaar",
-    "am_admin": "Beheerder",
+    "am_super_admin": "Superbeheerder",
     "am_agent": "Agent",
     "am_on": "Kan inloggen",
     "am_off": "Uitgezet",

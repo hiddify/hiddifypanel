@@ -453,7 +453,7 @@
       "viewlogsHint": "Parcourez les fichiers journaux du système."
     },
     "admins": {
-      "add": "Ajouter un administrateur",
+      "add": "Ajouter un agent",
       "canAddHint": "Cet administrateur peut créer ses propres sous-administrateurs",
       "canAddShort": "Ajoute des sous-administrateurs",
       "capability": {
@@ -537,9 +537,9 @@
         "configs": "Configurations pour les utilisateurs de cet administrateur",
         "configsCount": "{n} configuration | {n} configurations",
         "configsHint": "Ajoutées à l'abonnement de chaque utilisateur de cet administrateur et de ses sous-administrateurs.",
-        "create": "Créer l'administrateur",
-        "createSubtitle": "Crée un agent. Un mot de passe sécurisé est généré pour lui.",
-        "createTitle": "Nouvel administrateur",
+        "create": "Créer l'agent",
+        "createSubtitle": "Choisissez dans Autorisations ce que cet agent peut faire. Un mot de passe sécurisé est généré pour lui.",
+        "createTitle": "Nouvel agent",
         "editSubtitle": "Les modifications s'appliquent immédiatement.",
         "editTitle": "Modifier {name}",
         "emptyNoLimit": "Laissez vide pour ne mettre aucune limite",
@@ -4726,8 +4726,7 @@
     "am_new_agent": "➕ Nouvel agent",
     "am_name_prompt": "Saisissez le nom du nouvel agent.",
     "am_created": "Agent {name} créé : copiez ci-dessous le lien de son panneau.",
-    "am_owner": "Propriétaire",
-    "am_admin": "Admin",
+    "am_super_admin": "Super administrateur",
     "am_agent": "Agent",
     "am_on": "Peut se connecter",
     "am_off": "Désactivé",

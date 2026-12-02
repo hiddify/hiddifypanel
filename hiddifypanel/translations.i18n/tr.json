@@ -453,7 +453,7 @@
       "viewlogsHint": "Sistem günlük dosyalarına göz atın."
     },
     "admins": {
-      "add": "Yönetici ekle",
+      "add": "Temsilci ekle",
       "canAddHint": "Bu yönetici kendi alt yöneticilerini oluşturabilir",
       "canAddShort": "Alt yönetici ekler",
       "capability": {
@@ -537,9 +537,9 @@
         "configs": "Bu yöneticinin kullanıcıları için yapılandırmalar",
         "configsCount": "{n} yapılandırma | {n} yapılandırma",
         "configsHint": "Bu yöneticinin ve alt yöneticilerinin her kullanıcısının aboneliğine eklenir.",
-        "create": "Yönetici oluştur",
-        "createSubtitle": "Bir temsilci oluşturur. Onun için güvenli bir parola üretilir.",
-        "createTitle": "Yeni yönetici",
+        "create": "Temsilci oluştur",
+        "createSubtitle": "Bu temsilcinin neler yapabileceğini İzinler bölümünde seçin. Onun için güvenli bir parola üretilir.",
+        "createTitle": "Yeni temsilci",
         "editSubtitle": "Değişiklikler hemen uygulanır.",
         "editTitle": "{name} düzenle",
         "emptyNoLimit": "Sınır istemiyorsanız boş bırakın",
@@ -4726,8 +4726,7 @@
     "am_new_agent": "➕ Yeni temsilci",
     "am_name_prompt": "Yeni temsilcinin adını yazın.",
     "am_created": "{name} temsilcisi oluşturuldu: panel bağlantısını aşağıdan kopyalayın.",
-    "am_owner": "Sahip",
-    "am_admin": "Yönetici",
+    "am_super_admin": "Süper yönetici",
     "am_agent": "Temsilci",
     "am_on": "Giriş yapabilir",
     "am_off": "Kapalı",
