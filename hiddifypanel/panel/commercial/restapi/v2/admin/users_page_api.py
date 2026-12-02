@@ -219,7 +219,9 @@ def _apply_fields(user: User, body: dict[str, Any], *, creating: bool) -> None:
 
     if not creating:
         wiped = (user.current_usage or 0) if body.get("reset_usage") else 0
-        require_given_traffic(old_owner_id, user.added_by, old_limit, user.usage_limit or 0, wiped)
+        # The sums read the stored rows: without a flush of this user's new limit/owner, so the change counts once
+        with db.session.no_autoflush:
+            require_given_traffic(old_owner_id, user.added_by, old_limit, user.usage_limit or 0, wiped)
 
     # Quick actions (classic "reset package days" / "reset usage" switches).
     if body.get("reset_days"):

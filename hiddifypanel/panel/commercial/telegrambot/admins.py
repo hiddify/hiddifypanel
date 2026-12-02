@@ -107,7 +107,9 @@ def card_screen(ctx: Ctx, a: AdminUser, note: str | None = None) -> Screen:
         f"{'🟢' if a.enable else '⛔️'} {ctx.tr(T.am_on if a.enable else T.am_off)}",
         f"👥 {ctx.tr(T.am_users, active=active, total=total)}",
         f"📏 {ctx.tr(T.am_limits, users=a.max_users, active=a.max_active_users)}",
-        f"📊 {ctx.tr(T.traffic_total)}: {fmt_gb(a.total_usage_GB(), ctx.lang)}" + (f" / {fmt_gb(a.max_total_usage_GB, ctx.lang)}" if a.max_total_usage_GB else ""),
+        # With a traffic limit: the traffic given out, which is what the limit counts (as the panel's Admins page)
+        f"📊 {ctx.tr(T.traffic_total)}: "
+        + (f"{fmt_gb(a.given_traffic_GB(), ctx.lang)} / {fmt_gb(a.max_total_usage_GB, ctx.lang)}" if a.max_total_usage_GB else fmt_gb(a.total_usage_GB(), ctx.lang)),
     ]
     if parent and ctx.admin and parent.id != ctx.admin.id:
         lines.append(f"↖️ {ctx.tr(T.am_under, name=h(parent.name))}")

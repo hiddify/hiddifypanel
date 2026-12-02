@@ -295,11 +295,6 @@ class AdminUser(BaseAccount):
         # MySQL sums come back as Decimal
         return (int(limits or 0) + int(spent or 0)) / 1024**3
 
-    def traffic_left_GB(self) -> float | None:
-        """Traffic this admin may still give out: the least left under its own limit and the limits above it (None: no limit)."""
-        left = [a.max_total_usage_GB - a.given_traffic_GB() for a in self.limited_ancestors() if a.max_total_usage_GB]
-        return max(0.0, min(left)) if left else None
-
     @classmethod
     def traffic_fits(cls, extra_GB_by_owner: dict[int, float], *, skip_ids: set[int] | frozenset[int] = frozenset()) -> bool:
         """Whether giving out this much more traffic (GB per owning admin id: a higher limit, a usage reset, a new user)

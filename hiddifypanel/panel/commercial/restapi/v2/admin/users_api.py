@@ -52,7 +52,10 @@ class UsersApi(MethodView):
         payload["added_by_uuid"] = resolve_added_by_uuid(payload.get("added_by_uuid"))
         # Its data is given out by its owner and the admins above (max_total_usage_GB)
         owner = AdminUser.by_uuid(payload["added_by_uuid"]) if payload.get("added_by_uuid") else g.account
-        require_given_traffic(None, owner.id, 0, int((payload.get("usage_limit_GB") or 0) * ONE_GIG), 0)
+        # (no usage_limit_GB sent: the user gets the column default, which is given out too)
+        limit_GB = payload.get("usage_limit_GB")
+        new_limit = int(limit_GB * ONE_GIG) if limit_GB is not None else User.__table__.c.usage_limit.default.arg
+        require_given_traffic(None, owner.id, 0, new_limit, 0)
 
         dbuser = User.add_or_update(**payload) or abort(502, "Unknown issue: User is not added")
         user_driver.add_client(dbuser)

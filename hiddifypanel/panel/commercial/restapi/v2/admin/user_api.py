@@ -46,7 +46,8 @@ class UserApi(MethodView):
         new_usage = int(payload["current_usage_GB"] * ONE_GIG) if payload.get("current_usage_GB") is not None else old_usage
         wiped = max(0, old_usage - new_usage)
         require_given_traffic(old_owner_id, new_owner.id if new_owner else old_owner_id, old_limit, new_limit, wiped)
-        AdminUser.spend_traffic(old_owner_id, wiped)
+        # The wiped usage stays given out by the owner it was checked for (the new one on a move)
+        AdminUser.spend_traffic(new_owner.id if new_owner else old_owner_id, wiped)
         user_driver.remove_client(user)
         dbuser = User.add_or_update(old_uuid=uuid, **payload) or abort(502, "Unknown issue! User is not patched")
         if dbuser.is_active:
