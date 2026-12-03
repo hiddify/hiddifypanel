@@ -154,7 +154,7 @@ import RunPanel from '@/features/apply/components/RunPanel.vue'
 import PublicPortsDialog from '@/features/actions/components/PublicPortsDialog.vue'
 import WsTestDialog from '@/features/apply/components/WsTestDialog.vue'
 import { liveWatch, type Subscription } from '@/core/live/live'
-import { ACTIONS, ACTION_LOG, ACTION_META, applyApi, logLook, logTitle, formatSize, preferredAdminRedirect, type ApplyAction, type ApplyState, type LogFile, type StartedRun } from '@/features/apply/api'
+import { ACTIONS, ACTION_LOG, ACTION_META, applyApi, logLabel, logLook, logTitle, formatSize, preferredAdminRedirect, type ApplyAction, type ApplyState, type LogFile, type StartedRun } from '@/features/apply/api'
 
 const { t, locale } = useI18n()
 const toast = useToast()
@@ -336,7 +336,7 @@ function clearAll() {
       try {
         const out = await applyApi.clearAll()
         const kept = out.skipped.length ? ` · ${t('apply.logs.clearSkipped', { n: out.skipped.length })}` : ''
-        toast.add({ severity: out.failed.length ? 'warn' : 'success', summary: out.failed.length ? t('apply.logs.clearFailed') : t('apply.logs.clearedAll'), detail: (out.failed.join(', ') + kept).replace(/^ · /, '') || undefined, life: 4000 })
+        toast.add({ severity: out.failed.length ? 'warn' : 'success', summary: out.failed.length ? t('apply.logs.clearFailed') : t('apply.logs.clearedAll'), detail: (out.failed.map(label).join(', ') + kept).replace(/^ · /, '') || undefined, life: 4000 })
         await refresh(true)
       } catch (err) {
         toast.add({ severity: 'error', summary: t('apply.logs.clearFailed'), detail: apiErrorMessage(err), life: 5000 })
@@ -347,12 +347,15 @@ function clearAll() {
   })
 }
 
+/** A log's readable name for a message (WARP (Errors)), not its file name. */
+const label = (name: string) => logLabel(name, (part) => t(`apply.logs.part.${part}`))
+
 const sending = ref<string | null>(null)
 async function sendToTelegram(f: LogFile) {
   sending.value = f.name
   try {
     await applyApi.sendToTelegram(f.name)
-    toast.add({ severity: 'success', summary: t('apply.log.telegramSent', { name: f.name }), life: 3000 })
+    toast.add({ severity: 'success', summary: t('apply.log.telegramSent', { name: label(f.name) }), life: 3000 })
   } catch (err) {
     toast.add({ severity: 'error', summary: t('apply.log.telegramFailed'), detail: apiErrorMessage(err), life: 6000 })
   } finally {

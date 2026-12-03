@@ -8,7 +8,7 @@ import Message from 'primevue/message'
 import { useToast } from 'primevue/usetoast'
 import { apiErrorMessage } from '@/core/api/client'
 import { useDangerConfirm } from '@/shared/composables/useDangerConfirm'
-import { applyApi, formatSize, logTitle, type LogFile } from '@/features/apply/api'
+import { applyApi, formatSize, logLabel, logTitle, type LogFile } from '@/features/apply/api'
 import TerminalView from '@/features/apply/components/TerminalView.vue'
 import { AnsiParser, type AnsiSpan } from '@/shared/utils/ansi'
 
@@ -45,7 +45,7 @@ function clear() {
   if (!file) return
   dangerConfirm({
     header: t('apply.log.clear'),
-    message: t('apply.log.clearConfirm', { name: file.name }),
+    message: t('apply.log.clearConfirm', { name: logLabel(file.name, (part) => t(`apply.logs.part.${part}`)) }),
     acceptLabel: t('apply.log.clear'),
     accept: async () => {
       try {

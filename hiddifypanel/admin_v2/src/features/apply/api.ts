@@ -230,6 +230,13 @@ export function logTitle(name: string): { title: string; part: 'err' | 'out' | n
   return { title: title || name, part }
 }
 
+/** A log's readable name in one line for messages: "WARP (Errors)", "Redis Server". `partLabel` gives the translated
+ *  word for the errors / output part of a pair. */
+export function logLabel(name: string, partLabel: (part: 'err' | 'out') => string): string {
+  const { title, part } = logTitle(name)
+  return part ? `${title} (${partLabel(part)})` : title
+}
+
 /** How a log looks in the list: by what it is, and red for an error log (.err.log). */
 export function logLook(name: string): LogLook {
   const look = LOG_LOOKS.find(([re]) => re.test(name))?.[1] ?? { glyph: 'file' as LogGlyph, tone: 'gray' as LogTone }
