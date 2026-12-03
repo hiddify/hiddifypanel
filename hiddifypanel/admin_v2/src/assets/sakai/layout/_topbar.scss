@@ -13,6 +13,13 @@
     }
 }
 
+/* A dialog never climbs into that band: iOS blurs it, so a tall dialog's title and close button came out blurred under
+   the clock. The mask keeps the band (and the home bar at the bottom) free, and the dialog fits in what is left. */
+.p-dialog-mask {
+    padding-top: var(--safe-top);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 /* Opened from the Telegram bot in full screen (src/core/telegramMiniApp.ts): Telegram's close and menu buttons float
    over the top of the page, below the notch; Telegram gives both heights. The topbar's blue runs up behind them. */
 html.tg-fullscreen {
