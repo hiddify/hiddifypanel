@@ -83,15 +83,22 @@ def commander(command: Command, run_in_background=True, **kwargs: str | int) -> 
         t.start()
     else:
         out = subprocess.check_output(base_cmd, cwd=str(os.environ["HIDDIFY_CONFIG_PATH"])).decode()
-        logger.info(f"commander {command} output: {out}")
+        logger.info(f"commander {command} output: {_log_preview(out)}")
         return out
+
+
+def _log_preview(out: str, limit: int = 200) -> str:
+    """A command's output as the log keeps it: its start only. update-wg-usage runs every minute and prints every
+    WireGuard peer's key and counters, which grew the panel's log by megabytes a day (and kept the keys in it)."""
+    out = out.strip()
+    return out if len(out) <= limit else f"{out[:limit]}… ({len(out)} characters)"
 
 
 def cmd_in_back(cmd):
     p = subprocess.Popen(cmd, cwd=str(os.environ["HIDDIFY_CONFIG_PATH"]), start_new_session=True)
     p.wait()
     if p.stdout:
-        logger.info(f"commander {cmd} output: {p.stdout.read().decode()}")
+        logger.info(f"commander {cmd} output: {_log_preview(p.stdout.read().decode())}")
     if p.stderr:
-        logger.info(f"commander {cmd} error: {p.stderr.read().decode()}")
+        logger.info(f"commander {cmd} error: {_log_preview(p.stderr.read().decode())}")
     logger.info(f"commander {cmd} exited with code: {p.returncode}")
