@@ -10,7 +10,9 @@
     :aria-label="label"
     @pointerenter="onEnter"
     @pointerleave="onLeave"
-    @click.stop="onTap"
+    @pointerdown="onDown"
+    @pointerup="onUp"
+    @click.stop
   >
     <svg class="lt__svg" viewBox="0 0 24 24" aria-hidden="true">
       <!-- Hiddify Core: a gear that turns -->
@@ -183,10 +185,16 @@ function onEnter(e: PointerEvent) {
 function onLeave(e: PointerEvent) {
   if (e.pointerType === 'mouse') stop()
 }
-function onTap(e: MouseEvent) {
-  // a mouse click on a tile that is already alive does nothing more
-  if ((e as PointerEvent).pointerType === 'mouse') return
+// A tap: told by the pointerdown's own type (iOS Safari's click does not say it was a finger), on pointerup (Safari
+// sends no click for a plain span); a mouse click does nothing more than its hover
+let downType = ''
+function onDown(e: PointerEvent) {
+  downType = e.pointerType
+}
+function onUp(e: PointerEvent) {
+  if ((downType || e.pointerType) === 'mouse') return
   start()
+  window.clearTimeout(tapTimer)
   tapTimer = window.setTimeout(stop, TAP_MS)
 }
 
@@ -204,7 +212,10 @@ onBeforeUnmount(() => window.clearTimeout(tapTimer))
   display: grid;
   place-items: center;
   color: #fff;
-  cursor: default;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
   -webkit-tap-highlight-color: transparent;
   background: linear-gradient(180deg, color-mix(in srgb, var(--tile) 72%, #fff), var(--tile));
   box-shadow:
@@ -539,11 +550,27 @@ html.app-dark .lt--gray {
   }
 }
 
+/* Reduce Motion: no turning, hopping or drawing; a tap still answers, with a soft fade of the glyph */
 @media (prefers-reduced-motion: reduce) {
   .lt,
   .lt * {
     animation: none !important;
     transition: none !important;
+  }
+  .lt--live {
+    transform: none;
+  }
+  .lt--live .lt__svg {
+    animation: lt-soft 1.2s ease-in-out infinite !important;
+  }
+}
+@keyframes lt-soft {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
   }
 }
 </style>
