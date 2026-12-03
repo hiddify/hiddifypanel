@@ -702,7 +702,11 @@
         "empty": "Noch keine Protokolle",
         "sub": "Was jede Aktion getan hat, vom Server.",
         "title": "Protokolle",
-        "view": "Ansehen"
+        "view": "Ansehen",
+        "part": {
+          "err": "Fehler",
+          "out": "Ausgabe"
+        }
       },
       "minutes": "~{n} Min.",
       "notStarted": "Konnte nicht gestartet werden",

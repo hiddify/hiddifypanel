@@ -702,7 +702,11 @@
         "empty": "Aún no hay registros",
         "sub": "Lo que hizo cada acción, desde el servidor.",
         "title": "Registros",
-        "view": "Ver"
+        "view": "Ver",
+        "part": {
+          "err": "Errores",
+          "out": "Salida"
+        }
       },
       "minutes": "~{n} min",
       "notStarted": "No se pudo iniciar",

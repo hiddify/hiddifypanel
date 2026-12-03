@@ -702,7 +702,11 @@
         "empty": "Hozircha jurnallar yoʻq",
         "sub": "Serverda har bir amal nima qilgani.",
         "title": "Jurnallar",
-        "view": "Koʻrish"
+        "view": "Koʻrish",
+        "part": {
+          "err": "Xatolar",
+          "out": "Chiqish"
+        }
       },
       "minutes": "~{n} daq",
       "notStarted": "Ishga tushirib boʻlmadi",

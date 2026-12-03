@@ -702,7 +702,11 @@
         "empty": "Hələ jurnal yoxdur",
         "sub": "Serverdən hər əməliyyatın nə etdiyi.",
         "title": "Jurnallar",
-        "view": "Bax"
+        "view": "Bax",
+        "part": {
+          "err": "Xətalar",
+          "out": "Çıxış"
+        }
       },
       "minutes": "~{n} dəq",
       "notStarted": "Başlatmaq alınmadı",

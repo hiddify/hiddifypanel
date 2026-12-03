@@ -702,7 +702,11 @@
         "empty": "Aucun journal pour l'instant",
         "sub": "Ce que chaque action a fait, depuis le serveur.",
         "title": "Journaux",
-        "view": "Voir"
+        "view": "Voir",
+        "part": {
+          "err": "Erreurs",
+          "out": "Sortie"
+        }
       },
       "minutes": "~{n} min",
       "notStarted": "Impossible de le démarrer",

@@ -654,7 +654,11 @@
         "empty": "Ainda não há logs",
         "sub": "O que cada ação fez, direto do servidor.",
         "title": "Logs",
-        "view": "Ver"
+        "view": "Ver",
+        "part": {
+          "err": "Erros",
+          "out": "Saída"
+        }
       },
       "minutes": "~{n} min",
       "notStarted": "Não foi possível iniciar",

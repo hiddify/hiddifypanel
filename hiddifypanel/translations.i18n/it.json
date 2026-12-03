@@ -702,7 +702,11 @@
         "empty": "Ancora nessun log",
         "sub": "Cosa ha fatto ogni azione, dal server.",
         "title": "Log",
-        "view": "Visualizza"
+        "view": "Visualizza",
+        "part": {
+          "err": "Errori",
+          "out": "Output"
+        }
       },
       "minutes": "~{n} min",
       "notStarted": "Impossibile avviarlo",

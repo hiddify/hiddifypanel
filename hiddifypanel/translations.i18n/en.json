@@ -787,7 +787,11 @@
         "empty": "No logs yet",
         "sub": "What each action did, from the server.",
         "title": "Logs",
-        "view": "View"
+        "view": "View",
+        "part": {
+          "err": "Errors",
+          "out": "Output"
+        }
       },
       "minutes": "~{n} min",
       "notStarted": "Could not start it",

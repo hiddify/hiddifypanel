@@ -702,7 +702,11 @@
         "empty": "Nog geen logboeken",
         "sub": "Wat elke actie deed, vanaf de server.",
         "title": "Logboeken",
-        "view": "Bekijken"
+        "view": "Bekijken",
+        "part": {
+          "err": "Fouten",
+          "out": "Uitvoer"
+        }
       },
       "minutes": "~{n} min",
       "notStarted": "Het kon niet worden gestart",

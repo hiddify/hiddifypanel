@@ -190,6 +190,43 @@ const LOG_LOOKS: [RegExp, LogLook][] = [
   [/panel/, { icon: 'pi pi-server', tone: 'blue' }],
 ]
 
+/** Display names of the known logs (proper names: not translated). */
+const LOG_TITLES: Record<string, string> = {
+  '0-install': 'Install',
+  install: 'Install',
+  update: 'Update',
+  restart: 'Restart',
+  status: 'Status',
+  backup: 'Backup',
+  acme: 'Certificates',
+  warp: 'WARP',
+  panel: 'Panel',
+  hiddify_panel: 'Hiddify Panel',
+  'hiddify-panel': 'Hiddify Panel',
+  'hiddify-core': 'Hiddify Core',
+  'redis-server': 'Redis Server',
+  'apply-users': 'Apply Users',
+  daily_actions: 'Daily Actions',
+  xray: 'Xray',
+  singbox: 'Sing-box',
+  haproxy: 'HAProxy',
+}
+
+const LOG_ACRONYMS = new Set(['dns', 'ssh', 'api', 'ssl', 'tls', 'vpn', 'cdn', 'db', 'ip', 'udp', 'tcp', 'ws', 'ui'])
+
+/** A log's name for people: "redis-server.log" -> "Redis Server", and whether it is the errors or the output part
+ *  of a pair (name.err.log / name.out.log). Unknown names are tidied the same way. */
+export function logTitle(name: string): { title: string; part: 'err' | 'out' | null } {
+  const m = /^(.*?)(?:\.(err|out))?\.log$/.exec(name)
+  const base = m ? m[1] : name
+  const part = (m?.[2] as 'err' | 'out' | undefined) ?? null
+  const known = LOG_TITLES[base]
+  if (known) return { title: known, part }
+  const words = base.replace(/^\d+[-_]/, '').split(/[-_.\s]+/).filter(Boolean)
+  const title = words.map((w) => (LOG_ACRONYMS.has(w.toLowerCase()) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1))).join(' ')
+  return { title: title || name, part }
+}
+
 /** How a log looks in the list: by what it is, and red for an error log (.err.log). */
 export function logLook(name: string): LogLook {
   const look = LOG_LOOKS.find(([re]) => re.test(name))?.[1] ?? { icon: 'pi pi-file', tone: 'gray' as LogTone }

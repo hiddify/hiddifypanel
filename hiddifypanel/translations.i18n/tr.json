@@ -702,7 +702,11 @@
         "empty": "Henüz günlük yok",
         "sub": "Her işlemin sunucuda ne yaptığı.",
         "title": "Günlükler",
-        "view": "Görüntüle"
+        "view": "Görüntüle",
+        "part": {
+          "err": "Hatalar",
+          "out": "Çıktı"
+        }
       },
       "minutes": "~{n} dk",
       "notStarted": "Başlatılamadı",

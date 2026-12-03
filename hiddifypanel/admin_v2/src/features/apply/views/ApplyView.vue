@@ -81,8 +81,14 @@
           <li v-for="f in files" :key="f.name" class="ap-file" :class="{ 'ap-file--empty': !f.size }">
             <button type="button" class="ap-file__main" @click="openLog(f)">
               <span class="ap-tile" :class="`ap-tile--${logLook(f.name).tone}`" aria-hidden="true"><i :class="logLook(f.name).icon" /></span>
-              <span class="ap-file__text">
-                <b dir="ltr">{{ f.name }}</b>
+              <span class="ap-file__text" :title="f.name">
+                <span class="ap-file__name">
+                  <b>{{ logTitle(f.name).title }}</b>
+                  <!-- the errors or the output part of a log pair (name.err.log / name.out.log) -->
+                  <span v-if="logTitle(f.name).part" class="ap-part" :class="`ap-part--${logTitle(f.name).part}`">{{
+                    t(`apply.logs.part.${logTitle(f.name).part}`)
+                  }}</span>
+                </span>
                 <small>
                   {{ ago(f.mtime) }}
                   <span class="ap-file__dot">·</span>
@@ -148,7 +154,7 @@ import RunPanel from '@/features/apply/components/RunPanel.vue'
 import PublicPortsDialog from '@/features/actions/components/PublicPortsDialog.vue'
 import WsTestDialog from '@/features/apply/components/WsTestDialog.vue'
 import { liveWatch, type Subscription } from '@/core/live/live'
-import { ACTIONS, ACTION_LOG, ACTION_META, applyApi, logLook, formatSize, preferredAdminRedirect, type ApplyAction, type ApplyState, type LogFile, type StartedRun } from '@/features/apply/api'
+import { ACTIONS, ACTION_LOG, ACTION_META, applyApi, logLook, logTitle, formatSize, preferredAdminRedirect, type ApplyAction, type ApplyState, type LogFile, type StartedRun } from '@/features/apply/api'
 
 const { t, locale } = useI18n()
 const toast = useToast()
@@ -803,7 +809,31 @@ html.app-dark .ap-logs {
   flex-direction: column;
   gap: 0.06rem;
 }
+.ap-file__name {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.ap-part {
+  flex-shrink: 0;
+  padding: 0.05rem 0.42rem;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+}
+.ap-part--err {
+  color: var(--ap-red);
+  background: color-mix(in srgb, var(--ap-red) 12%, transparent);
+}
+.ap-part--out {
+  color: var(--p-text-muted-color);
+  background: var(--ap-fill);
+}
 .ap-file__text b {
+  min-width: 0;
   font-size: 0.9rem;
   font-weight: 600;
   letter-spacing: -0.01em;
