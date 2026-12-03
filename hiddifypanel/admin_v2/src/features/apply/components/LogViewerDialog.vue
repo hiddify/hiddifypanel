@@ -8,7 +8,7 @@ import Message from 'primevue/message'
 import { useToast } from 'primevue/usetoast'
 import { apiErrorMessage } from '@/core/api/client'
 import { useDangerConfirm } from '@/shared/composables/useDangerConfirm'
-import { applyApi, formatSize, type LogFile } from '@/features/apply/api'
+import { applyApi, formatSize, logTitle, type LogFile } from '@/features/apply/api'
 import TerminalView from '@/features/apply/components/TerminalView.vue'
 import { AnsiParser, type AnsiSpan } from '@/shared/utils/ansi'
 
@@ -66,7 +66,14 @@ watch(visible, (open) => {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" modal maximizable :draggable="false" :header="file?.name" :style="{ width: 'min(60rem, calc(100vw - 1.5rem))' }" :breakpoints="{ '640px': '100vw' }">
+  <Dialog v-model:visible="visible" modal maximizable :draggable="false" :style="{ width: 'min(60rem, calc(100vw - 1.5rem))' }" :breakpoints="{ '640px': '100vw' }">
+    <!-- The log's readable name, with its file name small under it (which file exactly) -->
+    <template #header>
+      <div v-if="file" class="lv-head">
+        <span class="lv-title">{{ logTitle(file.name).title }}</span>
+        <code class="lv-file" dir="ltr">{{ file.name }}</code>
+      </div>
+    </template>
     <p v-if="file" class="lv-sub">{{ formatSize(file.size) }} · {{ new Date(file.mtime * 1000).toLocaleString() }}<template v-if="truncated"> · {{ t('apply.log.showingEnd') }}</template></p>
     <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
     <TerminalView :spans="spans" height="min(60vh, 34rem)" :empty="loading ? t('apply.log.loading') : undefined" />
@@ -80,6 +87,30 @@ watch(visible, (open) => {
 </template>
 
 <style scoped>
+.lv-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.lv-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.lv-file {
+  align-self: flex-start;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0.05rem 0.45rem;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  color: var(--p-text-muted-color);
+  background: rgba(120, 120, 128, 0.12);
+}
 .lv-sub {
   margin: 0 0 0.7rem;
   font-size: 0.82rem;
