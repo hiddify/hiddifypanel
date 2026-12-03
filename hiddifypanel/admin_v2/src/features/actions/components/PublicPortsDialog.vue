@@ -97,7 +97,7 @@ async function copyPort(proto: string, port: number) {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" modal :draggable="false" :header="t('actions.ports.title')" class="pp-dialog" :style="{ width: 'min(40rem, calc(100vw - 1.5rem))' }" :breakpoints="{ '640px': '100vw' }">
+  <Dialog v-model:visible="visible" modal :draggable="false" :header="t('actions.ports.title')" class="pp-dialog" :style="{ width: 'min(54rem, calc(100vw - 1.5rem))' }" :breakpoints="{ '640px': '100vw' }">
     <!-- Hero: a firewall shield the network runs through, its ports glowing -->
     <section class="pp-hero">
       <svg class="pp-hero__art" viewBox="0 0 120 120" aria-hidden="true">
