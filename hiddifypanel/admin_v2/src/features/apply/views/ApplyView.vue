@@ -131,7 +131,6 @@
 
     <LogViewerDialog v-model:visible="logVisible" :file="logFile" @cleared="refresh(true)" />
     <PublicPortsDialog v-model:visible="portsVisible" />
-    <FileReadyDialog :file="fileSave.ready.value" :title="fileSave.ready.value ? label(fileSave.ready.value.name) : ''" :save-label="t('apply.log.download')" :close-label="t('donation.close')" @save="fileSave.shareReady" @close="fileSave.ready.value = null" />
     <WsTestDialog v-model:visible="wsTestVisible" />
   </div>
 </template>
@@ -155,8 +154,7 @@ import RunPanel from '@/features/apply/components/RunPanel.vue'
 import PublicPortsDialog from '@/features/actions/components/PublicPortsDialog.vue'
 import WsTestDialog from '@/features/apply/components/WsTestDialog.vue'
 import { liveWatch, type Subscription } from '@/core/live/live'
-import FileReadyDialog from '@/shared/components/FileReadyDialog.vue'
-import { useFileSave } from '@/shared/composables/useFileSave'
+import { inIosApp, saveUrl } from '@/shared/utils/save-file'
 import { ACTIONS, ACTION_LOG, ACTION_META, applyApi, logLabel, logLook, logTitle, formatSize, preferredAdminRedirect, type ApplyAction, type ApplyState, type LogFile, type StartedRun } from '@/features/apply/api'
 
 const { t, locale } = useI18n()
@@ -412,26 +410,16 @@ async function openFileMenu(event: Event, f: LogFile) {
   await nextTick()
   fileMenu.value?.show(event, target)
 }
-/** In the app installed on an iPhone a download goes to the share sheet (a plain one gets stuck in iOS's preview). */
-const fileSave = useFileSave()
+/** The link downloads by itself, except in the app installed on an iPhone: there it goes to the share sheet (a plain
+ *  download gets stuck in iOS's preview). */
 function onDownloadLink(e: MouseEvent, f: LogFile) {
-  if (!fileSave.inIosApp) return
+  if (!inIosApp()) return
   e.preventDefault()
-  download(f)
+  void download(f)
 }
 async function download(f: LogFile) {
-  if (fileSave.inIosApp) {
-    const result = await fileSave.save(applyApi.downloadUrl(f.name), f.name)
-    // The file did not come: say so (a plain download would leave the user stuck in iOS's preview)
-    if (result === 'failed') toast.add({ severity: 'error', summary: t('common.loadFailed'), detail: label(f.name), life: 5000 })
-    if (result !== 'unsupported') return
-  }
-  const a = document.createElement('a')
-  a.href = applyApi.downloadUrl(f.name)
-  a.download = f.name
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
+  // The file did not come: say so (a plain download would leave the user stuck in iOS's preview)
+  if ((await saveUrl(applyApi.downloadUrl(f.name), f.name, label(f.name))) === 'failed') toast.add({ severity: 'error', summary: t('common.loadFailed'), detail: label(f.name), life: 5000 })
 }
 
 async function resetCache() {

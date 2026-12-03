@@ -1,5 +1,6 @@
 import { getHttp } from '@/core/api/client'
 import type { StartedRun } from '@/features/apply/api'
+import { saveBlob } from '@/shared/utils/save-file'
 
 export interface PanelCounts {
   users: number
@@ -44,15 +45,9 @@ export interface RestoreOptions {
 /** Where a restore comes from: a file picked in the browser, or one of the server's backups. */
 export type RestoreSource = { kind: 'upload'; name: string; size: number; data: unknown } | { kind: 'server'; name: string; size: number }
 
+/** (In the installed iPhone app the backup goes to the share sheet: see save-file.ts.) */
 function save(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  void saveBlob(blob, filename)
 }
 
 function filenameFrom(disposition: string | undefined, fallback: string): string {

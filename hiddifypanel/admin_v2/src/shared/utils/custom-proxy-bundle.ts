@@ -1,13 +1,8 @@
 import type { CustomProxy, CustomProxyBundle } from '@/core/api/generated'
+import { saveBlob } from '@/shared/utils/save-file'
 
 export function downloadJson(data: unknown, filename: string) {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.click()
-  URL.revokeObjectURL(url)
+  void saveBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), filename)
 }
 
 export function pickFile(accept = '.json,application/json'): Promise<File | null> {

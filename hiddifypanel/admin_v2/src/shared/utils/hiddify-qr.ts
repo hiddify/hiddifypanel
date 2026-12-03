@@ -1,5 +1,6 @@
 import QRCode from 'qrcode'
 import logoUrl from '@/assets/images/hiddify-qr-logo.png'
+import { saveBlob } from '@/shared/utils/save-file'
 
 /**
  * QR codes like hiddify-user-front's (react-qrcode-logo there, qrStyle "dots"): 75% dots with gaps,
@@ -249,12 +250,7 @@ export async function copyMessageWithQr(message: string, qrValue: string): Promi
 
 /** Saves the QR code of `value` as a PNG file. */
 export async function downloadQrPng(value: string, fileName: string): Promise<void> {
-  const url = URL.createObjectURL(await hiddifyQrPng(value))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = fileName.endsWith('.png') ? fileName : `${fileName}.png`
-  a.click()
-  URL.revokeObjectURL(url)
+  await saveBlob(await hiddifyQrPng(value), fileName.endsWith('.png') ? fileName : `${fileName}.png`)
 }
 
 /** Splits `text` into lines that fit `maxWidth`, breaking anywhere (links have no spaces). */

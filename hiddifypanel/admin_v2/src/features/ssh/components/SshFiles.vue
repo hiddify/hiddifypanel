@@ -142,6 +142,7 @@ import OutputView from '@/features/ssh/components/OutputView.vue'
 import FileEditor from '@/features/ssh/components/FileEditor.vue'
 import { SshError, type FileContent, type FileEntry, type Listing } from '@/features/ssh/useSsh'
 import { useConfirm } from 'primevue/useconfirm'
+import { saveBlob } from '@/shared/utils/save-file'
 
 const props = defineProps<{
   list: (path: string) => Promise<Listing>
@@ -291,12 +292,7 @@ function closeFile() {
 function download() {
   if (!file.value) return
   const bytes = file.value.base64 !== undefined ? Uint8Array.from(atob(file.value.base64), (c) => c.charCodeAt(0)) : new TextEncoder().encode(draft.value)
-  const url = URL.createObjectURL(new Blob([bytes]))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = file.value.path.split('/').pop() || 'file'
-  a.click()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  void saveBlob(new Blob([bytes]), file.value.path.split('/').pop() || 'file')
 }
 
 // ------------------------------------------------------------------ new files and folders, uploads, archives

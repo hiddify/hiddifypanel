@@ -10,8 +10,7 @@ import { apiErrorMessage } from '@/core/api/client'
 import { useDangerConfirm } from '@/shared/composables/useDangerConfirm'
 import axios from 'axios'
 import OfflineState from '@/shared/components/OfflineState.vue'
-import FileReadyDialog from '@/shared/components/FileReadyDialog.vue'
-import { useFileSave } from '@/shared/composables/useFileSave'
+import { inIosApp, saveUrl, savingFile } from '@/shared/utils/save-file'
 import { applyApi, formatSize, logLabel, logTitle, type LogFile } from '@/features/apply/api'
 import TerminalView from '@/features/apply/components/TerminalView.vue'
 import { AnsiParser, type AnsiSpan } from '@/shared/utils/ansi'
@@ -26,16 +25,13 @@ const dangerConfirm = useDangerConfirm()
 const titleId = useId()
 /** The last read got no answer at all (not an error from the server). */
 const noAnswer = ref(false)
-/** In the app installed on an iPhone a download goes to the share sheet (a plain one gets stuck in iOS's preview). */
-const fileSave = useFileSave()
+/** The link downloads by itself, except in the app installed on an iPhone: there it goes to the share sheet (a plain
+ *  download gets stuck in iOS's preview). */
 async function onDownload(e: MouseEvent) {
   const f = props.file
-  if (!fileSave.inIosApp || !f) return
+  if (!inIosApp() || !f) return
   e.preventDefault()
-  const result = await fileSave.save(applyApi.downloadUrl(f.name), f.name)
-  if (result === 'failed') toast.add({ severity: 'error', summary: t('common.loadFailed'), life: 5000 })
-  // No share sheet (an old iOS): the plain download, as before
-  else if (result === 'unsupported') window.location.href = applyApi.downloadUrl(f.name)
+  if ((await saveUrl(applyApi.downloadUrl(f.name), f.name, fileLabel.value)) === 'failed') toast.add({ severity: 'error', summary: t('common.loadFailed'), life: 5000 })
 }
 /** The log's readable name for messages ("WARP (Errors)"), not its file name. */
 const fileLabel = computed(() => (props.file ? logLabel(props.file.name, (part) => t(`apply.logs.part.${part}`)) : ''))
@@ -115,11 +111,10 @@ watch(visible, (open) => {
     <template #footer>
       <Button v-if="file" :label="t('apply.log.clear')" icon="pi pi-trash" severity="danger" text @click="clear" />
       <Button :label="t('legacy.refresh')" icon="pi pi-refresh" severity="secondary" text :loading="loading" @click="load" />
-      <a v-if="file" :href="applyApi.downloadUrl(file.name)" download class="lv-download" @click="onDownload"><Button :label="t('apply.log.download')" icon="pi pi-download" severity="secondary" outlined :loading="fileSave.busy.value" /></a>
+      <a v-if="file" :href="applyApi.downloadUrl(file.name)" download class="lv-download" @click="onDownload"><Button :label="t('apply.log.download')" icon="pi pi-download" severity="secondary" outlined :loading="savingFile" /></a>
       <Button :label="t('donation.close')" severity="secondary" @click="visible = false" />
     </template>
   </Dialog>
-  <FileReadyDialog :file="fileSave.ready.value" :title="fileLabel" :save-label="t('apply.log.download')" :close-label="t('donation.close')" @save="fileSave.shareReady" @close="fileSave.ready.value = null" />
 </template>
 
 <style scoped>

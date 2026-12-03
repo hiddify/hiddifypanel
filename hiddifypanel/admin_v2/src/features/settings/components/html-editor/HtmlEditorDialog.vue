@@ -21,6 +21,7 @@ import SupportFrame from './SupportFrame.vue'
 import TemplateGallery from './TemplateGallery.vue'
 import { cleanUp, closestIn, countMatches, replaceAll, selectNext, tableAction, type TableAction } from './dom-tools'
 import { BLOCK_STYLES, SNIPPETS, caretBlock, escapeAttr, fullParts, type BoxParts } from './support-frame'
+import { saveBlob } from '@/shared/utils/save-file'
 
 const props = defineProps<{ modelValue: string; title: string; maxlength?: number; parts?: BoxParts }>()
 const emit = defineEmits<{ 'update:modelValue': [value: string]; 'update:parts': [value: BoxParts] }>()
@@ -391,12 +392,7 @@ async function copyHtml() {
   }
 }
 function downloadHtml() {
-  const blob = new Blob([`<!doctype html>\n<meta charset="utf-8">\n${currentHtml()}\n`], { type: 'text/html' })
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob)
-  a.download = 'support-box.html'
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  void saveBlob(new Blob([`<!doctype html>\n<meta charset="utf-8">\n${currentHtml()}\n`], { type: 'text/html' }), 'support-box.html')
 }
 const fileInput = ref<HTMLInputElement | null>(null)
 async function onFile(event: Event) {

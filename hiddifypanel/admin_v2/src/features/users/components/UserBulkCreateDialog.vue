@@ -21,6 +21,7 @@ import { apiErrorMessage } from '@/core/api/client'
 import FormError from '@/shared/components/FormError.vue'
 import { scrollToFirstInvalid } from '@/shared/utils/scroll-to-invalid'
 import { unitLabel } from '@/shared/utils/format-metrics'
+import { saveBlob } from '@/shared/utils/save-file'
 import {
   MAX_BULK_CREATE,
   UNLIMITED_DAYS,
@@ -219,12 +220,7 @@ async function copyLinks() {
 
 function downloadTxt() {
   const blob = new Blob([linksText.value + (linksText.value.endsWith('\n') ? '' : '\n')], { type: 'text/plain;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `${(prefix.value.trim() || 'users').replace(/[^\p{L}\p{N}_-]+/gu, '-')}.txt`
-  a.click()
-  URL.revokeObjectURL(url)
+  void saveBlob(blob, `${(prefix.value.trim() || 'users').replace(/[^\p{L}\p{N}_-]+/gu, '-')}.txt`)
 }
 </script>
 
