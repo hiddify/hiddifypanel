@@ -928,6 +928,31 @@ html.app-dark .ap-logs {
   }
 }
 @media (max-width: 700px) {
+  /* Phones: the three tools side by side as equal tiles, icon over a label that may take two lines */
+  .ap-tools {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .ap-tool {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.35rem;
+    min-width: 0;
+    padding: 0.7rem 0.4rem;
+    border-radius: 14px;
+  }
+  .ap-tool :deep(.p-button-icon) {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+  .ap-tool :deep(.p-button-label) {
+    font-size: 0.76rem;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .ap-card--main {
     grid-column: auto;
   }
