@@ -1136,6 +1136,7 @@
       "format": "Formatteren",
       "increase": "Verhogen",
       "loadFailed": "Gegevens laden mislukt",
+      "noAnswer": "Geen antwoord van de server. Controleer je verbinding en tik op Vernieuwen.",
       "no": "Nee",
       "noMatch": "Geen resultaten voor deze filters",
       "noMatchHint": "Probeer een filter te verwijderen of uw zoekopdracht te wijzigen.",

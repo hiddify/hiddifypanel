@@ -1136,6 +1136,7 @@
       "format": "Biçimlendir",
       "increase": "Artır",
       "loadFailed": "Veriler yüklenemedi",
+      "noAnswer": "Sunucu yanıt vermedi. Bağlantınızı kontrol edip «Yenile»ye dokunun.",
       "no": "Hayır",
       "noMatch": "Hiçbir şey bu filtrelerle eşleşmiyor",
       "noMatchHint": "Bir filtreyi kaldırmayı veya aramanızı değiştirmeyi deneyin.",

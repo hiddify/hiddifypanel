@@ -1136,6 +1136,7 @@
       "format": "Format",
       "increase": "Augmenter",
       "loadFailed": "Échec du chargement des données",
+      "noAnswer": "Le serveur n’a pas répondu. Vérifiez votre connexion et appuyez sur « Actualiser ».",
       "no": "Non",
       "noMatch": "Rien ne correspond à ces filtres",
       "noMatchHint": "Essayez de supprimer un filtre ou de modifier votre recherche.",

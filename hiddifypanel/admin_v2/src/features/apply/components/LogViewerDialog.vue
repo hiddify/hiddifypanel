@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Read a past log (its end), refresh it, or download all of it. */
-import { ref, useId, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
@@ -71,6 +71,14 @@ function clear() {
     },
   })
 }
+// Back in front (an installed iPhone app returning from Telegram or the share sheet) with the log still failed: read it
+// again by itself, on a fresh connection
+function onVisible() {
+  if (document.visibilityState === 'visible' && visible.value && error.value && !loading.value) load()
+}
+onMounted(() => document.addEventListener('visibilitychange', onVisible))
+onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisible))
+
 watch(visible, (open) => {
   if (open) {
     spans.value = []

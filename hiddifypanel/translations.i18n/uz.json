@@ -1136,6 +1136,7 @@
       "format": "Formatlash",
       "increase": "Oshirish",
       "loadFailed": "Maʼlumotlarni yuklab boʻlmadi",
+      "noAnswer": "Server javob bermadi. Ulanishni tekshiring va «Yangilash»ni bosing.",
       "no": "Yoʻq",
       "noMatch": "Bu filtrlarga hech narsa mos kelmaydi",
       "noMatchHint": "Filtrni olib tashlang yoki qidiruvni oʻzgartirib koʻring.",

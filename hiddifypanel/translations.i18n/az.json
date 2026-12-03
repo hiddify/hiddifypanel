@@ -1136,6 +1136,7 @@
       "format": "Format",
       "increase": "Artır",
       "loadFailed": "Məlumatları yükləmək alınmadı",
+      "noAnswer": "Server cavab vermədi. Bağlantınızı yoxlayın və «Yenilə» düyməsinə toxunun.",
       "no": "Xeyr",
       "noMatch": "Bu filtrlərə uyğun heç nə yoxdur",
       "noMatchHint": "Filtrlərdən birini silməyi və ya axtarışı dəyişməyi sınayın.",

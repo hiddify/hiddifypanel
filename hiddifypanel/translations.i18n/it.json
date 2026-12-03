@@ -1136,6 +1136,7 @@
       "format": "Formatta",
       "increase": "Aumenta",
       "loadFailed": "Impossibile caricare i dati",
+      "noAnswer": "Il server non ha risposto. Controlla la connessione e tocca «Aggiorna».",
       "no": "No",
       "noMatch": "Nessun risultato per questi filtri",
       "noMatchHint": "Provare a rimuovere un filtro o a cambiare la ricerca.",

@@ -1232,6 +1232,7 @@
       "format": "Format",
       "increase": "Increase",
       "loadFailed": "Failed to load data",
+      "noAnswer": "No answer from the server. Check your connection and tap Refresh.",
       "no": "No",
       "noMatch": "Nothing matches these filters",
       "noMatchHint": "Try removing a filter or changing your search.",
