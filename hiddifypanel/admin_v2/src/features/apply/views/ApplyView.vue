@@ -100,7 +100,7 @@
               <button type="button" class="ap-act ap-act--blue" :aria-label="t('apply.logs.view')" v-tooltip.top="t('apply.logs.view')" @click="openLog(f)">
                 <i class="pi pi-eye" />
               </button>
-              <a class="ap-act ap-act--gray" :href="applyApi.downloadUrl(f.name)" download :aria-label="t('apply.log.download')" v-tooltip.top="t('apply.log.download')">
+              <a class="ap-act ap-act--gray" :href="applyApi.downloadUrl(f.name)" download @click="onDownloadLink($event, f)" :aria-label="t('apply.log.download')" v-tooltip.top="t('apply.log.download')">
                 <i class="pi pi-download" />
               </a>
               <!-- To my Telegram, through the panel's bot (only when the panel has one) -->
@@ -131,6 +131,7 @@
 
     <LogViewerDialog v-model:visible="logVisible" :file="logFile" @cleared="refresh(true)" />
     <PublicPortsDialog v-model:visible="portsVisible" />
+    <FileReadyDialog :file="fileSave.ready.value" :title="fileSave.ready.value ? label(fileSave.ready.value.name) : ''" :save-label="t('apply.log.download')" :close-label="t('donation.close')" @save="fileSave.shareReady" @close="fileSave.ready.value = null" />
     <WsTestDialog v-model:visible="wsTestVisible" />
   </div>
 </template>
@@ -154,6 +155,8 @@ import RunPanel from '@/features/apply/components/RunPanel.vue'
 import PublicPortsDialog from '@/features/actions/components/PublicPortsDialog.vue'
 import WsTestDialog from '@/features/apply/components/WsTestDialog.vue'
 import { liveWatch, type Subscription } from '@/core/live/live'
+import FileReadyDialog from '@/shared/components/FileReadyDialog.vue'
+import { useFileSave } from '@/shared/composables/useFileSave'
 import { ACTIONS, ACTION_LOG, ACTION_META, applyApi, logLabel, logLook, logTitle, formatSize, preferredAdminRedirect, type ApplyAction, type ApplyState, type LogFile, type StartedRun } from '@/features/apply/api'
 
 const { t, locale } = useI18n()
@@ -409,7 +412,15 @@ async function openFileMenu(event: Event, f: LogFile) {
   await nextTick()
   fileMenu.value?.show(event, target)
 }
-function download(f: LogFile) {
+/** In the app installed on an iPhone a download goes to the share sheet (a plain one gets stuck in iOS's preview). */
+const fileSave = useFileSave()
+function onDownloadLink(e: MouseEvent, f: LogFile) {
+  if (!fileSave.inIosApp) return
+  e.preventDefault()
+  download(f)
+}
+async function download(f: LogFile) {
+  if (fileSave.inIosApp && (await fileSave.save(applyApi.downloadUrl(f.name), f.name))) return
   const a = document.createElement('a')
   a.href = applyApi.downloadUrl(f.name)
   a.download = f.name

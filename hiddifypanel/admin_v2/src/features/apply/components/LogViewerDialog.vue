@@ -8,6 +8,8 @@ import Message from 'primevue/message'
 import { useToast } from 'primevue/usetoast'
 import { apiErrorMessage } from '@/core/api/client'
 import { useDangerConfirm } from '@/shared/composables/useDangerConfirm'
+import FileReadyDialog from '@/shared/components/FileReadyDialog.vue'
+import { useFileSave } from '@/shared/composables/useFileSave'
 import { applyApi, formatSize, logLabel, logTitle, type LogFile } from '@/features/apply/api'
 import TerminalView from '@/features/apply/components/TerminalView.vue'
 import { AnsiParser, type AnsiSpan } from '@/shared/utils/ansi'
@@ -20,6 +22,16 @@ const toast = useToast()
 const dangerConfirm = useDangerConfirm()
 /** The header is a slot: the dialog is labelled by the title in it. */
 const titleId = useId()
+/** In the app installed on an iPhone a download goes to the share sheet (a plain one gets stuck in iOS's preview). */
+const fileSave = useFileSave()
+async function onDownload(e: MouseEvent) {
+  const f = props.file
+  if (!fileSave.inIosApp || !f) return
+  e.preventDefault()
+  if (await fileSave.save(applyApi.downloadUrl(f.name), f.name)) return
+  // No share sheet (an old iOS): the plain download, as before
+  window.location.href = applyApi.downloadUrl(f.name)
+}
 
 const spans = ref<AnsiSpan[]>([])
 const loading = ref(false)
@@ -82,10 +94,11 @@ watch(visible, (open) => {
     <template #footer>
       <Button v-if="file" :label="t('apply.log.clear')" icon="pi pi-trash" severity="danger" text @click="clear" />
       <Button :label="t('legacy.refresh')" icon="pi pi-refresh" severity="secondary" text :loading="loading" @click="load" />
-      <a v-if="file" :href="applyApi.downloadUrl(file.name)" download class="lv-download"><Button :label="t('apply.log.download')" icon="pi pi-download" severity="secondary" outlined /></a>
+      <a v-if="file" :href="applyApi.downloadUrl(file.name)" download class="lv-download" @click="onDownload"><Button :label="t('apply.log.download')" icon="pi pi-download" severity="secondary" outlined /></a>
       <Button :label="t('donation.close')" severity="secondary" @click="visible = false" />
     </template>
   </Dialog>
+  <FileReadyDialog :file="fileSave.ready.value" :title="file ? logLabel(file.name, (part) => t(`apply.logs.part.${part}`)) : ''" :save-label="t('apply.log.download')" :close-label="t('donation.close')" @save="fileSave.shareReady" @close="fileSave.ready.value = null" />
 </template>
 
 <style scoped>
