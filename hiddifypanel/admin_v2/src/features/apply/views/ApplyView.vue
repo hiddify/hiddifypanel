@@ -79,8 +79,9 @@
         </p>
         <ul class="ap-files">
           <li v-for="f in files" :key="f.name" class="ap-file" :class="{ 'ap-file--empty': !f.size }">
+            <!-- The tile comes alive on hover / tap (it does not open the log: the name does) -->
+            <LogTile class="ap-file__tile" :glyph="logLook(f.name).glyph" :tone="logLook(f.name).tone" :label="logTitle(f.name).title" />
             <button type="button" class="ap-file__main" @click="openLog(f)">
-              <span class="ap-tile" :class="`ap-tile--${logLook(f.name).tone}`" aria-hidden="true"><i :class="logLook(f.name).icon" /></span>
               <span class="ap-file__text" :title="f.name">
                 <span class="ap-file__name">
                   <b>{{ logTitle(f.name).title }}</b>
@@ -123,7 +124,7 @@
             </button>
           </li>
           <li v-if="!files.length" class="ap-empty">
-            <span class="ap-tile ap-tile--gray" aria-hidden="true"><i class="pi pi-inbox" /></span>{{ t('apply.logs.empty') }}
+            <LogTile glyph="inbox" tone="gray" />{{ t('apply.logs.empty') }}
           </li>
         </ul>
         <Menu ref="fileMenu" :model="fileMenuItems" popup class="ap-menu" />
@@ -150,6 +151,7 @@ import PageHeader from '@/shared/components/PageHeader.vue'
 import { useDangerConfirm } from '@/shared/composables/useDangerConfirm'
 import { apiErrorMessage, getHttp } from '@/core/api/client'
 import LogViewerDialog from '@/features/apply/components/LogViewerDialog.vue'
+import LogTile from '@/features/apply/components/LogTile.vue'
 import RunPanel from '@/features/apply/components/RunPanel.vue'
 import PublicPortsDialog from '@/features/actions/components/PublicPortsDialog.vue'
 import WsTestDialog from '@/features/apply/components/WsTestDialog.vue'
@@ -784,6 +786,9 @@ html.app-dark .ap-logs {
 .ap-file:last-child::after {
   display: none;
 }
+.ap-file__tile {
+  margin-inline-end: 0.45rem;
+}
 .ap-file__main {
   flex: 1;
   display: flex;
@@ -799,7 +804,8 @@ html.app-dark .ap-logs {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.ap-file--empty .ap-file__main {
+.ap-file--empty .ap-file__main,
+.ap-file--empty .ap-file__tile {
   opacity: 0.5;
 }
 .ap-file__text {
@@ -856,82 +862,6 @@ html.app-dark .ap-logs {
 .ap-size--big {
   color: #ff9500;
   font-weight: 600;
-}
-/* Settings-like tiles: a soft vertical gradient of the system colour, a white glyph */
-.ap-tile {
-  --tile: #8e8e93;
-  flex-shrink: 0;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  display: grid;
-  place-items: center;
-  font-size: 0.82rem;
-  color: #fff;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--tile) 72%, #fff), var(--tile));
-  box-shadow:
-    inset 0 0 0 0.5px rgba(0, 0, 0, 0.06),
-    0 1px 2px rgba(0, 0, 0, 0.08);
-}
-.ap-tile--red {
-  --tile: #ff3b30;
-}
-.ap-tile--orange {
-  --tile: #ff9500;
-}
-.ap-tile--yellow {
-  --tile: #ffcc00;
-}
-.ap-tile--green {
-  --tile: #34c759;
-}
-.ap-tile--teal {
-  --tile: #30b0c7;
-}
-.ap-tile--blue {
-  --tile: #007aff;
-}
-.ap-tile--indigo {
-  --tile: #5856d6;
-}
-.ap-tile--purple {
-  --tile: #af52de;
-}
-.ap-tile--pink {
-  --tile: #ff2d55;
-}
-.ap-tile--gray {
-  --tile: #8e8e93;
-}
-html.app-dark .ap-tile--red {
-  --tile: #ff453a;
-}
-html.app-dark .ap-tile--orange {
-  --tile: #ff9f0a;
-}
-html.app-dark .ap-tile--yellow {
-  --tile: #ffd60a;
-}
-html.app-dark .ap-tile--green {
-  --tile: #30d158;
-}
-html.app-dark .ap-tile--teal {
-  --tile: #40c8e0;
-}
-html.app-dark .ap-tile--blue {
-  --tile: #0a84ff;
-}
-html.app-dark .ap-tile--indigo {
-  --tile: #5e5ce6;
-}
-html.app-dark .ap-tile--purple {
-  --tile: #bf5af2;
-}
-html.app-dark .ap-tile--pink {
-  --tile: #ff375f;
-}
-html.app-dark .ap-tile--gray {
-  --tile: #98989d;
 }
 /* Actions: tinted circles (wide screens), one ⋯ (phones) */
 .ap-file__acts {

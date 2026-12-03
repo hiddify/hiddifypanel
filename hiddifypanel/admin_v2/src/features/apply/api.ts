@@ -170,24 +170,27 @@ export const ACTION_LOG: Record<ApplyAction, string> = {
 /** Friendly names for the log files the scripts write. */
 /** The tile of a log in the Logs list (an iOS Settings-like coloured square): its glyph and colour. */
 export type LogTone = 'red' | 'orange' | 'yellow' | 'green' | 'teal' | 'blue' | 'indigo' | 'purple' | 'pink' | 'gray'
+/** The vector glyphs of LogTile (each with its own motion). */
+export type LogGlyph = 'gear' | 'heart' | 'cloud-down' | 'power' | 'box' | 'database' | 'users' | 'server' | 'cloud' | 'calendar' | 'save' | 'shield' | 'bolt' | 'inbox' | 'file'
 export interface LogLook {
-  icon: string
+  glyph: LogGlyph
   tone: LogTone
 }
 
 const LOG_LOOKS: [RegExp, LogLook][] = [
-  [/^0-install/, { icon: 'pi pi-box', tone: 'indigo' }],
-  [/^update/, { icon: 'pi pi-cloud-download', tone: 'green' }],
-  [/^restart/, { icon: 'pi pi-power-off', tone: 'gray' }],
-  [/^status/, { icon: 'pi pi-heart-fill', tone: 'pink' }],
-  [/^backup/, { icon: 'pi pi-save', tone: 'teal' }],
-  [/^acme/, { icon: 'pi pi-verified', tone: 'green' }],
-  [/^warp/, { icon: 'pi pi-cloud', tone: 'orange' }],
-  [/^redis/, { icon: 'pi pi-database', tone: 'red' }],
-  [/^apply-users/, { icon: 'pi pi-users', tone: 'purple' }],
-  [/^daily/, { icon: 'pi pi-calendar', tone: 'yellow' }],
-  [/^hiddify-core|^xray|^singbox/, { icon: 'pi pi-bolt', tone: 'teal' }],
-  [/panel/, { icon: 'pi pi-server', tone: 'blue' }],
+  [/^0-install/, { glyph: 'box', tone: 'indigo' }],
+  [/^update/, { glyph: 'cloud-down', tone: 'green' }],
+  [/^restart/, { glyph: 'power', tone: 'gray' }],
+  [/^status/, { glyph: 'heart', tone: 'pink' }],
+  [/^backup/, { glyph: 'save', tone: 'teal' }],
+  [/^acme/, { glyph: 'shield', tone: 'green' }],
+  [/^warp/, { glyph: 'cloud', tone: 'orange' }],
+  [/^redis/, { glyph: 'database', tone: 'red' }],
+  [/^apply-users/, { glyph: 'users', tone: 'purple' }],
+  [/^daily/, { glyph: 'calendar', tone: 'yellow' }],
+  [/^hiddify-core/, { glyph: 'gear', tone: 'teal' }],
+  [/^xray|^singbox/, { glyph: 'bolt', tone: 'teal' }],
+  [/panel/, { glyph: 'server', tone: 'blue' }],
 ]
 
 /** Display names of the known logs (proper names: not translated). */
@@ -229,8 +232,8 @@ export function logTitle(name: string): { title: string; part: 'err' | 'out' | n
 
 /** How a log looks in the list: by what it is, and red for an error log (.err.log). */
 export function logLook(name: string): LogLook {
-  const look = LOG_LOOKS.find(([re]) => re.test(name))?.[1] ?? { icon: 'pi pi-file', tone: 'gray' as LogTone }
-  return /\.err\.log$/.test(name) ? { icon: look.icon, tone: 'red' } : look
+  const look = LOG_LOOKS.find(([re]) => re.test(name))?.[1] ?? { glyph: 'file' as LogGlyph, tone: 'gray' as LogTone }
+  return /\.err\.log$/.test(name) ? { glyph: look.glyph, tone: 'red' } : look
 }
 
 export function formatSize(bytes: number): string {
