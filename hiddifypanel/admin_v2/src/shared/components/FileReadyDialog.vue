@@ -6,6 +6,7 @@
 import { computed } from 'vue'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
+import { formatBytes } from '@/shared/utils/format-metrics'
 
 const props = defineProps<{ file: File | null; title: string; saveLabel: string; closeLabel: string }>()
 const emit = defineEmits<{ save: []; close: [] }>()
@@ -16,10 +17,7 @@ const visible = computed({
     if (!open) emit('close')
   },
 })
-const size = computed(() => {
-  const n = props.file?.size ?? 0
-  return n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n >= 1024 ? `${Math.round(n / 1024)} KB` : `${n} B`
-})
+const size = computed(() => formatBytes(props.file?.size ?? 0))
 </script>
 
 <template>

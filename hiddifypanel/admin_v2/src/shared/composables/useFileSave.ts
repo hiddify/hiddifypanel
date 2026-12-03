@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { isIos, isStandalone } from '@/shared/composables/usePwaInstall'
 
 /**
  * Saving a file the server sends (a download link).
@@ -12,34 +13,43 @@ import { ref } from 'vue'
  *
  * Everywhere else (browsers, Android, desktop apps) `inIosApp` is false and the link downloads as usual.
  */
+/** How a save went: `done` (shared, waiting in `ready`, cancelled, or a tap while one is on its way), `unsupported`
+ *  (no share sheet for files: an old iOS, the caller downloads as usual) or `failed` (the file did not come: the caller
+ *  shows an error; a plain download would leave the user stuck in iOS's preview, or on the server's error page). */
+export type FileSaveResult = 'done' | 'unsupported' | 'failed'
+
 export function useFileSave() {
   const inIosApp = isIosApp()
   /** A fetched file waiting for a tap to open the share sheet. */
   const ready = ref<File | null>(null)
+  /** The file is on its way (a log can be megabytes on a phone network). */
   const busy = ref(false)
 
-  /** Returns false when it failed (the caller shows its own error). */
-  async function save(url: string, filename: string): Promise<boolean> {
+  async function save(url: string, filename: string): Promise<FileSaveResult> {
+    // No share sheet for files at all: do not fetch the whole file only to throw it away
+    if (typeof navigator.share !== 'function' || typeof navigator.canShare !== 'function') return 'unsupported'
+    // A second tap while the first file is still coming: that one opens the sheet
+    if (busy.value) return 'done'
     busy.value = true
     let file: File
     try {
       const res = await fetch(url, { credentials: 'same-origin' })
-      if (!res.ok) return false
+      if (!res.ok) return 'failed'
       const blob = await res.blob()
       file = new File([blob], filename, { type: blob.type || 'text/plain' })
     } catch {
-      return false
+      return 'failed'
     } finally {
       busy.value = false
     }
-    if (!navigator.canShare?.({ files: [file] })) return false
+    if (!navigator.canShare({ files: [file] })) return 'unsupported'
     try {
       await navigator.share({ files: [file] })
     } catch (err) {
       // The tap is too far back (a slow download): one more tap opens the sheet. A cancel (AbortError) is fine.
       if ((err as DOMException)?.name === 'NotAllowedError') ready.value = file
     }
-    return true
+    return 'done'
   }
 
   /** The "ready" prompt's button. */
@@ -52,11 +62,7 @@ export function useFileSave() {
   return { inIosApp, save, ready, busy, shareReady }
 }
 
+/** The panel installed on the home screen of an iPhone / iPad. */
 function isIosApp(): boolean {
-  if (typeof window === 'undefined') return false
-  const nav = navigator as Navigator & { standalone?: boolean }
-  const installed = nav.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches
-  // iPadOS reports itself as a Mac: told apart by its touch screen
-  const ios = /iPhone|iPad|iPod/.test(nav.userAgent) || (/Macintosh/.test(nav.userAgent) && nav.maxTouchPoints > 1)
-  return Boolean(installed && ios)
+  return isStandalone() && isIos()
 }

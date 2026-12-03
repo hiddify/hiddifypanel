@@ -420,7 +420,12 @@ function onDownloadLink(e: MouseEvent, f: LogFile) {
   download(f)
 }
 async function download(f: LogFile) {
-  if (fileSave.inIosApp && (await fileSave.save(applyApi.downloadUrl(f.name), f.name))) return
+  if (fileSave.inIosApp) {
+    const result = await fileSave.save(applyApi.downloadUrl(f.name), f.name)
+    // The file did not come: say so (a plain download would leave the user stuck in iOS's preview)
+    if (result === 'failed') toast.add({ severity: 'error', summary: t('common.loadFailed'), detail: label(f.name), life: 5000 })
+    if (result !== 'unsupported') return
+  }
   const a = document.createElement('a')
   a.href = applyApi.downloadUrl(f.name)
   a.download = f.name

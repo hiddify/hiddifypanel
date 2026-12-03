@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Read a past log (its end), refresh it, or download all of it. */
-import { onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
@@ -32,10 +32,13 @@ async function onDownload(e: MouseEvent) {
   const f = props.file
   if (!fileSave.inIosApp || !f) return
   e.preventDefault()
-  if (await fileSave.save(applyApi.downloadUrl(f.name), f.name)) return
+  const result = await fileSave.save(applyApi.downloadUrl(f.name), f.name)
+  if (result === 'failed') toast.add({ severity: 'error', summary: t('common.loadFailed'), life: 5000 })
   // No share sheet (an old iOS): the plain download, as before
-  window.location.href = applyApi.downloadUrl(f.name)
+  else if (result === 'unsupported') window.location.href = applyApi.downloadUrl(f.name)
 }
+/** The log's readable name for messages ("WARP (Errors)"), not its file name. */
+const fileLabel = computed(() => (props.file ? logLabel(props.file.name, (part) => t(`apply.logs.part.${part}`)) : ''))
 
 const spans = ref<AnsiSpan[]>([])
 const loading = ref(false)
@@ -46,9 +49,10 @@ async function load() {
   if (!props.file) return
   loading.value = true
   error.value = null
-  noAnswer.value = false
+  // `noAnswer` stays while it reads again, so the No Connection state shows its busy look instead of blinking away
   try {
     const chunk = await applyApi.tail(props.file.name)
+    noAnswer.value = false
     spans.value = new AnsiParser().parse(chunk.text)
     truncated.value = chunk.size > chunk.offset - chunk.text.length + 1 && chunk.size > 64 * 1024
   } catch (err) {
@@ -64,7 +68,7 @@ function clear() {
   if (!file) return
   dangerConfirm({
     header: t('apply.log.clear'),
-    message: t('apply.log.clearConfirm', { name: logLabel(file.name, (part) => t(`apply.logs.part.${part}`)) }),
+    message: t('apply.log.clearConfirm', { name: fileLabel.value }),
     acceptLabel: t('apply.log.clear'),
     accept: async () => {
       try {
@@ -89,6 +93,7 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisible
 watch(visible, (open) => {
   if (open) {
     spans.value = []
+    noAnswer.value = false
     void load()
   }
 })
@@ -110,11 +115,11 @@ watch(visible, (open) => {
     <template #footer>
       <Button v-if="file" :label="t('apply.log.clear')" icon="pi pi-trash" severity="danger" text @click="clear" />
       <Button :label="t('legacy.refresh')" icon="pi pi-refresh" severity="secondary" text :loading="loading" @click="load" />
-      <a v-if="file" :href="applyApi.downloadUrl(file.name)" download class="lv-download" @click="onDownload"><Button :label="t('apply.log.download')" icon="pi pi-download" severity="secondary" outlined /></a>
+      <a v-if="file" :href="applyApi.downloadUrl(file.name)" download class="lv-download" @click="onDownload"><Button :label="t('apply.log.download')" icon="pi pi-download" severity="secondary" outlined :loading="fileSave.busy.value" /></a>
       <Button :label="t('donation.close')" severity="secondary" @click="visible = false" />
     </template>
   </Dialog>
-  <FileReadyDialog :file="fileSave.ready.value" :title="file ? logLabel(file.name, (part) => t(`apply.logs.part.${part}`)) : ''" :save-label="t('apply.log.download')" :close-label="t('donation.close')" @save="fileSave.shareReady" @close="fileSave.ready.value = null" />
+  <FileReadyDialog :file="fileSave.ready.value" :title="fileLabel" :save-label="t('apply.log.download')" :close-label="t('donation.close')" @save="fileSave.shareReady" @close="fileSave.ready.value = null" />
 </template>
 
 <style scoped>

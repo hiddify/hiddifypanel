@@ -7,6 +7,8 @@ declare module 'axios' {
   interface AxiosRequestConfig {
     /** A 401 is handed to the caller, which shows it, instead of leaving the page for the sign-in page. */
     skipAuthRedirect?: boolean
+    /** A GET that gets no answer is not sent once more (see the response interceptor). */
+    noRetry?: boolean
   }
 }
 
@@ -175,6 +177,8 @@ function legacyMenuHasItems(): boolean {
 }
 
 let httpClient: AxiosInstance | null = null
+/** The retried read's least time; a read whose own timeout is longer than this is not retried after a timeout. */
+const RETRY_TIMEOUT_MS = 15_000
 let apiBaseValue = ''
 let routerBaseValue = ''
 
@@ -195,10 +199,13 @@ export async function initApiClient(): Promise<void> {
       // No answer at all (timed out, or the network dropped it) to a read: send it once more, with more time. On iOS
       // an installed app coming back from the background keeps its dead connection, and the first request on it hangs
       // until its timeout; mobile networks also drop a request now and then. A GET is safe to send again.
-      const cfg = error?.config as (InternalAxiosRequestConfig & { retried?: boolean; noRetry?: boolean }) | undefined
-      if (cfg && !error.response && !cfg.retried && !cfg.noRetry && (cfg.method ?? 'get').toLowerCase() === 'get' && !axios.isCancel(error) && !cfg.signal?.aborted) {
+      // Not for a slow read that ran out of its own long time (node checks, specs, a backup): the server is working on
+      // it, and sending it again with double the time would only make the user wait minutes for the same error.
+      const cfg = error?.config as (InternalAxiosRequestConfig & { retried?: boolean }) | undefined
+      const slowTimeout = (error?.code === 'ECONNABORTED' || error?.code === 'ETIMEDOUT') && (cfg?.timeout ?? 0) > RETRY_TIMEOUT_MS
+      if (cfg && !error.response && !cfg.retried && !cfg.noRetry && !slowTimeout && (cfg.method ?? 'get').toLowerCase() === 'get' && !axios.isCancel(error) && !cfg.signal?.aborted) {
         cfg.retried = true
-        if (cfg.timeout) cfg.timeout = Math.max(cfg.timeout * 2, 15_000)
+        if (cfg.timeout) cfg.timeout = Math.max(cfg.timeout * 2, RETRY_TIMEOUT_MS)
         return client.request(cfg)
       }
       const status = error?.response?.status
