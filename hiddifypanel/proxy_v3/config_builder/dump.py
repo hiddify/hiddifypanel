@@ -284,6 +284,10 @@ def dump_all_server_configs(
     # models/cache_events.py), so a dump does not clear them; ``invalidate_cache=True`` still forces it.
     if invalidate_cache:
         invalidate_config_caches()
+    # hiddify-core's OpenVPN endpoint needs the server certificate: made here when this server has none
+    from hiddifypanel.hutils.crypto import ensure_openvpn_certificate
+
+    ensure_openvpn_certificate()
     known = {name for name, _filename in SERVER_CONFIG_FILES}
     selected = None
     if cores:
