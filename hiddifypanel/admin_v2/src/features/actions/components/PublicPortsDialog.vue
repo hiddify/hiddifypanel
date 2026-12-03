@@ -9,6 +9,7 @@ import Dialog from 'primevue/dialog'
 import Message from 'primevue/message'
 import Skeleton from 'primevue/skeleton'
 import { apiErrorMessage, getHttp } from '@/core/api/client'
+import PortGlyph from '@/features/actions/components/PortGlyph.vue'
 
 type PortMap = Record<string, string>
 interface PublicPorts {
@@ -74,55 +75,113 @@ async function copy(text: string, what: string) {
   }
 }
 
-const SERVICE_ICON: Record<string, string> = {
-  tls: 'pi pi-lock',
-  http: 'pi pi-globe',
-  quic: 'pi pi-bolt',
-  ssh: 'pi pi-desktop',
-  wireguard: 'pi pi-shield',
+/** A service's name for people: the custom proxy's own name, else the protocol in its usual case (TLS, HTTP...). */
+const ACRONYMS = new Set(['tls', 'http', 'https', 'quic', 'ssh', 'dns', 'udp', 'tcp'])
+function displayName(service: string): string {
+  return data.value?.proxies?.[service]?.name || (ACRONYMS.has(service.toLowerCase()) ? service.toUpperCase() : service)
+}
+
+/** One port copied by a tap: its capsule shows a tick for a moment. */
+const copiedKey = ref<string | null>(null)
+let copiedTimer = 0
+async function copyPort(proto: string, port: number) {
+  try {
+    await navigator.clipboard.writeText(String(port))
+    copiedKey.value = `${proto}:${port}`
+    window.clearTimeout(copiedTimer)
+    copiedTimer = window.setTimeout(() => (copiedKey.value = null), 1400)
+  } catch {
+    /* clipboard blocked */
+  }
 }
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" modal :draggable="false" :header="t('actions.ports.title')" :style="{ width: 'min(40rem, calc(100vw - 1.5rem))' }" :breakpoints="{ '640px': '100vw' }">
-    <p class="pp-lead">{{ t('actions.ports.lead') }}</p>
+  <Dialog v-model:visible="visible" modal :draggable="false" :header="t('actions.ports.title')" class="pp-dialog" :style="{ width: 'min(40rem, calc(100vw - 1.5rem))' }" :breakpoints="{ '640px': '100vw' }">
+    <!-- Hero: a firewall shield the network runs through, its ports glowing -->
+    <section class="pp-hero">
+      <svg class="pp-hero__art" viewBox="0 0 120 120" aria-hidden="true">
+        <defs>
+          <linearGradient id="pp-shield" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fff" stop-opacity="0.95" />
+            <stop offset="1" stop-color="#fff" stop-opacity="0.55" />
+          </linearGradient>
+        </defs>
+        <path class="pp-hero__net" d="M8 40h30M8 60h26M8 80h30M82 40h30M86 60h26M82 80h30" />
+        <path class="pp-hero__shield" d="M60 16 88 27v22c0 18-12 32-28 39-16-7-28-21-28-39V27z" fill="url(#pp-shield)" />
+        <path class="pp-hero__slot" d="M50 46h20M50 56h20M50 66h20" />
+        <circle class="pp-hero__dot pp-hero__dot--1" cx="8" cy="40" r="3.2" />
+        <circle class="pp-hero__dot pp-hero__dot--2" cx="8" cy="80" r="3.2" />
+        <circle class="pp-hero__dot pp-hero__dot--3" cx="112" cy="60" r="3.2" />
+        <circle class="pp-hero__dot pp-hero__dot--4" cx="112" cy="40" r="3.2" />
+      </svg>
+      <div class="pp-hero__text">
+        <p class="pp-hero__lead">{{ t('actions.ports.lead') }}</p>
+        <div v-if="data" class="pp-hero__stats">
+          <span v-for="s in sections" :key="s.proto" class="pp-stat" :class="`pp-stat--${s.proto}`">
+            <b>{{ s.count }}</b><small>{{ s.proto.toUpperCase() }}</small>
+          </span>
+        </div>
+      </div>
+    </section>
 
-    <div v-if="loading" class="pp-grid">
-      <Skeleton height="10rem" border-radius="14px" />
-      <Skeleton height="10rem" border-radius="14px" />
+    <div v-if="loading && !data" class="pp-grid">
+      <Skeleton height="12rem" border-radius="18px" />
+      <Skeleton height="12rem" border-radius="18px" />
     </div>
     <Message v-else-if="error" severity="error" :closable="false">{{ error }}</Message>
 
-    <template v-else-if="data">
-      <div class="pp-grid">
-        <section v-for="s in sections" :key="s.proto" class="pp-card" :class="`pp-card--${s.proto}`">
-          <header class="pp-card__head">
-            <span class="pp-card__proto">{{ s.proto.toUpperCase() }}</span>
-            <span class="pp-card__count">{{ t('actions.ports.count', { n: s.count }) }}</span>
-            <Button icon="pi pi-copy" text rounded size="small" :aria-label="t('actions.ports.copyList')" v-tooltip.top="t('actions.ports.copyList')" :disabled="!s.count" @click="copy(list(s.proto), s.proto.toUpperCase())" />
-          </header>
-          <ul class="pp-rows">
-            <li
-              v-for="r in s.rows"
-              :key="r.service"
-              class="pp-row"
-              :class="{ 'pp-row--link': data.proxies?.[r.service] }"
-              :role="data.proxies?.[r.service] ? 'link' : undefined"
-              :tabindex="data.proxies?.[r.service] ? 0 : undefined"
-              v-tooltip.top="data.proxies?.[r.service] ? `${t('actions.ports.openProxy')} (${r.service})` : undefined"
-              @click="openProxy(r.service)"
-              @keydown.enter="openProxy(r.service)"
-            >
-              <span class="pp-row__service"><i :class="SERVICE_ICON[r.service] ?? 'pi pi-circle'" />{{ data.proxies?.[r.service]?.name || r.service }}</span>
-              <span class="pp-row__ports" dir="ltr">
-                <code v-for="p in r.ports" :key="p">{{ p }}</code>
-              </span>
-            </li>
-            <li v-if="!s.rows.length" class="pp-row pp-row--empty">{{ t('actions.ports.none') }}</li>
-          </ul>
-        </section>
-      </div>
-    </template>
+    <div v-else-if="data" class="pp-grid">
+      <section v-for="s in sections" :key="s.proto" class="pp-sec" :class="`pp-sec--${s.proto}`">
+        <!-- iOS grouped list: a small section header, the copy-all capsule on its end -->
+        <header class="pp-sec__head">
+          <span class="pp-sec__title"><i class="pp-sec__dot" />{{ s.proto.toUpperCase() }}</span>
+          <span class="pp-sec__count">{{ t('actions.ports.count', { n: s.count }) }}</span>
+          <button
+            type="button"
+            class="pp-copyall"
+            :disabled="!s.count"
+            :aria-label="t('actions.ports.copyList')"
+            v-tooltip.top="t('actions.ports.copyList')"
+            @click="copy(list(s.proto), s.proto.toUpperCase())"
+          >
+            <i class="pi pi-copy" />
+          </button>
+        </header>
+        <ul class="pp-list">
+          <li
+            v-for="r in s.rows"
+            :key="r.service"
+            class="pp-row"
+            :class="{ 'pp-row--link': data.proxies?.[r.service] }"
+            :role="data.proxies?.[r.service] ? 'link' : undefined"
+            :tabindex="data.proxies?.[r.service] ? 0 : undefined"
+            v-tooltip.top="data.proxies?.[r.service] ? `${t('actions.ports.openProxy')} (${r.service})` : undefined"
+            @click="openProxy(r.service)"
+            @keydown.enter="openProxy(r.service)"
+          >
+            <PortGlyph :service="r.service" />
+            <span class="pp-row__name">{{ displayName(r.service) }}</span>
+            <span class="pp-row__ports" dir="ltr">
+              <!-- A tap copies the port -->
+              <button
+                v-for="p in r.ports"
+                :key="p"
+                type="button"
+                class="pp-port"
+                :class="{ 'pp-port--done': copiedKey === `${s.proto}:${p}` }"
+                :aria-label="`${p}`"
+                @click.stop="copyPort(s.proto, p)"
+              >
+                <i v-if="copiedKey === `${s.proto}:${p}`" class="pi pi-check" />{{ p }}
+              </button>
+            </span>
+            <i v-if="data.proxies?.[r.service]" class="pi pi-angle-right pp-row__chev" aria-hidden="true" />
+          </li>
+          <li v-if="!s.rows.length" class="pp-row pp-row--empty">{{ t('actions.ports.none') }}</li>
+        </ul>
+      </section>
+    </div>
 
     <!-- In the content, stuck to the bottom (as in the user form), not the dialog's footer -->
     <div class="dialog-actions flex flex-wrap items-center justify-end gap-2">
@@ -133,106 +192,298 @@ const SERVICE_ICON: Record<string, string> = {
 </template>
 
 <style scoped>
-.pp-lead {
-  margin: 0 0 1rem;
-  font-size: 0.88rem;
-  color: var(--p-text-muted-color);
+/* iOS 27-like: a gradient hero with a vector shield, Liquid Glass grouped lists, Settings-like tiles, SF Mono ports */
+.pp-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.1rem;
+  padding: 1rem 1.1rem;
+  border-radius: 22px;
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(255, 255, 255, 0.28), transparent 55%),
+    linear-gradient(135deg, #5e5ce6 0%, #007aff 55%, #30b0c7 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 12px 28px -14px rgba(0, 122, 255, 0.55);
 }
+.pp-hero__art {
+  flex-shrink: 0;
+  width: 5.6rem;
+  height: 5.6rem;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.18));
+}
+.pp-hero__net,
+.pp-hero__slot {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.55);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.pp-hero__slot {
+  stroke: rgba(0, 72, 160, 0.55);
+  stroke-width: 3.2;
+}
+.pp-hero__dot {
+  fill: #fff;
+  animation: pp-glow 2.4s ease-in-out infinite;
+}
+.pp-hero__dot--2 {
+  animation-delay: 0.6s;
+}
+.pp-hero__dot--3 {
+  animation-delay: 1.2s;
+}
+.pp-hero__dot--4 {
+  animation-delay: 1.8s;
+}
+@keyframes pp-glow {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 4px #fff);
+  }
+}
+.pp-hero__text {
+  flex: 1;
+  min-width: 0;
+}
+.pp-hero__lead {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.92);
+}
+.pp-hero__stats {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+}
+.pp-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.pp-stat b {
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.pp-stat small {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  opacity: 0.85;
+}
+
 .pp-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.8rem;
+  gap: 1rem;
 }
-.pp-card {
-  --tone: var(--p-primary-color);
-  display: flex;
-  flex-direction: column;
-  border-radius: 14px;
-  border: 1px solid var(--p-content-border-color);
-  overflow: hidden;
+.pp-sec {
+  --tone: #007aff;
+  --fill: rgba(120, 120, 128, 0.12);
+  --hairline: rgba(60, 60, 67, 0.14);
+  min-width: 0;
 }
-.pp-card--udp {
-  --tone: var(--p-violet-500, #8b5cf6);
+.pp-sec--udp {
+  --tone: #af52de;
 }
-.pp-card__head {
+html.app-dark .pp-sec {
+  --tone: #0a84ff;
+  --fill: rgba(118, 118, 128, 0.24);
+  --hairline: rgba(84, 84, 88, 0.5);
+}
+html.app-dark .pp-sec--udp {
+  --tone: #bf5af2;
+}
+/* The small section header of an iOS grouped list */
+.pp-sec__head {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.45rem 0.5rem 0.45rem 0.85rem;
-  background: color-mix(in srgb, var(--tone) 9%, transparent);
-  border-bottom: 1px solid var(--p-content-border-color);
+  padding: 0 0.4rem 0.45rem 0.9rem;
 }
-.pp-card__proto {
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  color: var(--tone);
-}
-.pp-card__count {
-  flex: 1;
-  font-size: 0.78rem;
-  color: var(--p-text-muted-color);
-}
-.pp-rows {
-  margin: 0;
-  padding: 0.35rem 0;
-  list-style: none;
-}
-.pp-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-  padding: 0.4rem 0.85rem;
-}
-.pp-row + .pp-row {
-  border-top: 1px dashed var(--p-content-border-color);
-}
-.pp-row__service {
+.pp-sec__title {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  font-size: 0.86rem;
-  font-weight: 600;
-  text-transform: capitalize;
-}
-.pp-row__service i {
+  gap: 0.4rem;
   font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   color: var(--tone);
 }
-.pp-row__ports {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.25rem;
+.pp-sec__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--tone);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone) 20%, transparent);
 }
-.pp-row__ports code {
-  padding: 0.05rem 0.45rem;
-  border-radius: 7px;
-  font-size: 0.78rem;
-  background: var(--p-content-hover-background, rgba(127, 127, 127, 0.1));
+.pp-sec__count {
+  flex: 1;
+  font-size: 0.76rem;
+  color: var(--p-text-muted-color);
+}
+.pp-copyall {
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    background-color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.pp-copyall:active:not(:disabled) {
+  transform: scale(0.9);
+}
+.pp-copyall:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+/* Liquid Glass list: frosted, a bright rim on top, hairlines under the text */
+.pp-list {
+  margin: 0;
+  padding: 0.2rem 0;
+  list-style: none;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--p-content-background) 70%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+  border: 1px solid color-mix(in srgb, var(--p-content-border-color) 65%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 8px 24px -16px rgba(15, 23, 42, 0.25);
+  overflow: hidden;
+}
+html.app-dark .pp-list {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 8px 24px -16px rgba(0, 0, 0, 0.6);
+}
+.pp-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.9rem;
+  padding: 0.4rem 0.75rem 0.4rem 0.8rem;
+}
+.pp-row::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  inset-inline-start: calc(0.8rem + 30px + 0.75rem);
+  inset-inline-end: 0;
+  height: 1px;
+  background: var(--hairline);
+  transform: scaleY(0.6);
+  transform-origin: bottom;
+}
+.pp-row:last-child::after {
+  display: none;
 }
 .pp-row--link {
   cursor: pointer;
 }
 .pp-row--link:hover,
-.pp-row--link:focus-visible {
-  background: var(--p-content-hover-background, rgba(127, 127, 127, 0.1));
-  outline: none;
-}
-.pp-row--link .pp-row__service {
-  text-transform: none;
-}
-.pp-row--link:hover .pp-row__service {
-  color: var(--p-primary-color);
+.pp-row--link:active {
+  background: var(--fill);
 }
 .pp-row--empty {
   justify-content: center;
-  font-size: 0.82rem;
   color: var(--p-text-muted-color);
+  font-size: 0.85rem;
 }
-@media (max-width: 560px) {
+.pp-row__name {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pp-row__ports {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.3rem;
+}
+/* SF Mono capsule; a tap copies it and shows a tick */
+.pp-port {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.18rem 0.55rem;
+  border: 0;
+  border-radius: 999px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 11%, transparent);
+  cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.pp-port:active {
+  transform: scale(0.92);
+}
+.pp-port--done {
+  color: #fff;
+  background: #34c759;
+}
+.pp-port i {
+  font-size: 0.65rem;
+}
+.pp-row__chev {
+  font-size: 0.85rem;
+  color: var(--p-text-muted-color);
+  opacity: 0.6;
+}
+@media (max-width: 640px) {
   .pp-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .pp-hero {
+    padding: 0.9rem;
+    gap: 0.8rem;
+  }
+  .pp-hero__art {
+    width: 4.6rem;
+    height: 4.6rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pp-hero__dot {
+    animation: none;
+    opacity: 0.85;
   }
 }
 </style>
