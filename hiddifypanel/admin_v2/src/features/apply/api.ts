@@ -168,15 +168,32 @@ export const ACTION_LOG: Record<ApplyAction, string> = {
 }
 
 /** Friendly names for the log files the scripts write. */
-export const LOG_ICON: Record<string, string> = {
-  '0-install.log': 'pi pi-box',
-  'update.log': 'pi pi-cloud-download',
-  'restart.log': 'pi pi-power-off',
-  'status.log': 'pi pi-heart-fill',
-  'backup.log': 'pi pi-save',
-  'acme.log': 'pi pi-verified',
-  'warp.log': 'pi pi-cloud',
-  'panel.log': 'pi pi-server',
+/** The tile of a log in the Logs list (an iOS Settings-like coloured square): its glyph and colour. */
+export type LogTone = 'red' | 'orange' | 'yellow' | 'green' | 'teal' | 'blue' | 'indigo' | 'purple' | 'pink' | 'gray'
+export interface LogLook {
+  icon: string
+  tone: LogTone
+}
+
+const LOG_LOOKS: [RegExp, LogLook][] = [
+  [/^0-install/, { icon: 'pi pi-box', tone: 'indigo' }],
+  [/^update/, { icon: 'pi pi-cloud-download', tone: 'green' }],
+  [/^restart/, { icon: 'pi pi-power-off', tone: 'gray' }],
+  [/^status/, { icon: 'pi pi-heart-fill', tone: 'pink' }],
+  [/^backup/, { icon: 'pi pi-save', tone: 'teal' }],
+  [/^acme/, { icon: 'pi pi-verified', tone: 'green' }],
+  [/^warp/, { icon: 'pi pi-cloud', tone: 'orange' }],
+  [/^redis/, { icon: 'pi pi-database', tone: 'red' }],
+  [/^apply-users/, { icon: 'pi pi-users', tone: 'purple' }],
+  [/^daily/, { icon: 'pi pi-calendar', tone: 'yellow' }],
+  [/^hiddify-core|^xray|^singbox/, { icon: 'pi pi-bolt', tone: 'teal' }],
+  [/panel/, { icon: 'pi pi-server', tone: 'blue' }],
+]
+
+/** How a log looks in the list: by what it is, and red for an error log (.err.log). */
+export function logLook(name: string): LogLook {
+  const look = LOG_LOOKS.find(([re]) => re.test(name))?.[1] ?? { icon: 'pi pi-file', tone: 'gray' as LogTone }
+  return /\.err\.log$/.test(name) ? { icon: look.icon, tone: 'red' } : look
 }
 
 export function formatSize(bytes: number): string {
