@@ -78,17 +78,15 @@
           <span class="ap-chip"><i class="pi pi-database" />{{ formatSize(totalSize) }}</span>
         </p>
         <ul class="ap-files">
-          <li v-for="f in files" :key="f.name" class="ap-file" :class="{ 'ap-file--empty': !f.size }">
+          <li v-for="{ f, title, part, look } in logRows" :key="f.name" class="ap-file" :class="{ 'ap-file--empty': !f.size }">
             <!-- The tile comes alive on hover / tap (it does not open the log: the name does) -->
-            <LogTile class="ap-file__tile" :glyph="logLook(f.name).glyph" :tone="logLook(f.name).tone" :label="logTitle(f.name).title" />
+            <LogTile class="ap-file__tile" :glyph="look.glyph" :tone="look.tone" :label="title" />
             <button type="button" class="ap-file__main" @click="openLog(f)">
               <span class="ap-file__text" :title="f.name">
                 <span class="ap-file__name">
-                  <b>{{ logTitle(f.name).title }}</b>
+                  <b>{{ title }}</b>
                   <!-- the errors or the output part of a log pair (name.err.log / name.out.log) -->
-                  <span v-if="logTitle(f.name).part" class="ap-part" :class="`ap-part--${logTitle(f.name).part}`">{{
-                    t(`apply.logs.part.${logTitle(f.name).part}`)
-                  }}</span>
+                  <span v-if="part" class="ap-part" :class="`ap-part--${part}`">{{ t(`apply.logs.part.${part}`) }}</span>
                 </span>
                 <small>
                   {{ ago(f.mtime) }}
@@ -370,6 +368,8 @@ function openLog(f: LogFile) {
 /** A log this big gets its size in orange: worth a look (or a clear). */
 const BIG_LOG = 10 * 1024 * 1024
 const totalSize = computed(() => files.value.reduce((sum, f) => sum + (f.size || 0), 0))
+/** Each log with its readable name and its tile, worked out once per list (not several times per row and render). */
+const logRows = computed(() => files.value.map((f) => ({ f, ...logTitle(f.name), look: logLook(f.name) })))
 
 const refreshing = ref(false)
 async function refreshLogs() {
@@ -392,13 +392,19 @@ const fileMenuItems = computed<MenuItem[]>(() => {
     { label: t('apply.logs.view'), icon: 'pi pi-eye', command: () => openLog(f) },
     { label: t('apply.log.download'), icon: 'pi pi-download', command: () => download(f) },
     ...(tg?.bot
-      ? [{ label: tg.connected ? t('apply.log.telegram') : t('apply.log.telegramConnect'), icon: 'pi pi-telegram', disabled: !tg.connected, command: () => sendToTelegram(f) }]
+      ? [{ label: tg.connected ? t('apply.log.telegram') : t('apply.log.telegramConnect'), icon: 'pi pi-telegram', disabled: !tg.connected || sending.value === f.name, command: () => sendToTelegram(f) }]
       : []),
   ]
 })
-function openFileMenu(event: Event, f: LogFile) {
+async function openFileMenu(event: Event, f: LogFile) {
+  const target = event.currentTarget as HTMLElement
+  if (menuFile.value === f) return fileMenu.value?.toggle(event, target)
+  // Another row's ⋯ while the menu is open: close it and open it again, so it is placed at this row (a hide and a show
+  // in the same tick would leave it at the old row, with this row's actions)
+  fileMenu.value?.hide()
   menuFile.value = f
-  fileMenu.value?.toggle(event)
+  await nextTick()
+  fileMenu.value?.show(event, target)
 }
 function download(f: LogFile) {
   const a = document.createElement('a')

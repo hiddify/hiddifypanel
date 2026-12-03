@@ -30,19 +30,26 @@ export function useLiveTile() {
   const live = ref(false)
   let tapTimer = 0
   let stopping = false
+  /** The animations told to end their cycle (kept: one that already ended is no longer listed by getAnimations). */
+  let ending: Animation[] = []
 
+  /** The glyph's CSS animations only: the tile's own transitions (lift, glow) must never be made to loop. */
   function animations(): Animation[] {
     const el = root.value
     if (!el || typeof el.getAnimations !== 'function') return []
-    return el.getAnimations({ subtree: true })
+    return el.getAnimations({ subtree: true }).filter((a) => 'animationName' in a)
   }
 
   function start() {
     window.clearTimeout(tapTimer)
     if (live.value && stopping) {
-      // Coming back while it was finishing its cycle: keep going instead of stopping
+      // Coming back while it was finishing its cycle: keep going instead of stopping (and restart the ones that ended)
       stopping = false
-      for (const a of animations()) a.effect?.updateTiming({ iterations: Infinity })
+      for (const a of ending) {
+        a.effect?.updateTiming({ iterations: Infinity })
+        if (a.playState === 'finished') a.play()
+      }
+      ending = []
       return
     }
     stopping = false
@@ -57,6 +64,7 @@ export function useLiveTile() {
       return
     }
     stopping = true
+    ending = anims
     for (const a of anims) {
       const it = a.effect?.getComputedTiming().currentIteration
       a.effect?.updateTiming({
@@ -66,6 +74,7 @@ export function useLiveTile() {
     Promise.all(anims.map((a) => a.finished.catch(() => undefined))).then(() => {
       if (stopping) {
         stopping = false
+        ending = []
         live.value = false
       }
     })

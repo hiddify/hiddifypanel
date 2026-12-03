@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Read a past log (its end), refresh it, or download all of it. */
-import { ref, watch } from 'vue'
+import { ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
@@ -18,6 +18,8 @@ const emit = defineEmits<{ cleared: [] }>()
 const { t } = useI18n()
 const toast = useToast()
 const dangerConfirm = useDangerConfirm()
+/** The header is a slot: the dialog is labelled by the title in it. */
+const titleId = useId()
 
 const spans = ref<AnsiSpan[]>([])
 const loading = ref(false)
@@ -66,11 +68,11 @@ watch(visible, (open) => {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" modal maximizable :draggable="false" :style="{ width: 'min(60rem, calc(100vw - 1.5rem))' }" :breakpoints="{ '640px': '100vw' }">
+  <Dialog v-model:visible="visible" modal maximizable :draggable="false" :aria-labelledby="titleId" :style="{ width: 'min(60rem, calc(100vw - 1.5rem))' }" :breakpoints="{ '640px': '100vw' }">
     <!-- The log's readable name, with its file name small under it (which file exactly) -->
     <template #header>
       <div v-if="file" class="lv-head">
-        <span class="lv-title">{{ logTitle(file.name).title }}</span>
+        <span :id="titleId" class="lv-title">{{ logTitle(file.name).title }}</span>
         <code class="lv-file" dir="ltr">{{ file.name }}</code>
       </div>
     </template>

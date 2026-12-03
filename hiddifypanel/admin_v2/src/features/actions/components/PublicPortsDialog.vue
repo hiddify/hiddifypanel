@@ -75,10 +75,13 @@ async function copy(text: string, what: string) {
   }
 }
 
-/** A service's name for people: the custom proxy's own name, else the protocol in its usual case (TLS, HTTP...). */
+/** A service's name for people: the custom proxy's own name, else the service in its usual case. */
 const ACRONYMS = new Set(['tls', 'http', 'https', 'quic', 'ssh', 'dns', 'udp', 'tcp'])
 function displayName(service: string): string {
-  return data.value?.proxies?.[service]?.name || (ACRONYMS.has(service.toLowerCase()) ? service.toUpperCase() : service)
+  const own = data.value?.proxies?.[service]?.name
+  if (own) return own
+  // Other services in their usual case: TLS, HTTP... and the rest capitalized (wireguard -> Wireguard), as before
+  return ACRONYMS.has(service.toLowerCase()) ? service.toUpperCase() : service.charAt(0).toUpperCase() + service.slice(1)
 }
 
 /** One port copied by a tap: its capsule shows a tick for a moment. */
