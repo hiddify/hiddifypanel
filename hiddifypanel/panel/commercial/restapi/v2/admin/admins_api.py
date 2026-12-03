@@ -17,8 +17,6 @@ from hiddifypanel import g, hutils
 from hiddifypanel.auth import login_required
 from hiddifypanel.database import db
 from hiddifypanel import admin_overrides
-from pydantic import BaseModel
-
 from hiddifypanel.models.quota_notice import QuotaNotice, quota_snapshot, record_quota_changes
 from hiddifypanel.models import AdminUser, ConfigEnum, Domain, DomainType, User, hconfig
 from hiddifypanel.models.admin import AdminMode
@@ -750,23 +748,6 @@ class MyQuotaNoticesApi(MethodView):
         actor: AdminUser = g.account
         if _is_super(actor):
             return {"notices": []}
-        if hutils.node.is_child():
-            # Quotas are changed on the parent panel, and its notices stay there: ask it, as this agent
-            return {"notices": _parent_quota_notices(actor)}
+        # (on a node only its super admin signs in: agents use the parent panel, where their quotas change)
         return {"notices": [n.to_dict() for n in QuotaNotice.recent_for(actor.id)]}
 
-
-class _QuotaNoticesOut(BaseModel):
-    notices: list[dict] = []
-
-
-def _parent_quota_notices(actor: AdminUser) -> list[dict]:
-    """The agent's quota notices on the parent panel (its own key: it is the same account there); [] when unreachable."""
-    from hiddifypanel.hutils.node.api_client import NodeApiClient
-    from hiddifypanel.hutils.node.child import _parent_base_url
-
-    base = _parent_base_url()
-    if not base:
-        return []
-    res = NodeApiClient(base, apikey=str(actor.uuid), max_retry=1, timeout=6).get("/api/v2/admin/admins/me/quota-notices/", _QuotaNoticesOut)
-    return res.notices if isinstance(res, _QuotaNoticesOut) else []
