@@ -15,7 +15,7 @@
       "username": "{{ ctx.user.uuid }}",
       "password": "{{ ctx.user.uuid }}",
       "tls": {
-        "certificate": {{ ctx.hconfig.openvpn_certificate.strip().splitlines() | tojson }}
+        "certificate": {{ (ctx.hconfig.openvpn_certificate or '').strip().splitlines() | tojson }}
       },
     },
   {% endfor %}

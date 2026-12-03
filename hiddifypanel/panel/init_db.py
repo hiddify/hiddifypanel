@@ -195,7 +195,7 @@ def _v198(child_id):
     if child_id != 0:
         return
     add_config_if_not_exist(ConfigEnum.openvpn_enable, False)
-    hutils.crypto.ensure_openvpn_certificate()
+    hutils.crypto.ensure_openvpn_certificate(commit=False)  # the migration loop commits
 
 
 def _v197(child_id):

@@ -210,13 +210,14 @@ def generate_ssh_host_keys():
     return keys_dict
 
 
-def ensure_openvpn_certificate() -> None:
-    """OpenVPN's self-signed server certificate, made (and saved) when it is missing: some nodes had none, and the
-    server config dump then failed on it. Each server its own; nothing to do once it is there."""
+def ensure_openvpn_certificate(child_id: int | None = None, *, commit: bool = True) -> None:
+    """OpenVPN's self-signed server certificate of ``child_id`` (default: the current one), made and saved when it is
+    missing: some nodes had none, and the server config dump then failed on it. Each server its own; nothing to do once
+    it is there."""
     from hiddifypanel.models import ConfigEnum, hconfig, set_hconfig
 
-    if hconfig(ConfigEnum.openvpn_certificate) and hconfig(ConfigEnum.openvpn_private_key):
+    if hconfig(ConfigEnum.openvpn_certificate, child_id) and hconfig(ConfigEnum.openvpn_private_key, child_id):
         return
     cert_pem, key_pem = get_openvpn_certificate()
-    set_hconfig(ConfigEnum.openvpn_certificate, cert_pem, commit=False)
-    set_hconfig(ConfigEnum.openvpn_private_key, key_pem, commit=True)
+    set_hconfig(ConfigEnum.openvpn_certificate, cert_pem, child_id=child_id, commit=False)
+    set_hconfig(ConfigEnum.openvpn_private_key, key_pem, child_id=child_id, commit=commit)

@@ -284,10 +284,10 @@ def dump_all_server_configs(
     # models/cache_events.py), so a dump does not clear them; ``invalidate_cache=True`` still forces it.
     if invalidate_cache:
         invalidate_config_caches()
-    # hiddify-core's OpenVPN endpoint needs the server certificate: made here when this server has none
+    # hiddify-core's OpenVPN endpoint needs the server certificate (of the child being dumped): made when it has none
     from hiddifypanel.hutils.crypto import ensure_openvpn_certificate
 
-    ensure_openvpn_certificate()
+    ensure_openvpn_certificate(child_id)
     known = {name for name, _filename in SERVER_CONFIG_FILES}
     selected = None
     if cores:
@@ -684,6 +684,10 @@ def dump_all_client_configs(
 ) -> ClientConfigDumpResult:
     """Render client configs for one user and write them under ``output_dir``."""
     del ip  # reserved; domains are resolved by client_builder
+    # The OpenVPN client configs carry the server certificate: made when this child has none yet
+    from hiddifypanel.hutils.crypto import ensure_openvpn_certificate
+
+    ensure_openvpn_certificate(child_id)
 
     target = Path(output_dir)
     target.mkdir(parents=True, exist_ok=True)
