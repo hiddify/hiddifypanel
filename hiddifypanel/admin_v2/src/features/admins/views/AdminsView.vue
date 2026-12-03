@@ -95,14 +95,14 @@
                   class="admins-avatar"
                   :class="[row(node).mode === 'super_admin' ? 'admins-avatar--super' : `admins-avatar--l${shadeOf(node)}`, { 'admins-avatar--toggle': node.children?.length }]"
                   :style="{ '--avatar-hue': hueOf(row(node)) }"
-                  v-tooltip.top="row(node).mode === 'super_admin' ? t('admins.mode.super_admin') : t(`admins.mode.${row(node).mode}`)"
+                  v-tooltip.top="t(`admins.mode.${roleOf(row(node))}`)"
                   :aria-expanded="node.children?.length ? isExpanded(node) : undefined"
                   :aria-label="node.children?.length ? t(isExpanded(node) ? 'admins.collapse' : 'admins.expand', { name: row(node).name }) : undefined"
                   @click="node.children?.length && toggle(node)"
                 >
                   <!-- The Super Admin's own crown; agents the person icon, in their own colour -->
                   <SuperAdminCrown v-if="row(node).mode === 'super_admin'" />
-                  <i v-else class="pi" :class="ROLE_ICON[row(node).mode]" />
+                  <i v-else class="pi" :class="ROLE_ICON[roleOf(row(node))]" />
                   <span v-if="node.children?.length" class="admins-avatar__caret" :class="{ 'admins-avatar__caret--open': isExpanded(node) }">
                     <i class="pi pi-chevron-down" />
                   </span>
@@ -114,8 +114,8 @@
                   </div>
                   <div class="admins-who__tags">
                     <span v-if="row(node).mode === 'super_admin'" class="admins-mode admins-mode--super"><SuperAdminCrown />{{ t('admins.mode.super_admin') }}</span>
-                    <span v-else class="admins-mode" :class="`admins-mode--${row(node).mode}`">
-                      <i class="pi" :class="ROLE_ICON[row(node).mode]" />{{ t(`admins.mode.${row(node).mode}`) }}
+                    <span v-else class="admins-mode" :class="`admins-mode--${roleOf(row(node))}`">
+                      <i class="pi" :class="ROLE_ICON[roleOf(row(node))]" />{{ t(`admins.mode.${roleOf(row(node))}`) }}
                     </span>
                     <span
                       v-if="row(node).mode !== 'super_admin' && row(node).can_add_admin"
@@ -413,8 +413,12 @@ watch(filtering, (on) => {
 })
 
 /** The icon of each role, on the avatar and on the role tag. */
-/** Two roles: the Super Admin's crown, an agent's person (an old "admin" row reads as an agent). */
-const ROLE_ICON: Record<string, string> = { super_admin: 'pi-crown', agent: 'pi-user', admin: 'pi-user' }
+/** Two roles: the Super Admin's crown, an agent's person. */
+const ROLE_ICON: Record<'super_admin' | 'agent', string> = { super_admin: 'pi-crown', agent: 'pi-user' }
+/** An admin's role as shown: an old "admin" row (a node whose parent is not updated yet) is an agent. */
+function roleOf(admin: AdminRow): 'super_admin' | 'agent' {
+  return admin.mode === 'super_admin' ? 'super_admin' : 'agent'
+}
 
 /** The Super Admin's gold, kept for it: no agent gets a colour near it. */
 const SUPER_HUE = 40
@@ -1151,9 +1155,6 @@ button.admins-avatar:focus-visible {
 }
 .admins-mode i {
   font-size: 0.72rem;
-}
-.admins-mode--super_admin {
-  --mode-color: var(--p-amber-600, #d97706);
 }
 /* The Super Admin's tag: filled with its gold-to-rose, unlike an agent's tag */
 .admins-mode--super {
