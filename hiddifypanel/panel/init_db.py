@@ -23,9 +23,19 @@ from hiddifypanel.proxy_v3.template_catalog.custom_proxy_presets import (
 )
 from hiddifypanel.proxy_v3.tls_store_sync import import_legacy_certificates, migrate_certs_to_data_cert
 
-MAX_DB_VERSION = 214
+MAX_DB_VERSION = 212
 
 
+def _v212(child_id):
+    """Settings people make in the Telegram bot (bot_pref): usage alerts on or off."""
+    if child_id != 0:
+        return
+    from hiddifypanel.models.bot_pref import BotPref
+
+    BotPref.__table__.create(db.engine, checkfirst=True)
+
+
+# (no MAX_DB_VERSION bump needed: latest_db_version scans above it)
 def _v214(child_id):
     """Two roles only: the owner is the one Super Admin, everyone else is an Agent (see ``one_super_admin``)."""
     if child_id != 0:
@@ -55,15 +65,6 @@ def one_super_admin() -> None:
             admin.max_users = max(admin.max_users or 0, users + 100)
             admin.max_active_users = max(admin.max_active_users or 0, users + 100)
         admin.mode = AdminMode.agent
-
-
-def _v212(child_id):
-    """Settings people make in the Telegram bot (bot_pref): usage alerts on or off."""
-    if child_id != 0:
-        return
-    from hiddifypanel.models.bot_pref import BotPref
-
-    BotPref.__table__.create(db.engine, checkfirst=True)
 
 
 def _v211(child_id):
