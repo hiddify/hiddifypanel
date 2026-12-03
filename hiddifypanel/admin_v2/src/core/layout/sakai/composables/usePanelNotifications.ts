@@ -117,7 +117,11 @@ export function usePanelNotifications() {
       let line: string
       let up = true
       if (q.new === null) line = t(`notifications.quota.unlimited.${q.key}`, { by })
-      else if (q.old === null) line = t(`notifications.quota.limited.${q.key}`, { by, total: fmt(q.new) })
+      else if (q.old === null) {
+        // a limit where there was none: a cut
+        up = false
+        line = t(`notifications.quota.limited.${q.key}`, { by, total: fmt(q.new) })
+      }
       else {
         up = q.new > q.old
         const n = Math.abs(q.new - q.old)

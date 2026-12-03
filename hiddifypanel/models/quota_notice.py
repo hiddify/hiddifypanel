@@ -31,7 +31,8 @@ class QuotaNotice(db.Model):  # type: ignore
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.now, index=True)
 
     def to_dict(self) -> dict:
-        return {"id": self.id, "by": self.by_name, "key": self.key, "old": self.old, "new": self.new, "at": self.created_at.isoformat(timespec="seconds")}
+        # The server's local time with its offset, so a browser in another time zone shows it right
+        return {"id": self.id, "by": self.by_name, "key": self.key, "old": self.old, "new": self.new, "at": self.created_at.astimezone().isoformat(timespec="seconds")}
 
     @classmethod
     def recent_for(cls, admin_id: int) -> list[QuotaNotice]:
@@ -63,3 +64,5 @@ def record_quota_changes(admin, before: dict[str, float | None] | None, by) -> N
         if old == new or (old is not None and new is not None and abs(old - new) < 1e-9):
             continue
         db.session.add(QuotaNotice(admin_id=admin.id, by_name=(by.name if by is not None else "") or "", key=key, old=old, new=new))
+    # Older than they are shown: gone (the table does not grow for ever)
+    QuotaNotice.query.filter(QuotaNotice.created_at < datetime.datetime.now() - datetime.timedelta(days=KEEP_DAYS)).delete(synchronize_session=False)
