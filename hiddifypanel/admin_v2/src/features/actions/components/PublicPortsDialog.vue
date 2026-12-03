@@ -273,8 +273,6 @@ async function copyPort(proto: string, port: number) {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.2);
   border: 1px solid rgba(255, 255, 255, 0.35);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
 }
 .pp-stat b {
   font-size: 1.05rem;
@@ -361,15 +359,14 @@ html.app-dark .pp-sec--udp {
   opacity: 0.4;
   cursor: default;
 }
-/* Liquid Glass list: frosted, a bright rim on top, hairlines under the text */
+/* Liquid Glass look: a bright rim on top, hairlines under the text. No backdrop-filter: the dialog is already glass,
+   and Safari (above all in the installed app) draws the text inside a glass-in-glass layer soft and blurry */
 .pp-list {
   margin: 0;
   padding: 0.2rem 0;
   list-style: none;
   border-radius: 18px;
-  background: color-mix(in srgb, var(--p-content-background) 70%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(1.6);
-  backdrop-filter: blur(18px) saturate(1.6);
+  background: color-mix(in srgb, var(--p-content-background) 82%, transparent);
   border: 1px solid color-mix(in srgb, var(--p-content-border-color) 65%, transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.6),
@@ -406,9 +403,14 @@ html.app-dark .pp-list {
 .pp-row--link {
   cursor: pointer;
 }
-.pp-row--link:hover,
 .pp-row--link:active {
   background: var(--fill);
+}
+/* Only a real mouse hovers: on a phone the tapped row would stay grey */
+@media (hover: hover) {
+  .pp-row--link:hover {
+    background: var(--fill);
+  }
 }
 .pp-row--empty {
   justify-content: center;
@@ -421,9 +423,9 @@ html.app-dark .pp-list {
   font-size: 0.9rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+  /* A long name (Hysteria 2 QUIC HC) goes on to a second line instead of being cut */
+  overflow-wrap: anywhere;
 }
 .pp-row__ports {
   display: flex;
