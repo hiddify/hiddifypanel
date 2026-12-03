@@ -8,6 +8,8 @@ import Message from 'primevue/message'
 import { useToast } from 'primevue/usetoast'
 import { apiErrorMessage } from '@/core/api/client'
 import { useDangerConfirm } from '@/shared/composables/useDangerConfirm'
+import axios from 'axios'
+import OfflineState from '@/shared/components/OfflineState.vue'
 import FileReadyDialog from '@/shared/components/FileReadyDialog.vue'
 import { useFileSave } from '@/shared/composables/useFileSave'
 import { applyApi, formatSize, logLabel, logTitle, type LogFile } from '@/features/apply/api'
@@ -22,6 +24,8 @@ const toast = useToast()
 const dangerConfirm = useDangerConfirm()
 /** The header is a slot: the dialog is labelled by the title in it. */
 const titleId = useId()
+/** The last read got no answer at all (not an error from the server). */
+const noAnswer = ref(false)
 /** In the app installed on an iPhone a download goes to the share sheet (a plain one gets stuck in iOS's preview). */
 const fileSave = useFileSave()
 async function onDownload(e: MouseEvent) {
@@ -42,11 +46,14 @@ async function load() {
   if (!props.file) return
   loading.value = true
   error.value = null
+  noAnswer.value = false
   try {
     const chunk = await applyApi.tail(props.file.name)
     spans.value = new AnsiParser().parse(chunk.text)
     truncated.value = chunk.size > chunk.offset - chunk.text.length + 1 && chunk.size > 64 * 1024
   } catch (err) {
+    // No answer at all (even after the retry): most likely the device's internet, shown as such
+    noAnswer.value = axios.isAxiosError(err) && !err.response
     error.value = apiErrorMessage(err) || t('common.loadFailed')
   } finally {
     loading.value = false
@@ -97,8 +104,9 @@ watch(visible, (open) => {
       </div>
     </template>
     <p v-if="file" class="lv-sub">{{ formatSize(file.size) }} · {{ new Date(file.mtime * 1000).toLocaleString() }}<template v-if="truncated"> · {{ t('apply.log.showingEnd') }}</template></p>
-    <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
-    <TerminalView :spans="spans" height="min(60vh, 34rem)" :empty="loading ? t('apply.log.loading') : undefined" />
+    <OfflineState v-if="noAnswer" :loading="loading" @retry="load" />
+    <Message v-else-if="error" severity="error" :closable="false">{{ error }}</Message>
+    <TerminalView v-if="!noAnswer" :spans="spans" height="min(60vh, 34rem)" :empty="loading ? t('apply.log.loading') : undefined" />
     <template #footer>
       <Button v-if="file" :label="t('apply.log.clear')" icon="pi pi-trash" severity="danger" text @click="clear" />
       <Button :label="t('legacy.refresh')" icon="pi pi-refresh" severity="secondary" text :loading="loading" @click="load" />
