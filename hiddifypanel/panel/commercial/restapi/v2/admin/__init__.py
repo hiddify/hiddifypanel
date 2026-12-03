@@ -412,8 +412,17 @@ def validate_admin_write_payload(payload: dict, *, target: AdminUser | None = No
         if self_target:
             # Keep the existing parent; never set parent_admin_uuid to the actor's own UUID.
             out.pop("parent_admin_uuid", None)
+        elif target is None:
+            out["parent_admin_uuid"] = actor.uuid  # a new admin goes under the caller
+        elif out.get("parent_admin_uuid"):
+            # A move: only under the caller or one of its own sub-admins, never under the admin itself or below it
+            new_parent = AdminUser.by_uuid(str(out["parent_admin_uuid"]), create=False)
+            if new_parent is None or new_parent.id not in actor.recursive_sub_admins_ids():
+                abort(403, "The parent must be you or one of your sub-admins")
+            if new_parent.id in target.recursive_sub_admins_ids():
+                abort(400, "An admin can not be moved under itself or its sub-admins")
         else:
-            out["parent_admin_uuid"] = actor.uuid
+            out.pop("parent_admin_uuid", None)  # an edit keeps the parent (a sub-sub-admin stays where it is)
 
     return out
 
