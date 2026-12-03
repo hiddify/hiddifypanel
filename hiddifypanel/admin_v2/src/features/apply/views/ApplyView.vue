@@ -768,10 +768,11 @@ html.app-dark .ap-logs {
 .ap-chip i {
   font-size: 0.7rem;
 }
-/* The list: one rounded group; on wide screens two columns of it */
+/* The list: one rounded group; on wide screens two columns of it, filled down the first column, then the
+   next, so the newest logs read top to bottom from the start (a grid would fill row by row, zig-zagging) */
 .ap-files {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
+  columns: 2 22rem;
+  column-gap: 0;
   margin: 0;
   padding: 0.2rem 0;
   list-style: none;
@@ -781,6 +782,7 @@ html.app-dark .ap-logs {
 }
 .ap-file {
   position: relative;
+  break-inside: avoid;
   display: flex;
   align-items: center;
   gap: 0.35rem;
@@ -980,7 +982,7 @@ html.app-dark .ap-logs {
     width: 100%;
   }
   .ap-files {
-    grid-template-columns: minmax(0, 1fr);
+    columns: auto;
   }
   .ap-file__acts {
     display: none;
