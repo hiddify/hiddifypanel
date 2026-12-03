@@ -93,15 +93,15 @@
                   :is="node.children?.length ? 'button' : 'span'"
                   :type="node.children?.length ? 'button' : undefined"
                   class="admins-avatar"
-                  :class="[row(node).is_owner ? 'admins-avatar--owner' : `admins-avatar--l${shadeOf(node)}`, { 'admins-avatar--toggle': node.children?.length }]"
+                  :class="[row(node).mode === 'super_admin' ? 'admins-avatar--super' : `admins-avatar--l${shadeOf(node)}`, { 'admins-avatar--toggle': node.children?.length }]"
                   :style="{ '--avatar-hue': hueOf(row(node)) }"
-                  v-tooltip.top="row(node).is_owner ? t('admins.owner') : t(`admins.mode.${row(node).mode}`)"
+                  v-tooltip.top="row(node).mode === 'super_admin' ? t('admins.mode.super_admin') : t(`admins.mode.${row(node).mode}`)"
                   :aria-expanded="node.children?.length ? isExpanded(node) : undefined"
                   :aria-label="node.children?.length ? t(isExpanded(node) ? 'admins.collapse' : 'admins.expand', { name: row(node).name }) : undefined"
                   @click="node.children?.length && toggle(node)"
                 >
-                  <!-- The owner's own crown; everyone else the icon of their role, in their own colour -->
-                  <OwnerCrown v-if="row(node).is_owner" />
+                  <!-- The Super Admin's own crown; agents the person icon, in their own colour -->
+                  <SuperAdminCrown v-if="row(node).mode === 'super_admin'" />
                   <i v-else class="pi" :class="ROLE_ICON[row(node).mode]" />
                   <span v-if="node.children?.length" class="admins-avatar__caret" :class="{ 'admins-avatar__caret--open': isExpanded(node) }">
                     <i class="pi pi-chevron-down" />
@@ -113,7 +113,7 @@
                     <span v-if="row(node).is_me" class="admins-chip admins-chip--me">{{ t('admins.you') }}</span>
                   </div>
                   <div class="admins-who__tags">
-                    <span v-if="row(node).is_owner" class="admins-mode admins-mode--owner"><OwnerCrown />{{ t('admins.owner') }}</span>
+                    <span v-if="row(node).mode === 'super_admin'" class="admins-mode admins-mode--super"><SuperAdminCrown />{{ t('admins.mode.super_admin') }}</span>
                     <span v-else class="admins-mode" :class="`admins-mode--${row(node).mode}`">
                       <i class="pi" :class="ROLE_ICON[row(node).mode]" />{{ t(`admins.mode.${row(node).mode}`) }}
                     </span>
@@ -263,7 +263,7 @@ import AdminFormDialog from '@/features/admins/components/AdminFormDialog.vue'
 import MyConfigsDialog from '@/features/admins/components/MyConfigsDialog.vue'
 import AdminLinkDialog from '@/features/admins/components/AdminLinkDialog.vue'
 import UsageMeters from '@/features/admins/components/UsageMeters.vue'
-import OwnerCrown from '@/features/admins/components/OwnerCrown.vue'
+import SuperAdminCrown from '@/features/admins/components/SuperAdminCrown.vue'
 import { ADMIN_CAPABILITIES, CAPABILITY_ICON, adminsApi, type AdminCapability, type AdminCredentials, type AdminMode, type AdminRow, type AdminsTree } from '@/features/admins/api'
 
 /** Highlights the search match inside a name or UUID. */
@@ -326,12 +326,9 @@ function rowClass(admin: AdminRow): string {
   return [admin.is_me ? 'admins-row--me' : '', admin.uuid === justChanged.value ? 'admins-row--new' : ''].join(' ').trim()
 }
 
-const MODE_ORDER: AdminMode[] = ['super_admin', 'admin', 'agent']
-/** Modes that exist in the tree (super admin and agent always). */
-const modeOptions = computed(() => {
-  const present = new Set<AdminMode>(['super_admin', 'agent', ...(tree.value?.admins ?? []).map((a) => a.mode)])
-  return MODE_ORDER.filter((mode) => present.has(mode)).map((mode) => ({ value: mode, label: t(`admins.mode.${mode}`) }))
-})
+/** The two roles: the Super Admin (the owner) and agents. */
+const MODE_ORDER: AdminMode[] = ['super_admin', 'agent']
+const modeOptions = computed(() => MODE_ORDER.map((mode) => ({ value: mode, label: t(`admins.mode.${mode}`) })))
 /** Every permission, as in the edit dialog, then "none". */
 const permOptions = computed<{ value: AdminCapability | 'none'; label: string; icon: string }[]>(() => [
   ...ADMIN_CAPABILITIES.map((key) => ({ value: key, label: t(`admins.capability.${key}`), icon: CAPABILITY_ICON[key] })),
@@ -416,14 +413,15 @@ watch(filtering, (on) => {
 })
 
 /** The icon of each role, on the avatar and on the role tag. */
-const ROLE_ICON: Record<AdminMode, string> = { super_admin: 'pi-crown', admin: 'pi-shield', agent: 'pi-user' }
+/** Two roles: the Super Admin's crown, an agent's person (an old "admin" row reads as an agent). */
+const ROLE_ICON: Record<string, string> = { super_admin: 'pi-crown', agent: 'pi-user', admin: 'pi-user' }
 
-/** The owner's gold, kept for the owner: no other admin gets a colour near it. */
-const OWNER_HUE = 40
-/** A root that is not the owner (a sub-admin signed in): blue. */
+/** The Super Admin's gold, kept for it: no agent gets a colour near it. */
+const SUPER_HUE = 40
+/** A root that is not the Super Admin (an agent signed in): blue. */
 const ROOT_HUE = 215
 /** Sub-admins of the root: one colour each, spread by the golden ratio over 62°–332° in the order they were made (each
- * new one falls in the widest gap left), outside the owner's gold-to-rose. */
+ * new one falls in the widest gap left), outside the Super Admin's gold-to-rose. */
 function topHue(index: number): number {
   return 62 + 270 * ((0.5 + index * 0.618034) % 1)
 }
@@ -445,7 +443,7 @@ const hues = computed(() => {
     })
   }
   for (const root of kids.get(null) ?? []) {
-    out.set(root.uuid, root.is_owner ? OWNER_HUE : ROOT_HUE)
+    out.set(root.uuid, root.mode === 'super_admin' ? SUPER_HUE : ROOT_HUE)
     walk(root, 0)
   }
   return out
@@ -991,9 +989,9 @@ onMounted(() => load())
   background: hsl(var(--avatar-hue) 80% 62% / 0.09);
   box-shadow: inset 0 0 0 1px hsl(var(--avatar-hue) 70% 65% / 0.2);
 }
-/* The owner: gold to rose with a soft glow and its own crown, unlike any other admin */
-.admins-avatar--owner {
-  --owner-gem: #fde68a;
+/* The Super Admin: gold to rose with a soft glow and its own crown, unlike any agent */
+.admins-avatar--super {
+  --crown-gem: #fde68a;
   color: #fff;
   font-size: 1.25rem;
   background: linear-gradient(135deg, #fbbf24 0%, #f97316 50%, #e11d48 100%);
@@ -1013,7 +1011,7 @@ button.admins-avatar {
     transform 0.15s ease,
     box-shadow 0.15s ease;
 }
-button.admins-avatar--owner {
+button.admins-avatar--super {
   font-size: 1.25rem;
 }
 button.admins-avatar:hover {
@@ -1157,18 +1155,15 @@ button.admins-avatar:focus-visible {
 .admins-mode--super_admin {
   --mode-color: var(--p-amber-600, #d97706);
 }
-.admins-mode--admin {
-  --mode-color: var(--p-violet-500, #8b5cf6);
-}
-/* The owner's tag: filled with the owner's gold-to-rose, unlike every role tag */
-.admins-mode--owner {
-  --owner-gem: rgba(255, 255, 255, 0.6);
+/* The Super Admin's tag: filled with its gold-to-rose, unlike an agent's tag */
+.admins-mode--super {
+  --crown-gem: rgba(255, 255, 255, 0.6);
   color: #fff;
   background: linear-gradient(90deg, #f59e0b, #f97316 55%, #e11d48);
   box-shadow: 0 2px 8px -3px rgba(225, 29, 72, 0.6);
   letter-spacing: 0.02em;
 }
-.admins-mode--owner .owner-crown {
+.admins-mode--super .super-crown {
   font-size: 0.85rem;
 }
 
