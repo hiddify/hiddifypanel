@@ -44,3 +44,13 @@
 .p-accordioncontent-content {
     min-width: 0;
 }
+
+/* Dialogs stay below the phone's status bar in the installed app: iOS blurs the status bar and a band below it
+   (--safe-top), and a tall dialog centered on the whole screen had its title in that band, blurred. The mask keeps
+   that strip free; a full-screen dialog fills what is left. 0 in a browser tab, so nothing changes there. */
+.p-dialog-mask {
+    padding-top: var(--safe-top, 0px);
+}
+.p-dialog-mask > .p-dialog.p-dialog-maximized {
+    height: 100% !important;
+}
