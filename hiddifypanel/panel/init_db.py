@@ -35,6 +35,38 @@ def _v212(child_id):
     BotPref.__table__.create(db.engine, checkfirst=True)
 
 
+# (no MAX_DB_VERSION bump needed: latest_db_version scans above it)
+def _v214(child_id):
+    """Two roles only: the owner is the one Super Admin, everyone else is an Agent (see ``one_super_admin``)."""
+    if child_id != 0:
+        return
+    one_super_admin()
+
+
+def one_super_admin() -> None:
+    """Two roles only: the owner (account 1) is the one Super Admin, everyone else is an Agent whose permissions are its
+    capabilities. Admins keep the capabilities they had; other super admins get every capability and room for their
+    users (agents have limits). Runs after every upgrade too (nothing to do once done): a panel whose db_version passed
+    214 through another migration first still gets it."""
+    # A node's admins are its parent's: the parent's changed rows come over the sync, and the parent's own owner (not
+    # this node's account 1) stays a super admin here.
+    if hutils.node.is_child():
+        return
+    from hiddifypanel import admin_capabilities as caps
+    from hiddifypanel.models.admin import AdminMode, AdminUser
+
+    owner_id = 1
+    for admin in AdminUser.query_with_deleted().filter(AdminUser.id != owner_id, AdminUser.mode != AdminMode.agent).all():
+        was_super = admin.mode == AdminMode.super_admin
+        admin.capabilities = caps.full() if was_super else caps.own(admin)
+        admin.can_add_admin = caps.sync_can_add_admin(admin.capabilities)
+        if was_super:
+            users = admin.recursive_users_query().count()
+            admin.max_users = max(admin.max_users or 0, users + 100)
+            admin.max_active_users = max(admin.max_active_users or 0, users + 100)
+        admin.mode = AdminMode.agent
+
+
 def _v211(child_id):
     """Each user's traffic per day (user_daily_usage), for the usage chart in the Telegram bot."""
     if child_id != 0:
@@ -1770,6 +1802,10 @@ def init_db():
     # set_hconfig(ConfigEnum.db_version, 172, commit=True)
     db_version = current_db_version()
     if db_version >= latest_db_version():
+        # Nothing to migrate, but the two roles still hold: db_version may have passed 214 through another
+        # migration first (a cheap query once done).
+        one_super_admin()
+        db.session.commit()
         return
 
     db.create_all()
@@ -1965,4 +2001,6 @@ def migrate(db_version):
     AdminUser.get_super_admin()  # to create super admin if not exist
 
     upgrade_database()
+    db.session.commit()
+    one_super_admin()
     db.session.commit()

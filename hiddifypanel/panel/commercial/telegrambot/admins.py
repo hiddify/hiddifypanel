@@ -20,12 +20,16 @@ from .ui import RULE, Cb, Ctx, Screen, Style, btn, copy_btn, fmt_gb, h, keyboard
 PAGE = 8
 LIMIT_STEPS = (10, 50)
 MAX_LIMIT = 100_000
-_MODE_ICON = {AdminMode.super_admin: "👑", AdminMode.admin: "🛡", AdminMode.agent: "🧑‍💼"}
-_MODE_TEXT = {AdminMode.super_admin: T.am_owner, AdminMode.admin: T.am_admin, AdminMode.agent: T.am_agent}
+# Two roles: the Super Admin (the owner) and agents (an old "admin" row reads as an agent).
+_MODE_ICON = {AdminMode.super_admin: "👑"}
+_MODE_TEXT = {AdminMode.super_admin: T.am_super_admin}
 
 
 def allowed(ctx: Ctx) -> bool:
-    return advanced.is_on() and ctx.admin is not None and ctx.admin.mode != AdminMode.agent
+    """The Admins menu: the super admin, and agents allowed to have sub-agents."""
+    from hiddifypanel import admin_capabilities as caps
+
+    return advanced.is_on() and ctx.admin is not None and caps.has(ctx.admin, caps.ADD_SUB_ADMINS)
 
 
 def can_create(ctx: Ctx) -> bool:

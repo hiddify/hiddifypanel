@@ -453,7 +453,7 @@
       "viewlogsHint": "Tizim jurnal fayllarini koʻrib chiqing."
     },
     "admins": {
-      "add": "Admin qoʻshish",
+      "add": "Agent qoʻshish",
       "canAddHint": "Bu admin oʻzining quyi adminlarini yarata oladi",
       "canAddShort": "Quyi admin qoʻshadi",
       "capability": {
@@ -537,9 +537,9 @@
         "configs": "Bu adminning foydalanuvchilari uchun konfiguratsiyalar",
         "configsCount": "{n} ta konfiguratsiya | {n} ta konfiguratsiya",
         "configsHint": "Bu adminning va uning quyi adminlarining har bir foydalanuvchisi obunasiga qoʻshiladi.",
-        "create": "Admin yaratish",
-        "createSubtitle": "Agent yaratadi. Unga xavfsiz parol yaratiladi.",
-        "createTitle": "Yangi admin",
+        "create": "Agent yaratish",
+        "createSubtitle": "Bu agent nima qila olishini Ruxsatlar boʻlimida tanlang. Unga xavfsiz parol yaratiladi.",
+        "createTitle": "Yangi agent",
         "editSubtitle": "Oʻzgarishlar darhol kuchga kiradi.",
         "editTitle": "{name} ni tahrirlash",
         "emptyNoLimit": "Cheklovsiz boʻlishi uchun boʻsh qoldiring",
@@ -4734,8 +4734,7 @@
     "am_new_agent": "➕ Yangi agent",
     "am_name_prompt": "Yangi agentning nomini yozing.",
     "am_created": "{name} agenti yaratildi: uning panel havolasini quyidan nusxalang.",
-    "am_owner": "Egasi",
-    "am_admin": "Admin",
+    "am_super_admin": "Super admin",
     "am_agent": "Agent",
     "am_on": "Kira oladi",
     "am_off": "O‘chirilgan",

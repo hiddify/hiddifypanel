@@ -517,7 +517,7 @@
       "viewlogsHint": "Browse the system log files."
     },
     "admins": {
-      "add": "Add Admin",
+      "add": "Add Agent",
       "canAddHint": "This admin can create its own sub-admins",
       "canAddShort": "Adds Sub-admins",
       "capability": {
@@ -601,9 +601,9 @@
         "configs": "Configs for This Admin's Users",
         "configsCount": "{n} Config | {n} Configs",
         "configsHint": "Added to the subscription of every user of this admin and of its sub-admins.",
-        "create": "Create Admin",
-        "createSubtitle": "Creates an agent. A secure password is generated for them.",
-        "createTitle": "New Admin",
+        "create": "Create Agent",
+        "createSubtitle": "Choose under Permissions what this agent may do. A secure password is generated for them.",
+        "createTitle": "New Agent",
         "editSubtitle": "Changes apply right away.",
         "editTitle": "Edit {name}",
         "emptyNoLimit": "Leave empty for no limit",
@@ -5261,8 +5261,7 @@
     "am_new_agent": "➕ New Agent",
     "am_name_prompt": "Type the new agent's name.",
     "am_created": "Agent {name} made: copy their panel link below.",
-    "am_owner": "Owner",
-    "am_admin": "Admin",
+    "am_super_admin": "Super Admin",
     "am_agent": "Agent",
     "am_on": "Can sign in",
     "am_off": "Turned off",

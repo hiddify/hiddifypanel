@@ -349,7 +349,8 @@ def admin_schema_for_caller(admin: AdminUser):
 def validate_admin_write_payload(payload: dict, *, target: AdminUser | None = None) -> dict:
     """Reject privilege escalation on admin create/update payloads.
 
-    - Assigned ``mode`` must not exceed the caller's mode.
+    - Assigned ``mode`` must not exceed the caller's mode; nobody becomes a second super admin, and the old
+      ``admin`` mode is stored as ``agent``.
     - Capabilities / ``can_add_admin``: cannot change your own; cannot grant what you lack.
     - Non-super callers create/update others under themselves; self-patches never
       rewrite ``parent_admin_uuid`` (that would make the admin its own parent).
@@ -389,18 +390,21 @@ def validate_admin_write_payload(payload: dict, *, target: AdminUser | None = No
                 abort(400, f"{key} can be at most {mine:g} (your own limit)")
 
     if "mode" in out and out["mode"] is not None:
+        # One Super Admin (the owner); everyone else is an agent ("admin" is an old name for it).
         requested = _as_admin_mode(out["mode"])
+        if requested == AdminMode.admin:
+            requested = AdminMode.agent
         if _ADMIN_MODE_RANK[requested] > actor_rank:
             abort(403, "Cannot assign a mode higher than your own")
-        if requested == AdminMode.super_admin and actor_mode != AdminMode.super_admin:
-            abort(403, "Only super_admin can assign super_admin")
+        if requested == AdminMode.super_admin and not (self_target and actor_mode == AdminMode.super_admin):
+            abort(403, "The panel has one super admin; other admins are agents")
         out["mode"] = requested
 
     if "capabilities" in out or "can_add_admin" in out:
         proposed = dict(out.get("capabilities") or {})
         if "can_add_admin" in out and out["can_add_admin"] is not None and caps.ADD_SUB_ADMINS not in proposed:
             proposed[caps.ADD_SUB_ADMINS] = bool(out["can_add_admin"])
-        merged = caps.merge_for_actor(actor, proposed, existing=None if target is None else caps.of(target), creating=target is None)
+        merged = caps.merge_for_actor(actor, proposed, existing=None if target is None else caps.own(target), creating=target is None)
         out["capabilities"] = merged
         out["can_add_admin"] = caps.sync_can_add_admin(merged)
 
@@ -408,8 +412,17 @@ def validate_admin_write_payload(payload: dict, *, target: AdminUser | None = No
         if self_target:
             # Keep the existing parent; never set parent_admin_uuid to the actor's own UUID.
             out.pop("parent_admin_uuid", None)
+        elif target is None:
+            out["parent_admin_uuid"] = actor.uuid  # a new admin goes under the caller
+        elif out.get("parent_admin_uuid"):
+            # A move: only under the caller or one of its own sub-admins, never under the admin itself or below it
+            new_parent = AdminUser.by_uuid(str(out["parent_admin_uuid"]), create=False)
+            if new_parent is None or new_parent.id not in actor.recursive_sub_admins_ids():
+                abort(403, "The parent must be you or one of your sub-admins")
+            if new_parent.id in target.recursive_sub_admins_ids():
+                abort(400, "An admin can not be moved under itself or its sub-admins")
         else:
-            out["parent_admin_uuid"] = actor.uuid
+            out.pop("parent_admin_uuid", None)  # an edit keeps the parent (a sub-sub-admin stays where it is)
 
     return out
 

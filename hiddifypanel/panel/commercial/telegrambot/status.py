@@ -133,8 +133,8 @@ def status_screen(ctx: Ctx) -> Screen:
     admin = ctx.admin
     assert admin
     lines = [f"📊 <b>{ctx.tr(T.status_title)}</b>", RULE]
-    # Server health is the operators' business, not resellers'.
-    if admin.mode != AdminMode.agent:
+    # Server health is the super admin's business, not the agents'.
+    if admin.mode == AdminMode.super_admin:
         try:
             lines += _server_lines(ctx)
         except Exception as e:

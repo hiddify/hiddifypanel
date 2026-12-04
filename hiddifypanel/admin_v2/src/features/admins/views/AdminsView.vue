@@ -345,7 +345,8 @@ function hasPermission(admin: AdminRow, perm: AdminCapability | 'none'): boolean
 function matches(admin: AdminRow): boolean {
   const q = query.value.trim().toLowerCase()
   if (q && !admin.name.toLowerCase().includes(q) && !admin.uuid.toLowerCase().includes(q)) return false
-  if (modeFilter.value && admin.mode !== modeFilter.value) return false
+  // An old "admin" row (a node whose parent is not updated yet) is an agent too
+  if (modeFilter.value && (admin.mode === 'super_admin' ? 'super_admin' : 'agent') !== modeFilter.value) return false
   if (permFilter.value && !hasPermission(admin, permFilter.value)) return false
   return true
 }

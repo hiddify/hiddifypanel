@@ -453,7 +453,7 @@
       "viewlogsHint": "Ulgam žurnal faýllaryny gözden geçiriň."
     },
     "admins": {
-      "add": "Admin goş",
+      "add": "Agent goş",
       "canAddHint": "Bu admin öz kömekçi adminlerini döredip biler",
       "canAddShort": "Kömekçi adminleri goşýar",
       "capability": {
@@ -537,9 +537,9 @@
         "configs": "Bu adminiň ulanyjylary üçin konfigler",
         "configsCount": "{n} konfig | {n} konfig",
         "configsHint": "Bu adminiň we kömekçi adminleriniň her ulanyjysynyň abunasyna goşulýar.",
-        "create": "Admin döret",
-        "createSubtitle": "Agent döredýär. Olar üçin howpsuz parol döredilýär.",
-        "createTitle": "Täze admin",
+        "create": "Agent döret",
+        "createSubtitle": "Bu agentiň näme edip biljekdigini Rugsatlarda saýlaň. Olar üçin howpsuz parol döredilýär.",
+        "createTitle": "Täze agent",
         "editSubtitle": "Üýtgeşmeler derrew güýje girýär.",
         "editTitle": "{name} üýtget",
         "emptyNoLimit": "Çäksiz üçin boş goýuň",
@@ -4734,8 +4734,7 @@
     "am_new_agent": "➕ Täze agent",
     "am_name_prompt": "Täze agentiň adyny ýazyň.",
     "am_created": "{name} agenti döredildi: onuň panel baglanyşygyny aşakdan göçürip alyň.",
-    "am_owner": "Eýesi",
-    "am_admin": "Administrator",
+    "am_super_admin": "Baş admin",
     "am_agent": "Agent",
     "am_on": "Girip biler",
     "am_off": "Öçürilen",

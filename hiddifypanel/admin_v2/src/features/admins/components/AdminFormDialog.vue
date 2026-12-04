@@ -148,7 +148,8 @@ watch(visible, (open) => {
   busy.value = false
   error.value = null
   showAdvanced.value = false
-  showCapabilities.value = false
+  // A new agent: its permissions are the first thing to choose
+  showCapabilities.value = !admin
   usageMode.value = admin?.usage_mode ?? 'no_reset'
   resetUsage.value = false
   name.value = admin?.name ?? ''

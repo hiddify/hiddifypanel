@@ -3,7 +3,8 @@ import { i18n } from '@/core/i18n'
 import type { AdditionalConfig } from '@/shared/utils/additional-configs'
 import type { UserMode } from '@/features/users/api'
 
-export type AdminMode = 'super_admin' | 'admin' | 'agent'
+/** Two roles: the panel's one Super Admin (its owner) and agents, whose permissions are their capabilities. */
+export type AdminMode = 'super_admin' | 'agent'
 
 /** Grantable actions (see hiddifypanel.admin_capabilities). */
 export type AdminCapability =

@@ -453,7 +453,7 @@
       "viewlogsHint": "Sistem jurnal fayllarına baxın."
     },
     "admins": {
-      "add": "Admin əlavə et",
+      "add": "Agent əlavə et",
       "canAddHint": "Bu admin öz alt adminlərini yarada bilər",
       "canAddShort": "Alt admin əlavə edir",
       "capability": {
@@ -537,9 +537,9 @@
         "configs": "Bu adminin istifadəçiləri üçün konfiqurasiyalar",
         "configsCount": "{n} konfiqurasiya | {n} konfiqurasiya",
         "configsHint": "Bu adminin və alt adminlərinin hər istifadəçisinin abunəliyinə əlavə edilir.",
-        "create": "Admin yarat",
-        "createSubtitle": "Agent yaradır. Onun üçün təhlükəsiz parol yaradılır.",
-        "createTitle": "Yeni admin",
+        "create": "Agent yarat",
+        "createSubtitle": "Bu agentin nə edə biləcəyini İcazələr bölməsində seçin. Onun üçün təhlükəsiz parol yaradılır.",
+        "createTitle": "Yeni agent",
         "editSubtitle": "Dəyişikliklər dərhal tətbiq olunur.",
         "editTitle": "{name} redaktə et",
         "emptyNoLimit": "Limitsiz üçün boş buraxın",
@@ -4734,8 +4734,7 @@
     "am_new_agent": "➕ Yeni agent",
     "am_name_prompt": "Yeni agentin adını yazın.",
     "am_created": "{name} agenti yaradıldı: panel linkini aşağıdan kopyalayın.",
-    "am_owner": "Sahib",
-    "am_admin": "Admin",
+    "am_super_admin": "Super admin",
     "am_agent": "Agent",
     "am_on": "Daxil ola bilər",
     "am_off": "Söndürülüb",

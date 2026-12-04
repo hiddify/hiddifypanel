@@ -71,8 +71,8 @@ def defaults_for_mode(mode: AdminMode | str | None, *, can_add_admin: bool = Fal
     }
 
 
-def of(admin: Any) -> dict[str, bool]:
-    """Effective capabilities of ``admin`` (super admin: all True)."""
+def own(admin: Any) -> dict[str, bool]:
+    """The capabilities stored on ``admin`` itself (super admin: all True), whatever its parents have."""
     if admin is None:
         return empty()
     if getattr(admin, "mode", None) == AdminMode.super_admin or str(getattr(admin, "mode", "")) == AdminMode.super_admin:
@@ -82,6 +82,25 @@ def of(admin: Any) -> dict[str, bool]:
         # Pre-migration / empty: fall back from can_add_admin + mode so old rows keep working.
         return defaults_for_mode(getattr(admin, "mode", None), can_add_admin=bool(getattr(admin, "can_add_admin", False)))
     return normalize(caps)
+
+
+def of(admin: Any) -> dict[str, bool]:
+    """Effective capabilities of ``admin``: its own, but never one a parent lacks (a parent that loses a capability
+    takes it from its whole branch). Super admin: all True."""
+    result = own(admin)
+    seen: set[int] = set()
+    parent = getattr(admin, "parent_admin", None) if admin is not None else None
+    while parent is not None and any(result.values()):
+        pid = getattr(parent, "id", None)
+        if pid in seen or pid == getattr(admin, "id", None):
+            break
+        seen.add(pid)
+        mine = own(parent)
+        result = {k: v and mine[k] for k, v in result.items()}
+        if str(getattr(parent, "mode", "")) == AdminMode.super_admin:
+            break
+        parent = getattr(parent, "parent_admin", None)
+    return result
 
 
 def has(admin: Any, capability: str) -> bool:
@@ -99,7 +118,8 @@ def require(capability: str) -> None:
 
 
 def merge_for_actor(actor: Any, proposed: Any, *, existing: Any = None, creating: bool = False) -> dict[str, bool]:
-    """Capabilities a parent may write onto a sub-admin.
+    """Capabilities a parent may write onto a sub-admin (``existing``: the target's ``own``, not ``of``, so a limit
+    set by an admin above is never stored on it).
 
     - Keys the actor lacks are left as in ``existing`` (creating: agent defaults).
     - The actor cannot turn on / change a capability it does not have.
