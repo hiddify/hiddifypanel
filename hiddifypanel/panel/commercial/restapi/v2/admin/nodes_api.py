@@ -325,7 +325,27 @@ class NodeIpInfoApi(MethodView):
         own = sorted({d.domain for d in rows if d.fake_mode in (None, FakeMode.valid) and "*" not in d.domain})
         details = ip_details.describe_all(ips, refresh=refresh, domains=own)
         left = min((ip_details.ttl_left(ip) for ip in ips), default=0)
-        return {"node_id": node_id, "ips": details, "domains": domains, "refresh_in": left, "ttl": ip_details.TTL}
+        # Each domain's mode (direct, cdn, ...) and TLS mode (valid, fake, reality...), for its colour in the list: the
+        # ones set in Domains. A name used by several domains gets the first of direct, relay, cdn, worker, sub_link_only;
+        # of two in the same mode, the one on a real certificate (as `own` above), then the older one.
+        rank = {mode: i for i, mode in enumerate(["direct", "relay", "cdn", "worker", "sub_link_only"])}
+
+        def order(d: Domain) -> tuple[int, int, int]:
+            return (rank.get(str(d.mode), 99), 0 if d.fake_mode in (None, FakeMode.valid) else 1, d.id or 0)
+
+        chosen: dict[str, Domain] = {}
+        for d in rows:
+            if d.domain not in chosen or order(d) < order(chosen[d.domain]):
+                chosen[d.domain] = d
+        return {
+            "node_id": node_id,
+            "ips": details,
+            "domains": domains,
+            "domain_modes": {name: str(d.mode) for name, d in chosen.items()},
+            "domain_tls": {name: str(d.fake_mode or FakeMode.valid) for name, d in chosen.items()},
+            "refresh_in": left,
+            "ttl": ip_details.TTL,
+        }
 
 
 class NodePingApi(MethodView):
