@@ -81,7 +81,7 @@ export const backupApi = {
     return data
   },
   async download(): Promise<void> {
-    const res = await getHttp().get<Blob>('backup/download/', { responseType: 'blob', timeout: 180_000 })
+    const res = await getHttp().get<Blob>('backup/download/', { responseType: 'blob', timeout: 180_000, noRetry: true })
     save(res.data, filenameFrom(res.headers['content-disposition'] as string | undefined, 'hiddify-backup.json'))
   },
   async createOnServer(): Promise<BackupState> {
@@ -94,7 +94,7 @@ export const backupApi = {
     return data
   },
   async downloadFile(name: string): Promise<void> {
-    const res = await getHttp().get<Blob>(`backup/files/${encodeURIComponent(name)}/`, { responseType: 'blob', timeout: 180_000 })
+    const res = await getHttp().get<Blob>(`backup/files/${encodeURIComponent(name)}/`, { responseType: 'blob', timeout: 180_000, noRetry: true })
     save(res.data, `hiddify-${name}`)
   },
   async removeFile(name: string): Promise<BackupState> {

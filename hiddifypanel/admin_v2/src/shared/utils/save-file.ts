@@ -19,6 +19,8 @@ import { isIos, isStandalone } from '@/shared/composables/usePwaInstall'
 export const pendingFile = ref<{ file: File; title: string } | null>(null)
 /** A server file is on its way (a log can be megabytes on a phone network). */
 export const savingFile = ref(false)
+/** The server files on their way: a second tap on the same one is ignored, another file still starts. */
+const inFlight = new Set<string>()
 
 /** How a save went: `done`, or `failed` (the server file did not come: the caller shows an error; a plain download
  *  would leave the user stuck in iOS's preview, or on the server's error page). */
@@ -36,8 +38,8 @@ function canShareFiles(): boolean {
 /** Save a file made in the page (a QR image, a JSON bundle, a list of users...). */
 export async function saveBlob(blob: Blob, filename: string, title = filename): Promise<void> {
   if (inIosApp() && canShareFiles()) {
-    const file = new File([blob], filename, { type: blob.type || 'application/octet-stream' })
-    if (navigator.canShare({ files: [file] })) return share(file, title)
+    const file = shareable(blob, filename)
+    if (file) return share(file, title)
   }
   const url = URL.createObjectURL(blob)
   click(url, filename)
@@ -52,8 +54,9 @@ export async function saveUrl(url: string, filename: string, title = filename): 
     click(url, filename)
     return 'done'
   }
-  // A second tap while the first file is still coming: that one opens the sheet
-  if (savingFile.value) return 'done'
+  // A second tap on the same file while it is still coming: that one opens the sheet
+  if (inFlight.has(url)) return 'done'
+  inFlight.add(url)
   savingFile.value = true
   let blob: Blob
   try {
@@ -63,15 +66,24 @@ export async function saveUrl(url: string, filename: string, title = filename): 
   } catch {
     return 'failed'
   } finally {
-    savingFile.value = false
+    inFlight.delete(url)
+    savingFile.value = inFlight.size > 0
   }
-  const file = new File([blob], filename, { type: blob.type || 'text/plain' })
-  if (!navigator.canShare({ files: [file] })) {
-    click(url, filename)
-    return 'done'
-  }
+  const file = shareable(blob, filename)
+  // Nothing iOS will share: say so (a plain download here is the preview the user gets stuck in)
+  if (!file) return 'failed'
   await share(file, title)
   return 'done'
+}
+
+/** The file as iOS will share it: with its own type, else as a plain file. */
+function shareable(blob: Blob, filename: string): File | null {
+  for (const type of [blob.type, 'text/plain', 'application/octet-stream']) {
+    if (!type) continue
+    const file = new File([blob], filename, { type })
+    if (navigator.canShare({ files: [file] })) return file
+  }
+  return null
 }
 
 /** The "ready" prompt's button. */

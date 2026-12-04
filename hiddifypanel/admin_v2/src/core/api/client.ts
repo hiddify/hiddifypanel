@@ -177,7 +177,7 @@ function legacyMenuHasItems(): boolean {
 }
 
 let httpClient: AxiosInstance | null = null
-/** The retried read's least time; a read whose own timeout is longer than this is not retried after a timeout. */
+/** The retried read's least time (a short read gets this long the second time). */
 const RETRY_TIMEOUT_MS = 15_000
 let apiBaseValue = ''
 let routerBaseValue = ''
@@ -199,13 +199,12 @@ export async function initApiClient(): Promise<void> {
       // No answer at all (timed out, or the network dropped it) to a read: send it once more, with more time. On iOS
       // an installed app coming back from the background keeps its dead connection, and the first request on it hangs
       // until its timeout; mobile networks also drop a request now and then. A GET is safe to send again.
-      // Not for a slow read that ran out of its own long time (node checks, specs, a backup): the server is working on
-      // it, and sending it again with double the time would only make the user wait minutes for the same error.
+      // (A timeout cannot tell a dead connection from a slow server, so slow reads are retried too, with their own time,
+      // not double. The few heavy ones that must not run twice say `noRetry`: backup downloads, an IP-info refresh...)
       const cfg = error?.config as (InternalAxiosRequestConfig & { retried?: boolean }) | undefined
-      const slowTimeout = (error?.code === 'ECONNABORTED' || error?.code === 'ETIMEDOUT') && (cfg?.timeout ?? 0) > RETRY_TIMEOUT_MS
-      if (cfg && !error.response && !cfg.retried && !cfg.noRetry && !slowTimeout && (cfg.method ?? 'get').toLowerCase() === 'get' && !axios.isCancel(error) && !cfg.signal?.aborted) {
+      if (cfg && !error.response && !cfg.retried && !cfg.noRetry && (cfg.method ?? 'get').toLowerCase() === 'get' && !axios.isCancel(error) && !cfg.signal?.aborted) {
         cfg.retried = true
-        if (cfg.timeout) cfg.timeout = Math.max(cfg.timeout * 2, RETRY_TIMEOUT_MS)
+        if (cfg.timeout) cfg.timeout = Math.max(cfg.timeout, RETRY_TIMEOUT_MS)
         return client.request(cfg)
       }
       const status = error?.response?.status

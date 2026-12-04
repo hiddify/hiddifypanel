@@ -57,7 +57,7 @@ export type TestError = 'not_connected' | 'blocked' | BotError
 
 export const telegramBotApi = {
   async state(): Promise<BotState> {
-    const { data } = await getHttp().get<BotState>('telegram-bot/', { timeout: 60_000 })
+    const { data } = await getHttp().get<BotState>('telegram-bot/', { timeout: 60_000, noRetry: true })
     return data
   },
   async test(): Promise<{ ok: boolean; error: TestError | null }> {

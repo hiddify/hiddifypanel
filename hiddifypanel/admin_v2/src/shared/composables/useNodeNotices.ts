@@ -14,7 +14,7 @@ export const nodeProblems = ref<NodeProblem[]>([])
 
 export async function loadNodeProblems(): Promise<void> {
   try {
-    nodeProblems.value = (await getHttp().get<{ problems: NodeProblem[] }>('nodes/problems/', { timeout: 60_000 })).data.problems ?? []
+    nodeProblems.value = (await getHttp().get<{ problems: NodeProblem[] }>('nodes/problems/', { timeout: 60_000, noRetry: true })).data.problems ?? []
   } catch {
     /* offline, or not a parent panel: the list stays as it was */
   }

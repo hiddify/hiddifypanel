@@ -32,7 +32,7 @@ const size = computed(() => formatBytes(file.value?.size ?? 0))
       </div>
     </div>
     <template #footer>
-      <Button :label="t('common.close')" severity="secondary" text @click="visible = false" />
+      <Button :label="t('donation.close')" severity="secondary" text @click="visible = false" />
       <Button :label="t('apply.log.download')" icon="pi pi-download" autofocus @click="sharePending" />
     </template>
   </Dialog>
