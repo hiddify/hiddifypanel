@@ -500,7 +500,7 @@ class CustomProxyExportApi(MethodView):
 
     @app.input(CustomProxyExportInputSchema, arg_name="data")
     def post(self, data):
-        from hiddifypanel.proxy_v3.custom_proxy_bundle import build_export_bundle
+        from hiddifypanel.proxy_v3.builtin_proxy_sync.custom_proxy_bundle import build_export_bundle
 
         exclude_builtin = bool(data.pop("exclude_builtin_templates", False))
         return build_export_bundle(data, _child_id(), exclude_builtin=exclude_builtin)
@@ -512,6 +512,6 @@ class CustomProxyImportApi(MethodView):
     @app.input(CustomProxyImportSchema, arg_name="data")
     @app.output(CustomProxyImportResultSchema)
     def post(self, data):
-        from hiddifypanel.proxy_v3.custom_proxy_bundle import import_bundle
+        from hiddifypanel.proxy_v3.builtin_proxy_sync.custom_proxy_bundle import import_bundle
 
         return import_bundle(data, _child_id())

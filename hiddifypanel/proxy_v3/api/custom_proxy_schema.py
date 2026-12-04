@@ -375,6 +375,11 @@ class CustomProxyMetaSchema(Schema):
 
 
 class CustomProxyExportInputSchema(Schema):
+    class Meta:
+        # The editor posts its whole form, which holds what the API returned (id, builtin, blocked_by, …): an
+        # export takes the fields it knows and ignores the rest (it was refused, "Export failed", every time)
+        unknown = EXCLUDE
+
     name = fields.String(allow_none=True)
     slug = fields.String(allow_none=True)
     enable = fields.Boolean(allow_none=True)
@@ -396,6 +401,11 @@ class CustomProxyExportInputSchema(Schema):
 
 
 class ProxyBaseConfigExportInputSchema(Schema):
+    class Meta:
+        # The editor posts its whole form, which holds what the API returned (id, builtin, blocked_by, …): an
+        # export takes the fields it knows and ignores the rest (it was refused, "Export failed", every time)
+        unknown = EXCLUDE
+
     side = fields.String(allow_none=True)
     core = fields.String(allow_none=True)
     version = fields.String(allow_none=True)
@@ -406,6 +416,11 @@ class ProxyBaseConfigExportInputSchema(Schema):
 
 
 class CustomProxyBundleTemplateSchema(Schema):
+    class Meta:
+        # A bundle file carries more than the import needs (an exported template has builtin_content, …): the
+        # import takes what it knows, so a file exported by this panel, or an older one, can be imported again
+        unknown = EXCLUDE
+
     slug = fields.String(required=True)
     core = fields.String(required=True)
     category = StrEnumField(TemplateCategory, required=True)
@@ -415,6 +430,11 @@ class CustomProxyBundleTemplateSchema(Schema):
 
 
 class ProxyBaseConfigBundleSchema(Schema):
+    class Meta:
+        # A bundle file carries more than the import needs (an exported template has builtin_content, …): the
+        # import takes what it knows, so a file exported by this panel, or an older one, can be imported again
+        unknown = EXCLUDE
+
     version = fields.Integer(load_default=1)
     base_config = fields.Nested(ProxyBaseConfigExportInputSchema, required=True)
     templates = fields.List(fields.Nested(CustomProxyBundleTemplateSchema), load_default=list)
@@ -427,6 +447,11 @@ class ProxyBaseConfigImportResultSchema(Schema):
 
 
 class CustomProxyImportSchema(Schema):
+    class Meta:
+        # A bundle file carries more than the import needs (an exported template has builtin_content, …): the
+        # import takes what it knows, so a file exported by this panel, or an older one, can be imported again
+        unknown = EXCLUDE
+
     version = fields.Integer(load_default=1)
     proxy = fields.Nested(CustomProxyExportInputSchema, required=True)
     templates = fields.List(fields.Nested(CustomProxyBundleTemplateSchema), load_default=list)
