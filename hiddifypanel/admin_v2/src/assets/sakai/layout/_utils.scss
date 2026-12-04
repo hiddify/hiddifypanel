@@ -35,3 +35,12 @@
     padding: 0.75rem 0 0.1rem;
     background: var(--p-dialog-background, var(--p-content-background));
 }
+
+/* An accordion's content may be narrower than what it holds: PrimeVue lays the panel out as a flex column, where a
+   child is never narrower than its content by default, so a row that scrolls sideways when tight (the template
+   editor's toolbar) widened the whole panel past its card on a phone (the custom proxy editor's client cores). */
+.p-accordionpanel,
+.p-accordioncontent-wrapper,
+.p-accordioncontent-content {
+    min-width: 0;
+}
