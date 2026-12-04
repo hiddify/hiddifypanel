@@ -28,12 +28,22 @@ const { t, locale } = useI18n()
 
 const info = ref<NodeIpInfo | null>(null)
 const loading = ref(false)
-/** A domain's mode colour and icon (KIND_META, as in Domains), from the mode the server sends; none for an unknown one. */
-function domainLook(domain: string): { kind: DomainKind; color: string; icon: string } | null {
+/** A direct domain that is not a real one of this server stands out: fake TLS red, Reality violet (as in Domains). */
+const DIRECT_TLS_LOOK: Record<string, { color: string; icon: string }> = {
+  fake: { color: 'var(--p-red-500, #ef4444)', icon: 'pi pi-clone' },
+  reality: { color: 'var(--p-violet-500, #8b5cf6)', icon: 'pi pi-eye-slash' },
+}
+/** A domain's colour, icon and name: its mode's (KIND_META, as in Domains), a direct one on fake TLS or Reality its
+ *  own; none for an unknown mode (an older panel). */
+function domainLook(domain: string): { color: string; icon: string; label: string } | null {
   const mode = info.value?.domain_modes?.[domain]
   if (!mode || !['direct', 'cdn', 'relay', 'worker', 'sub_link_only'].includes(mode)) return null
-  const kind = kindOf(mode as DomainMode)
-  return { kind, color: KIND_META[kind].color, icon: KIND_META[kind].icon }
+  const kind: DomainKind = kindOf(mode as DomainMode)
+  const kindName = t(`domains.kind.${kind}.name`)
+  const tls = info.value?.domain_tls?.[domain]
+  const special = kind === 'direct' && tls ? DIRECT_TLS_LOOK[tls] : undefined
+  if (special) return { ...special, label: `${kindName} · ${t(`domains.tlsMode.${tls}`)}` }
+  return { color: KIND_META[kind].color, icon: KIND_META[kind].icon, label: kindName }
 }
 const error = ref('')
 const selected = ref(0)
@@ -1023,14 +1033,14 @@ const sections = computed(() =>
             <!-- the server's domains in the panel -->
             <h3 class="ips__heading">{{ t('dashboard.ipInfo.domains') }}</h3>
             <div class="ips__group ips__domains">
-              <!-- each in its mode's colour and icon, as in Domains (direct green, CDN orange...) -->
+              <!-- each in its mode's colour and icon, as in Domains (direct green, CDN orange...; direct on fake TLS red, on Reality violet) -->
               <span
                 v-for="d in info!.domains"
                 :key="d"
                 class="ips__domain"
                 :class="{ 'ips__domain--kind': domainLook(d) }"
                 :style="domainLook(d) ? { '--dm': domainLook(d)!.color } : undefined"
-                :title="domainLook(d) ? t(`domains.kind.${domainLook(d)!.kind}.name`) : undefined"
+                :title="domainLook(d)?.label"
                 dir="ltr"
                 ><i :class="domainLook(d)?.icon ?? 'pi pi-link'" />{{ d }}</span
               >

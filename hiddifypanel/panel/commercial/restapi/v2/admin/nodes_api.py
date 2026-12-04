@@ -325,15 +325,22 @@ class NodeIpInfoApi(MethodView):
         own = sorted({d.domain for d in rows if d.fake_mode in (None, FakeMode.valid) and "*" not in d.domain})
         details = ip_details.describe_all(ips, refresh=refresh, domains=own)
         left = min((ip_details.ttl_left(ip) for ip in ips), default=0)
-        # Each domain's mode (direct, cdn, ...), for its colour in the list: the one set in Domains. A name used by
-        # several domains gets the first of direct, relay, cdn, worker, sub_link_only.
+        # Each domain's mode (direct, cdn, ...) and TLS mode (valid, fake, reality...), for its colour in the list: the
+        # ones set in Domains. A name used by several domains gets the first of direct, relay, cdn, worker, sub_link_only.
         rank = {mode: i for i, mode in enumerate(["direct", "relay", "cdn", "worker", "sub_link_only"])}
-        modes: dict[str, str] = {}
+        chosen: dict[str, Domain] = {}
         for d in rows:
-            mode = str(d.mode)
-            if d.domain not in modes or rank.get(mode, 99) < rank.get(modes[d.domain], 99):
-                modes[d.domain] = mode
-        return {"node_id": node_id, "ips": details, "domains": domains, "domain_modes": modes, "refresh_in": left, "ttl": ip_details.TTL}
+            if d.domain not in chosen or rank.get(str(d.mode), 99) < rank.get(str(chosen[d.domain].mode), 99):
+                chosen[d.domain] = d
+        return {
+            "node_id": node_id,
+            "ips": details,
+            "domains": domains,
+            "domain_modes": {name: str(d.mode) for name, d in chosen.items()},
+            "domain_tls": {name: str(d.fake_mode or FakeMode.valid) for name, d in chosen.items()},
+            "refresh_in": left,
+            "ttl": ip_details.TTL,
+        }
 
 
 class NodePingApi(MethodView):
