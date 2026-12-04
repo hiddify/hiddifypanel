@@ -87,7 +87,9 @@ def _settings_items(*, node: bool) -> list[dict]:
     if node:
         # A node only manages its own domains, proxies and server.
         return items
-    if hconfig(ConfigEnum.telegram_bot_token) and getattr(g, "bot", None):
+    # Linking the admin's Telegram to the bot. Not for the super admin: admin_v2's menu gives them the Telegram Bot page
+    # (the bot's settings, with the same link on it), and two entries of the same name were confusing.
+    if g.account.mode != "super_admin" and hconfig(ConfigEnum.telegram_bot_token) and getattr(g, "bot", None):
         items.append(
             _item(
                 _("Telegram Bot"),
