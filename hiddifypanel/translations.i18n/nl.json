@@ -702,7 +702,11 @@
         "empty": "Nog geen logboeken",
         "sub": "Wat elke actie deed, vanaf de server.",
         "title": "Logboeken",
-        "view": "Bekijken"
+        "view": "Bekijken",
+        "part": {
+          "err": "Fouten",
+          "out": "Uitvoer"
+        }
       },
       "minutes": "~{n} min",
       "notStarted": "Het kon niet worden gestart",
@@ -1132,6 +1136,9 @@
       "format": "Formatteren",
       "increase": "Verhogen",
       "loadFailed": "Gegevens laden mislukt",
+      "noAnswer": "De server gaf geen antwoord. Je internet staat misschien uit of is zwak: controleer het en probeer het opnieuw.",
+      "noAnswerTitle": "Geen verbinding",
+      "retry": "Opnieuw proberen",
       "no": "Nee",
       "noMatch": "Geen resultaten voor deze filters",
       "noMatchHint": "Probeer een filter te verwijderen of uw zoekopdracht te wijzigen.",

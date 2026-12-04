@@ -702,7 +702,11 @@
         "empty": "Aún no hay registros",
         "sub": "Lo que hizo cada acción, desde el servidor.",
         "title": "Registros",
-        "view": "Ver"
+        "view": "Ver",
+        "part": {
+          "err": "Errores",
+          "out": "Salida"
+        }
       },
       "minutes": "~{n} min",
       "notStarted": "No se pudo iniciar",
@@ -1132,6 +1136,9 @@
       "format": "Dar formato",
       "increase": "Aumentar",
       "loadFailed": "No se pudieron cargar los datos",
+      "noAnswer": "El servidor no respondió. Puede que tu internet esté desconectado o débil: revísalo y vuelve a intentarlo.",
+      "noAnswerTitle": "Sin conexión",
+      "retry": "Reintentar",
       "no": "No",
       "noMatch": "Nada coincide con estos filtros",
       "noMatchHint": "Pruebe quitar un filtro o cambiar la búsqueda.",

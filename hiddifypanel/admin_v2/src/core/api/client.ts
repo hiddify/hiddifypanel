@@ -1,11 +1,14 @@
-import axios, { type AxiosInstance } from 'axios'
+import axios, { type AxiosInstance, type InternalAxiosRequestConfig } from 'axios'
 import { applyBootstrapResponse, legacyMenu } from '@/core/panelShell'
 import { stripEmoji } from '@/shared/utils/emoji-icons'
+import { i18n } from '@/core/i18n'
 
 declare module 'axios' {
   interface AxiosRequestConfig {
     /** A 401 is handed to the caller, which shows it, instead of leaving the page for the sign-in page. */
     skipAuthRedirect?: boolean
+    /** A GET that gets no answer is not sent once more (see the response interceptor). */
+    noRetry?: boolean
   }
 }
 
@@ -174,6 +177,8 @@ function legacyMenuHasItems(): boolean {
 }
 
 let httpClient: AxiosInstance | null = null
+/** The retried read's least time (a short read gets this long the second time). */
+const RETRY_TIMEOUT_MS = 15_000
 let apiBaseValue = ''
 let routerBaseValue = ''
 
@@ -187,9 +192,21 @@ export async function initApiClient(): Promise<void> {
     withCredentials: true,
     headers: { 'Content-Type': 'application/json' },
   })
+  const client = httpClient
   httpClient.interceptors.response.use(
     (response) => response,
     (error) => {
+      // No answer at all (timed out, or the network dropped it) to a read: send it once more, with more time. On iOS
+      // an installed app coming back from the background keeps its dead connection, and the first request on it hangs
+      // until its timeout; mobile networks also drop a request now and then. A GET is safe to send again.
+      // (A timeout cannot tell a dead connection from a slow server, so slow reads are retried too, with their own time,
+      // not double. The few heavy ones that must not run twice say `noRetry`: backup downloads, an IP-info refresh...)
+      const cfg = error?.config as (InternalAxiosRequestConfig & { retried?: boolean }) | undefined
+      if (cfg && !error.response && !cfg.retried && !cfg.noRetry && (cfg.method ?? 'get').toLowerCase() === 'get' && !axios.isCancel(error) && !cfg.signal?.aborted) {
+        cfg.retried = true
+        if (cfg.timeout) cfg.timeout = Math.max(cfg.timeout, RETRY_TIMEOUT_MS)
+        return client.request(cfg)
+      }
       const status = error?.response?.status
       // Not signed in (or the session ended): to the sign-in page, then back here.
       // (The Vite dev server forwards /<proxy_path>/ to the panel, so this works in development too.)
@@ -225,6 +242,9 @@ export function apiErrorMessage(error: unknown): string {
     if (message || details.length) return stripEmoji([message, ...details].filter(Boolean).join('\n'))
   }
   if (typeof data === 'string' && data.trim() && data.length < 500) return stripEmoji(data)
+  // No answer at all (even after the retry): a readable, translated line instead of axios's "timeout of 8000ms
+  // exceeded" / "Network Error"
+  if (axios.isAxiosError(error) && !error.response && !axios.isCancel(error)) return i18n.global.t('common.noAnswer')
   return error instanceof Error ? error.message : String(error ?? '')
 }
 

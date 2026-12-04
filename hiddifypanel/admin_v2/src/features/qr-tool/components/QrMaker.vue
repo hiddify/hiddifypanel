@@ -58,6 +58,7 @@ import SelectButton from 'primevue/selectbutton'
 import Textarea from 'primevue/textarea'
 import { canShareImages } from '@/shared/utils/hiddify-qr'
 import { drawQr, qrFits, qrPng, utf8Length, type QrStyle } from '@/features/qr-tool/qr-tool'
+import { saveBlob } from '@/shared/utils/save-file'
 
 /** Live preview while typing; the PNG (download, copy, share) is made from the same text and style. */
 const text = defineModel<string>('text', { default: '' })
@@ -107,12 +108,7 @@ function fileName(): string {
 }
 
 async function download() {
-  const url = URL.createObjectURL(await qrPng(text.value, style.value))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = fileName()
-  a.click()
-  URL.revokeObjectURL(url)
+  await saveBlob(await qrPng(text.value, style.value), fileName())
 }
 
 async function copyImage() {

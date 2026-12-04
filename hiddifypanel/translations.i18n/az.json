@@ -702,7 +702,11 @@
         "empty": "Hələ jurnal yoxdur",
         "sub": "Serverdən hər əməliyyatın nə etdiyi.",
         "title": "Jurnallar",
-        "view": "Bax"
+        "view": "Bax",
+        "part": {
+          "err": "Xətalar",
+          "out": "Çıxış"
+        }
       },
       "minutes": "~{n} dəq",
       "notStarted": "Başlatmaq alınmadı",
@@ -1132,6 +1136,9 @@
       "format": "Format",
       "increase": "Artır",
       "loadFailed": "Məlumatları yükləmək alınmadı",
+      "noAnswer": "Server cavab vermədi. İnternetiniz sönülü və ya zəif ola bilər: yoxlayın və yenidən cəhd edin.",
+      "noAnswerTitle": "Bağlantı yoxdur",
+      "retry": "Yenidən cəhd et",
       "no": "Xeyr",
       "noMatch": "Bu filtrlərə uyğun heç nə yoxdur",
       "noMatchHint": "Filtrlərdən birini silməyi və ya axtarışı dəyişməyi sınayın.",

@@ -168,15 +168,79 @@ export const ACTION_LOG: Record<ApplyAction, string> = {
 }
 
 /** Friendly names for the log files the scripts write. */
-export const LOG_ICON: Record<string, string> = {
-  '0-install.log': 'pi pi-box',
-  'update.log': 'pi pi-cloud-download',
-  'restart.log': 'pi pi-power-off',
-  'status.log': 'pi pi-heart-fill',
-  'backup.log': 'pi pi-save',
-  'acme.log': 'pi pi-verified',
-  'warp.log': 'pi pi-cloud',
-  'panel.log': 'pi pi-server',
+/** The tile of a log in the Logs list (an iOS Settings-like coloured square): its glyph and colour. */
+export type LogTone = 'red' | 'orange' | 'yellow' | 'green' | 'teal' | 'blue' | 'indigo' | 'purple' | 'pink' | 'gray'
+/** The vector glyphs of LogTile (each with its own motion). */
+export type LogGlyph = 'gear' | 'heart' | 'cloud-down' | 'power' | 'box' | 'database' | 'users' | 'server' | 'cloud' | 'calendar' | 'save' | 'shield' | 'bolt' | 'inbox' | 'file'
+export interface LogLook {
+  glyph: LogGlyph
+  tone: LogTone
+}
+
+const LOG_LOOKS: [RegExp, LogLook][] = [
+  [/^0-install/, { glyph: 'box', tone: 'indigo' }],
+  [/^update/, { glyph: 'cloud-down', tone: 'green' }],
+  [/^restart/, { glyph: 'power', tone: 'gray' }],
+  [/^status/, { glyph: 'heart', tone: 'pink' }],
+  [/^backup/, { glyph: 'save', tone: 'teal' }],
+  [/^acme/, { glyph: 'shield', tone: 'green' }],
+  [/^warp/, { glyph: 'cloud', tone: 'orange' }],
+  [/^redis/, { glyph: 'database', tone: 'red' }],
+  [/^apply-users/, { glyph: 'users', tone: 'purple' }],
+  [/^daily/, { glyph: 'calendar', tone: 'yellow' }],
+  [/^hiddify-core/, { glyph: 'gear', tone: 'teal' }],
+  [/^xray|^singbox/, { glyph: 'bolt', tone: 'teal' }],
+  [/panel/, { glyph: 'server', tone: 'blue' }],
+]
+
+/** Display names of the known logs (proper names: not translated). */
+const LOG_TITLES: Record<string, string> = {
+  '0-install': 'Install',
+  install: 'Install',
+  update: 'Update',
+  restart: 'Restart',
+  status: 'Status',
+  backup: 'Backup',
+  acme: 'Certificates',
+  warp: 'WARP',
+  panel: 'Panel',
+  hiddify_panel: 'Hiddify Panel',
+  'hiddify-panel': 'Hiddify Panel',
+  'hiddify-core': 'Hiddify Core',
+  'redis-server': 'Redis Server',
+  'apply-users': 'Apply Users',
+  daily_actions: 'Daily Actions',
+  xray: 'Xray',
+  singbox: 'Sing-box',
+  haproxy: 'HAProxy',
+}
+
+const LOG_ACRONYMS = new Set(['dns', 'ssh', 'api', 'ssl', 'tls', 'vpn', 'cdn', 'db', 'ip', 'udp', 'tcp', 'ws', 'ui'])
+
+/** A log's name for people: "redis-server.log" -> "Redis Server", and whether it is the errors or the output part
+ *  of a pair (name.err.log / name.out.log). Unknown names are tidied the same way. */
+export function logTitle(name: string): { title: string; part: 'err' | 'out' | null } {
+  const m = /^(.*?)(?:\.(err|out))?\.log$/.exec(name)
+  const base = m ? m[1] : name
+  const part = (m?.[2] as 'err' | 'out' | undefined) ?? null
+  const known = LOG_TITLES[base]
+  if (known) return { title: known, part }
+  const words = base.replace(/^\d+[-_]/, '').split(/[-_.\s]+/).filter(Boolean)
+  const title = words.map((w) => (LOG_ACRONYMS.has(w.toLowerCase()) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1))).join(' ')
+  return { title: title || name, part }
+}
+
+/** A log's readable name in one line for messages: "WARP (Errors)", "Redis Server". `partLabel` gives the translated
+ *  word for the errors / output part of a pair. */
+export function logLabel(name: string, partLabel: (part: 'err' | 'out') => string): string {
+  const { title, part } = logTitle(name)
+  return part ? `${title} (${partLabel(part)})` : title
+}
+
+/** How a log looks in the list: by what it is, and red for an error log (.err.log). */
+export function logLook(name: string): LogLook {
+  const look = LOG_LOOKS.find(([re]) => re.test(name))?.[1] ?? { glyph: 'file' as LogGlyph, tone: 'gray' as LogTone }
+  return /\.err\.log$/.test(name) ? { glyph: look.glyph, tone: 'red' } : look
 }
 
 export function formatSize(bytes: number): string {

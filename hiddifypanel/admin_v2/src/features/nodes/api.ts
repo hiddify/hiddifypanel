@@ -243,7 +243,7 @@ export const nodesApi = {
     return data
   },
   async ipInfo(id: number, refresh = false): Promise<NodeIpInfo> {
-    const { data } = await getHttp().get<NodeIpInfo>(`nodes/${id}/ip-info/`, { params: refresh ? { refresh: 1 } : undefined, timeout: 60_000 })
+    const { data } = await getHttp().get<NodeIpInfo>(`nodes/${id}/ip-info/`, { params: refresh ? { refresh: 1 } : undefined, timeout: 60_000, noRetry: refresh })
     return data
   },
   async rename(id: number, name: string): Promise<{ node: PanelNode; synced_to_node: boolean }> {

@@ -13,6 +13,22 @@
     }
 }
 
+/* A dialog never climbs into that band: iOS blurs it, so a tall dialog's title and close button came out blurred under
+   the clock. The mask keeps the band (and the home bar at the bottom) free, and the dialog fits in what is left. */
+.p-dialog-mask {
+    padding-top: var(--safe-top);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+/* PrimeVue sizes a maximized dialog to 100vh (!important): in the padded mask it would overflow both ends (title back
+   under the clock, the bottom cut off). It takes the mask's free height instead. */
+.p-dialog-mask .p-dialog.p-dialog-maximized {
+    height: 100% !important;
+}
+/* The bottom sheets (DashSheet, NodeIpInfo) keep the home bar free themselves; the mask must not add it a second time. */
+.p-dialog-mask.p-dialog-bottom {
+    padding-bottom: 0;
+}
+
 /* Opened from the Telegram bot in full screen (src/core/telegramMiniApp.ts): Telegram's close and menu buttons float
    over the top of the page, below the notch; Telegram gives both heights. The topbar's blue runs up behind them. */
 html.tg-fullscreen {

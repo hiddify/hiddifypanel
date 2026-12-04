@@ -654,7 +654,11 @@
         "empty": "暂无日志",
         "sub": "服务器上每个操作的执行情况。",
         "title": "日志",
-        "view": "查看"
+        "view": "查看",
+        "part": {
+          "err": "错误",
+          "out": "输出"
+        }
       },
       "minutes": "约 {n} 分钟",
       "notStarted": "无法启动",
@@ -770,6 +774,7 @@
       "add": "添加",
       "back": "返回",
       "cancel": "取消",
+      "close": "关闭",
       "collapse": "收起",
       "confirmDelete": "确定要删除此项吗？",
       "copied": "已复制",
@@ -787,6 +792,9 @@
       "format": "格式",
       "increase": "增加",
       "loadFailed": "加载数据失败",
+      "noAnswer": "服务器没有响应。你的网络可能已断开或信号较弱：请检查后重试。",
+      "noAnswerTitle": "无网络连接",
+      "retry": "重试",
       "no": "否",
       "noMatch": "没有符合这些筛选条件的内容",
       "noMatchHint": "请尝试移除筛选或更改搜索。",

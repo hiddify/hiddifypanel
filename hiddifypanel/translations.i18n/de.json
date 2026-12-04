@@ -702,7 +702,11 @@
         "empty": "Noch keine Protokolle",
         "sub": "Was jede Aktion getan hat, vom Server.",
         "title": "Protokolle",
-        "view": "Ansehen"
+        "view": "Ansehen",
+        "part": {
+          "err": "Fehler",
+          "out": "Ausgabe"
+        }
       },
       "minutes": "~{n} Min.",
       "notStarted": "Konnte nicht gestartet werden",
@@ -1132,6 +1136,9 @@
       "format": "Formatieren",
       "increase": "Erhöhen",
       "loadFailed": "Daten konnten nicht geladen werden",
+      "noAnswer": "Der Server hat nicht geantwortet. Ihr Internet ist vielleicht aus oder schwach: prüfen Sie es und versuchen Sie es erneut.",
+      "noAnswerTitle": "Keine Verbindung",
+      "retry": "Erneut versuchen",
       "no": "Nein",
       "noMatch": "Nichts entspricht diesen Filtern",
       "noMatchHint": "Entfernen Sie einen Filter oder ändern Sie Ihre Suche.",

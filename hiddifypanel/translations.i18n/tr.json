@@ -702,7 +702,11 @@
         "empty": "Henüz günlük yok",
         "sub": "Her işlemin sunucuda ne yaptığı.",
         "title": "Günlükler",
-        "view": "Görüntüle"
+        "view": "Görüntüle",
+        "part": {
+          "err": "Hatalar",
+          "out": "Çıktı"
+        }
       },
       "minutes": "~{n} dk",
       "notStarted": "Başlatılamadı",
@@ -1132,6 +1136,9 @@
       "format": "Biçimlendir",
       "increase": "Artır",
       "loadFailed": "Veriler yüklenemedi",
+      "noAnswer": "Sunucu yanıt vermedi. İnternetiniz kapalı ya da zayıf olabilir: kontrol edip yeniden deneyin.",
+      "noAnswerTitle": "Bağlantı yok",
+      "retry": "Yeniden dene",
       "no": "Hayır",
       "noMatch": "Hiçbir şey bu filtrelerle eşleşmiyor",
       "noMatchHint": "Bir filtreyi kaldırmayı veya aramanızı değiştirmeyi deneyin.",

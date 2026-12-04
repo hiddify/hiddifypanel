@@ -787,7 +787,11 @@
         "empty": "No logs yet",
         "sub": "What each action did, from the server.",
         "title": "Logs",
-        "view": "View"
+        "view": "View",
+        "part": {
+          "err": "Errors",
+          "out": "Output"
+        }
       },
       "minutes": "~{n} min",
       "notStarted": "Could not start it",
@@ -1228,6 +1232,9 @@
       "format": "Format",
       "increase": "Increase",
       "loadFailed": "Failed to load data",
+      "noAnswer": "The server did not answer. Your internet may be off or weak: check it and try again.",
+      "noAnswerTitle": "No Connection",
+      "retry": "Try Again",
       "no": "No",
       "noMatch": "Nothing matches these filters",
       "noMatchHint": "Try removing a filter or changing your search.",

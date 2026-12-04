@@ -702,7 +702,11 @@
         "empty": "Aucun journal pour l'instant",
         "sub": "Ce que chaque action a fait, depuis le serveur.",
         "title": "Journaux",
-        "view": "Voir"
+        "view": "Voir",
+        "part": {
+          "err": "Erreurs",
+          "out": "Sortie"
+        }
       },
       "minutes": "~{n} min",
       "notStarted": "Impossible de le démarrer",
@@ -1132,6 +1136,9 @@
       "format": "Format",
       "increase": "Augmenter",
       "loadFailed": "Échec du chargement des données",
+      "noAnswer": "Le serveur n’a pas répondu. Votre connexion Internet est peut-être coupée ou faible : vérifiez-la et réessayez.",
+      "noAnswerTitle": "Pas de connexion",
+      "retry": "Réessayer",
       "no": "Non",
       "noMatch": "Rien ne correspond à ces filtres",
       "noMatchHint": "Essayez de supprimer un filtre ou de modifier votre recherche.",

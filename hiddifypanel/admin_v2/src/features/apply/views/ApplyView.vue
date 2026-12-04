@@ -48,43 +48,84 @@
         <Button :label="t('wsTest.button')" icon="pi pi-wifi" outlined class="ap-tool ap-tool--live" @click="wsTestVisible = true" />
       </section>
 
-      <!-- Logs -->
+      <!-- Logs: an iOS inset grouped list (Settings-like coloured tiles, hairlines under the text) -->
       <section class="ap-logs">
         <header class="ap-logs__head">
-          <span class="ap-logs__icon"><i class="pi pi-history" /></span>
-          <div>
+          <span class="ap-logs__icon" aria-hidden="true"><i class="pi pi-align-left" /></span>
+          <div class="ap-logs__titles">
             <h3 class="ap-logs__title">{{ t('apply.logs.title') }}</h3>
             <p class="ap-logs__sub">{{ t('apply.logs.sub') }}</p>
           </div>
-          <Button v-if="files.length" icon="pi pi-trash" :label="t('apply.logs.clearAll')" text size="small" severity="danger" class="ap-logs__clear" :loading="clearing" @click="clearAll" />
-          <Button icon="pi pi-refresh" text rounded severity="secondary" class="ap-logs__refresh" :aria-label="t('legacy.refresh')" v-tooltip.top="t('legacy.refresh')" @click="refresh()" />
-        </header>
-        <ul class="ap-files">
-          <li v-for="f in files" :key="f.name" class="ap-file">
-            <span class="ap-file__icon"><i :class="LOG_ICON[f.name] ?? 'pi pi-file'" /></span>
-            <button type="button" class="ap-file__body" @click="openLog(f)">
-              <b dir="ltr">{{ f.name }}</b>
-              <small>{{ ago(f.mtime) }} · {{ formatSize(f.size) }}</small>
+          <div class="ap-logs__actions">
+            <button v-if="files.length" type="button" class="ap-pill ap-pill--danger" :disabled="clearing" @click="clearAll">
+              <i :class="clearing ? 'pi pi-spin pi-spinner' : 'pi pi-trash'" /><span>{{ t('apply.logs.clearAll') }}</span>
             </button>
-            <Button icon="pi pi-eye" text rounded size="small" :aria-label="t('apply.logs.view')" v-tooltip.top="t('apply.logs.view')" @click="openLog(f)" />
-            <a :href="applyApi.downloadUrl(f.name)" download :aria-label="t('apply.log.download')"><Button icon="pi pi-download" text rounded size="small" severity="secondary" v-tooltip.top="t('apply.log.download')" /></a>
-            <!-- To my Telegram, through the panel's bot (only when the panel has one) -->
-            <span v-if="state?.telegram?.bot" v-tooltip.top="state.telegram.connected ? t('apply.log.telegram') : t('apply.log.telegramConnect')">
-              <Button
-                icon="pi pi-telegram"
-                text
-                rounded
-                size="small"
-                class="ap-file__tg"
-                :aria-label="t('apply.log.telegram')"
-                :disabled="!state.telegram.connected"
-                :loading="sending === f.name"
-                @click="sendToTelegram(f)"
-              />
-            </span>
+            <button
+              type="button"
+              class="ap-round"
+              :class="{ 'ap-round--busy': refreshing }"
+              :aria-label="t('legacy.refresh')"
+              v-tooltip.top="t('legacy.refresh')"
+              @click="refreshLogs"
+            >
+              <i class="pi pi-refresh" />
+            </button>
+          </div>
+        </header>
+        <!-- How many and how big, at a glance -->
+        <p v-if="files.length" class="ap-logs__summary">
+          <span class="ap-chip"><i class="pi pi-copy" />{{ files.length }}</span>
+          <span class="ap-chip"><i class="pi pi-database" />{{ formatSize(totalSize) }}</span>
+        </p>
+        <ul class="ap-files">
+          <li v-for="{ f, title, part, look } in logRows" :key="f.name" class="ap-file" :class="{ 'ap-file--empty': !f.size }">
+            <!-- The tile comes alive on hover / tap (it does not open the log: the name does) -->
+            <LogTile class="ap-file__tile" :glyph="look.glyph" :tone="look.tone" :label="title" />
+            <button type="button" class="ap-file__main" @click="openLog(f)">
+              <span class="ap-file__text" :title="f.name">
+                <span class="ap-file__name">
+                  <b>{{ title }}</b>
+                  <!-- the errors or the output part of a log pair (name.err.log / name.out.log) -->
+                  <span v-if="part" class="ap-part" :class="`ap-part--${part}`">{{ t(`apply.logs.part.${part}`) }}</span>
+                </span>
+                <small>
+                  {{ ago(f.mtime) }}
+                  <span class="ap-file__dot">·</span>
+                  <span :class="{ 'ap-size--big': f.size >= BIG_LOG }">{{ formatSize(f.size) }}</span>
+                </small>
+              </span>
+            </button>
+            <!-- Wide screens: the actions in a row of tinted circles -->
+            <div class="ap-file__acts">
+              <button type="button" class="ap-act ap-act--blue" :aria-label="t('apply.logs.view')" v-tooltip.top="t('apply.logs.view')" @click="openLog(f)">
+                <i class="pi pi-eye" />
+              </button>
+              <a class="ap-act ap-act--gray" :href="applyApi.downloadUrl(f.name)" download @click="onDownloadLink($event, f)" :aria-label="t('apply.log.download')" v-tooltip.top="t('apply.log.download')">
+                <i class="pi pi-download" />
+              </a>
+              <!-- To my Telegram, through the panel's bot (only when the panel has one) -->
+              <span v-if="state?.telegram?.bot" v-tooltip.top="state.telegram.connected ? t('apply.log.telegram') : t('apply.log.telegramConnect')">
+                <button
+                  type="button"
+                  class="ap-act ap-act--tg"
+                  :aria-label="t('apply.log.telegram')"
+                  :disabled="!state.telegram.connected || sending === f.name"
+                  @click="sendToTelegram(f)"
+                >
+                  <i :class="sending === f.name ? 'pi pi-spin pi-spinner' : 'pi pi-telegram'" />
+                </button>
+              </span>
+            </div>
+            <!-- Phones: one ⋯ that opens the actions as a menu, as iOS does -->
+            <button type="button" class="ap-act ap-act--more" :aria-label="t('admins.more')" aria-haspopup="menu" @click="openFileMenu($event, f)">
+              <i :class="sending === f.name ? 'pi pi-spin pi-spinner' : 'pi pi-ellipsis-h'" />
+            </button>
           </li>
-          <li v-if="!files.length" class="ap-empty"><i class="pi pi-inbox" />{{ t('apply.logs.empty') }}</li>
+          <li v-if="!files.length" class="ap-empty">
+            <LogTile glyph="inbox" tone="gray" />{{ t('apply.logs.empty') }}
+          </li>
         </ul>
+        <Menu ref="fileMenu" :model="fileMenuItems" popup class="ap-menu" />
       </section>
     </template>
 
@@ -102,15 +143,19 @@ import { useToast } from 'primevue/usetoast'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
 import Skeleton from 'primevue/skeleton'
+import Menu from 'primevue/menu'
+import type { MenuItem } from 'primevue/menuitem'
 import PageHeader from '@/shared/components/PageHeader.vue'
 import { useDangerConfirm } from '@/shared/composables/useDangerConfirm'
 import { apiErrorMessage, getHttp } from '@/core/api/client'
 import LogViewerDialog from '@/features/apply/components/LogViewerDialog.vue'
+import LogTile from '@/features/apply/components/LogTile.vue'
 import RunPanel from '@/features/apply/components/RunPanel.vue'
 import PublicPortsDialog from '@/features/actions/components/PublicPortsDialog.vue'
 import WsTestDialog from '@/features/apply/components/WsTestDialog.vue'
 import { liveWatch, type Subscription } from '@/core/live/live'
-import { ACTIONS, ACTION_LOG, ACTION_META, LOG_ICON, applyApi, formatSize, preferredAdminRedirect, type ApplyAction, type ApplyState, type LogFile, type StartedRun } from '@/features/apply/api'
+import { inIosApp, saveUrl } from '@/shared/utils/save-file'
+import { ACTIONS, ACTION_LOG, ACTION_META, applyApi, logLabel, logLook, logTitle, formatSize, preferredAdminRedirect, type ApplyAction, type ApplyState, type LogFile, type StartedRun } from '@/features/apply/api'
 
 const { t, locale } = useI18n()
 const toast = useToast()
@@ -292,7 +337,7 @@ function clearAll() {
       try {
         const out = await applyApi.clearAll()
         const kept = out.skipped.length ? ` · ${t('apply.logs.clearSkipped', { n: out.skipped.length })}` : ''
-        toast.add({ severity: out.failed.length ? 'warn' : 'success', summary: out.failed.length ? t('apply.logs.clearFailed') : t('apply.logs.clearedAll'), detail: (out.failed.join(', ') + kept).replace(/^ · /, '') || undefined, life: 4000 })
+        toast.add({ severity: out.failed.length ? 'warn' : 'success', summary: out.failed.length ? t('apply.logs.clearFailed') : t('apply.logs.clearedAll'), detail: (out.failed.map(label).join(', ') + kept).replace(/^ · /, '') || undefined, life: 4000 })
         await refresh(true)
       } catch (err) {
         toast.add({ severity: 'error', summary: t('apply.logs.clearFailed'), detail: apiErrorMessage(err), life: 5000 })
@@ -303,12 +348,15 @@ function clearAll() {
   })
 }
 
+/** A log's readable name for a message (WARP (Errors)), not its file name. */
+const label = (name: string) => logLabel(name, (part) => t(`apply.logs.part.${part}`))
+
 const sending = ref<string | null>(null)
 async function sendToTelegram(f: LogFile) {
   sending.value = f.name
   try {
     await applyApi.sendToTelegram(f.name)
-    toast.add({ severity: 'success', summary: t('apply.log.telegramSent', { name: f.name }), life: 3000 })
+    toast.add({ severity: 'success', summary: t('apply.log.telegramSent', { name: label(f.name) }), life: 3000 })
   } catch (err) {
     toast.add({ severity: 'error', summary: t('apply.log.telegramFailed'), detail: apiErrorMessage(err), life: 6000 })
   } finally {
@@ -319,6 +367,59 @@ async function sendToTelegram(f: LogFile) {
 function openLog(f: LogFile) {
   logFile.value = f
   logVisible.value = true
+}
+
+/** A log this big gets its size in orange: worth a look (or a clear). */
+const BIG_LOG = 10 * 1024 * 1024
+const totalSize = computed(() => files.value.reduce((sum, f) => sum + (f.size || 0), 0))
+/** Each log with its readable name and its tile, worked out once per list (not several times per row and render). */
+const logRows = computed(() => files.value.map((f) => ({ f, ...logTitle(f.name), look: logLook(f.name) })))
+
+const refreshing = ref(false)
+async function refreshLogs() {
+  refreshing.value = true
+  try {
+    await refresh()
+  } finally {
+    refreshing.value = false
+  }
+}
+
+/** Phones: the actions of one log in a menu. */
+const fileMenu = ref<InstanceType<typeof Menu> | null>(null)
+const menuFile = ref<LogFile | null>(null)
+const fileMenuItems = computed<MenuItem[]>(() => {
+  const f = menuFile.value
+  if (!f) return []
+  const tg = state.value?.telegram
+  return [
+    { label: t('apply.logs.view'), icon: 'pi pi-eye', command: () => openLog(f) },
+    { label: t('apply.log.download'), icon: 'pi pi-download', command: () => download(f) },
+    ...(tg?.bot
+      ? [{ label: tg.connected ? t('apply.log.telegram') : t('apply.log.telegramConnect'), icon: 'pi pi-telegram', disabled: !tg.connected || sending.value === f.name, command: () => sendToTelegram(f) }]
+      : []),
+  ]
+})
+async function openFileMenu(event: Event, f: LogFile) {
+  const target = event.currentTarget as HTMLElement
+  if (menuFile.value === f) return fileMenu.value?.toggle(event, target)
+  // Another row's ⋯ while the menu is open: close it and open it again, so it is placed at this row (a hide and a show
+  // in the same tick would leave it at the old row, with this row's actions)
+  fileMenu.value?.hide()
+  menuFile.value = f
+  await nextTick()
+  fileMenu.value?.show(event, target)
+}
+/** The link downloads by itself, except in the app installed on an iPhone: there it goes to the share sheet (a plain
+ *  download gets stuck in iOS's preview). */
+function onDownloadLink(e: MouseEvent, f: LogFile) {
+  if (!inIosApp()) return
+  e.preventDefault()
+  void download(f)
+}
+async function download(f: LogFile) {
+  // The file did not come: say so (a plain download would leave the user stuck in iOS's preview)
+  if ((await saveUrl(applyApi.downloadUrl(f.name), f.name, label(f.name))) === 'failed') toast.add({ severity: 'error', summary: t('common.loadFailed'), detail: label(f.name), life: 5000 })
 }
 
 async function resetCache() {
@@ -506,102 +607,318 @@ onBeforeUnmount(() => feed?.stop())
 .ap-tool--live {
   --tool: var(--p-yellow-600, #ca8a04);
 }
+/* Logs: an iOS inset grouped list. System colours (light / dark), Settings-like tiles, hairlines under the text. */
 .ap-logs {
+  --ap-fill: rgba(120, 120, 128, 0.12);
+  --ap-fill-soft: rgba(120, 120, 128, 0.07);
+  --ap-hairline: rgba(60, 60, 67, 0.14);
+  --ap-tint: #007aff;
+  --ap-red: #ff3b30;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  padding: 1.1rem 1.2rem;
-  border-radius: 18px;
+  gap: 0.75rem;
+  padding: 1.15rem 1.15rem 1rem;
+  border-radius: 22px;
   background: var(--p-content-background);
-  border: 1px solid var(--p-content-border-color);
+  border: 1px solid color-mix(in srgb, var(--p-content-border-color) 70%, transparent);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 10px 28px -16px rgba(15, 23, 42, 0.18);
+}
+html.app-dark .ap-logs {
+  --ap-fill: rgba(118, 118, 128, 0.24);
+  --ap-fill-soft: rgba(118, 118, 128, 0.12);
+  --ap-hairline: rgba(84, 84, 88, 0.5);
+  --ap-tint: #0a84ff;
+  --ap-red: #ff453a;
+  box-shadow: 0 10px 28px -16px rgba(0, 0, 0, 0.6);
 }
 .ap-logs__head {
   display: flex;
   align-items: center;
-  gap: 0.8rem;
+  gap: 0.85rem;
 }
-.ap-logs__head > div {
-  flex: 1;
-}
+/* Like the Console app's icon: a dark tile, a green glyph */
 .ap-logs__icon {
-  width: 2.6rem;
-  height: 2.6rem;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
   border-radius: 13px;
   display: grid;
   place-items: center;
-  color: var(--p-text-muted-color);
-  background: var(--p-content-hover-background, rgba(127, 127, 127, 0.1));
+  font-size: 1.05rem;
+  color: #32d74b;
+  background: linear-gradient(160deg, #48484a, #1c1c1e 70%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 6px 14px -6px rgba(0, 0, 0, 0.45);
+}
+.ap-logs__titles {
+  flex: 1;
+  min-width: 0;
 }
 .ap-logs__title {
   margin: 0;
-  font-size: 1.02rem;
+  font-size: 1.3rem;
   font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.2;
 }
 .ap-logs__sub {
-  margin: 0.1rem 0 0;
+  margin: 0.15rem 0 0;
   font-size: 0.82rem;
+  line-height: 1.35;
   color: var(--p-text-muted-color);
 }
-.ap-files {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
-  gap: 0 1.2rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ap-file {
+.ap-logs__actions {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.5rem 0.2rem;
-  border-bottom: 1px solid var(--p-content-border-color);
-}
-.ap-file a {
-  text-decoration: none;
-}
-.ap-file__tg:not(:disabled) {
-  color: #229ed9;
-}
-.ap-file__icon {
+  gap: 0.45rem;
   flex-shrink: 0;
+}
+.ap-pill,
+.ap-round,
+.ap-act {
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.12s ease,
+    background-color 0.15s ease,
+    opacity 0.15s ease;
+}
+.ap-pill:active:not(:disabled),
+.ap-round:active,
+.ap-act:active:not(:disabled) {
+  transform: scale(0.92);
+}
+.ap-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  height: 2rem;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ap-pill i {
+  font-size: 0.78rem;
+}
+.ap-pill--danger {
+  color: var(--ap-red);
+  background: color-mix(in srgb, var(--ap-red) 12%, transparent);
+}
+.ap-pill--danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ap-red) 18%, transparent);
+}
+.ap-pill:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.ap-round {
   width: 2rem;
   height: 2rem;
-  border-radius: 9px;
+  border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 0.85rem;
   color: var(--p-text-muted-color);
-  background: var(--p-content-hover-background, rgba(127, 127, 127, 0.1));
+  background: var(--ap-fill);
 }
-.ap-file__body {
+.ap-round:hover {
+  color: var(--p-text-color);
+}
+.ap-round i {
+  font-size: 0.85rem;
+}
+.ap-round--busy i {
+  animation: ap-spin 0.8s linear infinite;
+}
+@keyframes ap-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ap-logs__summary {
+  display: flex;
+  gap: 0.4rem;
+  margin: -0.15rem 0 0;
+}
+.ap-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.2rem 0.62rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-text-muted-color);
+  background: var(--ap-fill-soft);
+}
+.ap-chip i {
+  font-size: 0.7rem;
+}
+/* The list: one rounded group; on wide screens two columns of it, filled down the first column, then the
+   next, so the newest logs read top to bottom from the start (a grid would fill row by row, zig-zagging) */
+.ap-files {
+  columns: 2 22rem;
+  column-gap: 0;
+  margin: 0;
+  padding: 0.2rem 0;
+  list-style: none;
+  border-radius: 16px;
+  background: var(--ap-fill-soft);
+  overflow: hidden;
+}
+.ap-file {
+  position: relative;
+  break-inside: avoid;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 0.55rem 0 0.8rem;
+  transition: background-color 0.15s ease;
+}
+.ap-file:hover,
+.ap-file:has(.ap-file__main:active) {
+  background: var(--ap-fill-soft);
+}
+/* iOS separators: under the text only, not under the tile */
+.ap-file::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  inset-inline-start: calc(0.8rem + 30px + 0.8rem);
+  inset-inline-end: 0;
+  height: 1px;
+  background: var(--ap-hairline);
+  transform: scaleY(0.6);
+  transform-origin: bottom;
+}
+.ap-file:last-child::after {
+  display: none;
+}
+.ap-file__tile {
+  margin-inline-end: 0.45rem;
+}
+.ap-file__main {
   flex: 1;
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
   min-width: 0;
-  padding: 0;
+  padding: 0.62rem 0;
   border: 0;
   background: transparent;
   color: var(--p-text-color);
   font: inherit;
   text-align: start;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
-.ap-file__body b {
-  font-size: 0.86rem;
+.ap-file--empty .ap-file__main,
+.ap-file--empty .ap-file__tile {
+  opacity: 0.5;
+}
+.ap-file__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.06rem;
+}
+.ap-file__name {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.ap-part {
+  flex-shrink: 0;
+  padding: 0.05rem 0.42rem;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+}
+.ap-part--err {
+  color: var(--ap-red);
+  background: color-mix(in srgb, var(--ap-red) 12%, transparent);
+}
+.ap-part--out {
+  color: var(--p-text-muted-color);
+  background: var(--ap-fill);
+}
+.ap-file__text b {
+  min-width: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ap-file__body small {
-  font-size: 0.74rem;
+.ap-file__text small {
+  font-size: 0.76rem;
   color: var(--p-text-muted-color);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ap-file__dot {
+  margin: 0 0.15rem;
+  opacity: 0.7;
+}
+.ap-size--big {
+  color: #ff9500;
+  font-weight: 600;
+}
+/* Actions: tinted circles (wide screens), one ⋯ (phones) */
+.ap-file__acts {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.ap-act {
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  text-decoration: none;
+}
+.ap-act--blue {
+  color: var(--ap-tint);
+  background: color-mix(in srgb, var(--ap-tint) 11%, transparent);
+}
+.ap-act--gray {
+  color: var(--p-text-muted-color);
+  background: var(--ap-fill);
+}
+.ap-act--tg {
+  color: #229ed9;
+  background: rgba(34, 158, 217, 0.12);
+}
+.ap-act:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ap-act--more {
+  display: none;
+  color: var(--ap-tint);
+  background: color-mix(in srgb, var(--ap-tint) 11%, transparent);
 }
 .ap-empty {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 1rem 0;
+  gap: 0.8rem;
+  padding: 0.8rem;
   color: var(--p-text-muted-color);
 }
 .ap-run-enter-active,
@@ -626,6 +943,31 @@ onBeforeUnmount(() => feed?.stop())
   }
 }
 @media (max-width: 700px) {
+  /* Phones: the three tools side by side as equal tiles, icon over a label that may take two lines */
+  .ap-tools {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .ap-tool {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.35rem;
+    min-width: 0;
+    padding: 0.7rem 0.4rem;
+    border-radius: 14px;
+  }
+  .ap-tool :deep(.p-button-icon) {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+  .ap-tool :deep(.p-button-label) {
+    font-size: 0.76rem;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .ap-card--main {
     grid-column: auto;
   }
@@ -633,12 +975,51 @@ onBeforeUnmount(() => feed?.stop())
     width: 100%;
   }
   .ap-files {
-    grid-template-columns: minmax(0, 1fr);
+    columns: auto;
+  }
+  .ap-file__acts {
+    display: none;
+  }
+  .ap-act--more {
+    display: grid;
+  }
+  .ap-logs {
+    padding: 1rem 0.85rem 0.85rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ap-card {
+  .ap-card,
+  .ap-round--busy i {
     animation: none;
   }
+}
+</style>
+
+<style>
+/* The ⋯ menu (teleported to <body>, so not scoped): an iOS context menu, frosted */
+.ap-menu.p-menu {
+  min-width: 13.5rem;
+  padding: 0.3rem;
+  border-radius: 14px;
+  border: 0.5px solid rgba(60, 60, 67, 0.18);
+  background: color-mix(in srgb, var(--p-content-background) 80%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  backdrop-filter: blur(24px) saturate(1.8);
+  box-shadow: 0 16px 44px -10px rgba(0, 0, 0, 0.28);
+}
+.ap-menu .p-menu-item-link {
+  gap: 0.75rem;
+  padding: 0.68rem 0.8rem;
+  border-radius: 10px;
+  font-weight: 500;
+}
+.ap-menu .p-menu-item + .p-menu-item {
+  border-top: 0.5px solid rgba(60, 60, 67, 0.14);
+}
+.ap-menu .p-menu-item-icon {
+  color: var(--p-primary-color);
+}
+html.app-dark .ap-menu.p-menu {
+  border-color: rgba(84, 84, 88, 0.6);
 }
 </style>

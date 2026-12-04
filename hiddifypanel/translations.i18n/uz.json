@@ -702,7 +702,11 @@
         "empty": "Hozircha jurnallar yoʻq",
         "sub": "Serverda har bir amal nima qilgani.",
         "title": "Jurnallar",
-        "view": "Koʻrish"
+        "view": "Koʻrish",
+        "part": {
+          "err": "Xatolar",
+          "out": "Chiqish"
+        }
       },
       "minutes": "~{n} daq",
       "notStarted": "Ishga tushirib boʻlmadi",
@@ -1132,6 +1136,9 @@
       "format": "Formatlash",
       "increase": "Oshirish",
       "loadFailed": "Maʼlumotlarni yuklab boʻlmadi",
+      "noAnswer": "Server javob bermadi. Internetingiz o‘chiq yoki kuchsiz bo‘lishi mumkin: tekshirib, qayta urinib ko‘ring.",
+      "noAnswerTitle": "Ulanish yo‘q",
+      "retry": "Qayta urinish",
       "no": "Yoʻq",
       "noMatch": "Bu filtrlarga hech narsa mos kelmaydi",
       "noMatchHint": "Filtrni olib tashlang yoki qidiruvni oʻzgartirib koʻring.",

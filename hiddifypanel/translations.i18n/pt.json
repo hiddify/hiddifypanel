@@ -654,7 +654,11 @@
         "empty": "Ainda não há logs",
         "sub": "O que cada ação fez, direto do servidor.",
         "title": "Logs",
-        "view": "Ver"
+        "view": "Ver",
+        "part": {
+          "err": "Erros",
+          "out": "Saída"
+        }
       },
       "minutes": "~{n} min",
       "notStarted": "Não foi possível iniciar",
@@ -770,6 +774,7 @@
       "add": "Adicionar",
       "back": "Voltar",
       "cancel": "Cancelar",
+      "close": "Fechar",
       "collapse": "menos",
       "confirmDelete": "Tem certeza de que deseja excluir este item?",
       "copied": "Copiado",
@@ -787,6 +792,9 @@
       "format": "Formatar",
       "increase": "Aumentar",
       "loadFailed": "Falha ao carregar os dados",
+      "noAnswer": "O servidor não respondeu. Sua internet pode estar desligada ou fraca: verifique e tente de novo.",
+      "noAnswerTitle": "Sem conexão",
+      "retry": "Tentar de novo",
       "no": "Não",
       "noMatch": "Nada corresponde a estes filtros",
       "noMatchHint": "Tente remover um filtro ou alterar a pesquisa.",

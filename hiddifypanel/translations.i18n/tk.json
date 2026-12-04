@@ -702,7 +702,11 @@
         "empty": "Entek žurnal ýok",
         "sub": "Serwerden her amalyň näme edendigi.",
         "title": "Žurnallar",
-        "view": "Gör"
+        "view": "Gör",
+        "part": {
+          "err": "Ýalňyşlar",
+          "out": "Çykyş"
+        }
       },
       "minutes": "~{n} min",
       "notStarted": "Başladyp bolmady",
@@ -1132,6 +1136,9 @@
       "format": "Format",
       "increase": "Köpelt",
       "loadFailed": "Maglumatlary ýükläp bolmady",
+      "noAnswer": "Serwer jogap bermedi. Internetiňiz öçük ýa-da gowşak bolup biler: barlaň we täzeden synanyşyň.",
+      "noAnswerTitle": "Baglanyşyk ýok",
+      "retry": "Täzeden synanyş",
       "no": "Ýok",
       "noMatch": "Bu süzgüçlere hiç zat laýyk gelmeýär",
       "noMatchHint": "Süzgüji aýyryp ýa-da gözlegi üýtedip görüň.",

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** A log like a console: colours, follow the end, copy. `spans` are appended by the owner. */
-import { nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from 'primevue/usetoast'
 import Button from 'primevue/button'
@@ -9,6 +9,21 @@ import type { AnsiSpan } from '@/shared/utils/ansi'
 const props = defineProps<{ spans: AnsiSpan[]; height?: string; empty?: string }>()
 const { t } = useI18n()
 const toast = useToast()
+
+/** The spans cut into the log's own lines: each shown as a block, so a long line wraps under itself (indented), not as
+ *  if it were the next line. */
+const lines = computed(() => {
+  const out: AnsiSpan[][] = [[]]
+  for (const s of props.spans) {
+    s.text.split('\n').forEach((part, i) => {
+      if (i > 0) out.push([])
+      const text = part.replace(/\r$/, '')
+      if (text) out[out.length - 1].push({ ...s, text })
+    })
+  }
+  if (out.length > 1 && !out[out.length - 1].length) out.pop()
+  return out
+})
 
 const box = ref<HTMLElement | null>(null)
 const follow = ref(true)
@@ -56,7 +71,7 @@ defineExpose({ toEnd })
       <Button icon="pi pi-copy" text rounded size="small" severity="secondary" :aria-label="t('common.copy')" v-tooltip.top="t('common.copy')" :disabled="!spans.length" @click="copy" />
     </div>
     <div ref="box" class="term__body" :style="{ height: height ?? '24rem' }" @scroll.passive="onScroll">
-      <pre dir="ltr" :class="{ 'term__pre--nowrap': !wrap }"><template v-if="spans.length"><span v-for="(s, i) in spans" :key="i" :class="s.cls">{{ s.text }}</span></template><span v-else class="term__empty">{{ empty ?? t('apply.log.empty') }}</span></pre>
+      <pre dir="ltr" :class="{ 'term__pre--nowrap': !wrap }"><template v-if="spans.length"><span v-for="(line, li) in lines" :key="li" class="term__line"><span v-for="(s, i) in line" :key="i" :class="s.cls">{{ s.text }}</span></span></template><span v-else class="term__empty">{{ empty ?? t('apply.log.empty') }}</span></pre>
     </div>
     <Transition name="term-jump">
       <button v-if="!follow" type="button" class="term__jump" @click="toEnd"><i class="pi pi-arrow-down" />{{ t('apply.log.follow') }}</button>
@@ -120,6 +135,21 @@ defineExpose({ toEnd })
 .term__body .term__pre--nowrap {
   white-space: pre;
   overflow-wrap: normal;
+}
+/* One log line: a long one wraps with a hanging indent (its continuation sits under it, indented), and a faint rule
+   between lines shows where each one starts */
+.term__line {
+  display: block;
+  min-height: 1.5em;
+  padding-inline-start: 2.5ch;
+  text-indent: -2.5ch;
+}
+.term__line + .term__line {
+  border-top: 1px solid rgba(255, 255, 255, 0.04);
+}
+.term__pre--nowrap .term__line {
+  padding-inline-start: 0;
+  text-indent: 0;
 }
 .term__empty {
   color: #6b7686;

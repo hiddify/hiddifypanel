@@ -75,7 +75,7 @@ export const cleanIpApi = {
   },
   async switchSni(domainId: number, sni: string): Promise<RealityState> {
     // the server first tests a real REALITY connection through the site, then applies the configs
-    const { data } = await getHttp().post<RealityState>(`clean-ip/reality/${domainId}/switch/`, { sni }, { timeout: 60_000 })
+    const { data } = await getHttp().post<RealityState>(`clean-ip/reality/${domainId}/switch/`, { sni }, { timeout: 60_000, noRetry: true })
     return data
   },
   async network(): Promise<CleanIpNetwork> {
