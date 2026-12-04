@@ -18,6 +18,7 @@ import { initApiClient, getRouterBase } from './core/api/client'
 import { stripEmoji } from '@/shared/utils/emoji-icons'
 import { setupTelegramMiniApp } from './core/telegramMiniApp'
 import { keepTooltipsClearOfTopbar } from '@/shared/composables/keepTooltipsClearOfTopbar'
+import { closeOverlaysOnPageScroll } from '@/shared/composables/closeOverlaysOnScroll'
 
 // Opened from the Telegram bot: full screen on a phone (nothing happens in a plain browser)
 setupTelegramMiniApp()
@@ -56,6 +57,7 @@ async function bootstrap() {
     })
   app.mount('#app')
   keepTooltipsClearOfTopbar()
+  closeOverlaysOnPageScroll()
 }
 
 bootstrap().catch((err) => {
