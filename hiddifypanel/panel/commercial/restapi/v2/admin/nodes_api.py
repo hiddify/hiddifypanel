@@ -325,7 +325,15 @@ class NodeIpInfoApi(MethodView):
         own = sorted({d.domain for d in rows if d.fake_mode in (None, FakeMode.valid) and "*" not in d.domain})
         details = ip_details.describe_all(ips, refresh=refresh, domains=own)
         left = min((ip_details.ttl_left(ip) for ip in ips), default=0)
-        return {"node_id": node_id, "ips": details, "domains": domains, "refresh_in": left, "ttl": ip_details.TTL}
+        # Each domain's mode (direct, cdn, ...), for its colour in the list: the one set in Domains. A name used by
+        # several domains gets the first of direct, relay, cdn, worker, sub_link_only.
+        rank = {mode: i for i, mode in enumerate(["direct", "relay", "cdn", "worker", "sub_link_only"])}
+        modes: dict[str, str] = {}
+        for d in rows:
+            mode = str(d.mode)
+            if d.domain not in modes or rank.get(mode, 99) < rank.get(modes[d.domain], 99):
+                modes[d.domain] = mode
+        return {"node_id": node_id, "ips": details, "domains": domains, "domain_modes": modes, "refresh_in": left, "ttl": ip_details.TTL}
 
 
 class NodePingApi(MethodView):

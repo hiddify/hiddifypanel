@@ -18,6 +18,7 @@ import ServerLogo from './ServerLogo.vue'
 import { countryName } from '@/shared/utils/country'
 import { apiErrorMessage } from '@/core/api/client'
 import { nodesApi, type IpDetails, type NodeIpInfo, type ServerSpecs } from '@/features/nodes/api'
+import { KIND_META, kindOf, type DomainKind, type DomainMode } from '@/features/domains/api'
 import { companyLogo, logoColor } from '../company-logos'
 
 const props = defineProps<{ node: { id: number; title: string } | null }>()
@@ -27,6 +28,13 @@ const { t, locale } = useI18n()
 
 const info = ref<NodeIpInfo | null>(null)
 const loading = ref(false)
+/** A domain's mode colour and icon (KIND_META, as in Domains), from the mode the server sends; none for an unknown one. */
+function domainLook(domain: string): { kind: DomainKind; color: string; icon: string } | null {
+  const mode = info.value?.domain_modes?.[domain]
+  if (!mode || !['direct', 'cdn', 'relay', 'worker', 'sub_link_only'].includes(mode)) return null
+  const kind = kindOf(mode as DomainMode)
+  return { kind, color: KIND_META[kind].color, icon: KIND_META[kind].icon }
+}
 const error = ref('')
 const selected = ref(0)
 const completeOpen = ref(false)
@@ -1015,7 +1023,17 @@ const sections = computed(() =>
             <!-- the server's domains in the panel -->
             <h3 class="ips__heading">{{ t('dashboard.ipInfo.domains') }}</h3>
             <div class="ips__group ips__domains">
-              <span v-for="d in info!.domains" :key="d" class="ips__domain" dir="ltr"><i class="pi pi-link" />{{ d }}</span>
+              <!-- each in its mode's colour and icon, as in Domains (direct green, CDN orange...) -->
+              <span
+                v-for="d in info!.domains"
+                :key="d"
+                class="ips__domain"
+                :class="{ 'ips__domain--kind': domainLook(d) }"
+                :style="domainLook(d) ? { '--dm': domainLook(d)!.color } : undefined"
+                :title="domainLook(d) ? t(`domains.kind.${domainLook(d)!.kind}.name`) : undefined"
+                dir="ltr"
+                ><i :class="domainLook(d)?.icon ?? 'pi pi-link'" />{{ d }}</span
+              >
               <span v-if="!info!.domains.length" class="ips__muted">{{ t('dashboard.ipInfo.noDomains') }}</span>
             </div>
 
@@ -1543,6 +1561,15 @@ html.app-dark .ips__company {
 }
 .ips__domain i {
   font-size: 0.65rem;
+}
+/* In its mode's colour (KIND_META, as in Domains): a tinted capsule with a thin ring of the same colour */
+.ips__domain--kind {
+  color: color-mix(in srgb, var(--dm) 82%, var(--p-text-color));
+  background: color-mix(in srgb, var(--dm) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dm) 35%, transparent);
+}
+.ips__domain--kind i {
+  color: var(--dm);
 }
 
 /* Complete IP Info: the button, and the flags it opens in place */

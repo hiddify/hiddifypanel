@@ -186,6 +186,8 @@ export interface NodeIpInfo {
   node_id: number
   ips: IpDetails[]
   domains: string[]
+  /** Each domain's mode (direct, cdn, ...): its colour and icon in the list, as in Domains. (Older panels: missing.) */
+  domain_modes?: Record<string, string>
   /** Seconds until the panel looks the addresses up again */
   refresh_in: number
   ttl: number
