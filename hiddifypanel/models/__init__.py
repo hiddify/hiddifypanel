@@ -41,6 +41,7 @@ from .passkey import AdminPasskey
 from .server_ip import ServerIp
 from .tls_store import TlsStore
 from .bot_pref import BotPref
+from .quota_notice import QuotaNotice
 from .usage import AppliedUsageBatch, DailyUsage, UnsyncedUsage, UsageBatchItem, UserDailyUsage
 from .usage_data import UsageData
 from .user import ONE_GIG, User, UserDetail, UserMode

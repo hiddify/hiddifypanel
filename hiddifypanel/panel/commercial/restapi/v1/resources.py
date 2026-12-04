@@ -57,7 +57,16 @@ class AdminUserResource(Resource):
     def post(self):
         data = request.json
         uuid = data.get("uuid") or abort(422, "Parameter issue: 'uuid'")
-        AdminUser.add_or_update(**data)
+        from hiddifypanel import g
+        from hiddifypanel.database import db
+        from hiddifypanel.models.quota_notice import quota_snapshot, record_quota_changes
+
+        existing = AdminUser.by_uuid(uuid, create=False)
+        before = quota_snapshot(existing) if existing else None
+        admin = AdminUser.add_or_update(commit=False, **data)
+        db.session.flush()
+        record_quota_changes(admin, before, getattr(g, "account", None))  # the agent sees it in the bell
+        db.session.commit()
         hutils.node.parent.notify_childs_users_changed()
         return jsonify({"status": 200, "msg": "ok"})
 

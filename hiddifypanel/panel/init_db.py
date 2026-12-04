@@ -23,7 +23,27 @@ from hiddifypanel.proxy_v3.template_catalog.custom_proxy_presets import (
 )
 from hiddifypanel.proxy_v3.tls_store_sync import import_legacy_certificates, migrate_certs_to_data_cert
 
-MAX_DB_VERSION = 212
+MAX_DB_VERSION = 216
+
+
+def _v216(child_id):
+    """Quota notices (quota_notice): an agent sees in the bell when an admin above it raised or lowered its quotas."""
+    if child_id != 0:
+        return
+    from hiddifypanel.models.quota_notice import QuotaNotice
+
+    QuotaNotice.__table__.create(db.engine, checkfirst=True)
+
+
+def _v215(child_id):
+    """Admins' traffic limit (max_total_usage_GB) is the traffic they give out: their users' limits, plus what users used
+    before an admin reset, renewed or deleted them (AdminUser.spent_traffic, from 0 here)."""
+    if child_id != 0:
+        return
+    from hiddifypanel.models.admin import AdminUser
+
+    add_column(AdminUser.spent_traffic)
+    db.session.query(AdminUser).update({AdminUser.spent_traffic: 0})
 
 
 def _v212(child_id):

@@ -13,7 +13,7 @@ import json
 from loguru import logger
 
 from hiddifypanel.database import db
-from hiddifypanel.models import User
+from hiddifypanel.models import AdminUser, User
 
 from . import accounts, advanced
 from .accounts import Filter
@@ -143,8 +143,8 @@ def confirm_screen(ctx: Ctx, f: Filter, action: str, value: int) -> Screen:
 def _within_active_limit(admin, users: list[User], waking: list[User]) -> tuple[list[User], int]:
     """``users`` cut to the admin's room for active users: ``waking`` (the ones the action may turn on) while they fit,
     the others always."""
-    room = admin.room_to_activate(len(waking)) if waking else 0
-    left_out = {u.id for u in waking[room:]}
+    fit = {u.id for u in AdminUser.activations_that_fit(waking)}
+    left_out = {u.id for u in waking if u.id not in fit}
     return [u for u in users if u.id not in left_out], len(left_out)
 
 
@@ -184,6 +184,12 @@ def run(ctx: Ctx, f: Filter, action: str, value: int) -> tuple[int, int]:
         users, skipped = _within_active_limit(admin, users, [u for u in users if accounts.status(u) is accounts.Status.no_data])
     changed = []
     for u in users:
+        # More data, a renew or a reset gives traffic out again (max_total_usage_GB): only while it fits, one user at a
+        # time (the session flushes the users already changed, so they count)
+        extra = {"gb": lambda: min(u.usage_limit_GB + value, accounts.MAX_USAGE_GB) - u.usage_limit_GB}.get(action, lambda: (u.current_usage or 0) / 1024**3)
+        if action in ("gb", "renew", "reset") and not accounts.traffic_fits(u, extra()):
+            skipped += 1
+            continue
         match action:
             case "days":
                 accounts.add_days(u, value)
@@ -192,7 +198,7 @@ def run(ctx: Ctx, f: Filter, action: str, value: int) -> tuple[int, int]:
             case "renew":
                 accounts.renew(u)
             case "reset":
-                u.reset_usage()
+                u.reset_usage_by_admin()
             case "on":
                 u.enable = True
             case "off":

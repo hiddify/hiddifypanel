@@ -168,13 +168,34 @@ watch(visible, (open) => {
   limits.value = admin?.limits
     ? { ...admin.limits }
     : {
-        max_users: Math.min(DEFAULT_LIMIT, mine?.max_users ?? DEFAULT_LIMIT),
-        max_active_users: Math.min(DEFAULT_LIMIT, mine?.max_active_users ?? DEFAULT_LIMIT),
-        // Under a limited admin a sub-admin starts with the parent's own cap (it can not be unlimited).
+        // Quotas leave the parent's at once: a new sub-admin starts within what the parent has left
+        max_users: Math.min(DEFAULT_LIMIT, room('max_users') ?? DEFAULT_LIMIT),
+        max_active_users: Math.min(DEFAULT_LIMIT, room('max_active_users') ?? DEFAULT_LIMIT),
         max_online_users: mine?.max_online_users ?? null,
-        max_total_usage_GB: mine?.max_total_usage_GB ?? null,
+        // Under a limited parent it can not be unlimited: it starts with what is left
+        max_total_usage_GB: room('max_total_usage_GB'),
       }
 })
+
+/** The parent picked in the form (its row: its quotas and what it has left). */
+const parentRow = computed(() => props.tree?.admins.find((row) => row.uuid === Object.keys(parent.value)[0]) ?? null)
+const QUOTA_KEYS = ['max_users', 'max_active_users', 'max_total_usage_GB'] as const
+type QuotaField = (typeof QUOTA_KEYS)[number]
+/** The most this admin can get of a quota: what the parent has left, plus what it already has there (null: no cap). */
+function room(key: QuotaField): number | null {
+  const left = parentRow.value?.stats.quota_left?.[key]
+  if (left == null) return null
+  // What it already takes there: its limit (or, with none of its own, what it uses)
+  const already =
+    props.admin && props.admin.parent_uuid === parentRow.value?.uuid
+      ? (props.admin.limits?.[key] || props.admin.stats.quota_used?.[key] || 0)
+      : 0
+  return Math.max(0, Math.round((left + already) * 100) / 100)
+}
+/** The least an existing admin can get of a quota: what it already uses (its users and its sub-admins' quotas). */
+function quotaFloor(key: QuotaField): number {
+  return props.admin?.stats.quota_used?.[key] ?? 0
+}
 
 const nameError = computed(() => touched.value && !name.value.trim())
 const uuidError = computed(() => !editing.value && !UUID_RE.test(uuid.value.trim()))
@@ -188,11 +209,14 @@ const limitFields = computed(() =>
       { key: 'max_total_usage_GB', icon: 'pi pi-arrow-right-arrow-left', optional: true, suffix: unitLabel('GB') },
     ] as const
   ).map((field) => {
-    const mine = myLimits.value?.[field.key] ?? null
+    const quota = (QUOTA_KEYS as readonly string[]).includes(field.key)
+    const mine = quota ? room(field.key as QuotaField) : (myLimits.value?.[field.key] ?? null)
+    const least = quota ? quotaFloor(field.key as QuotaField) : 0
     const value = limits.value[field.key]
-    const tooHigh = mine !== null && (value === null ? field.optional : value > mine)
+    const tooHigh = mine !== null && (value === null ? field.optional : value > mine + 1e-9)
+    const tooLow = value !== null && least > 0 && value + 1e-9 < least
     const missing = !field.optional && value === null
-    return { ...field, mine, invalid: tooHigh || missing }
+    return { ...field, mine, least, invalid: tooHigh || tooLow || missing }
   }),
 )
 const configs = ref<AdditionalConfig[]>([])
@@ -365,7 +389,7 @@ async function submit() {
               <NumberStepper
                 v-model="limits[field.key]"
                 :input-id="`admin-${field.key}`"
-                :min="0"
+                :min="field.least || 0"
                 :max="field.mine ?? undefined"
                 :fraction-digits="field.key === 'max_total_usage_GB' ? 2 : 0"
                 :suffix="field.suffix"

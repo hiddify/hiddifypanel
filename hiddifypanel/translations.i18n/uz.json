@@ -501,8 +501,8 @@
         "show": "Parolni koʻrsatish",
         "username": "Foydalanuvchi nomi"
       },
-      "deleteMessage": "Bu admin oʻchiriladi va uning foydalanuvchilari sizga oʻtadi.",
-      "deleteMessageWithSubs": "Bu admin va uning {count} ta quyi admini oʻchiriladi, ularning foydalanuvchilari sizga oʻtadi. | Bu admin va uning {count} ta quyi admini oʻchiriladi, ularning foydalanuvchilari sizga oʻtadi.",
+      "deleteMessage": "Bu admin oʻchiriladi va uning foydalanuvchilari yuqoridagi adminga oʻtadi.",
+      "deleteMessageWithSubs": "Bu admin va uning {count} ta quyi admini oʻchiriladi, ularning foydalanuvchilari yuqoridagi adminga oʻtadi. | Bu admin va uning {count} ta quyi admini oʻchiriladi, ularning foydalanuvchilari yuqoridagi adminga oʻtadi.",
       "deleteTitle": "{name} oʻchirilsinmi?",
       "deleted": "{name} oʻchirildi",
       "empty": {
@@ -2477,7 +2477,35 @@
       "dismiss": "Yopish",
       "new": "Yangi",
       "title": "Bildirishnomalar",
-      "unread": "{n} ta yangi bildirishnoma | {n} ta yangi bildirishnoma"
+      "unread": "{n} ta yangi bildirishnoma | {n} ta yangi bildirishnoma",
+      "quota": {
+        "title": "Kvotangiz oʻzgardi",
+        "up": {
+          "max_total_usage_GB": "{by} sizga {n} GB qoʻshimcha trafik berdi.",
+          "max_users": "{by} sizga {n} ta qoʻshimcha foydalanuvchi berdi. | {by} sizga {n} ta qoʻshimcha foydalanuvchi berdi.",
+          "max_active_users": "{by} sizga {n} ta qoʻshimcha faol foydalanuvchi berdi. | {by} sizga {n} ta qoʻshimcha faol foydalanuvchi berdi."
+        },
+        "down": {
+          "max_total_usage_GB": "{by} kvotangizdan {n} GB trafikni ayirdi.",
+          "max_users": "{by} kvotangizdan {n} ta foydalanuvchini ayirdi. | {by} kvotangizdan {n} ta foydalanuvchini ayirdi.",
+          "max_active_users": "{by} kvotangizdan {n} ta faol foydalanuvchini ayirdi. | {by} kvotangizdan {n} ta faol foydalanuvchini ayirdi."
+        },
+        "limited": {
+          "max_total_usage_GB": "{by} trafik kvotangizni {total} GB qilib belgiladi.",
+          "max_users": "{by} foydalanuvchi kvotangizni {total} ta qilib belgiladi.",
+          "max_active_users": "{by} faol foydalanuvchi kvotangizni {total} ta qilib belgiladi."
+        },
+        "unlimited": {
+          "max_total_usage_GB": "{by} trafik chegarangizni olib tashladi.",
+          "max_users": "{by} foydalanuvchi chegarangizni olib tashladi.",
+          "max_active_users": "{by} faol foydalanuvchi chegarangizni olib tashladi."
+        },
+        "now": {
+          "max_total_usage_GB": "Trafik kvotangiz endi {total} GB.",
+          "max_users": "Foydalanuvchi kvotangiz endi {total} ta.",
+          "max_active_users": "Faol foydalanuvchi kvotangiz endi {total} ta."
+        }
+      }
     },
     "operatorIps": {
       "add": "Qoʻshish",
@@ -4870,7 +4898,6 @@
     "up_starting": "Yangilanish boshlanmoqda…",
     "bl_no_key": "Bu telefonda qulf kalitingiz yo‘q. Qulflarni qayta sozlash uchun admin havolangizni paneldan yana oching.",
     "bu_expired": "Bu tasdiq endi amal qilmaydi (avval bosilgan yoki eskirgan). Amalni qaytadan tanlang.",
-    "am_at_your_limit": "Sizning limitingiz {n}: sizga qarashli admin bundan ko‘p ola olmaydi.",
     "bl_no_page": "Bu amal qulflangan va barmoq izi sahifasini ochib bo‘lmaydi: panelga yaroqli sertifikatli domen kerak."
   },
   "cdn": "🔀 CDN (Cloudflare Proxy, ...)",

@@ -53,15 +53,6 @@ def visible(ctx: Ctx, admin_id: int) -> AdminUser | None:
     return next((a for a in under(ctx) if a.id == admin_id), None)
 
 
-def own_limit(ctx: Ctx, key: str) -> int | None:
-    """The admin's own ``key`` limit, which nobody under them may pass (as the panel's Admins page); None: no limit
-    (the owner and super admins, or 0 = unlimited)."""
-    admin = ctx.admin
-    if admin is None or admin.mode == AdminMode.super_admin:
-        return None
-    return getattr(admin, key, None) or None
-
-
 def _users(a: AdminUser, *, active: bool = True) -> tuple[int, int]:
     """(all, active) users of ``a``; the list asks only the count (the database), the card the active ones too."""
     query = a.recursive_users_query()
@@ -111,7 +102,9 @@ def card_screen(ctx: Ctx, a: AdminUser, note: str | None = None) -> Screen:
         f"{'🟢' if a.enable else '⛔️'} {ctx.tr(T.am_on if a.enable else T.am_off)}",
         f"👥 {ctx.tr(T.am_users, active=active, total=total)}",
         f"📏 {ctx.tr(T.am_limits, users=a.max_users, active=a.max_active_users)}",
-        f"📊 {ctx.tr(T.traffic_total)}: {fmt_gb(a.total_usage_GB(), ctx.lang)}" + (f" / {fmt_gb(a.max_total_usage_GB, ctx.lang)}" if a.max_total_usage_GB else ""),
+        # With a traffic limit: the traffic given out, which is what the limit counts (as the panel's Admins page)
+        f"📊 {ctx.tr(T.traffic_total)}: "
+        + (f"{fmt_gb(a.given_traffic_GB(), ctx.lang)} / {fmt_gb(a.max_total_usage_GB, ctx.lang)}" if a.max_total_usage_GB else fmt_gb(a.total_usage_GB(), ctx.lang)),
     ]
     if parent and ctx.admin and parent.id != ctx.admin.id:
         lines.append(f"↖️ {ctx.tr(T.am_under, name=h(parent.name))}")
@@ -129,6 +122,21 @@ def card_screen(ctx: Ctx, a: AdminUser, note: str | None = None) -> Screen:
     return Screen("\n".join(lines), keyboard(*rows))
 
 
+def _up_to_left(parent: AdminUser, key: str, wanted: int) -> int:
+    """``wanted``, or what ``parent`` has left of its ``key`` quota when that is less."""
+    left = parent.quota_left(key)
+    return wanted if left is None else max(0, min(wanted, int(left)))
+
+
+def has_quota_left(admin: AdminUser) -> bool:
+    """Whether ``admin`` has some of every quota left to give a new agent (users, active users, traffic)."""
+    for key in AdminUser.QUOTA_KEYS:
+        left = admin.quota_left(key)
+        if left is not None and left < (0.01 if key == "max_total_usage_GB" else 1):
+            return False
+    return True
+
+
 def create_agent(ctx: Ctx, name: str) -> AdminUser:
     admin = ctx.admin
     assert admin
@@ -141,10 +149,17 @@ def create_agent(ctx: Ctx, name: str) -> AdminUser:
         parent_admin_id=admin.id,
         can_add_admin=False,
         capabilities=caps.merge_for_actor(admin, {}, existing=None, creating=True),
-        max_users=min(100, own_limit(ctx, "max_users") or 100),
-        max_active_users=min(100, own_limit(ctx, "max_active_users") or 100),
+        # Its quotas leave its creator's at once: at most what the creator has left
+        max_users=_up_to_left(admin, "max_users", 100),
+        max_active_users=_up_to_left(admin, "max_active_users", 100),
+        # Under a traffic-limited creator it can not be unlimited (as the panel): it starts with up to 10 GB of what is left
+        max_total_usage_GB=None if (left_GB := admin.quota_left("max_total_usage_GB")) is None else min(10.0, round(left_GB, 2)),
     )
     db.session.add(agent)
+    db.session.flush()
+    from hiddifypanel.models.quota_notice import record_quota_changes
+
+    record_quota_changes(agent, None, admin)  # the new agent sees what it was given
     db.session.commit()
     from hiddifypanel import hutils
 
@@ -189,11 +204,17 @@ def show_admin_card(ctx: Ctx, args: list[str]) -> None:
         case "users" | "active" if value in LIMIT_STEPS:
             key = "max_users" if action == "users" else "max_active_users"
             now = getattr(a, key) or 0
-            cap = own_limit(ctx, key)
-            new = min(now + value, cap or MAX_LIMIT)
-            if new <= now:  # already at the admin's own limit: theirs is the most they can give
-                return ctx.toast(ctx.tr(T.am_at_your_limit, n=cap or MAX_LIMIT), alert=True)
+            # The raise leaves its parent's quota at once: at most what the parent has left
+            parent = a.parent_admin
+            left = parent.quota_left(key) if parent is not None else None
+            new = min(now + value, MAX_LIMIT, now + int(left) if left is not None else MAX_LIMIT)
+            if new <= now:
+                return ctx.toast(ctx.tr(T.limit_reached), alert=True)
+            from hiddifypanel.models.quota_notice import quota_snapshot, record_quota_changes
+
+            before = quota_snapshot(a)
             setattr(a, key, new)
+            record_quota_changes(a, before, ctx.admin)  # the agent sees it in the panel's bell
             note = ctx.tr(T.am_limit_up, n=new - now)
         case _:
             return ctx.toast(ctx.tr(T.unknown))
@@ -220,5 +241,9 @@ def on_name(ctx: Ctx, text: str) -> None:
     """The typed name of the new agent."""
     if not allowed(ctx) or not can_create(ctx) or accounts.is_read_only():
         return
+    # Its quotas leave the creator's at once: nothing left to give, no new agent
+    assert ctx.admin
+    if not has_quota_left(ctx.admin):
+        return ctx.toast(ctx.tr(T.limit_reached), alert=True)
     agent = create_agent(ctx, text)
     ctx.show(card_screen(ctx, agent, ctx.tr(T.am_created, name=agent.name)))

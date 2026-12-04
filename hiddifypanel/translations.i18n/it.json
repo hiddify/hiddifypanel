@@ -501,8 +501,8 @@
         "show": "Mostra password",
         "username": "Nome utente"
       },
-      "deleteMessage": "Questo amministratore viene eliminato e i suoi utenti passano a te.",
-      "deleteMessageWithSubs": "Questo amministratore e il suo {count} sub-amministratore vengono eliminati e i loro utenti passano a te. | Questo amministratore e i suoi {count} sub-amministratori vengono eliminati e i loro utenti passano a te.",
+      "deleteMessage": "Questo amministratore viene eliminato e i suoi utenti passano all'amministratore superiore.",
+      "deleteMessageWithSubs": "Questo amministratore e il suo {count} sub-amministratore vengono eliminati e i loro utenti passano all'amministratore superiore. | Questo amministratore e i suoi {count} sub-amministratori vengono eliminati e i loro utenti passano all'amministratore superiore.",
       "deleteTitle": "Eliminare {name}?",
       "deleted": "{name} eliminato",
       "empty": {
@@ -2477,7 +2477,35 @@
       "dismiss": "Ignora",
       "new": "Nuova",
       "title": "Notifiche",
-      "unread": "{n} nuova notifica | {n} nuove notifiche"
+      "unread": "{n} nuova notifica | {n} nuove notifiche",
+      "quota": {
+        "title": "La tua quota è cambiata",
+        "up": {
+          "max_total_usage_GB": "{by} ti ha dato {n} GB di traffico in più.",
+          "max_users": "{by} ti ha dato {n} utente in più. | {by} ti ha dato {n} utenti in più.",
+          "max_active_users": "{by} ti ha dato {n} utente attivo in più. | {by} ti ha dato {n} utenti attivi in più."
+        },
+        "down": {
+          "max_total_usage_GB": "{by} ti ha tolto {n} GB di traffico.",
+          "max_users": "{by} ha tolto {n} utente dalla tua quota. | {by} ha tolto {n} utenti dalla tua quota.",
+          "max_active_users": "{by} ha tolto {n} utente attivo dalla tua quota. | {by} ha tolto {n} utenti attivi dalla tua quota."
+        },
+        "limited": {
+          "max_total_usage_GB": "{by} ha impostato la tua quota di traffico a {total} GB.",
+          "max_users": "{by} ha impostato la tua quota di utenti a {total}.",
+          "max_active_users": "{by} ha impostato la tua quota di utenti attivi a {total}."
+        },
+        "unlimited": {
+          "max_total_usage_GB": "{by} ha rimosso il tuo limite di traffico.",
+          "max_users": "{by} ha rimosso il tuo limite di utenti.",
+          "max_active_users": "{by} ha rimosso il tuo limite di utenti attivi."
+        },
+        "now": {
+          "max_total_usage_GB": "La tua quota di traffico ora è di {total} GB.",
+          "max_users": "La tua quota di utenti ora è di {total}.",
+          "max_active_users": "La tua quota di utenti attivi ora è di {total}."
+        }
+      }
     },
     "operatorIps": {
       "add": "Aggiungi",
@@ -4870,7 +4898,6 @@
     "up_starting": "Avvio dell'aggiornamento…",
     "bl_no_key": "Questo telefono non ha la tua chiave di blocco. Riapri il link da amministratore dal pannello per impostare di nuovo i blocchi.",
     "bu_expired": "Questa conferma non è più valida (già premuta o scaduta). Scegli di nuovo l'azione.",
-    "am_at_your_limit": "Il tuo limite è {n}: un admin sotto di te non può averne di più.",
     "bl_no_page": "Questa azione è bloccata e la pagina dell'impronta digitale non può aprirsi: il pannello richiede un dominio con un certificato valido."
   },
   "cdn": "🔀 CDN (proxy Cloudflare, ...)",

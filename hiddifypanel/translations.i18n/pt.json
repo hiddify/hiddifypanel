@@ -460,8 +460,8 @@
         "show": "Mostrar senha",
         "username": "Nome de usuário"
       },
-      "deleteMessage": "Este administrador é excluído e seus usuários passam para você.",
-      "deleteMessageWithSubs": "Este administrador e seu {count} subadministrador são excluídos, e os usuários deles passam para você. | Este administrador e seus {count} subadministradores são excluídos, e os usuários deles passam para você.",
+      "deleteMessage": "Este administrador é excluído e seus usuários passam para o administrador acima.",
+      "deleteMessageWithSubs": "Este administrador e seu {count} subadministrador são excluídos, e os usuários deles passam para o administrador acima. | Este administrador e seus {count} subadministradores são excluídos, e os usuários deles passam para o administrador acima.",
       "deleteTitle": "Excluir {name}?",
       "deleted": "{name} excluído",
       "empty": {
@@ -542,7 +542,7 @@
         "total": "Total",
         "totalHint": "Todos os usuários, do número permitido",
         "traffic": "Tráfego",
-        "trafficHint": "Tráfego usado por todos esses usuários desde o último reinício, do total permitido"
+        "trafficHint": "Tráfego dado a todos esses usuários (seus limites de dados, mais o que usaram antes de um reset, renovação ou exclusão), do total permitido"
       },
       "mode": {
         "admin": "Administrador",
@@ -1584,7 +1584,35 @@
       "dismiss": "Dispensar",
       "new": "Nova",
       "title": "Notificações",
-      "unread": "{n} nova notificação | {n} novas notificações"
+      "unread": "{n} nova notificação | {n} novas notificações",
+      "quota": {
+        "title": "Sua cota foi alterada",
+        "up": {
+          "max_total_usage_GB": "{by} deu a você mais {n} GB de tráfego.",
+          "max_users": "{by} deu a você mais {n} usuário. | {by} deu a você mais {n} usuários.",
+          "max_active_users": "{by} deu a você mais {n} usuário ativo. | {by} deu a você mais {n} usuários ativos."
+        },
+        "down": {
+          "max_total_usage_GB": "{by} tirou {n} GB de tráfego da sua cota.",
+          "max_users": "{by} tirou {n} usuário da sua cota. | {by} tirou {n} usuários da sua cota.",
+          "max_active_users": "{by} tirou {n} usuário ativo da sua cota. | {by} tirou {n} usuários ativos da sua cota."
+        },
+        "limited": {
+          "max_total_usage_GB": "{by} definiu sua cota de tráfego em {total} GB.",
+          "max_users": "{by} definiu sua cota de usuários em {total}.",
+          "max_active_users": "{by} definiu sua cota de usuários ativos em {total}."
+        },
+        "unlimited": {
+          "max_total_usage_GB": "{by} removeu seu limite de tráfego.",
+          "max_users": "{by} removeu seu limite de usuários.",
+          "max_active_users": "{by} removeu seu limite de usuários ativos."
+        },
+        "now": {
+          "max_total_usage_GB": "Sua cota de tráfego agora é de {total} GB.",
+          "max_users": "Sua cota de usuários agora é de {total}.",
+          "max_active_users": "Sua cota de usuários ativos agora é de {total}."
+        }
+      }
     },
     "outbounds": {
       "add": "Adicionar outbound",
@@ -3636,7 +3664,6 @@
     "up_starting": "Iniciando a atualização…",
     "bl_no_key": "Este telefone não tem a sua chave de bloqueio. Abra novamente o seu link de administrador no painel para configurar os bloqueios de novo.",
     "bu_expired": "Essa confirmação não é mais válida (já foi usada ou está antiga). Escolha a ação novamente.",
-    "am_at_your_limit": "O seu próprio limite é {n}: um administrador abaixo de você não pode receber mais.",
     "bl_no_page": "Esta ação está bloqueada e a página da impressão digital não pode ser aberta: o painel precisa de um domínio com certificado válido."
   },
   "cdn": "CDN (Cloudflare Proxy, ...)",

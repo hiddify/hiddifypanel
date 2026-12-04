@@ -501,8 +501,8 @@
         "show": "Parolayı göster",
         "username": "Kullanıcı adı"
       },
-      "deleteMessage": "Bu yönetici silinir ve kullanıcıları size devredilir.",
-      "deleteMessageWithSubs": "Bu yönetici ve {count} alt yöneticisi silinir, kullanıcıları size devredilir. | Bu yönetici ve {count} alt yöneticisi silinir, kullanıcıları size devredilir.",
+      "deleteMessage": "Bu yönetici silinir ve kullanıcıları üstündeki yöneticiye devredilir.",
+      "deleteMessageWithSubs": "Bu yönetici ve {count} alt yöneticisi silinir, kullanıcıları üstündeki yöneticiye devredilir. | Bu yönetici ve {count} alt yöneticisi silinir, kullanıcıları üstündeki yöneticiye devredilir.",
       "deleteTitle": "{name} silinsin mi?",
       "deleted": "{name} silindi",
       "empty": {
@@ -2477,7 +2477,35 @@
       "dismiss": "Kapat",
       "new": "Yeni",
       "title": "Bildirimler",
-      "unread": "{n} yeni bildirim | {n} yeni bildirim"
+      "unread": "{n} yeni bildirim | {n} yeni bildirim",
+      "quota": {
+        "title": "Kotanız değişti",
+        "up": {
+          "max_total_usage_GB": "{by} size {n} GB ek trafik verdi.",
+          "max_users": "{by} size {n} ek kullanıcı verdi. | {by} size {n} ek kullanıcı verdi.",
+          "max_active_users": "{by} size {n} ek etkin kullanıcı verdi. | {by} size {n} ek etkin kullanıcı verdi."
+        },
+        "down": {
+          "max_total_usage_GB": "{by} kotanızdan {n} GB trafik azalttı.",
+          "max_users": "{by} kotanızdan {n} kullanıcı azalttı. | {by} kotanızdan {n} kullanıcı azalttı.",
+          "max_active_users": "{by} kotanızdan {n} etkin kullanıcı azalttı. | {by} kotanızdan {n} etkin kullanıcı azalttı."
+        },
+        "limited": {
+          "max_total_usage_GB": "{by} trafik kotanızı {total} GB olarak belirledi.",
+          "max_users": "{by} kullanıcı kotanızı {total} olarak belirledi.",
+          "max_active_users": "{by} etkin kullanıcı kotanızı {total} olarak belirledi."
+        },
+        "unlimited": {
+          "max_total_usage_GB": "{by} trafik sınırınızı kaldırdı.",
+          "max_users": "{by} kullanıcı sınırınızı kaldırdı.",
+          "max_active_users": "{by} etkin kullanıcı sınırınızı kaldırdı."
+        },
+        "now": {
+          "max_total_usage_GB": "Trafik kotanız artık {total} GB.",
+          "max_users": "Kullanıcı kotanız artık {total}.",
+          "max_active_users": "Etkin kullanıcı kotanız artık {total}."
+        }
+      }
     },
     "operatorIps": {
       "add": "Ekle",
@@ -4870,7 +4898,6 @@
     "up_starting": "Güncelleme başlatılıyor…",
     "bl_no_key": "Bu telefonda kilit anahtarınız yok. Kilitleri yeniden ayarlamak için yönetici bağlantınızı panelden tekrar açın.",
     "bu_expired": "Bu onay artık geçerli değil (zaten basıldı veya eski). İşlemi yeniden seçin.",
-    "am_at_your_limit": "Kendi limitiniz {n}: size bağlı bir yönetici bundan fazlasını alamaz.",
     "bl_no_page": "Bu işlem kilitli ve parmak izi sayfası açılamıyor: panelin geçerli sertifikaya sahip bir alan adına ihtiyacı var."
   },
   "cdn": "🔀 CDN (Cloudflare Proxy, ...)",

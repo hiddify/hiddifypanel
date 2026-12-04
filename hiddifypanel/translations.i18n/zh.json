@@ -460,8 +460,8 @@
         "show": "显示密码",
         "username": "用户名"
       },
-      "deleteMessage": "该管理员将被删除，其用户将转移给您。",
-      "deleteMessageWithSubs": "该管理员及其 {count} 个子管理员将被删除，其用户将转移给您。 | 该管理员及其 {count} 个子管理员将被删除，其用户将转移给您。",
+      "deleteMessage": "该管理员将被删除，其用户将转移给上级管理员。",
+      "deleteMessageWithSubs": "该管理员及其 {count} 个子管理员将被删除，其用户将转移给上级管理员。 | 该管理员及其 {count} 个子管理员将被删除，其用户将转移给上级管理员。",
       "deleteTitle": "删除 {name}？",
       "deleted": "{name} 已删除",
       "empty": {
@@ -542,7 +542,7 @@
         "total": "总计",
         "totalHint": "全部用户，占允许数量",
         "traffic": "流量",
-        "trafficHint": "所有这些用户自上次重置以来已用的流量，占允许总量"
+        "trafficHint": "已分配给所有这些用户的流量（他们的流量额度，加上重置、续期或删除前已使用的部分），占允许总量"
       },
       "mode": {
         "admin": "管理员",
@@ -1584,7 +1584,35 @@
       "dismiss": "关闭",
       "new": "新",
       "title": "通知",
-      "unread": "{n} 条新通知 | {n} 条新通知"
+      "unread": "{n} 条新通知 | {n} 条新通知",
+      "quota": {
+        "title": "你的配额已变更",
+        "up": {
+          "max_total_usage_GB": "{by} 为你增加了 {n} GB 流量。",
+          "max_users": "{by} 为你增加了 {n} 个用户。 | {by} 为你增加了 {n} 个用户。",
+          "max_active_users": "{by} 为你增加了 {n} 个活跃用户。 | {by} 为你增加了 {n} 个活跃用户。"
+        },
+        "down": {
+          "max_total_usage_GB": "{by} 从你的配额中扣除了 {n} GB 流量。",
+          "max_users": "{by} 从你的配额中扣除了 {n} 个用户。 | {by} 从你的配额中扣除了 {n} 个用户。",
+          "max_active_users": "{by} 从你的配额中扣除了 {n} 个活跃用户。 | {by} 从你的配额中扣除了 {n} 个活跃用户。"
+        },
+        "limited": {
+          "max_total_usage_GB": "{by} 将你的流量配额设为 {total} GB。",
+          "max_users": "{by} 将你的用户配额设为 {total}。",
+          "max_active_users": "{by} 将你的活跃用户配额设为 {total}。"
+        },
+        "unlimited": {
+          "max_total_usage_GB": "{by} 取消了你的流量限制。",
+          "max_users": "{by} 取消了你的用户数限制。",
+          "max_active_users": "{by} 取消了你的活跃用户数限制。"
+        },
+        "now": {
+          "max_total_usage_GB": "你的流量配额现为 {total} GB。",
+          "max_users": "你的用户配额现为 {total}。",
+          "max_active_users": "你的活跃用户配额现为 {total}。"
+        }
+      }
     },
     "operatorIps": {
       "name": {
@@ -3645,7 +3673,6 @@
     "up_starting": "正在开始更新…",
     "bl_no_key": "这部手机上没有你的锁密钥。请再次从面板打开你的管理员链接，重新设置锁。",
     "bu_expired": "该确认已失效（已被点击或已过期）。请重新选择操作。",
-    "am_at_your_limit": "您自己的上限是 {n}，您名下的管理员不能获得更多。",
     "bl_no_page": "此操作已锁定，指纹页面无法打开：面板需要一个带有有效证书的域名。"
   },
   "cdn": "🔀 CDN（Cloudflare 代理，...）",

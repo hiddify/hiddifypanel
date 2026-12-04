@@ -1,3 +1,5 @@
+from hiddifypanel.database import db
+from hiddifypanel.models.quota_notice import record_quota_changes
 from apiflask import abort
 from flask.views import MethodView
 
@@ -32,6 +34,9 @@ class AdminUsersApi(MethodView):
         if not payload.get("parent_admin_uuid"):
             payload["parent_admin_uuid"] = g.account.uuid
 
-        admin = AdminUser.add_or_update(**payload) or abort(502, "Unknown issue: Admin is not added")
+        admin = AdminUser.add_or_update(commit=False, **payload) or abort(502, "Unknown issue: Admin is not added")
+        db.session.flush()
+        record_quota_changes(admin, None, g.account)  # the new agent sees what it was given
+        db.session.commit()
         hutils.node.parent.notify_childs_users_changed()
         return admin_schema_for_caller(admin)

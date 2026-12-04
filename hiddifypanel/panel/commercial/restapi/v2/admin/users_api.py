@@ -6,10 +6,12 @@ from hiddifypanel import admin_capabilities as caps
 from hiddifypanel import g, hutils
 from hiddifypanel.auth import login_required
 from hiddifypanel.drivers import user_driver
-from hiddifypanel.models import User
+from hiddifypanel.models import AdminUser, User
+from hiddifypanel.models.user import ONE_GIG
 from hiddifypanel.models.role import Role
 
 from . import resolve_added_by_uuid
+from .users_page_api import require_given_traffic
 from .schema import PostUserSchema, UserSchema
 
 
@@ -34,12 +36,6 @@ class UsersApi(MethodView):
         if payload.get("preferred_outbound_slug"):
             caps.require(caps.OVERRIDE_PREFERRED_OUTBOUND)
 
-        if not g.account.can_have_more_users():
-            abort(
-                400,
-                "User limit reached: you (or an admin above you) reached the max users, active users or total traffic",
-            )
-
         if payload.get("uuid"):
             existing = User.query.filter(User.uuid == payload["uuid"]).first()
             if existing and not existing.deleted:
@@ -48,6 +44,14 @@ class UsersApi(MethodView):
                 existing.purge(commit=False)
 
         payload["added_by_uuid"] = resolve_added_by_uuid(payload.get("added_by_uuid"))
+        # Its data is given out by its owner and the admins above (max_total_usage_GB)
+        owner = AdminUser.by_uuid(payload["added_by_uuid"]) if payload.get("added_by_uuid") else g.account
+        if not owner.can_have_more_users():
+            abort(400, "User limit reached: you have no users, active users or traffic left")
+        # (no usage_limit_GB sent: the user gets the column default, which is given out too)
+        limit_GB = payload.get("usage_limit_GB")
+        new_limit = int(limit_GB * ONE_GIG) if limit_GB is not None else User.__table__.c.usage_limit.default.arg
+        require_given_traffic(None, owner.id, 0, new_limit, 0)
 
         dbuser = User.add_or_update(**payload) or abort(502, "Unknown issue: User is not added")
         user_driver.add_client(dbuser)

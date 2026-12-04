@@ -378,9 +378,9 @@ const nearLimit = computed(() => {
   if (!m?.limits) return false
   return [
     meterTone(m.stats.online, m.limits.max_online_users),
-    meterTone(m.stats.active, m.limits.max_active_users),
-    meterTone(m.stats.total, m.limits.max_users),
-    meterTone(m.stats.usage_GB, m.limits.max_total_usage_GB),
+    meterTone(m.stats.quota_used?.max_active_users ?? m.stats.active, m.limits.max_active_users),
+    meterTone(m.stats.quota_used?.max_users ?? m.stats.total, m.limits.max_users),
+    meterTone(m.stats.quota_used?.max_total_usage_GB ?? m.stats.usage_GB, m.limits.max_total_usage_GB),
   ].some((tone) => tone === 'danger')
 })
 /** A new password may not contain these (same rule as the server). */

@@ -141,11 +141,13 @@ def _reset_priodic_usage() -> bool:
                 send_bot_message(user)
 
     # Admins: the traffic of their users and their sub-admins' users, on its own period (counted from its first traffic).
-    for admin in db.session.query(AdminUser).filter(AdminUser.usage_mode != UserMode.no_reset, AdminUser.start_date != None).all():
-        if admin.usage_should_reset():
-            logger.info(f"reseting admin usage for {admin.uuid}")
-            admin.reset_usage()
-            db_change = True
+    # Deepest first: a sub-admin's last-period spending moves up to its parent before the parent's own reset (the same
+    # day) clears that period, never into the parent's new one.
+    due = [a for a in db.session.query(AdminUser).filter(AdminUser.usage_mode != UserMode.no_reset, AdminUser.start_date != None).all() if a.usage_should_reset()]
+    for admin in sorted(due, key=lambda a: -len(a.limited_ancestors())):
+        logger.info(f"reseting admin usage for {admin.uuid}")
+        admin.reset_usage()
+        db_change = True
 
     if db_change:
         db.session.commit()

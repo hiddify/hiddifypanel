@@ -1,8 +1,10 @@
+from hiddifypanel.database import db
+from hiddifypanel.models.quota_notice import quota_snapshot, record_quota_changes
 from apiflask import abort
 from flask.views import MethodView
 
 from hiddifypanel import current_app as app
-from hiddifypanel import hutils
+from hiddifypanel import g, hutils
 from hiddifypanel.auth import login_required
 from hiddifypanel.models import AdminUser, Role
 
@@ -43,7 +45,10 @@ class AdminUserApi(MethodView):
         # Only touch parent when the client sent it (avoids resetting parent to owner on unrelated patches).
         if "parent_admin_uuid" in requested:
             payload["parent_admin_uuid"] = requested["parent_admin_uuid"]
-        admin = AdminUser.add_or_update(True, old_uuid=uuid, **payload) or abort(502, "Unknown issue: Admin is not patched")
+        quota_before = quota_snapshot(admin)
+        admin = AdminUser.add_or_update(False, old_uuid=uuid, **payload) or abort(502, "Unknown issue: Admin is not patched")
+        record_quota_changes(admin, quota_before, g.account)  # the agent sees what was raised or lowered
+        db.session.commit()
         hutils.node.parent.notify_childs_users_changed()
         return admin_schema_for_caller(admin)
 
