@@ -28,23 +28,33 @@ const { t, locale } = useI18n()
 
 const info = ref<NodeIpInfo | null>(null)
 const loading = ref(false)
-/** A direct domain that is not a real one of this server stands out: fake TLS red, Reality violet (as in Domains). */
+/** A direct domain that is not a real one of this server stands out: Reality violet (as in Domains), fake TLS red
+ *  (Domains shows it orange, which here is CDN's colour). */
 const DIRECT_TLS_LOOK: Record<string, { color: string; icon: string }> = {
   fake: { color: 'var(--p-red-500, #ef4444)', icon: 'pi pi-clone' },
   reality: { color: 'var(--p-violet-500, #8b5cf6)', icon: 'pi pi-eye-slash' },
 }
-/** A domain's colour, icon and name: its mode's (KIND_META, as in Domains), a direct one on fake TLS or Reality its
- *  own; none for an unknown mode (an older panel). */
-function domainLook(domain: string): { color: string; icon: string; label: string } | null {
-  const mode = info.value?.domain_modes?.[domain]
-  if (!mode || !['direct', 'cdn', 'relay', 'worker', 'sub_link_only'].includes(mode)) return null
-  const kind: DomainKind = kindOf(mode as DomainMode)
-  const kindName = t(`domains.kind.${kind}.name`)
-  const tls = info.value?.domain_tls?.[domain]
-  const special = kind === 'direct' && tls ? DIRECT_TLS_LOOK[tls] : undefined
-  if (special) return { ...special, label: `${kindName} · ${t(`domains.tlsMode.${tls}`)}` }
-  return { color: KIND_META[kind].color, icon: KIND_META[kind].icon, label: kindName }
-}
+type DomainLook = { color: string; icon: string; label: string }
+/** Each domain's colour, icon and name: its mode's (KIND_META, as in Domains), a direct one on fake TLS or Reality its
+ *  own; none for an unknown mode (an older panel). Worked out once per answer, not on every render. */
+const domainLooks = computed<Record<string, DomainLook | null>>(() => {
+  const out: Record<string, DomainLook | null> = {}
+  for (const domain of info.value?.domains ?? []) {
+    const mode = info.value?.domain_modes?.[domain]
+    const kind = mode ? (kindOf(mode as DomainMode) as DomainKind) : undefined
+    if (!kind || !Object.hasOwn(KIND_META, kind)) {
+      out[domain] = null
+      continue
+    }
+    const kindName = t(`domains.kind.${kind}.name`)
+    const tls = info.value?.domain_tls?.[domain]
+    const special = kind === 'direct' && tls ? DIRECT_TLS_LOOK[tls] : undefined
+    out[domain] = special
+      ? { ...special, label: `${kindName} · ${t(`domains.tlsMode.${tls}`)}` }
+      : { color: KIND_META[kind].color, icon: KIND_META[kind].icon, label: kindName }
+  }
+  return out
+})
 const error = ref('')
 const selected = ref(0)
 const completeOpen = ref(false)
@@ -60,6 +70,12 @@ onBeforeUnmount(() => phone.removeEventListener('change', onPhone))
 // --- the answer, kept in this browser until the panel would look it up again ---------------------------------
 // v5: the answer has each domain's mode and TLS mode (an older kept answer would show them all alike)
 const STORE = 'hm.ipinfo.v5.'
+// answers kept under an older key are never read again: drop them instead of leaving them in localStorage for good
+try {
+  for (const key of Object.keys(localStorage)) if (key.startsWith('hm.ipinfo.') && !key.startsWith(STORE)) localStorage.removeItem(key)
+} catch {
+  /* private mode: nothing kept */
+}
 function stored(id: number): NodeIpInfo | null {
   try {
     const raw = JSON.parse(localStorage.getItem(STORE + id) || 'null') as {
@@ -82,20 +98,19 @@ function store(id: number, data: NodeIpInfo) {
 
 async function load(id: number) {
   error.value = ''
+  // The kept answer shows at once; a fresh one is asked for all the same and replaces it: the server keeps the IP
+  // lookups itself (so this is cheap), and the domains, their modes and TLS modes may have changed in Domains since.
   const kept = stored(id)
-  if (kept) {
-    info.value = kept
-    return
-  }
-  info.value = null
-  loading.value = true
+  info.value = kept
+  loading.value = !kept
   try {
     const data = await nodesApi.ipInfo(id)
     if (props.node?.id !== id) return
     info.value = data
     if (data.ips.length) store(id, data)
   } catch (err) {
-    error.value = apiErrorMessage(err)
+    // With a kept answer on screen, a failed refresh is not worth an error
+    if (!kept) error.value = apiErrorMessage(err)
   } finally {
     loading.value = false
   }
@@ -1039,11 +1054,11 @@ const sections = computed(() =>
                 v-for="d in info!.domains"
                 :key="d"
                 class="ips__domain"
-                :class="{ 'ips__domain--kind': domainLook(d) }"
-                :style="domainLook(d) ? { '--dm': domainLook(d)!.color } : undefined"
-                :title="domainLook(d)?.label"
+                :class="{ 'ips__domain--kind': domainLooks[d] }"
+                :style="domainLooks[d] ? { '--dm': domainLooks[d]!.color } : undefined"
+                :title="domainLooks[d]?.label"
                 dir="ltr"
-                ><i :class="domainLook(d)?.icon ?? 'pi pi-link'" />{{ d }}</span
+                ><i :class="domainLooks[d]?.icon ?? 'pi pi-link'" />{{ d }}</span
               >
               <span v-if="!info!.domains.length" class="ips__muted">{{ t('dashboard.ipInfo.noDomains') }}</span>
             </div>
