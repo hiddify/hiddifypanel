@@ -1923,7 +1923,8 @@
         "title": "Agregar un dominio",
         "tlsQ": "¿Qué TLS?",
         "unlikely": "El DNS no coincide"
-      }
+      },
+      "pinnedTop": "Siempre arriba: los dominios «solo enlace de suscripción» van primero"
     },
     "donation": {
       "close": "Cerrar",

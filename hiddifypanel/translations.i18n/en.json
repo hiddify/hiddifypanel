@@ -2383,7 +2383,8 @@
         "title": "Add a Domain",
         "tlsQ": "Which TLS?",
         "unlikely": "DNS does not match"
-      }
+      },
+      "pinnedTop": "Always on top: sub-link-only domains come first"
     },
     "donation": {
       "close": "Close",

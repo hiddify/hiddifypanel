@@ -10,6 +10,7 @@ type Key = string | number
 interface Drag {
   handle: HTMLElement
   pointerId: number
+  pointerType: string
   keys: Key[]
   tops: number[]
   heights: number[]
@@ -27,11 +28,17 @@ interface Drag {
  * release it glides into its new place. Escape (or a cancelled touch) puts it back.
  *
  * `item(key)` finds an item's element. `onDrop(keys, from, to)` gets the items' order before the move and returns
- * whether the move was taken (false: the item glides back). Bind `styleOf(key)` and the `lifted` / `held` /
+ * whether the move was taken (false: the item glides back). `locked(key)`: items pinned to the top of the list (they
+ * come first in it): they never make room, another item stops right under them, and the one it pushes against is
+ * `bumped` (for a small shake: it is locked). Bind `styleOf(key)` and the `lifted` / `held` /
  * `moving` flags: the items need `transition: translate DRAG_SETTLE_MS` while `moving` is set, none on the `held`
  * one and none at all while `settling`.
  */
-export function useDragSort(opts: { item: (key: Key) => HTMLElement | null | undefined; onDrop: (keys: Key[], from: number, to: number) => boolean }) {
+export function useDragSort(opts: {
+  item: (key: Key) => HTMLElement | null | undefined
+  onDrop: (keys: Key[], from: number, to: number) => boolean
+  locked?: (key: Key) => boolean
+}) {
   /** The key of the item being moved (and while it lands). */
   const lifted = ref<Key | null>(null)
   /** The key of the item under the pointer: it follows the pointer exactly (no transition), until released. */
@@ -40,6 +47,8 @@ export function useDragSort(opts: { item: (key: Key) => HTMLElement | null | und
   const moving = ref(false)
   /** Right after a drop: the items jump to their new places in one frame, without sliding. */
   const settling = ref(false)
+  /** The locked item a moved one is pushed against (it stays; it can shake) */
+  const bumped = ref<Key | null>(null)
   const offsets = ref<Map<Key, number>>(new Map())
   let drag: Drag | null = null
   let landing = 0
@@ -57,6 +66,7 @@ export function useDragSort(opts: { item: (key: Key) => HTMLElement | null | und
     drag = {
       handle,
       pointerId: e.pointerId,
+      pointerType: e.pointerType,
       keys,
       tops: rects.map((r) => r.top + window.scrollY),
       heights: rects.map((r) => r.height),
@@ -105,6 +115,19 @@ export function useDragSort(opts: { item: (key: Key) => HTMLElement | null | und
     keys.forEach((_, i) => {
       if (i !== from && tops[i]! + heights[i]! / 2 < center) to++
     })
+    // Locked items (the first ones) keep their places: a free item stops right under the last of them
+    const lockedCount = opts.locked ? keys.filter((k) => opts.locked!(k)).length : 0
+    let bump: Key | null = null
+    if (lockedCount && !opts.locked!(keys[from]!) && to < lockedCount) {
+      bump = keys[lockedCount - 1]!
+      to = lockedCount
+    } else if (lockedCount && opts.locked!(keys[from]!) && to > lockedCount - 1) {
+      to = lockedCount - 1
+    }
+    if (bump !== bumped.value) {
+      if (bump !== null && drag.pointerType !== 'mouse') navigator.vibrate?.(12)
+      bumped.value = bump
+    }
     const room = heights[from]! + drag.gap
     const next = new Map<Key, number>([[keys[from]!, dy]])
     keys.forEach((k, i) => {
@@ -129,6 +152,7 @@ export function useDragSort(opts: { item: (key: Key) => HTMLElement | null | und
     const key = d.keys[d.from]!
     const dy = dyOf(d)
     held.value = null
+    bumped.value = null
     const taken = commit && d.from !== d.to && opts.onDrop(d.keys, d.from, d.to)
     if (taken) {
       // The list is in its new order now: every item jumps to its place at once (the others are there already),
@@ -168,5 +192,5 @@ export function useDragSort(opts: { item: (key: Key) => HTMLElement | null | und
     return y ? { translate: `0 ${y}px` } : undefined
   }
 
-  return { lifted, held, moving, settling, start, styleOf }
+  return { lifted, held, moving, settling, bumped, start, styleOf }
 }

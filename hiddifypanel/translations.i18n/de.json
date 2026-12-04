@@ -1923,7 +1923,8 @@
         "title": "Domain hinzufügen",
         "tlsQ": "Welches TLS?",
         "unlikely": "DNS stimmt nicht überein"
-      }
+      },
+      "pinnedTop": "Immer oben: Domains „nur Abo-Link“ stehen zuerst"
     },
     "donation": {
       "close": "Schließen",

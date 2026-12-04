@@ -64,6 +64,7 @@
             'dm-row--new': d.id === justChanged,
             'dm-row--lifted': d.id === rowDrag.lifted.value,
             'dm-row--held': d.id === rowDrag.held.value,
+            'dm-row--bumped': d.id === rowDrag.bumped.value,
           }"
         >
           <!-- Head: order, type, the address (copy) and its badges; the actions at the far side -->
@@ -81,7 +82,12 @@
                 @keydown.up.prevent="!busy && position(d) > 0 && move(d, -1)"
                 @keydown.down.prevent="!busy && position(d) < state.domains.length - 1 && move(d, 1)"
               ><i class="pi pi-bars" /></span>
-              <span class="dm-row__n">{{ position(d) + 1 }}</span>
+              <span
+                class="dm-row__n"
+                :aria-label="pinned(d) ? `${position(d) + 1} · ${t('domains.pinnedTop')}` : undefined"
+                v-tooltip.top="pinned(d) ? t('domains.pinnedTop') : undefined"
+                >{{ position(d) + 1 }}<i v-if="pinned(d)" class="pi pi-thumbtack dm-row__pin" aria-hidden="true"
+              /></span>
             </div>
 
             <span class="dm-row__icon" v-tooltip.top="t(`domains.kind.${kindOf(d.mode)}.name`)"><i :class="KIND_META[kindOf(d.mode)].icon" /></span>
@@ -565,8 +571,18 @@ async function run(action: () => Promise<DomainsState>, flashId?: number, done?:
   }
 }
 
+/** Sub-link-only domains are pinned: the server always lists them first, whatever order they were given */
+function pinned(d: DomainRow): boolean {
+  return d.mode === 'sub_link_only'
+}
+
 function reorder(ids: number[], flashId?: number) {
   const before = state.value
+  // The pinned ones first, as the server keeps them: a domain dragged above them would jump back after the save
+  if (before) {
+    const isPinned = new Set(before.domains.filter(pinned).map((d) => d.id))
+    ids = [...ids.filter((id) => isPinned.has(id)), ...ids.filter((id) => !isPinned.has(id))]
+  }
   if (before) {
     const map = new Map(before.domains.map((d) => [d.id, d]))
     state.value = { ...before, domains: ids.map((id) => map.get(id)!).filter(Boolean) }
@@ -597,6 +613,11 @@ function move(d: DomainRow, delta: number) {
  */
 const rowDrag = useDragSort({
   item: (id) => document.querySelector<HTMLElement>(`[data-domain-id="${id}"]`),
+  // Pinned domains stay on top: one dragged above them stops under them, and they shake (locked)
+  locked: (id) => {
+    const row = state.value?.domains.find((r) => r.id === id)
+    return !!row && pinned(row)
+  },
   onDrop: (ids, from, to) => {
     if (filtering.value) return false
     const id = ids[from] as number
@@ -918,6 +939,7 @@ onBeforeUnmount(() => feed?.stop())
 }
 /* Indigo: a colour no type or badge of the row uses, so the number reads as the order, not as a state */
 .dm-row__n {
+  position: relative;
   width: 1.6rem;
   height: 1.6rem;
   border-radius: 50%;
@@ -928,6 +950,49 @@ onBeforeUnmount(() => feed?.stop())
   color: #fff;
   background: var(--p-indigo-500, #6366f1);
   box-shadow: 0 2px 6px -2px color-mix(in srgb, var(--p-indigo-500, #6366f1) 70%, transparent);
+}
+/* A pinned row another domain is dragged against: a small shake, it is locked in its place */
+.dm-row--bumped {
+  animation: dm-locked-shake 0.4s ease-in-out;
+}
+@keyframes dm-locked-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-4px);
+  }
+  40% {
+    transform: translateX(4px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dm-row--bumped {
+    animation: none;
+    outline: 2px solid var(--p-amber-500, #f59e0b);
+  }
+}
+/* Pinned (sub-link only): always first in the list, a pin on the number's corner */
+.dm-row__pin {
+  position: absolute;
+  top: -0.35rem;
+  inset-inline-end: -0.4rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.55rem;
+  color: #fff;
+  background: var(--p-amber-500, #f59e0b);
+  box-shadow: 0 0 0 2px var(--p-content-background);
 }
 .dm-row__icon {
   display: grid;

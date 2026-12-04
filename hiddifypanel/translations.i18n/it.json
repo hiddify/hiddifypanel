@@ -1923,7 +1923,8 @@
         "title": "Aggiungi un dominio",
         "tlsQ": "Quale TLS?",
         "unlikely": "Il DNS non corrisponde"
-      }
+      },
+      "pinnedTop": "Sempre in alto: i domini «solo link di abbonamento» vengono per primi"
     },
     "donation": {
       "close": "Chiudi",

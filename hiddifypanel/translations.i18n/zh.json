@@ -1280,7 +1280,8 @@
         "title": "添加域名",
         "tlsQ": "哪种 TLS？",
         "unlikely": "DNS 不匹配"
-      }
+      },
+      "pinnedTop": "始终置顶：“仅订阅链接”域名排在最前"
     },
     "donation": {
       "close": "关闭",

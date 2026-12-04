@@ -1923,7 +1923,8 @@
         "title": "Een domein toevoegen",
         "tlsQ": "Welke TLS?",
         "unlikely": "DNS komt niet overeen"
-      }
+      },
+      "pinnedTop": "Altijd bovenaan: domeinen „alleen abonnementslink” komen eerst"
     },
     "donation": {
       "close": "Sluiten",

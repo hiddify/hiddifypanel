@@ -1923,7 +1923,8 @@
         "title": "도메인 추가",
         "tlsQ": "어떤 TLS인가요?",
         "unlikely": "DNS가 일치하지 않음"
-      }
+      },
+      "pinnedTop": "항상 맨 위: “구독 링크 전용” 도메인이 먼저 옵니다"
     },
     "donation": {
       "close": "닫기",

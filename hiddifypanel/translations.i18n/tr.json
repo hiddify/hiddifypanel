@@ -1923,7 +1923,8 @@
         "title": "Alan adı ekle",
         "tlsQ": "Hangi TLS?",
         "unlikely": "DNS uyuşmuyor"
-      }
+      },
+      "pinnedTop": "Her zaman üstte: “yalnızca abonelik bağlantısı” alan adları önce gelir"
     },
     "donation": {
       "close": "Kapat",
