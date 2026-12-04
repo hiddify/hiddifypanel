@@ -58,7 +58,8 @@ phone.addEventListener('change', onPhone)
 onBeforeUnmount(() => phone.removeEventListener('change', onPhone))
 
 // --- the answer, kept in this browser until the panel would look it up again ---------------------------------
-const STORE = 'hm.ipinfo.v4.'
+// v5: the answer has each domain's mode and TLS mode (an older kept answer would show them all alike)
+const STORE = 'hm.ipinfo.v5.'
 function stored(id: number): NodeIpInfo | null {
   try {
     const raw = JSON.parse(localStorage.getItem(STORE + id) || 'null') as {
