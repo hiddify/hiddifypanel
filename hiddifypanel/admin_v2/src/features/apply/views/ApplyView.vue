@@ -27,17 +27,32 @@
             <span class="ap-card__time" v-tooltip.top="t('apply.takes')"><i class="pi pi-stopwatch" />{{ t('apply.minutes', { n: a.meta.minutes }) }}</span>
           </header>
           <p class="ap-card__desc">{{ t(`apply.action.${a.key}.desc`) }}</p>
+          <PanelVersionBox v-if="a.key === 'update'" />
           <p v-if="a.when" class="ap-card__last"><i class="pi" :class="a.last?.finished ? 'pi-check-circle ap-ok' : 'pi-info-circle'" />{{ t('apply.lastRun', { when: a.when }) }}</p>
-          <Button
-            :label="t(`apply.action.${a.key}.button`)"
-            :icon="a.meta.icon"
-            :severity="a.meta.danger ? 'danger' : undefined"
-            :outlined="a.key !== 'apply'"
-            :loading="starting === a.key"
-            :disabled="blocked"
-            class="ap-card__btn"
-            @click="ask(a.key)"
-          />
+          <div class="ap-card__btns" :class="{ 'ap-card__btns--pair': a.key === 'update' }">
+            <Button
+              :label="t(`apply.action.${a.key}.button`)"
+              :icon="a.meta.icon"
+              :severity="a.meta.danger ? 'danger' : undefined"
+              :outlined="a.key !== 'apply'"
+              :loading="starting === a.key"
+              :disabled="blocked"
+              class="ap-card__btn"
+              @click="ask(a.key)"
+            />
+            <!-- beside Update: is there a newer panel? -->
+            <Button
+              v-if="a.key === 'update'"
+              :label="panelCheck.checking ? t('apply.version.checkingShort') : t('apply.version.checkShort')"
+              v-tooltip.top="t('apply.version.check')"
+              outlined
+              class="ap-card__btn ap-card__btn--check"
+              :disabled="panelCheck.checking"
+              @click="checkPanelUpdate"
+            >
+              <template #icon><UpdateGlyph kind="check" :spinning="panelCheck.checking" size="1rem" /></template>
+            </Button>
+          </div>
         </article>
       </div>
 
@@ -153,6 +168,9 @@ import LogTile from '@/features/apply/components/LogTile.vue'
 import RunPanel from '@/features/apply/components/RunPanel.vue'
 import PublicPortsDialog from '@/features/actions/components/PublicPortsDialog.vue'
 import WsTestDialog from '@/features/apply/components/WsTestDialog.vue'
+import PanelVersionBox from '@/features/apply/components/PanelVersionBox.vue'
+import UpdateGlyph from '@/shared/components/UpdateGlyph.vue'
+import { checkPanelUpdate, panelCheck } from '@/shared/composables/usePanelUpdate'
 import { liveWatch, type Subscription } from '@/core/live/live'
 import { inIosApp, saveUrl } from '@/shared/utils/save-file'
 import { ACTIONS, ACTION_LOG, ACTION_META, applyApi, logLabel, logLook, logTitle, formatSize, preferredAdminRedirect, type ApplyAction, type ApplyState, type LogFile, type StartedRun } from '@/features/apply/api'
@@ -577,6 +595,25 @@ onBeforeUnmount(() => feed?.stop())
 .ap-ok {
   color: var(--p-green-500, #22c55e);
 }
+.ap-card__btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+/* Update and Check side by side, half each, on every screen */
+.ap-card__btns--pair {
+  flex-wrap: nowrap;
+}
+.ap-card__btns--pair > .ap-card__btn {
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: nowrap;
+}
+.ap-card__btn--check {
+  gap: 0.45rem;
+  color: var(--p-primary-color);
+  border-color: color-mix(in srgb, var(--p-primary-color) 35%, transparent);
+}
 .ap-card__btn {
   align-self: flex-start;
 }
@@ -971,9 +1008,10 @@ html.app-dark .ap-logs {
   .ap-card--main {
     grid-column: auto;
   }
-  .ap-card__btn {
-    width: 100%;
+  .ap-card__btns > .ap-card__btn {
+    flex: 1 1 100%;
   }
+
   .ap-files {
     columns: auto;
   }

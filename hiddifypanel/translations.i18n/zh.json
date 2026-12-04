@@ -815,6 +815,59 @@
                 },
                 "title": "服务器状态",
                 "warpNoNetwork": "WARP 已开启，但其网络没有响应。"
+            },
+            "version": {
+                "current": "当前版本",
+                "check": "检查更新",
+                "checking": "正在检查…",
+                "newHint": "使用下方的“更新”按钮更新面板。",
+                "latest": "您的面板已是最新版本",
+                "latestHint": "{version} 是最新版本。",
+                "failed": "无法检查更新",
+                "failedHint": "服务器无法连接 GitHub，请稍后再试。",
+                "channel": {
+                    "release": "正式版",
+                    "beta": "测试版",
+                    "develop": "开发版"
+                },
+                "app": "Hiddify 面板",
+                "newTitle": "新版本",
+                "newBadge": "新",
+                "daily": "面板每天会自动检查一次",
+                "lastChecked": "上次检查：{when}",
+                "checkShort": "立即检查",
+                "checkingShort": "正在检查…",
+                "changelog": "更新日志",
+                "changelogHint": "每个版本的新内容",
+                "installed": "已安装",
+                "yourChannel": "您的通道",
+                "published": "发布于 {when}",
+                "notes": "发布说明",
+                "changesFailed": "无法加载更改",
+                "retry": "重试",
+                "noChanges": "这两个版本之间没有更改",
+                "all": "全部",
+                "kind": {
+                    "feat": "新功能",
+                    "fix": "修复",
+                    "perf": "性能",
+                    "style": "设计",
+                    "other": "其他更改"
+                },
+                "openCommit": "打开提交",
+                "openPr": "打开拉取请求",
+                "noReleases": "尚未找到任何版本",
+                "partial": "GitHub 仅列出 {total} 个提交中的前 250 个；在 GitHub 上查看全部。",
+                "onGithub": "在 GitHub 上查看",
+                "close": "关闭",
+                "track": {
+                    "release": "正式版",
+                    "beta": "测试版"
+                },
+                "changesIn": "此版本的更改",
+                "noVersion": "暂无版本",
+                "developTitle": "您使用的是开发版",
+                "developHint": "它跟随 dev 分支：“更新”会安装其最新更改。"
             }
         },
         "applyNotice": {
@@ -2321,6 +2374,12 @@
                     "max_users": "你的用户配额现为 {total}。",
                     "max_active_users": "你的活跃用户配额现为 {total}。"
                 }
+            },
+            "update": {
+                "title": "面板新版本 {version}",
+                "current": "您当前为 {version}。",
+                "heading": "面板新版本",
+                "cta": "前往更新"
             }
         },
         "operatorIps": {

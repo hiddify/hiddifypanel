@@ -815,6 +815,59 @@
                 },
                 "title": "Status do servidor",
                 "warpNoNetwork": "O WARP está ativado, mas sua rede não respondeu."
+            },
+            "version": {
+                "current": "Versão atual",
+                "check": "Verificar atualizações",
+                "checking": "Verificando…",
+                "newHint": "Atualize o painel com o botão Atualizar abaixo.",
+                "latest": "Seu painel está na versão mais recente",
+                "latestHint": "{version} é a versão mais recente.",
+                "failed": "Não foi possível verificar atualizações",
+                "failedHint": "O servidor não conseguiu acessar o GitHub. Tente novamente mais tarde.",
+                "channel": {
+                    "release": "Estável",
+                    "beta": "Beta",
+                    "develop": "Desenvolvimento"
+                },
+                "app": "Painel Hiddify",
+                "newTitle": "Nova versão",
+                "newBadge": "Novo",
+                "daily": "O painel verifica sozinho uma vez por dia",
+                "lastChecked": "última verificação {when}",
+                "checkShort": "Verificar",
+                "checkingShort": "Verificando…",
+                "changelog": "Registro de alterações",
+                "changelogHint": "O que há de novo em cada versão",
+                "installed": "Instalada",
+                "yourChannel": "Seu canal",
+                "published": "Publicada em {when}",
+                "notes": "Notas da versão",
+                "changesFailed": "Não foi possível carregar as alterações",
+                "retry": "Tentar novamente",
+                "noChanges": "Nenhuma alteração entre estas versões",
+                "all": "Todas",
+                "kind": {
+                    "feat": "Novidades",
+                    "fix": "Correções",
+                    "perf": "Desempenho",
+                    "style": "Design",
+                    "other": "Outras alterações"
+                },
+                "openCommit": "Abrir o commit",
+                "openPr": "Abrir o pull request",
+                "noReleases": "Nenhuma versão encontrada ainda",
+                "partial": "O GitHub lista só os primeiros 250 de {total} commits; veja todos no GitHub.",
+                "onGithub": "Ver no GitHub",
+                "close": "Fechar",
+                "track": {
+                    "release": "Estável",
+                    "beta": "Beta"
+                },
+                "changesIn": "Alterações desta versão",
+                "noVersion": "Nenhuma versão ainda",
+                "developTitle": "Você está na versão de desenvolvimento",
+                "developHint": "Ela segue o ramo dev: Atualizar instala as alterações mais recentes."
             }
         },
         "applyNotice": {
@@ -2321,6 +2374,12 @@
                     "max_users": "Sua cota de usuários agora é de {total}.",
                     "max_active_users": "Sua cota de usuários ativos agora é de {total}."
                 }
+            },
+            "update": {
+                "title": "Nova versão do painel {version}",
+                "current": "Você tem a {version}.",
+                "heading": "Nova versão do painel",
+                "cta": "Ir para Atualizar"
             }
         },
         "outbounds": {
