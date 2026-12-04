@@ -15,8 +15,8 @@
   {% endfor %}
 ],
 "tls": {
-  "certificate": {{ ctx.hconfig.openvpn_certificate.strip().splitlines() | tojson }},
-  "key": {{ ctx.hconfig.openvpn_private_key.strip().splitlines() | tojson }},
+  "certificate": {{ (ctx.hconfig.openvpn_certificate or '').strip().splitlines() | tojson }},
+  "key": {{ (ctx.hconfig.openvpn_private_key or '').strip().splitlines() | tojson }},
   "verify_client_certificate": "none"
 },
 "push": {
