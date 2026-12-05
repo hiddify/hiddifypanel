@@ -814,7 +814,9 @@
         },
         "title": "Serwer ýagdaýy",
         "warpNoNetwork": "WARP açyk, ýöne onuň tory jogap bermedi."
-      }
+      },
+      "busyTitle": "“{running}” ýerine ýetirilýär",
+      "busyText": "Ol gutaranda “{action}” başlap biler. Bu düwme özi işjeňleşer."
     },
     "applyNotice": {
       "apply": "Saklanyldy. Üýtgeşmeleri güýje girizmek üçin konfigleri ulanyň.",

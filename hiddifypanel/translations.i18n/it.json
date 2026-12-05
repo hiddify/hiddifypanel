@@ -814,7 +814,9 @@
         },
         "title": "Stato del server",
         "warpNoNetwork": "WARP è attivo, ma la sua rete non ha risposto."
-      }
+      },
+      "busyTitle": "«{running}» è in corso",
+      "busyText": "«{action}» potrà partire appena finisce. Questo pulsante si attiverà da solo."
     },
     "applyNotice": {
       "apply": "Salvato. Applicare le configurazioni per rendere operative le modifiche.",

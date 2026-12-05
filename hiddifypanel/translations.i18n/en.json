@@ -867,7 +867,9 @@
                 "noVersion": "No version yet",
                 "developTitle": "You're on the develop version",
                 "developHint": "It follows the dev branch: Update installs its newest changes."
-            }
+            },
+            "busyTitle": "{running} is running",
+            "busyText": "{action} can start as soon as it finishes. This button turns on by itself."
         },
         "applyNotice": {
             "apply": "Saved. Apply the configs to put the changes into effect.",

@@ -814,7 +814,9 @@
         },
         "title": "Serverstatus",
         "warpNoNetwork": "WARP ist aktiv, aber das Netzwerk hat nicht geantwortet."
-      }
+      },
+      "busyTitle": "„{running}“ läuft gerade",
+      "busyText": "„{action}“ kann starten, sobald es fertig ist. Diese Schaltfläche wird von selbst aktiv."
     },
     "applyNotice": {
       "apply": "Gespeichert. Wenden Sie die Konfigurationen an, damit die Änderungen wirksam werden.",

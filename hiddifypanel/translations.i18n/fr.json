@@ -867,7 +867,9 @@
                 "noVersion": "Aucune version pour l'instant",
                 "developTitle": "Vous êtes sur la version de développement",
                 "developHint": "Elle suit la branche dev : Mettre à jour installe ses dernières modifications."
-            }
+            },
+            "busyTitle": "« {running} » est en cours",
+            "busyText": "« {action} » pourra démarrer dès la fin. Ce bouton s’activera tout seul."
         },
         "applyNotice": {
             "apply": "Enregistré. Appliquez les configurations pour que les modifications prennent effet.",

@@ -814,7 +814,9 @@
         },
         "title": "Server statusu",
         "warpNoNetwork": "WARP aktivdir, amma şəbəkəsi cavab vermədi."
-      }
+      },
+      "busyTitle": "“{running}” icra olunur",
+      "busyText": "Bitən kimi “{action}” başlaya bilər. Bu düymə özü aktivləşəcək."
     },
     "applyNotice": {
       "apply": "Yadda saxlanıldı. Dəyişikliklərin qüvvəyə minməsi üçün konfiqurasiyaları tətbiq edin.",
