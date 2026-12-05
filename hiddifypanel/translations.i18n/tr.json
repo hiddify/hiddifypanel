@@ -814,7 +814,9 @@
         },
         "title": "Sunucu durumu",
         "warpNoNetwork": "WARP açık, ancak ağı yanıt vermedi."
-      }
+      },
+      "busyTitle": "“{running}” çalışıyor",
+      "busyText": "Bittiği anda “{action}” başlatılabilir. Bu düğme kendiliğinden etkinleşir."
     },
     "applyNotice": {
       "apply": "Kaydedildi. Değişikliklerin etkili olması için yapılandırmaları uygulayın.",

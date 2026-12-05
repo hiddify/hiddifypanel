@@ -814,7 +814,9 @@
         },
         "title": "Server holati",
         "warpNoNetwork": "WARP yoqilgan, lekin uning tarmogʻi javob bermadi."
-      }
+      },
+      "busyTitle": "“{running}” bajarilmoqda",
+      "busyText": "U tugashi bilan “{action}” boshlanishi mumkin. Bu tugma o‘zi yoqiladi."
     },
     "applyNotice": {
       "apply": "Saqlandi. Oʻzgarishlar kuchga kirishi uchun konfiguratsiyalarni qoʻllang.",

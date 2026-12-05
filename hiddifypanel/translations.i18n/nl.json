@@ -814,7 +814,9 @@
         },
         "title": "Serverstatus",
         "warpNoNetwork": "WARP staat aan, maar het netwerk ervan reageert niet."
-      }
+      },
+      "busyTitle": "‘{running}’ is bezig",
+      "busyText": "‘{action}’ kan starten zodra het klaar is. Deze knop wordt vanzelf actief."
     },
     "applyNotice": {
       "apply": "Opgeslagen. Pas de configuraties toe om de wijzigingen van kracht te laten worden.",
