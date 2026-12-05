@@ -3,6 +3,7 @@ first batch a new node would get."""
 
 from __future__ import annotations
 
+import datetime
 import json
 import os
 import threading
@@ -10,8 +11,18 @@ import time
 import zlib
 from typing import Any
 
-MAX_ECHO = 8 * 1024 * 1024
+# The throughput test's largest download: built at once in memory and sent as one message (the panel restarts its worker
+# above its memory cap, so keep it well under).
+MAX_ECHO = 32 * 1024 * 1024
 MAX_FEED_LIMIT = 5000
+
+
+def _utc_iso(value: datetime.datetime | None) -> str | None:
+    """A naive database time (the panel process's time zone) as UTC with its offset: browsers would read a bare one as
+    their own local time. "Never" is stored as ``datetime.min`` (models/child.py), which has no UTC form: None."""
+    if value is None or value.year < 1970:
+        return None
+    return value.astimezone(datetime.timezone.utc).isoformat()
 
 
 def _panel_mode() -> str:
@@ -41,7 +52,7 @@ def status() -> dict[str, Any]:
             "name": c.name,
             "unique_id": c.unique_id,
             "websocket": ws_server.is_connected(c.unique_id),
-            "last_seen": c.last_node_to_parent_time.isoformat() if getattr(c, "last_node_to_parent_time", None) else None,
+            "last_seen": _utc_iso(getattr(c, "last_node_to_parent_time", None)),
         }
         for c in Child.query.filter(Child.id != 0, Child.mode == ChildMode.remote).order_by(Child.id).all()
     ]

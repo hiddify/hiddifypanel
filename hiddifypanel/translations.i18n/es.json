@@ -4592,12 +4592,10 @@
       "clear": "Borrar",
       "connected": "Conectado",
       "echo": "Descarga",
-      "echoResult": "{size} en {ms} ms ({speed})",
       "empty": "Aún no hay mensajes.",
       "feed": "Flujo de nodos",
       "feedHint": "El primer lote que recibiría un nodo nuevo, y su tamaño en la red.",
       "gapAvg": "Intervalo promedio",
-      "issue": "No se tomó: {issue}",
       "jitter": "Fluctuación (jitter)",
       "jsonSize": "JSON",
       "last": "Último",
@@ -4609,7 +4607,6 @@
       "max": "Máx.",
       "min": "Mín.",
       "noNodes": "Este panel no tiene nodos.",
-      "node": "Nodo",
       "nodes": "Nodos",
       "notConnected": "No conectado",
       "parentHost": "Dirección del panel principal",
@@ -4618,7 +4615,6 @@
       "publish": "Publicar un cambio",
       "push": "Notificación de cambio",
       "pushHint": "Publica un cambio en Redis, como lo hace una edición; las páginas abiertas y los nodos conectados se despiertan de la misma manera.",
-      "pushResult": "Volvió después de {ms} ms",
       "pushTimeout": "Ninguna notificación en 5 segundos: el pub/sub de Redis no está llegando a este servidor.",
       "pushVerdict": {
         "missing": "No llegaron todos los mensajes: algo en el camino retiene el flujo (¿un proxy con búfer?).",
@@ -4648,8 +4644,93 @@
         "websocket": "WebSocket"
       },
       "users": "Usuarios",
-      "websocket": "WebSocket",
-      "wireSize": "Comprimido"
+      "wireSize": "Comprimido",
+      "diag": {
+        "h3Missing": {
+          "title": "HTTP/3 no está disponible en esta ruta",
+          "text": "Tu navegador llegó al servidor mediante {protocol}. HTTP/3 funciona sobre UDP (QUIC): algo en el camino lo bloquea, o este navegador no lo ofrece. Automático usa HTTP/2 por sí solo, así que las páginas siguen funcionando."
+        },
+        "wsBlocked": {
+          "title": "No se pudo conectar el WebSocket",
+          "text": "El servidor, o un CDN o proxy en el camino, no deja pasar conexiones WebSocket (por ejemplo, WebSockets desactivados en Cloudflare). Automático usa un stream en su lugar."
+        },
+        "auth": {
+          "title": "El servidor rechazó la conexión: la sesión está cerrada",
+          "text": "Tu sesión terminó o no es válida en este dominio. Inicia sesión de nuevo y vuelve a conectar."
+        },
+        "notFound": {
+          "title": "El servidor no encontró la conexión en vivo",
+          "text": "Puede que la dirección del panel haya cambiado (una nueva ruta de administración), o que el servidor tenga un panel más antiguo. Recarga la página."
+        },
+        "server": {
+          "title": "El servidor tuvo un error ({status})",
+          "text": "La conexión en vivo falló en el lado del servidor. Mira el registro del panel en la página Apply y vuelve a conectar."
+        },
+        "unreachable": {
+          "title": "No se pudo llegar al servidor",
+          "text": "La conexión se cortó o fue bloqueada en el camino. Revisa el internet de este dispositivo y vuelve a conectar; mientras tanto las páginas consultan al servidor por HTTP simple."
+        },
+        "fallback": {
+          "title": "Conectado de otra forma",
+          "text": "La primera opción no estaba disponible ({detail}), así que Automático tomó la siguiente. Todo funciona."
+        },
+        "notOpen": {
+          "title": "La conexión en vivo no está abierta",
+          "text": "Esta prueba necesita la conexión en vivo. Espera a que muestre Conectado, o vuelve a conectar."
+        },
+        "noAnswer": {
+          "title": "El servidor no respondió a tiempo",
+          "text": "La prueba se envió pero no llegó respuesta: puede que el servidor esté ocupado o la conexión sea lenta. Inténtalo de nuevo."
+        },
+        "closed": {
+          "title": "La conexión se cerró durante la prueba",
+          "text": "Se reconecta sola; vuelve a probar en un momento."
+        },
+        "failed": {
+          "title": "La prueba falló",
+          "text": "El servidor respondió con un error."
+        },
+        "useAuto": "Usar Automático",
+        "detail": "Detalle técnico",
+        "h1Only": {
+          "title": "Solo HTTP/1.1 en este camino",
+          "text": "La conexión usó {protocol}, lo que suele significar que un proxy en el camino solo habla HTTP/1.1, así que ni HTTP/3 ni HTTP/2 pueden llevar la conexión en vivo. Automático vuelve a un WebSocket por sí solo."
+        },
+        "h3Preferred": {
+          "title": "Este navegador eligió HTTP/3",
+          "text": "El navegador llegó al servidor por HTTP/3, que prefiere siempre que funciona, así que la página no puede obligarlo a usar HTTP/2. No hay nada mal en el camino: Automático también usa HTTP/3."
+        },
+        "forbidden": {
+          "title": "El servidor rechazó la dirección de esta página",
+          "text": "La conexión en vivo solo acepta páginas abiertas en la propia dirección del panel. Abra el panel en su dominio habitual (no a través de otro sitio ni de una dirección modificada) y vuelva a conectar."
+        }
+      },
+      "speed": {
+        "good": "Rápida",
+        "fair": "Aceptable",
+        "poor": "Lenta",
+        "goodHint": "Las páginas grandes y las listas largas cargan rápido con esta conexión.",
+        "fairHint": "Usable: las páginas grandes y las listas largas pueden tardar un poco en cargar.",
+        "poorHint": "Las páginas grandes y las listas largas tardarán en cargar: la red entre este dispositivo y el servidor es el cuello de botella.",
+        "smallHint": "Una descarga pequeña mide sobre todo el tiempo de ida y vuelta, no la velocidad: prueba con 1 MB o más para ver la velocidad real.",
+        "size": "Tamaño",
+        "time": "Tiempo",
+        "seconds": "{n} s"
+      },
+      "stop": "Detener",
+      "notify": {
+        "good": "Instantánea",
+        "fair": "Rápida",
+        "poor": "Lenta",
+        "bad": "Muy lenta",
+        "goodHint": "Los cambios aparecen en las páginas abiertas y en los nodos conectados casi al instante.",
+        "fairHint": "Los cambios aparecen en las páginas abiertas y en los nodos conectados tras un breve momento.",
+        "poorHint": "Los cambios tardan unos segundos en aparecer en las páginas abiertas y en los nodos conectados: Redis o el panel están ocupados.",
+        "badHint": "Los cambios tardan varios segundos en aparecer en las páginas abiertas y en los nodos conectados: Redis o el panel están sobrecargados.",
+        "route": "Publicado → Redis → de vuelta aquí",
+        "missing": "No volvió"
+      },
+      "feedLimitHint": "Un nodo recibe los usuarios en lotes de 1000; la vista previa llega hasta 5000."
     },
     "tgBot": {
       "title": "Bot de Telegram",

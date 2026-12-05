@@ -1,9 +1,11 @@
 <script setup lang="ts">
 /**
- * The view switch of a dashboard tile: an iOS segmented control of icons, its glass thumb gliding to the chosen one.
- * Icons only (each with its name as a tooltip and for screen readers), so it stays small next to the tile's title.
+ * The view switch of a dashboard tile: an iOS segmented control of icons, its glass thumb gliding to the chosen one on a
+ * spring, and a finger can slide it (shared/composables/useSegmentDrag). Icons only (each with its name as a tooltip and
+ * for screen readers), so it stays small next to the tile's title.
  */
 import { computed } from 'vue'
+import { useSegmentDrag } from '@/shared/composables/useSegmentDrag'
 
 export interface ChartViewOption {
   value: string
@@ -19,22 +21,31 @@ const index = computed(() =>
     props.options.findIndex((o) => o.value === model.value),
   ),
 )
+const seg = useSegmentDrag({
+  count: () => props.options.length,
+  selected: () => index.value,
+  pick: (i) => (model.value = props.options[i]!.value),
+})
+const segEl = seg.el
+function choose(value: string) {
+  if (seg.tapped()) model.value = value
+}
 </script>
 
 <template>
-  <div class="cvs" role="radiogroup" :aria-label="label" :style="{ '--n': options.length, '--i': index }">
-    <span class="cvs__thumb" aria-hidden="true" />
+  <div ref="segEl" class="cvs" data-no-menu-swipe :class="{ 'cvs--drag': seg.dragging.value }" role="radiogroup" :aria-label="label" :style="{ '--n': options.length }" v-on="seg.handlers">
+    <span class="cvs__thumb" data-seg-thumb aria-hidden="true" />
     <button
-      v-for="option in options"
+      v-for="(option, i) in options"
       :key="option.value"
       type="button"
       role="radio"
       class="cvs__item"
-      :class="{ 'cvs__item--on': option.value === model }"
+      :class="{ 'cvs__item--on': seg.dragging.value ? seg.shown.value === i : option.value === model }"
       :aria-checked="option.value === model"
       :aria-label="option.label"
       :title="option.label"
-      @click="model = option.value"
+      @click="choose(option.value)"
     >
       <i :class="option.icon" />
     </button>
@@ -53,8 +64,11 @@ const index = computed(() =>
   border-radius: 0.7rem;
   background: color-mix(in srgb, var(--p-text-color) 7%, transparent);
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--p-text-color) 8%, transparent);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
 }
-/* the glass thumb under the chosen view; it glides with the iOS curve */
+/* the glass thumb under the chosen view; a spring moves it (an inline transform), lifted a little while a finger holds it */
 .cvs__thumb {
   position: absolute;
   top: 0.18rem;
@@ -66,11 +80,17 @@ const index = computed(() =>
   box-shadow:
     0 2px 6px -1px rgb(0 0 0 / 0.16),
     0 0 0 0.5px rgb(0 0 0 / 0.04);
-  transform: translateX(calc(var(--i) * var(--cell)));
-  transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1);
+  transform: scale(var(--s, 1));
+  will-change: transform;
+  transition: --s 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-html[dir='rtl'] .cvs__thumb {
-  transform: translateX(calc(var(--i) * var(--cell) * -1));
+.cvs--drag .cvs__thumb {
+  --s: 1.08;
+}
+@property --s {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
 }
 .cvs__item {
   position: relative;
@@ -100,6 +120,9 @@ html[dir='rtl'] .cvs__thumb {
 @media (prefers-reduced-motion: reduce) {
   .cvs__thumb {
     transition: none;
+  }
+  .cvs--drag .cvs__thumb {
+    --s: 1;
   }
 }
 </style>

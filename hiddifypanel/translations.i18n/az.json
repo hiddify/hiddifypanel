@@ -4592,12 +4592,10 @@
       "clear": "Təmizlə",
       "connected": "Qoşulub",
       "echo": "Endirmə",
-      "echoResult": "{size} {ms} ms ərzində ({speed})",
       "empty": "Hələ mesaj yoxdur.",
       "feed": "Node axını",
       "feedHint": "Yeni node-un alacağı ilk paket və onun şəbəkədəki ölçüsü.",
       "gapAvg": "Orta fasilə",
-      "issue": "Qəbul edilmədi: {issue}",
       "jitter": "Jitter",
       "jsonSize": "JSON",
       "last": "Son",
@@ -4609,7 +4607,6 @@
       "max": "Maks.",
       "min": "Min.",
       "noNodes": "Bu panelin node-u yoxdur.",
-      "node": "Node",
       "nodes": "Node-lar",
       "notConnected": "Qoşulmayıb",
       "parentHost": "Ana panelin ünvanı",
@@ -4618,7 +4615,6 @@
       "publish": "Dəyişiklik dərc et",
       "push": "Dəyişiklik bildirişi",
       "pushHint": "Redis üzərində dəyişiklik dərc edir, redaktə kimi; açıq səhifələr və qoşulmuş node-lar eyni yolla oyadılır.",
-      "pushResult": "{ms} ms sonra geri gəldi",
       "pushTimeout": "5 saniyə ərzində bildiriş gəlmədi: Redis pub/sub bu serverə çatmır.",
       "pushVerdict": {
         "missing": "Bütün mesajlar gəlmədi: yolda nəsə axını saxlayır (buferləşdirən proksi?).",
@@ -4648,8 +4644,93 @@
         "websocket": "WebSocket"
       },
       "users": "İstifadəçilər",
-      "websocket": "WebSocket",
-      "wireSize": "Sıxılmış"
+      "wireSize": "Sıxılmış",
+      "diag": {
+        "h3Missing": {
+          "title": "Bu yolda HTTP/3 mövcud deyil",
+          "text": "Brauzeriniz serverə əvəzinə {protocol} ilə çatdı. HTTP/3 UDP (QUIC) üzərindən işləyir: yolda nəsə onu bloklayır, ya da bu brauzer onu təklif etmir. Avtomatik özü HTTP/2 istifadə edir, buna görə səhifələr işləməyə davam edir."
+        },
+        "wsBlocked": {
+          "title": "WebSocket qoşula bilmədi",
+          "text": "Server, yaxud yolda olan CDN və ya proxy WebSocket bağlantılarını buraxmır (məsələn, Cloudflare-də WebSocket söndürülüb). Avtomatik əvəzinə axın istifadə edir."
+        },
+        "auth": {
+          "title": "Server bağlantını rədd etdi: sessiyanız bağlıdır",
+          "text": "Sessiyanız bitib və ya bu domendə etibarlı deyil. Yenidən daxil olun, sonra təkrar qoşulun."
+        },
+        "notFound": {
+          "title": "Server canlı bağlantını tapmadı",
+          "text": "Panelin ünvanı dəyişmiş ola bilər (yeni admin yolu) və ya serverdə daha köhnə panel işləyir. Səhifəni yeniləyin."
+        },
+        "server": {
+          "title": "Serverdə xəta baş verdi ({status})",
+          "text": "Canlı bağlantı server tərəfində uğursuz oldu. Apply səhifəsində panelin jurnalına baxın, sonra təkrar qoşulun."
+        },
+        "unreachable": {
+          "title": "Serverə çatmaq mümkün olmadı",
+          "text": "Bağlantı yolda kəsildi və ya bloklandı. Bu cihazın internetini yoxlayın və təkrar qoşulun; bu arada səhifələr serverdən adi HTTP ilə soruşur."
+        },
+        "fallback": {
+          "title": "Başqa yolla qoşuldu",
+          "text": "İlk seçim mövcud deyildi ({detail}), buna görə Avtomatik növbəti yolu seçdi. Hər şey işləyir."
+        },
+        "notOpen": {
+          "title": "Canlı bağlantı açıq deyil",
+          "text": "Bu test canlı bağlantı tələb edir. Qoşuldu yazılana qədər gözləyin və ya təkrar qoşulun."
+        },
+        "noAnswer": {
+          "title": "Server vaxtında cavab vermədi",
+          "text": "Test göndərildi, amma cavab gəlmədi: server məşğul ola bilər və ya bağlantı yavaşdır. Yenidən cəhd edin."
+        },
+        "closed": {
+          "title": "Bağlantı test zamanı bağlandı",
+          "text": "O, özü təkrar qoşulur; bir azdan testi yenidən yoxlayın."
+        },
+        "failed": {
+          "title": "Test uğursuz oldu",
+          "text": "Server xəta ilə cavab verdi."
+        },
+        "useAuto": "Avtomatik istifadə et",
+        "detail": "Texniki detal",
+        "h1Only": {
+          "title": "Bu yolda yalnız HTTP/1.1",
+          "text": "Bağlantı {protocol} istifadə etdi; bu adətən yolda olan proxy-nin yalnız HTTP/1.1 ilə işlədiyini bildirir, buna görə nə HTTP/3, nə də HTTP/2 canlı bağlantını daşıya bilmir. Avtomatik özü WebSocket-ə keçir."
+        },
+        "h3Preferred": {
+          "title": "Bu brauzer HTTP/3 seçdi",
+          "text": "Brauzer serverə HTTP/3 ilə çatdı; işlədiyi hər halda onu üstün tutur, ona görə səhifə onu HTTP/2 istifadə etməyə məcbur edə bilməz. Yolda heç nə səhv deyil: Avtomatik də HTTP/3 istifadə edir."
+        },
+        "forbidden": {
+          "title": "Server bu səhifənin ünvanını rədd etdi",
+          "text": "Canlı bağlantı yalnız panelin öz ünvanında açılmış səhifələri qəbul edir. Paneli adi domenində açın (başqa sayt vasitəsilə və ya dəyişdirilmiş ünvanla yox), sonra yenidən qoşulun."
+        }
+      },
+      "speed": {
+        "good": "Sürətli",
+        "fair": "Orta",
+        "poor": "Yavaş",
+        "goodHint": "Böyük səhifələr və uzun siyahılar bu bağlantı ilə sürətlə yüklənir.",
+        "fairHint": "İşlək: böyük səhifələr və uzun siyahılar bir az gec yüklənə bilər.",
+        "poorHint": "Böyük səhifələr və uzun siyahılar xeyli gec yüklənəcək: bu cihaz ilə server arasındakı şəbəkə darboğazdır.",
+        "smallHint": "Kiçik yükləmə sürəti yox, əsasən gediş-gəliş vaxtını ölçür: real sürət üçün 1 MB və ya daha çox sınayın.",
+        "size": "Ölçü",
+        "time": "Vaxt",
+        "seconds": "{n} san"
+      },
+      "stop": "Dayandır",
+      "notify": {
+        "good": "Ani",
+        "fair": "Tez",
+        "poor": "Yavaş",
+        "bad": "Çox yavaş",
+        "goodHint": "Dəyişikliklər açıq səhifələrdə və qoşulmuş node-larda demək olar ki, dərhal görünür.",
+        "fairHint": "Dəyişikliklər açıq səhifələrdə və qoşulmuş node-larda qısa bir andan sonra görünür.",
+        "poorHint": "Dəyişikliklərin açıq səhifələrdə və qoşulmuş node-larda görünməsi bir neçə saniyə çəkir: Redis və ya panel məşğuldur.",
+        "badHint": "Dəyişikliklərin açıq səhifələrdə və qoşulmuş node-larda görünməsi xeyli saniyə çəkir: Redis və ya panel həddindən artıq yüklənib.",
+        "route": "Dərc edildi → Redis → buraya qayıtdı",
+        "missing": "Geri qayıtmadı"
+      },
+      "feedLimitHint": "Node istifadəçiləri 1000-lik partiyalarla alır; önizləmə 5000-ə qədər gedir."
     },
     "tgBot": {
       "title": "Telegram botu",

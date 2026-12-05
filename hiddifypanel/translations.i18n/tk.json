@@ -4592,12 +4592,10 @@
       "clear": "Arassala",
       "connected": "Birikdirilen",
       "echo": "Ýükleme",
-      "echoResult": "{ms} ms içinde {size} ({speed})",
       "empty": "Entek habar ýok.",
       "feed": "Düwün akymy",
       "feedHint": "Täze düwüniň alyjak ilkinji toplumy we onuň simdäki ululygy.",
       "gapAvg": "Ortaça aralyk",
-      "issue": "Alynmady: {issue}",
       "jitter": "Jitter",
       "jsonSize": "JSON",
       "last": "Soňky",
@@ -4609,7 +4607,6 @@
       "max": "Iň köp",
       "min": "Iň az",
       "noNodes": "Bu panelde düwün ýok.",
-      "node": "Düwün",
       "nodes": "Düwünler",
       "notConnected": "Birikdirilmedi",
       "parentHost": "Esasy paneliň salgysy",
@@ -4618,7 +4615,6 @@
       "publish": "Üýtgeşme çap et",
       "push": "Üýtgeşme bildirişi",
       "pushHint": "Üýtgeşmäni Redis-de çap edýär, üýtgetme edýän ýaly; açyk sahypalar we birikdirilen düwünler şol bir usulda oýanýar.",
-      "pushResult": "{ms} ms-dan soň gaýdyp geldi",
       "pushTimeout": "5 sekuntda bildiriş gelmedi: Redis pub/sub bu serwere ýetmeýär.",
       "pushVerdict": {
         "missing": "Ähli habarlar gelmedi: ýolda bir zat akymy saklaýar (buferleýji proksi?).",
@@ -4648,8 +4644,93 @@
         "websocket": "WebSocket"
       },
       "users": "Ulanyjylar",
-      "websocket": "WebSocket",
-      "wireSize": "Gysylan"
+      "wireSize": "Gysylan",
+      "diag": {
+        "h3Missing": {
+          "title": "Bu ýolda HTTP/3 elýeterli däl",
+          "text": "Brauzeriňiz serwere ýerine {protocol} arkaly ýetdi. HTTP/3 UDP (QUIC) arkaly işleýär: ýolda bir zat ony petikleýär ýa-da bu brauzer ony hödürlemeýär. Awtomatiki özi HTTP/2 ulanýar, şonuň üçin sahypalar işlemegini dowam etdirýär."
+        },
+        "wsBlocked": {
+          "title": "WebSocket birigip bilmedi",
+          "text": "Server ýa-da ýoldaky CDN ýa-da proksi WebSocket birikmelerini geçirmeýär (meselem, Cloudflare-de WebSocket öçürilen). Awtomatiki ýerine akym ulanýar."
+        },
+        "auth": {
+          "title": "Server birikmäni ret etdi: siz ulgamdan çykypsyňyz",
+          "text": "Sessiýaňyz gutardy ýa-da bu domende ýaramsyz. Täzeden giriň, soň ýene birikiň."
+        },
+        "notFound": {
+          "title": "Server göni birikmäni tapmady",
+          "text": "Panelin salgysy üýtgän bolmagy mümkin (täze admin ýoly) ýa-da serwerde köne panel işleýär. Sahypany täzeden ýükläň."
+        },
+        "server": {
+          "title": "Serwerde ýalňyşlyk ýüze çykdy ({status})",
+          "text": "Göni birikme serwer tarapynda şowsuz boldy. Apply sahypasynda panelin žurnalyna serediň, soň ýene birikiň."
+        },
+        "unreachable": {
+          "title": "Serwere ýetip bolmady",
+          "text": "Birikme ýolda üzüldi ýa-da petiklendi. Bu enjamyň internetini barlaň we ýene birikiň; şol wagt sahypalar serwerden ýönekeý HTTP arkaly soraýar."
+        },
+        "fallback": {
+          "title": "Başga ýol bilen birikdi",
+          "text": "Ilkinji saýlaw elýeterli däldi ({detail}), şonuň üçin Awtomatiki indiki ýoly saýlady. Hemme zat işleýär."
+        },
+        "notOpen": {
+          "title": "Göni birikme açyk däl",
+          "text": "Bu synag göni birikmäni talap edýär. Birikdi diýip görkezýänçä garaşyň ýa-da ýene birikiň."
+        },
+        "noAnswer": {
+          "title": "Serwer wagtynda jogap bermedi",
+          "text": "Synag iberildi, ýöne jogap gelmedi: serwer meşgul bolmagy ýa-da birikme haýal bolmagy mümkin. Ýene synanyşyň."
+        },
+        "closed": {
+          "title": "Birikme synag wagtynda ýapyldy",
+          "text": "Ol özi ýene birigýär; birazdan synagy gaýtadan synanyşyň."
+        },
+        "failed": {
+          "title": "Synag şowsuz boldy",
+          "text": "Serwer ýalňyşlyk bilen jogap berdi."
+        },
+        "useAuto": "Awtomatiki ulan",
+        "detail": "Tehniki jikme-jiklik",
+        "h1Only": {
+          "title": "Bu ýolda diňe HTTP/1.1",
+          "text": "Birikme {protocol} ulandy, bu adatça ýoldaky proksiniň diňe HTTP/1.1 bilen işleýändigini aňladýar, şonuň üçin HTTP/3 hem, HTTP/2 hem göni birikmäni göterip bilmeýär. Awtomatiki özi WebSocket-e geçýär."
+        },
+        "h3Preferred": {
+          "title": "Bu brauzer HTTP/3 saýlady",
+          "text": "Brauzer serwere HTTP/3 arkaly ýetdi; ol işleýän badyna ony makul bilýär, şonuň üçin sahypa ony HTTP/2 ulanmaga mejbur edip bilmeýär. Ýolda hiç zat bozuk däl: Awtomatiki hem HTTP/3 ulanýar."
+        },
+        "forbidden": {
+          "title": "Serwer bu sahypanyň salgysyny ret etdi",
+          "text": "Göni birikme diňe panelin öz salgysynda açylan sahypalary kabul edýär. Paneli adaty domeninde açyň (başga sahypa arkaly ýa-da üýtgedilen salgy bilen däl) we täzeden birikiň."
+        }
+      },
+      "speed": {
+        "good": "Çalt",
+        "fair": "Orta",
+        "poor": "Haýal",
+        "goodHint": "Uly sahypalar we uzyn sanawlar bu birleşme bilen çalt ýüklenýär.",
+        "fairHint": "Ulanyp bolýar: uly sahypalar we uzyn sanawlar ýüklenmäge birneme wagt alyp biler.",
+        "poorHint": "Uly sahypalar we uzyn sanawlar uzak ýüklener: päsgelçilik bu enjam bilen serweriň arasyndaky ulgamda.",
+        "smallHint": "Kiçi ýüklemek tizligi däl-de, esasan gidip-gelmek wagtyny ölçeýär: hakyky tizlik üçin 1 MB ýa-da ondan köp synap görüň.",
+        "size": "Ölçegi",
+        "time": "Wagty",
+        "seconds": "{n} sek"
+      },
+      "stop": "Duruz",
+      "notify": {
+        "good": "Derrew",
+        "fair": "Çalt",
+        "poor": "Haýal",
+        "bad": "Örän haýal",
+        "goodHint": "Üýtgetmeler açyk sahypalarda we birikdirilen düwünlerde diýen ýaly derrew görünýär.",
+        "fairHint": "Üýtgetmeler açyk sahypalarda we birikdirilen düwünlerde gysga salymdan görünýär.",
+        "poorHint": "Üýtgetmeleriň açyk sahypalarda we birikdirilen düwünlerde görünmegi birnäçe sekunt alýar: Redis ýa-da panel işli.",
+        "badHint": "Üýtgetmeleriň açyk sahypalarda we birikdirilen düwünlerde görünmegi köp sekunt alýar: Redis ýa-da panel aşa ýüklenen.",
+        "route": "Çap edildi → Redis → şu ýere gaýdyp geldi",
+        "missing": "Gaýdyp gelmedi"
+      },
+      "feedLimitHint": "Düwün ulanyjylary 1000-lik toplumlarda alýar; deslapky syn 5000-e çenli barýar."
     },
     "tgBot": {
       "title": "Telegram boty",

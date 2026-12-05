@@ -4592,12 +4592,10 @@
       "clear": "Wissen",
       "connected": "Verbonden",
       "echo": "Download",
-      "echoResult": "{size} in {ms} ms ({speed})",
       "empty": "Nog geen berichten.",
       "feed": "Nodefeed",
       "feedHint": "De eerste batch die een nieuwe node zou ontvangen, en de grootte ervan over de lijn.",
       "gapAvg": "Gemiddelde tussentijd",
-      "issue": "Niet overgenomen: {issue}",
       "jitter": "Jitter",
       "jsonSize": "JSON",
       "last": "Laatste",
@@ -4609,7 +4607,6 @@
       "max": "Max.",
       "min": "Min.",
       "noNodes": "Dit paneel heeft geen nodes.",
-      "node": "Node",
       "nodes": "Nodes",
       "notConnected": "Niet verbonden",
       "parentHost": "Adres van het bovenliggende paneel",
@@ -4618,7 +4615,6 @@
       "publish": "Een wijziging publiceren",
       "push": "Wijzigingsmelding",
       "pushHint": "Publiceert een wijziging op Redis, zoals een bewerking dat doet; geopende pagina's en verbonden nodes worden op dezelfde manier gewekt.",
-      "pushResult": "Kwam terug na {ms} ms",
       "pushTimeout": "Geen melding binnen 5 seconden: Redis pub/sub bereikt deze server niet.",
       "pushVerdict": {
         "missing": "Niet alle berichten kwamen aan: iets onderweg houdt de stream tegen (bufferende proxy?).",
@@ -4648,8 +4644,93 @@
         "websocket": "WebSocket"
       },
       "users": "Gebruikers",
-      "websocket": "WebSocket",
-      "wireSize": "Gecomprimeerd"
+      "wireSize": "Gecomprimeerd",
+      "diag": {
+        "h3Missing": {
+          "title": "HTTP/3 is niet beschikbaar op dit pad",
+          "text": "Je browser bereikte de server via {protocol}. HTTP/3 loopt over UDP (QUIC): iets onderweg blokkeert het, of deze browser biedt het niet aan. Automatisch gebruikt zelf HTTP/2, dus de pagina's blijven werken."
+        },
+        "wsBlocked": {
+          "title": "De WebSocket kon niet verbinden",
+          "text": "De server, of een CDN of proxy onderweg, laat geen WebSocket-verbindingen door (bijvoorbeeld WebSockets uitgeschakeld in Cloudflare). Automatisch gebruikt in plaats daarvan een stream."
+        },
+        "auth": {
+          "title": "De server weigerde de verbinding: je bent afgemeld",
+          "text": "Je sessie is beëindigd of is niet geldig op dit domein. Meld je opnieuw aan en verbind daarna opnieuw."
+        },
+        "notFound": {
+          "title": "De server vond de live verbinding niet",
+          "text": "Het adres van het paneel is mogelijk gewijzigd (een nieuw beheerpad), of de server draait een ouder paneel. Laad de pagina opnieuw."
+        },
+        "server": {
+          "title": "De server had een fout ({status})",
+          "text": "De live verbinding is mislukt aan de kant van de server. Bekijk het logboek van het paneel op de pagina Apply en verbind daarna opnieuw."
+        },
+        "unreachable": {
+          "title": "De server kon niet worden bereikt",
+          "text": "De verbinding viel weg of werd onderweg geblokkeerd. Controleer het internet van dit apparaat en verbind opnieuw; ondertussen vragen de pagina's de server via gewone HTTP."
+        },
+        "fallback": {
+          "title": "Op een andere manier verbonden",
+          "text": "De eerste keuze was niet beschikbaar ({detail}), dus Automatisch nam de volgende weg. Alles werkt."
+        },
+        "notOpen": {
+          "title": "De live verbinding is niet open",
+          "text": "Deze test heeft de live verbinding nodig. Wacht tot Verbonden wordt getoond, of verbind opnieuw."
+        },
+        "noAnswer": {
+          "title": "De server antwoordde niet op tijd",
+          "text": "De test is verzonden maar er kwam geen antwoord: de server is misschien druk of de verbinding traag. Probeer het opnieuw."
+        },
+        "closed": {
+          "title": "De verbinding is tijdens de test gesloten",
+          "text": "Ze verbindt zelf opnieuw; probeer de test zo meteen nog eens."
+        },
+        "failed": {
+          "title": "De test is mislukt",
+          "text": "De server antwoordde met een fout."
+        },
+        "useAuto": "Automatisch gebruiken",
+        "detail": "Technisch detail",
+        "h1Only": {
+          "title": "Alleen HTTP/1.1 op dit pad",
+          "text": "De verbinding gebruikte {protocol}, wat meestal betekent dat een proxy onderweg alleen HTTP/1.1 spreekt, dus noch HTTP/3 noch HTTP/2 kan de live verbinding dragen. Automatisch valt uit zichzelf terug op een WebSocket."
+        },
+        "h3Preferred": {
+          "title": "Deze browser koos HTTP/3",
+          "text": "De browser bereikte de server via HTTP/3, wat hij verkiest zodra het werkt, dus de pagina kan hem niet dwingen HTTP/2 te gebruiken. Er is niets mis onderweg: Automatisch gebruikt ook HTTP/3."
+        },
+        "forbidden": {
+          "title": "De server weigerde het adres van deze pagina",
+          "text": "De live verbinding accepteert alleen pagina's die op het eigen adres van het paneel zijn geopend. Open het paneel op zijn gebruikelijke domein (niet via een andere site of een gewijzigd adres) en verbind daarna opnieuw."
+        }
+      },
+      "speed": {
+        "good": "Snel",
+        "fair": "Redelijk",
+        "poor": "Traag",
+        "goodHint": "Grote pagina's en lange lijsten laden snel via deze verbinding.",
+        "fairHint": "Bruikbaar: grote pagina's en lange lijsten kunnen even duren om te laden.",
+        "poorHint": "Grote pagina's en lange lijsten laden langzaam: het netwerk tussen dit apparaat en de server is de bottleneck.",
+        "smallHint": "Een kleine download meet vooral de heen-en-terugtijd, niet de snelheid: probeer 1 MB of meer voor de echte snelheid.",
+        "size": "Grootte",
+        "time": "Tijd",
+        "seconds": "{n} s"
+      },
+      "stop": "Stop",
+      "notify": {
+        "good": "Direct",
+        "fair": "Snel",
+        "poor": "Traag",
+        "bad": "Zeer traag",
+        "goodHint": "Wijzigingen verschijnen vrijwel meteen op open pagina's en verbonden nodes.",
+        "fairHint": "Wijzigingen verschijnen na een korte tijd op open pagina's en verbonden nodes.",
+        "poorHint": "Wijzigingen doen er enkele seconden over om op open pagina's en verbonden nodes te verschijnen: Redis of het paneel is druk bezet.",
+        "badHint": "Wijzigingen doen er meerdere seconden over om op open pagina's en verbonden nodes te verschijnen: Redis of het paneel is overbelast.",
+        "route": "Gepubliceerd → Redis → terug hier",
+        "missing": "Niet teruggekomen"
+      },
+      "feedLimitHint": "Een node ontvangt gebruikers in batches van 1000; het voorbeeld gaat tot 5000."
     },
     "tgBot": {
       "title": "Telegram-bot",
