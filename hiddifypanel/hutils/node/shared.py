@@ -18,7 +18,8 @@ from .api_client import GATEWAY_STATUSES, NOT_THE_PANEL, NodeApiClient, NodeApiE
 
 def is_child() -> bool:
     """A node: it has a parent panel."""
-    return bool(hconfig(ConfigEnum.parent_panel))
+    # the root panel's own setting (child 0): not the current virtual child's, and readable before Child.current() exists
+    return bool(hconfig(ConfigEnum.parent_panel, 0))
 
 
 def is_parent() -> bool:

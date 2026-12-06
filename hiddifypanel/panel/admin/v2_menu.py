@@ -114,10 +114,10 @@ def _manager_items() -> list[dict]:
             {"label": _("admin.menu.user"), "to": "/users", "icon": "pi pi-fw pi-users"},
             {"label": _("Admins"), "to": "/admins", "icon": "pi pi-fw pi-sitemap"},
         ]
-    if hconfig(ConfigEnum.parent_panel):
+    if hconfig(ConfigEnum.parent_panel, 0):
         items = [
-            _item(_("admin.menu.user"), hconfig(ConfigEnum.parent_panel) + "admin/user/", "pi pi-fw pi-users"),
-            _item(_("Admins"), hconfig(ConfigEnum.parent_panel) + "admin/adminuser/", "pi pi-fw pi-user-edit"),
+            _item(_("admin.menu.user"), hconfig(ConfigEnum.parent_panel, 0) + "admin/user/", "pi pi-fw pi-users"),
+            _item(_("Admins"), hconfig(ConfigEnum.parent_panel, 0) + "admin/adminuser/", "pi pi-fw pi-user-edit"),
         ]
     else:
         items = [
