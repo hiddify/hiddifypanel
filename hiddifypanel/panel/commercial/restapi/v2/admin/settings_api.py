@@ -18,7 +18,7 @@ from werkzeug.datastructures import MultiDict
 
 from hiddifypanel.auth import login_required
 from hiddifypanel.models import ConfigEnum, Role, hconfig, set_hconfig
-from hiddifypanel.models.config_enum import TELEGRAM_BOT_PAGE_SETTINGS, ApplyMode, is_protocol_switch
+from hiddifypanel.models.config_enum import TELEGRAM_BOT_PAGE_SETTINGS, ApplyMode, ConfigCategory, config_enum_members, is_protocol_switch
 
 # Shown by default; everything else is "advanced" and only shown on request (search always finds it).
 ESSENTIAL_KEYS = frozenset(
@@ -175,12 +175,18 @@ def _warp_terms_flag() -> dict[str, bool]:
     return {"warp_tos_accepted": warp_terms_accepted()}
 
 
+def _can_leave_form(key: ConfigEnum) -> bool:
+    """A setting that is in the settings form on some panels and not on others (or not any more): the Telegram Bot
+    page's ones (in the form only on a node), the parent's address (not on a parent), the ones a parent hides."""
+    return key.category != ConfigCategory.hidden and (key in TELEGRAM_BOT_PAGE_SETTINGS or key == ConfigEnum.parent_panel or not key.show_in_parent)
+
+
 def _not_in_form(values: dict, known: set[str]) -> tuple[list[str], list[str]]:
-    """The keys sent that are not in the settings form: the ones that can leave it (edited on the Telegram Bot page,
-    sent by a tab opened before that, or before this panel became a node or stopped being one: skipped, the rest is
-    saved and the admin is told to reload), and anything else (refused, as before)."""
+    """The keys sent that are not in the settings form: settings that can leave it (a tab opened before one moved to
+    the Telegram Bot page, or before this panel became a node or a parent: skipped, the rest is saved and the admin is
+    told to reload), and anything else (refused, as before)."""
     extra = set(values) - known
-    can_leave = {c.name for c in TELEGRAM_BOT_PAGE_SETTINGS}
+    can_leave = {c.name for c in config_enum_members() if _can_leave_form(c)}
     moved = sorted(k for k in extra if k in can_leave)
     return moved, sorted(extra - set(moved))
 
@@ -190,6 +196,29 @@ def _not_saved_here(moved: list[str]) -> list[str]:
     if not moved:
         return []
     return [_("config.not-saved-here", names=", ".join(_(f"config.{k}.label") for k in moved))]
+
+
+def _saved_body(form, moved: list[str], result, admin_lang: str | None = None, admin_path: str | None = None) -> dict:
+    """The answer to a save: ``result`` is save_config_form's, or None when nothing was left to save (only skipped
+    settings were sent)."""
+    new_admin_path = hconfig(ConfigEnum.proxy_path_admin)
+    return {
+        "categories": describe_settings(form),
+        # False: nothing was saved (the UI shows only the warning, no "saved")
+        "saved": result is not None,
+        "restart_mode": _restart_mode(result.old_configs) if result else ApplyMode.nothing.value,
+        "warnings": [*(result.warnings if result else []), *_not_saved_here(moved)],
+        # Settings that were sent but not saved: not in this panel's form (any more)
+        "skipped": moved,
+        # {"ok", "username", "error"} when the Telegram bot token changed, else null.
+        "telegram": result.telegram if result else None,
+        "changed": sorted(str(k) for k in result.changed_configs) if result else [],
+        # The UI language changed: the page must reload to pick it up.
+        "reload": result is not None and hconfig(ConfigEnum.admin_lang) != admin_lang,
+        # Takes effect after applying configs; the admin UI then lives here.
+        "new_admin_path": f"/{new_admin_path}/admin/v2/" if result and new_admin_path != admin_path else None,
+        **_warp_terms_flag(),
+    }
 
 
 class SettingsApi(MethodView):
@@ -218,16 +247,7 @@ class SettingsApi(MethodView):
         values = {k: v for k, v in values.items() if k not in moved}
         if not values:
             # nothing else to save: the fresh form (the skipped field is gone from the tab) and the warning
-            return {
-                "categories": describe_settings(current),
-                "restart_mode": ApplyMode.nothing.value,
-                "warnings": _not_saved_here(moved),
-                "telegram": None,
-                "changed": [],
-                "reload": False,
-                "new_admin_path": None,
-                **_warp_terms_flag(),
-            }
+            return _saved_body(current, moved, result=None)
 
         form = get_config_form(formdata=_formdata(current, values), meta={"csrf": False})
         if not form.validate():
@@ -242,26 +262,13 @@ class SettingsApi(MethodView):
 
             blocking = {key: msgs for key, msgs in _field_errors(form).items() if key in values and is_changed(key)}
             if blocking:
-                return {"errors": [_("config.validation-error"), *_not_saved_here(moved)], "field_errors": blocking}, 422
+                return {"errors": [_("config.validation-error"), *_not_saved_here(moved)], "field_errors": blocking, "skipped": moved}, 422
 
         set_hconfig(ConfigEnum.first_setup, False)
         admin_lang = hconfig(ConfigEnum.admin_lang)
         admin_path = hconfig(ConfigEnum.proxy_path_admin)
         result = save_config_form(form)
         if result.errors:
-            return {"errors": [*result.errors, *_not_saved_here(moved)], "field_errors": {}}, 422
+            return {"errors": [*result.errors, *_not_saved_here(moved)], "field_errors": {}, "skipped": moved}, 422
 
-        new_admin_path = hconfig(ConfigEnum.proxy_path_admin)
-        return {
-            "categories": describe_settings(get_config_form(formdata=None, meta={"csrf": False})),
-            "restart_mode": _restart_mode(result.old_configs),
-            "warnings": [*result.warnings, *_not_saved_here(moved)],
-            # {"ok", "username", "error"} when the Telegram bot token changed, else null.
-            "telegram": result.telegram,
-            "changed": sorted(str(k) for k in result.changed_configs),
-            # The UI language changed: the page must reload to pick it up.
-            "reload": hconfig(ConfigEnum.admin_lang) != admin_lang,
-            # Takes effect after applying configs; the admin UI then lives here.
-            "new_admin_path": f"/{new_admin_path}/admin/v2/" if new_admin_path != admin_path else None,
-            **_warp_terms_flag(),
-        }
+        return _saved_body(get_config_form(formdata=None, meta={"csrf": False}), moved, result, admin_lang=admin_lang, admin_path=admin_path)

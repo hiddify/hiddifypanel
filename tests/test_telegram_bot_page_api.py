@@ -152,25 +152,28 @@ class IconsApiTests(PageApiTestCase):
         self.assertIsNone(self.redis.get(icons._REFUSED_KEY))
         self.assertEqual(self.saved["forgotten"], ["telegram_bot_animated_icons", "telegram_bot_icon_sets"])
 
-    def test_the_sets_are_checked_only_with_a_bot_telegram_answers_for(self):
-        self.config["telegram_bot_token"] = "123:abc"
-        self.calls["getMe"] = {"id": 1}
-        self.put({"enabled": True})
+    def test_the_save_never_asks_getme_and_a_failed_check_is_still_saved(self):
+        with mock.patch.object(api, "_call") as telegram:
+            self.assertEqual(self.put({"enabled": True})["enabled"], True)
+        telegram.assert_not_called()  # how many icons the sets have comes from icons._load_map (short, bounded)
         self.assertTrue(self.saved["load"])
-        for failure in (ConnectionError("blocked"), telegram_error(401)):
-            self.calls["getMe"] = failure
-            self.put({"enabled": True})
-            self.assertFalse(self.saved["load"])  # saved, but not waiting on Telegram nor blaming the sets
-        self.config["telegram_bot_token"] = ""
-        self.calls["getMe"] = AssertionError("called")
-        self.put({"enabled": False})
+
+        def broken(load):
+            if load:
+                raise RuntimeError("redis down")
+            self.saved["load"] = load
+            return {"enabled": True, "sets": ""}
+
+        with mock.patch.object(api, "_icons", broken):
+            self.assertEqual(self.put({"enabled": True}), {"enabled": True, "sets": ""})
         self.assertFalse(self.saved["load"])
+        self.assertTrue(self.config["telegram_bot_animated_icons"])
 
     def test_set_names_are_cleaned_and_checked(self):
         self.assertEqual(self.put({"sets": " PremiumIcons ,\nRestrictedEmoji ,"})["sets"], "PremiumIcons,RestrictedEmoji")
         from apiflask.exceptions import HTTPError as HTTPException
 
-        for bad in ({"sets": "bad name!"}, {"enabled": "yes"}, {"sets": "a" * 2000}):
+        for bad in ({"sets": "bad name!"}, {"enabled": "yes"}, {"sets": "a" * 2000}, {"sets": ["A"]}):
             with self.assertRaises(HTTPException):
                 self.put(bad)
 

@@ -141,10 +141,11 @@ def save_config_form(form) -> SettingsSaveResult:
         set_hconfig(k, v, commit=False)
 
     db.session.commit()
-    if config_enum.TELEGRAM_BOT_PAGE_SETTINGS & changed_configs.keys():
+    if (config_enum.TELEGRAM_BOT_PAGE_SETTINGS | {ConfigEnum.telegram_bot_token}) & changed_configs.keys():
         from hiddifypanel.panel.commercial.telegrambot import icons
 
-        icons.settings_changed()  # as the Telegram Bot page does: a refusal from before no longer holds
+        # as the Telegram Bot page does: a refusal, or a failed check with the old token, no longer holds
+        icons.settings_changed()
     flask_babel.refresh()
 
     if parent_apikey or changed_configs.get(ConfigEnum.node_name):

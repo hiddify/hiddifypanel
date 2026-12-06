@@ -65,9 +65,14 @@ ALIASES: dict[str, tuple[str, ...]] = {
 
 _MAP_KEY = "tgbot:icons:map:{}"
 _MAP_TTL = 24 * 3600
+#: A map short of a set that failed for a while (rate limit, a Telegram error) or with no icon: tried again sooner
+_PARTIAL_TTL = 300
 #: Telegram could not be asked for the sets (unreachable, or the token rejected): not asked again for a minute
 _FAILED_KEY = "tgbot:icons:failed"
 _FAILED_TTL = 60
+#: Each set's request, and all of them together (s): a slow Telegram neither holds a bot reply nor the panel's page
+_FETCH_TIMEOUT = 8
+_FETCH_BUDGET = 20
 _REFUSED_KEY = "tgbot:icons:refused"
 _REFUSED_TTL = 24 * 3600
 
@@ -83,20 +88,31 @@ def _norm(emoji: str) -> str:
     return emoji.replace("️", "")
 
 
+def _names(text: str) -> tuple[str, ...]:
+    """The set names in the setting's text (comma or line separated)."""
+    return tuple(n.strip() for n in text.replace("\n", ",").split(",") if n.strip())
+
+
 def sets() -> tuple[str, ...]:
     """The custom emoji sets to take icons from, in order: the panel setting (comma separated) or the defaults."""
-    configured = str(hconfig(ConfigEnum.telegram_bot_icon_sets) or "").strip()
-    names = tuple(n.strip() for n in configured.replace("\n", ",").split(",") if n.strip())
-    return names or DEFAULT_SETS
+    return _names(str(hconfig(ConfigEnum.telegram_bot_icon_sets) or "")) or DEFAULT_SETS
+
+
+class BadSets(ValueError):
+    """The icon sets setting is not one Telegram can have; ``too_long`` tells which way."""
+
+    def __init__(self, too_long: bool):
+        super().__init__("too long" if too_long else "bad name")
+        self.too_long = too_long
 
 
 def clean_sets(text: str) -> str:
-    """The icon sets setting as saved: the names, comma separated. ValueError for a name Telegram cannot have."""
+    """The icon sets setting as saved: the names, comma separated. BadSets when too long or a name cannot be a set's."""
     if not isinstance(text, str) or len(text) > MAX_SETS_LENGTH:
-        raise ValueError("too long")
-    names = [n.strip() for n in text.replace("\n", ",").split(",") if n.strip()]
+        raise BadSets(too_long=True)
+    names = _names(text)
     if any(not _SET_NAME.match(n) for n in names):
-        raise ValueError("bad name")
+        raise BadSets(too_long=False)
     return ",".join(names)
 
 
@@ -117,10 +133,25 @@ def enabled() -> bool:
         return False
 
 
+def _fetch_set(token: str, name: str) -> list[dict]:
+    """One set's stickers, asked with the panel bot's token (the bot object of this worker may still hold an old one, and
+    an agent's bot has its own) and a short timeout."""
+    from telebot import apihelper
+
+    result = apihelper._make_request(token, "getStickerSet", params={"name": name, "timeout": _FETCH_TIMEOUT})
+    return (result or {}).get("stickers") or []
+
+
 def _load_map(names: tuple[str, ...]) -> dict[str, str] | None:
-    """emoji → custom emoji id over ``names``, the first set that has an emoji wins (kept a day in redis). None when
-    Telegram could not be asked (unreachable, or the token rejected): the first such failure stops, so a blocked
-    Telegram costs one timeout, not one per set, and it is not asked again for a minute."""
+    """emoji → custom emoji id over ``names``, the first set that has an emoji wins (kept a day in redis).
+
+    - No such set: the next one. A set that fails for a while (rate limit, a Telegram error, a reply that cannot be
+      read) or the time running out: the next one / stop, and the map is kept only a few minutes.
+    - Telegram cannot be asked (unreachable, or the panel bot's token rejected) before any icon was found: None, and it
+      is not asked again for a minute (the first such failure stops: a blocked Telegram costs one timeout, not one per set).
+    """
+    import time
+
     key = _MAP_KEY.format(",".join(names))
     cached = redis_client.get(key)
     if cached:
@@ -128,34 +159,44 @@ def _load_map(names: tuple[str, ...]) -> dict[str, str] | None:
             return json.loads(cached)
         except ValueError:
             pass
-    if redis_client.get(_FAILED_KEY):
+    try:
+        token = str(hconfig(ConfigEnum.telegram_bot_token) or "")
+    except Exception:  # no panel settings to read here (outside the app)
         return None
-    from telebot.apihelper import ApiTelegramException
-
-    from . import bot
+    if not token or redis_client.get(_FAILED_KEY):
+        return None
+    import requests
 
     found: dict[str, str] = {}
+    complete = True
+    deadline = time.monotonic() + _FETCH_BUDGET
     for name in names:
+        if time.monotonic() > deadline:
+            complete = False
+            break
         try:
-            sticker_set = bot.get_sticker_set(name)
-        except ApiTelegramException as e:
-            if e.error_code == 400:  # no such set (STICKERSET_INVALID): the next one
+            stickers = _fetch_set(token, name)
+        except Exception as e:
+            code = getattr(e, "error_code", None)
+            if code == 400:  # no such set (STICKERSET_INVALID)
                 logger.debug(f"tgbot: icon set {name} unavailable: {e}")
                 continue
-            logger.info(f"tgbot: icon sets not loaded: {e}")
-            redis_client.set(_FAILED_KEY, "1", ex=_FAILED_TTL)
-            return None
-        except Exception as e:
-            logger.info(f"tgbot: icon sets not loaded: {e}")
-            redis_client.set(_FAILED_KEY, "1", ex=_FAILED_TTL)
-            return None
-        for sticker in sticker_set.stickers:
-            emoji = _norm(getattr(sticker, "emoji", "") or "")
-            custom_id = getattr(sticker, "custom_emoji_id", None)
+            if code in (401, 404) or isinstance(e, (requests.ConnectionError, requests.Timeout)):
+                logger.info(f"tgbot: icon sets not loaded: {e}")
+                if not found:
+                    redis_client.set(_FAILED_KEY, "1", ex=_FAILED_TTL)
+                    return None
+                complete = False
+                break
+            logger.info(f"tgbot: icon set {name} not loaded now: {e}")
+            complete = False
+            continue
+        for sticker in stickers:
+            emoji = _norm(sticker.get("emoji") or "")
+            custom_id = sticker.get("custom_emoji_id")
             if emoji and custom_id and emoji not in found:
                 found[emoji] = custom_id
-    # An empty map is kept for less time: a set that failed to load is tried again soon.
-    redis_client.set(key, json.dumps(found), ex=_MAP_TTL if found else 300)
+    redis_client.set(key, json.dumps(found), ex=_MAP_TTL if found and complete else _PARTIAL_TTL)
     return found
 
 
@@ -201,7 +242,7 @@ def animate_html(text: str, limit: int = MAX_TEXT_ICONS) -> str:
         emoji = m.group(0)
         if done >= limit or "\U0001F1E6" <= emoji[0] <= "\U0001F1FF":
             return emoji
-        custom_id = icon_for(emoji)
+        custom_id = icon_for(emoji, found)
         if not custom_id:
             return emoji
         done += 1
@@ -261,10 +302,11 @@ def split(label: str) -> tuple[str | None, str]:
 
 def _emoji_for(custom_id: str) -> str | None:
     """The label emoji an icon stands for: an aliased one first (🗑 shown with ❌'s icon gets 🗑 back)."""
+    found = icon_map() or {}
     for emoji in ALIASES:
-        if icon_for(emoji) == custom_id:
+        if icon_for(emoji, found) == custom_id:
             return emoji
-    for emoji, cid in (icon_map() or {}).items():
+    for emoji, cid in found.items():
         if cid == custom_id:
             return emoji
     return None

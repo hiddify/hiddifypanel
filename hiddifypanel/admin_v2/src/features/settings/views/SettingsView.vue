@@ -412,6 +412,12 @@ async function openDeepLink() {
 }
 
 // --- data ---
+/** Settings the server says are not in this panel's form (any more): off this tab, so nobody edits what cannot be saved. */
+function dropFields(keys: string[]) {
+  categories.value = categories.value.map((cat) => ({ ...cat, fields: cat.fields.filter((field) => !keys.includes(field.key)) }))
+  for (const key of keys) delete draft[key]
+}
+
 function resetDraft() {
   fillingDraft = true
   for (const key of Object.keys(draft)) delete draft[key]
@@ -506,7 +512,7 @@ async function save() {
     if (res.new_admin_path) newAdminPath.value = res.new_admin_path
     for (const warning of res.warnings) toast.add({ severity: 'warn', summary: warning, life: 8000 })
     // nothing saved (only settings that are not on this page any more, told in a warning): no "saved"
-    if (res.changed.length || !res.warnings.length) toast.add({ severity: 'success', summary: t('common.saved'), life: 3000 })
+    if (res.saved) toast.add({ severity: 'success', summary: t('common.saved'), life: 3000 })
     if (res.telegram?.ok) {
       toast.add({ severity: 'success', summary: t('settings.telegramConnected', { username: res.telegram.username }), life: 8000 })
     } else if (res.telegram) {
@@ -519,6 +525,7 @@ async function save() {
   } catch (error) {
     const body = (error as { response?: { data?: SettingsErrorBody } })?.response?.data
     if (body && (body.errors || body.field_errors)) {
+      if (body.skipped?.length) dropFields(body.skipped)
       fieldErrors.value = body.field_errors ?? {}
       formErrors.value = body.errors ?? []
       focusFirstError()

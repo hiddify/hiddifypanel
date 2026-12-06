@@ -36,10 +36,10 @@ class BotPageKeysTest(unittest.TestCase):
 
 
 class NotInFormTest(unittest.TestCase):
-    def test_a_moved_setting_is_skipped_and_anything_else_refused(self):
-        values = {"telegram_bot_icon_sets": "a", "branding_title": "x", "no_such_setting": 1, "parent_panel": "https://p.example/"}
-        # parent_panel is a real setting, but never one that left this page: refused as before
-        self.assertEqual(_not_in_form(values, {"branding_title"}), (["telegram_bot_icon_sets"], ["no_such_setting", "parent_panel"]))
+    def test_a_setting_that_can_leave_the_form_is_skipped_and_anything_else_refused(self):
+        # parent_panel leaves the form when this panel becomes a parent; first_setup is hidden (never in the form)
+        values = {"telegram_bot_icon_sets": "a", "branding_title": "x", "no_such_setting": 1, "parent_panel": "https://p.example/", "first_setup": True}
+        self.assertEqual(_not_in_form(values, {"branding_title"}), (["parent_panel", "telegram_bot_icon_sets"], ["first_setup", "no_such_setting"]))
 
     def test_all_in_the_form(self):
         self.assertEqual(_not_in_form({"branding_title": "x"}, {"branding_title"}), ([], []))
@@ -89,6 +89,7 @@ class PutTest(unittest.TestCase):
     def test_the_rest_is_saved_with_a_warning_naming_the_label(self):
         body, status = self.put({"branding_title": "x", "telegram_bot_icon_sets": "A"})
         self.assertEqual(status, 200)
+        self.assertEqual((body["saved"], body["skipped"]), (True, ["telegram_bot_icon_sets"]))
         self.assertEqual(self.saved[0]["branding"]["branding_title"], "x")
         self.assertEqual(body["warnings"], ["config.not-saved-here|[config.telegram_bot_icon_sets.label]"])
 
@@ -96,11 +97,20 @@ class PutTest(unittest.TestCase):
         body, status = self.put({"telegram_bot_animated_icons": True})
         self.assertEqual(status, 200)
         self.assertEqual(self.saved, [])
-        self.assertEqual((body["categories"], body["changed"]), (["fresh"], []))
+        self.assertEqual((body["categories"], body["changed"], body["saved"]), (["fresh"], [], False))
         self.assertEqual(len(body["warnings"]), 1)
 
+    def test_a_failed_save_names_the_skipped_settings_too(self):
+        failed = settings_form.SettingsSaveResult()
+        failed.errors.append("boom")
+        with mock.patch.object(settings_form, "save_config_form", lambda form: failed):
+            body, status = self.put({"branding_title": "x", "telegram_bot_icon_sets": "A"})
+        self.assertEqual(status, 422)
+        self.assertEqual(body["skipped"], ["telegram_bot_icon_sets"])
+        self.assertEqual(len(body["errors"]), 2)
+
     def test_a_made_up_or_hidden_key_is_refused(self):
-        for key in ("no_such_setting", "parent_panel"):
+        for key in ("no_such_setting", "first_setup"):
             body, status = self.put({"branding_title": "x", key: "y"})
             self.assertEqual(status, 400)
         self.assertEqual(self.saved, [])

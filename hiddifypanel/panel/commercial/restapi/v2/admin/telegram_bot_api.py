@@ -194,19 +194,18 @@ class TelegramBotIconsApi(MethodView):
         if sets is not None:
             try:
                 cleaned = icons.clean_sets(sets)
-            except ValueError:
-                abort(400, "An icon set name has only letters, digits and _")
+            except icons.BadSets as e:
+                abort(400, f"The icon sets are {icons.MAX_SETS_LENGTH} characters at most" if e.too_long else "An icon set name has only letters, digits and _")
             set_hconfig(ConfigEnum.telegram_bot_icon_sets, cleaned, commit=False)
         db.session.commit()
         # set_hconfig clears the cache before the commit: a request in between (the bot answering someone) would keep
         # the old value for the cache's whole life, so it is cleared again now that the new one is in the database.
         _forget(ConfigEnum.telegram_bot_animated_icons, ConfigEnum.telegram_bot_icon_sets)
         icons.settings_changed()
-        # The sets are checked only with a bot Telegram answers for (asked once, with the page's short timeout): else the
-        # check would wait on Telegram, or blame the sets for a rejected token
+        # Saved: how many icons the sets have is extra (from redis, or asked within a short time; Telegram not answering
+        # leaves it unknown, see icons._load_map), and never turns the save into an error
         try:
-            reachable = bool(hconfig(ConfigEnum.telegram_bot_token)) and bool(_call("getMe"))
+            return _icons(load=True)
         except Exception as e:
             logger.info(f"tgbot page: icons not checked: {e}")
-            reachable = False
-        return _icons(load=reachable)
+            return _icons(load=False)
