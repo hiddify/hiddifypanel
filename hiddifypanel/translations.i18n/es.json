@@ -767,9 +767,16 @@
         "sub": "Lo que hizo cada acción, desde el servidor.",
         "title": "Registros",
         "view": "Ver",
-        "part": {
-          "err": "Errores",
-          "out": "Salida"
+        "issues": {
+          "count": "{n} error | {n} errores"
+        },
+        "named": {
+          "err": "Error de {title}",
+          "out": "Salida de {title}"
+        },
+        "label": {
+          "err": "registro de errores de {title}",
+          "out": "registro de salida de {title}"
         }
       },
       "minutes": "~{n} min",

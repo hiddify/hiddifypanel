@@ -768,9 +768,16 @@
                 "sub": "服务器上每个操作的执行情况。",
                 "title": "日志",
                 "view": "查看",
-                "part": {
-                    "err": "错误",
-                    "out": "输出"
+                "issues": {
+                    "count": "{n} 个错误 | {n} 个错误"
+                },
+                "named": {
+                    "err": "{title} 错误",
+                    "out": "{title} 输出"
+                },
+                "label": {
+                    "err": "{title} 错误日志",
+                    "out": "{title} 输出日志"
                 }
             },
             "minutes": "约 {n} 分钟",

@@ -8,6 +8,7 @@ The scripts write ``####percent####title####text####`` lines into ``data/log/<na
 from __future__ import annotations
 
 import fcntl
+import json
 import os
 import re
 import subprocess
@@ -102,16 +103,168 @@ def _log_path(name: str) -> Path:
     return path
 
 
-def _log_files() -> list[dict[str, Any]]:
+def _log_files(with_issues: bool = True) -> list[dict[str, Any]]:
     root = log_dir()
     if not root.is_dir():
         return []
-    rows = []
-    for p in root.iterdir():
-        if p.is_file() and LOG_NAME_RE.match(p.name):
-            st = p.stat()
-            rows.append({"name": p.name, "size": st.st_size, "mtime": st.st_mtime})
+    found = [(p, p.stat()) for p in root.iterdir() if p.is_file() and LOG_NAME_RE.match(p.name)]
+    issues = _log_issues(found) if with_issues else {}
+    rows = [{"name": p.name, "size": st.st_size, "mtime": st.st_mtime, **({"issues": issues[p.name]} if p.name in issues else {})} for p, st in found]
     return sorted(rows, key=lambda r: -r["mtime"])
+
+
+# Real errors in a log, so the list shows red only for them: a service's ".err.log" is just its stderr, where most
+# programs also write warnings and ordinary messages (it is there, and growing, on a healthy server).
+_ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+_ERROR_RE = re.compile(
+    r"\b(?:ERROR|CRITICAL|FATAL)\b|\[ALERT\]|\[Error\]|Traceback \(most recent call last\)|\bpanic:|\bfatal error:"
+    r"|\blevel=(?:error|fatal)\b|\"level\":\s*\"(?:error|fatal)\"|^E: |^Error: "
+)
+# Routine network trouble of one connection (a user going away, a slow peer): logged at ERROR by the proxies on every
+# busy server, not a fault of the server
+_NOISE_RE = re.compile(
+    r"process connection|connection (?:from|to) |connection reset|broken pipe|use of closed network connection|i/o timeout"
+    r"|context canceled|context deadline exceeded|\bEOF\b|TLS handshake|handshake (?:error|failed)|no such host|network is unreachable",
+    re.IGNORECASE,
+)
+# syslog's priority (haproxy): severity = priority % 8, error and worse are 0..3
+_PRI_RE = re.compile(r"^<(\d{1,3})>")
+# A timestamp at the start of a line, with an optional offset before or after it: "2026-12-06 12:00:00" (loguru,
+# scripts), "2026/12/06 12:00:00 +0330" (Go), "[2026-12-06 12:00:00 +0000]" (gunicorn), "+0330 2026-12-06 12:00:00"
+_STAMP_RE = re.compile(
+    r"^\s*\[?(?:(?P<pre>[+-]\d{2}:?\d{2})\s+)?(?P<y>\d{4})[-/](?P<mo>\d{2})[-/](?P<d>\d{2})[ T](?P<h>\d{2}):(?P<mi>\d{2}):(?P<s>\d{2})"
+    r"(?:[.,]\d+)?(?:\s*(?P<post>Z|[+-]\d{2}:?\d{2}))?"
+)
+# A traceback chained under the one before it is the same error
+_CHAIN_RE = re.compile(r"^(?:During handling of the above exception|The above exception was the direct cause)")
+ISSUE_SCAN_BYTES = 256 * 1024
+RECENT_ISSUE_S = 24 * 3600
+# Kept in redis (the panel's user may not write the log folder, which belongs to root)
+_ISSUES_STATE_KEY = "hiddify:apply:log-issues"
+_SNAPSHOT_EVERY_S = 3600
+_KEEP_SNAPSHOTS_S = 2 * RECENT_ISSUE_S
+
+
+def _stamp_time(m: re.Match) -> float | None:
+    """The line's time: with its offset when it gives one (else the panel's local time); None for one in the future."""
+    import calendar
+
+    parts = tuple(int(m.group(k)) for k in ("y", "mo", "d", "h", "mi", "s"))
+    off = m.group("pre") or m.group("post")
+    try:
+        if off:
+            secs = 0 if off == "Z" else (1 if off[0] == "+" else -1) * (int(off[1:3]) * 3600 + int(off[-2:]) * 60)
+            when = calendar.timegm(parts + (0, 0, 0)) - secs
+        else:
+            when = time.mktime(parts + (0, 0, -1))
+    except (OverflowError, ValueError):
+        return None
+    return None if when > time.time() + 300 else when
+
+
+def _is_error(line: str) -> bool:
+    pri = _PRI_RE.match(line)
+    if pri:
+        return int(pri.group(1)) % 8 <= 3
+    return bool(_ERROR_RE.search(line)) and not _NOISE_RE.search(line)
+
+
+def _scan_issues(path: Path, size: int, recent_from: int) -> dict[str, Any]:
+    """The error lines in the last part of a log. Recent: its own time (or, for its traceback, its line's) is within the
+    last 24 hours; a line with no time is recent when it lies in the bytes written in the last 24 hours (`recent_from`,
+    from the file's sizes seen over time), so an old error in a busy untimed log never looks new."""
+    start = max(0, size - ISSUE_SCAN_BYTES)
+    with path.open("rb") as fh:
+        fh.seek(start)
+        raw = fh.read(size - start)
+    now = time.time()
+    errors = recent = 0
+    pos = start
+    block = False  # inside an error's traceback (it and its chained ones count once)
+    block_time: float | None = None
+    for raw_line in raw.split(b"\n"):
+        line_at, pos = pos, pos + len(raw_line) + 1
+        line = _ANSI_RE.sub("", raw_line.decode("utf-8", errors="replace")).rstrip("\r")
+        if not line.strip():
+            continue
+        m = _STAMP_RE.match(line)
+        own = _stamp_time(m) if m else None
+        continuation = line[:1] in (" ", "\t")
+        if block and (continuation or _CHAIN_RE.match(line) or line.startswith("Traceback")):
+            continue
+        if not _is_error(line):
+            # "During handling of the above exception..." chains the next traceback to this error; any other line ends it
+            block = bool(_CHAIN_RE.match(line))
+            continue
+        block = True
+        when = own if own is not None else (block_time if block_time is not None and continuation else None)
+        block_time = when
+        errors += 1
+        if (when is not None and now - when < RECENT_ISSUE_S) or (when is None and line_at >= recent_from):
+            recent += 1
+    return {"errors": errors, "recent": recent}
+
+
+def _issues_state() -> dict[str, Any]:
+    from hiddifypanel.cache import redis_client
+
+    try:
+        raw = redis_client.get(_ISSUES_STATE_KEY)
+        return json.loads(raw) if raw else {}
+    except Exception as e:  # no redis, or a broken value: start again (only the "recent" of untimed lines needs it)
+        logger.debug(f"log issues state not read: {e}")
+        return {}
+
+
+def _save_issues_state(state: dict[str, Any]) -> None:
+    from hiddifypanel.cache import redis_client
+
+    try:
+        redis_client.set(_ISSUES_STATE_KEY, json.dumps(state), ex=3 * RECENT_ISSUE_S)
+    except Exception as e:
+        logger.debug(f"log issues state not saved: {e}")
+
+
+def _log_issues(paths: list[tuple[Path, os.stat_result]]) -> dict[str, dict[str, Any]]:
+    """Each log's real errors (see _scan_issues), remembered per file: a file whose size and time did not change is not
+    read again, and its sizes over time (hourly) tell which bytes are from the last 24 hours."""
+    state = _issues_state()
+    now = time.time()
+    out: dict[str, dict[str, Any]] = {}
+    changed = False
+    for path, st in paths:
+        entry = state.get(path.name) or {}
+        snaps = entry.get("snaps") or []
+        # truncated, rotated or replaced: everything in it was written since
+        if entry.get("ino") != st.st_ino or (snaps and st.st_size < snaps[-1][1]):
+            snaps = [[now, 0]] if entry else [[now, st.st_size]]
+        if not snaps or now - snaps[-1][0] >= _SNAPSHOT_EVERY_S:
+            snaps.append([now, st.st_size])
+        snaps = [s for s in snaps if now - s[0] < _KEEP_SNAPSHOTS_S] or [[now, st.st_size]]
+        # the size 24 hours ago (or when first seen, if later): the bytes after it are recent
+        older = [s for s in snaps if now - s[0] >= RECENT_ISSUE_S]
+        recent_from = older[-1][1] if older else snaps[0][1]
+        cache = entry.get("cache") or {}
+        if cache.get("size") == st.st_size and cache.get("mtime") == st.st_mtime and cache.get("from") == recent_from and now - cache.get("at", 0) < 600:
+            issues = cache["issues"]
+        else:
+            try:
+                issues = _scan_issues(path, st.st_size, recent_from)
+            except OSError:
+                issues = {"errors": 0, "recent": 0}
+            cache = {"size": st.st_size, "mtime": st.st_mtime, "from": recent_from, "at": now, "issues": issues}
+        new_entry = {"ino": st.st_ino, "snaps": snaps, "cache": cache}
+        if new_entry != entry:
+            state[path.name] = new_entry
+            changed = True
+        out[path.name] = issues
+    names = {p.name for p, _ in paths}
+    for gone in [n for n in state if n not in names]:
+        del state[gone]
+        changed = True
+    if changed:
+        _save_issues_state(state)
+    return out
 
 
 def _last_runs() -> dict[str, dict[str, Any]]:
@@ -366,7 +519,7 @@ class ApplyLogsClearApi(MethodView):
         """Empty every log file (the log of a running action is left alone)"""
         busy = _logs_in_use()
         cleared, failed, skipped = 0, [], []
-        for f in _log_files():
+        for f in _log_files(with_issues=False):
             if f["name"] in busy:
                 skipped.append(f["name"])
             elif f["size"] == 0 or _clear(_log_path(f["name"])):

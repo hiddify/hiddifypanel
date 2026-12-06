@@ -767,9 +767,16 @@
         "sub": "Cosa ha fatto ogni azione, dal server.",
         "title": "Log",
         "view": "Visualizza",
-        "part": {
-          "err": "Errori",
-          "out": "Output"
+        "issues": {
+          "count": "{n} errore | {n} errori"
+        },
+        "named": {
+          "err": "Errore {title}",
+          "out": "Output {title}"
+        },
+        "label": {
+          "err": "log degli errori di {title}",
+          "out": "log di output di {title}"
         }
       },
       "minutes": "~{n} min",

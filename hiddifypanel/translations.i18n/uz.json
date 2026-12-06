@@ -767,9 +767,16 @@
         "sub": "Serverda har bir amal nima qilgani.",
         "title": "Jurnallar",
         "view": "Koʻrish",
-        "part": {
-          "err": "Xatolar",
-          "out": "Chiqish"
+        "issues": {
+          "count": "{n} ta xato | {n} ta xato"
+        },
+        "named": {
+          "err": "{title} xatosi",
+          "out": "{title} chiqishi"
+        },
+        "label": {
+          "err": "{title} xato jurnali",
+          "out": "{title} chiqish jurnali"
         }
       },
       "minutes": "~{n} daq",
