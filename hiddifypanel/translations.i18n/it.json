@@ -4595,12 +4595,10 @@
       "clear": "Cancella",
       "connected": "Connesso",
       "echo": "Download",
-      "echoResult": "{size} in {ms} ms ({speed})",
       "empty": "Ancora nessun messaggio.",
       "feed": "Feed dei nodi",
       "feedHint": "Il primo gruppo che riceverebbe un nuovo nodo e la sua dimensione sulla rete.",
       "gapAvg": "Intervallo medio",
-      "issue": "Non preso: {issue}",
       "jitter": "Jitter",
       "jsonSize": "JSON",
       "last": "Ultimo",
@@ -4612,7 +4610,6 @@
       "max": "Max",
       "min": "Min",
       "noNodes": "Questo pannello non ha nodi.",
-      "node": "Nodo",
       "nodes": "Nodi",
       "notConnected": "Non connesso",
       "parentHost": "Indirizzo del pannello principale",
@@ -4621,7 +4618,6 @@
       "publish": "Pubblica una modifica",
       "push": "Notifica di modifica",
       "pushHint": "Pubblica una modifica su Redis, come fa una modifica vera; le pagine aperte e i nodi connessi vengono svegliati allo stesso modo.",
-      "pushResult": "Tornato dopo {ms} ms",
       "pushTimeout": "Nessuna notifica entro 5 secondi: il pub/sub di Redis non raggiunge questo server.",
       "pushVerdict": {
         "missing": "Non sono arrivati tutti i messaggi: qualcosa lungo il percorso trattiene il flusso (proxy con buffering?).",
@@ -4651,8 +4647,93 @@
         "websocket": "WebSocket"
       },
       "users": "Utenti",
-      "websocket": "WebSocket",
-      "wireSize": "Compresso"
+      "wireSize": "Compresso",
+      "diag": {
+        "h3Missing": {
+          "title": "HTTP/3 non è disponibile su questo percorso",
+          "text": "Il browser ha raggiunto il server tramite {protocol}. HTTP/3 usa UDP (QUIC): qualcosa lungo il percorso lo blocca, oppure questo browser non lo offre. Automatico usa HTTP/2 da solo, quindi le pagine continuano a funzionare."
+        },
+        "wsBlocked": {
+          "title": "Impossibile connettere il WebSocket",
+          "text": "Il server, o una CDN o un proxy sul percorso, non lascia passare le connessioni WebSocket (ad esempio, WebSocket disattivati in Cloudflare). Automatico usa invece uno stream."
+        },
+        "auth": {
+          "title": "Il server ha rifiutato la connessione: sei disconnesso",
+          "text": "La sessione è terminata o non è valida su questo dominio. Accedi di nuovo, poi riconnetti."
+        },
+        "notFound": {
+          "title": "Il server non ha trovato la connessione live",
+          "text": "L'indirizzo del pannello potrebbe essere cambiato (nuovo percorso admin), oppure il server usa un pannello più vecchio. Ricarica la pagina."
+        },
+        "server": {
+          "title": "Il server ha avuto un errore ({status})",
+          "text": "La connessione live è fallita lato server. Guarda il log del pannello nella pagina Apply, poi riconnetti."
+        },
+        "unreachable": {
+          "title": "Impossibile raggiungere il server",
+          "text": "La connessione è caduta o è stata bloccata lungo il percorso. Controlla internet di questo dispositivo e riconnetti; nel frattempo le pagine interrogano il server con HTTP semplice."
+        },
+        "fallback": {
+          "title": "Connesso in un altro modo",
+          "text": "La prima scelta non era disponibile ({detail}), quindi Automatico ha preso la via successiva. Tutto funziona."
+        },
+        "notOpen": {
+          "title": "La connessione live non è aperta",
+          "text": "Questo test richiede la connessione live. Attendi che mostri Connesso, oppure riconnetti."
+        },
+        "noAnswer": {
+          "title": "Il server non ha risposto in tempo",
+          "text": "Il test è stato inviato ma non è arrivata risposta: il server potrebbe essere occupato o la connessione lenta. Riprova."
+        },
+        "closed": {
+          "title": "La connessione si è chiusa durante il test",
+          "text": "Si riconnette da sola; riprova il test tra un momento."
+        },
+        "failed": {
+          "title": "Il test è fallito",
+          "text": "Il server ha risposto con un errore."
+        },
+        "useAuto": "Usa Automatico",
+        "detail": "Dettaglio tecnico",
+        "h1Only": {
+          "title": "Solo HTTP/1.1 su questo percorso",
+          "text": "La connessione ha usato {protocol}, il che di solito significa che un proxy sul percorso parla solo HTTP/1.1, quindi né HTTP/3 né HTTP/2 possono trasportare la connessione live. Automatico passa da solo a un WebSocket."
+        },
+        "h3Preferred": {
+          "title": "Questo browser ha scelto HTTP/3",
+          "text": "Il browser ha raggiunto il server tramite HTTP/3, che preferisce ogni volta che funziona, quindi la pagina non può costringerlo a usare HTTP/2. Sul percorso non c'è nulla di sbagliato: anche Automatico usa HTTP/3."
+        },
+        "forbidden": {
+          "title": "Il server ha rifiutato l'indirizzo di questa pagina",
+          "text": "La connessione live accetta solo pagine aperte all'indirizzo del pannello stesso. Apri il pannello sul suo dominio abituale (non tramite un altro sito o un indirizzo modificato), poi riconnettiti."
+        }
+      },
+      "speed": {
+        "good": "Veloce",
+        "fair": "Discreta",
+        "poor": "Lenta",
+        "goodHint": "Le pagine grandi e gli elenchi lunghi si caricano in fretta con questa connessione.",
+        "fairHint": "Utilizzabile: le pagine grandi e gli elenchi lunghi potrebbero impiegare un po' a caricarsi.",
+        "poorHint": "Le pagine grandi e gli elenchi lunghi impiegheranno parecchio a caricarsi: il collo di bottiglia è la rete tra questo dispositivo e il server.",
+        "smallHint": "Un piccolo download misura soprattutto il tempo di andata e ritorno, non la velocità: prova con 1 MB o più per la velocità reale.",
+        "size": "Dimensione",
+        "time": "Tempo",
+        "seconds": "{n} s"
+      },
+      "stop": "Ferma",
+      "notify": {
+        "good": "Istantanea",
+        "fair": "Rapida",
+        "poor": "Lenta",
+        "bad": "Molto lenta",
+        "goodHint": "Le modifiche compaiono sulle pagine aperte e sui nodi connessi quasi subito.",
+        "fairHint": "Le modifiche compaiono sulle pagine aperte e sui nodi connessi dopo un breve istante.",
+        "poorHint": "Le modifiche impiegano alcuni secondi per comparire sulle pagine aperte e sui nodi connessi: Redis o il pannello è occupato.",
+        "badHint": "Le modifiche impiegano diversi secondi per comparire sulle pagine aperte e sui nodi connessi: Redis o il pannello è sovraccarico.",
+        "route": "Pubblicato → Redis → di ritorno qui",
+        "missing": "Non è tornata"
+      },
+      "feedLimitHint": "Un nodo riceve gli utenti in lotti da 1000; l'anteprima arriva fino a 5000."
     },
     "tgBot": {
       "title": "Bot di Telegram",

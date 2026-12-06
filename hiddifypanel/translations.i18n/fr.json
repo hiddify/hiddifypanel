@@ -4654,12 +4654,10 @@
             "clear": "Effacer",
             "connected": "Connecté",
             "echo": "Téléchargement",
-            "echoResult": "{size} en {ms} ms ({speed})",
             "empty": "Aucun message pour l'instant.",
             "feed": "Flux du nœud",
             "feedHint": "Le premier lot qu'un nouveau nœud recevrait, et sa taille sur le réseau.",
             "gapAvg": "Écart moyen",
-            "issue": "Non pris en compte : {issue}",
             "jitter": "Gigue",
             "jsonSize": "JSON",
             "last": "Dernier",
@@ -4671,7 +4669,6 @@
             "max": "Max",
             "min": "Min",
             "noNodes": "Ce panneau n'a aucun nœud.",
-            "node": "Nœud",
             "nodes": "Nœuds",
             "notConnected": "Non connecté",
             "parentHost": "Adresse du parent",
@@ -4680,7 +4677,6 @@
             "publish": "Publier une modification",
             "push": "Notification de modification",
             "pushHint": "Publie une modification sur Redis, comme le fait une édition ; les pages ouvertes et les nœuds connectés sont réveillés de la même façon.",
-            "pushResult": "Revenu après {ms} ms",
             "pushTimeout": "Aucune notification en 5 secondes : le pub/sub Redis n'atteint pas ce serveur.",
             "pushVerdict": {
                 "missing": "Tous les messages ne sont pas arrivés : quelque chose en chemin retient le flux (proxy avec mise en tampon ?).",
@@ -4710,8 +4706,93 @@
                 "websocket": "WebSocket"
             },
             "users": "Utilisateurs",
-            "websocket": "WebSocket",
-            "wireSize": "Compressé"
+            "wireSize": "Compressé",
+            "diag": {
+                "h3Missing": {
+                    "title": "HTTP/3 n'est pas disponible sur ce chemin",
+                    "text": "Votre navigateur a joint le serveur via {protocol}. HTTP/3 passe par UDP (QUIC) : quelque chose sur le chemin le bloque, ou ce navigateur ne le propose pas. Automatique utilise HTTP/2 de lui-même, les pages continuent donc de fonctionner."
+                },
+                "wsBlocked": {
+                    "title": "Le WebSocket n'a pas pu se connecter",
+                    "text": "Le serveur, ou un CDN ou proxy sur le chemin, ne laisse pas passer les connexions WebSocket (par exemple, WebSockets désactivés dans Cloudflare). Automatique utilise un flux à la place."
+                },
+                "auth": {
+                    "title": "Le serveur a refusé la connexion : vous êtes déconnecté",
+                    "text": "Votre session a pris fin ou n'est pas valide sur ce domaine. Reconnectez-vous, puis rétablissez la connexion."
+                },
+                "notFound": {
+                    "title": "Le serveur n'a pas trouvé la connexion en direct",
+                    "text": "L'adresse du panneau a peut-être changé (nouveau chemin d'administration), ou le serveur exécute un panneau plus ancien. Rechargez la page."
+                },
+                "server": {
+                    "title": "Le serveur a rencontré une erreur ({status})",
+                    "text": "La connexion en direct a échoué côté serveur. Consultez le journal du panneau sur la page Apply, puis reconnectez-vous."
+                },
+                "unreachable": {
+                    "title": "Le serveur est injoignable",
+                    "text": "La connexion a été coupée ou bloquée en chemin. Vérifiez l'internet de cet appareil et reconnectez-vous ; en attendant, les pages interrogent le serveur en HTTP simple."
+                },
+                "fallback": {
+                    "title": "Connecté autrement",
+                    "text": "Le premier choix n'était pas disponible ({detail}), donc Automatique a pris la voie suivante. Tout fonctionne."
+                },
+                "notOpen": {
+                    "title": "La connexion en direct n'est pas ouverte",
+                    "text": "Ce test nécessite la connexion en direct. Attendez qu'elle affiche Connecté, ou reconnectez-vous."
+                },
+                "noAnswer": {
+                    "title": "Le serveur n'a pas répondu à temps",
+                    "text": "Le test a été envoyé mais aucune réponse n'est revenue : le serveur est peut-être occupé ou la connexion lente. Réessayez."
+                },
+                "closed": {
+                    "title": "La connexion s'est fermée pendant le test",
+                    "text": "Elle se reconnecte d'elle-même ; refaites le test dans un instant."
+                },
+                "failed": {
+                    "title": "Le test a échoué",
+                    "text": "Le serveur a répondu par une erreur."
+                },
+                "useAuto": "Utiliser Automatique",
+                "detail": "Détail technique",
+                "h1Only": {
+                    "title": "Seulement HTTP/1.1 sur ce chemin",
+                    "text": "La connexion a utilisé {protocol}, ce qui signifie souvent qu'un proxy sur le chemin ne parle que HTTP/1.1, donc ni HTTP/3 ni HTTP/2 ne peuvent porter la connexion en direct. Automatique bascule de lui-même sur un WebSocket."
+                },
+                "h3Preferred": {
+                    "title": "Ce navigateur a choisi HTTP/3",
+                    "text": "Le navigateur a atteint le serveur en HTTP/3, qu'il préfère dès que cela fonctionne, donc la page ne peut pas le forcer à utiliser HTTP/2. Rien n'est anormal sur le chemin : Automatique utilise aussi HTTP/3."
+                },
+                "forbidden": {
+                    "title": "Le serveur a refusé l'adresse de cette page",
+                    "text": "La connexion en direct n'accepte que les pages ouvertes à l'adresse propre du panneau. Ouvrez le panneau sur son domaine habituel (pas via un autre site ni une adresse modifiée), puis reconnectez-vous."
+                }
+            },
+            "speed": {
+                "good": "Rapide",
+                "fair": "Correct",
+                "poor": "Lent",
+                "goodHint": "Les grandes pages et les longues listes se chargent vite avec cette connexion.",
+                "fairHint": "Utilisable : les grandes pages et les longues listes peuvent mettre un instant à se charger.",
+                "poorHint": "Les grandes pages et les longues listes seront longues à charger : le réseau entre cet appareil et le serveur est le goulot d'étranglement.",
+                "smallHint": "Un petit téléchargement mesure surtout le temps d'aller-retour, pas le débit : essayez 1 MB ou plus pour la vraie vitesse.",
+                "size": "Taille",
+                "time": "Durée",
+                "seconds": "{n} s"
+            },
+            "stop": "Arrêter",
+            "notify": {
+                "good": "Instantané",
+                "fair": "Rapide",
+                "poor": "Lent",
+                "bad": "Très lent",
+                "goodHint": "Les modifications apparaissent sur les pages ouvertes et les nœuds connectés presque aussitôt.",
+                "fairHint": "Les modifications apparaissent sur les pages ouvertes et les nœuds connectés après un court instant.",
+                "poorHint": "Les modifications mettent quelques secondes à apparaître sur les pages ouvertes et les nœuds connectés : Redis ou le panneau est occupé.",
+                "badHint": "Les modifications mettent plusieurs secondes à apparaître sur les pages ouvertes et les nœuds connectés : Redis ou le panneau est surchargé.",
+                "route": "Publié → Redis → retour ici",
+                "missing": "Pas revenu"
+            },
+            "feedLimitHint": "Un nœud reçoit les utilisateurs par lots de 1000 ; l'aperçu va jusqu'à 5000."
         },
         "tgBot": {
             "title": "Bot Telegram",

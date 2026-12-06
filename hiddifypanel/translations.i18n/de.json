@@ -4595,12 +4595,10 @@
       "clear": "Leeren",
       "connected": "Verbunden",
       "echo": "Download",
-      "echoResult": "{size} in {ms} ms ({speed})",
       "empty": "Noch keine Nachrichten.",
       "feed": "Node-Feed",
       "feedHint": "Der erste Stapel, den ein neuer Node erhalten würde, und seine Größe auf der Leitung.",
       "gapAvg": "Durchschnittlicher Abstand",
-      "issue": "Nicht übernommen: {issue}",
       "jitter": "Jitter",
       "jsonSize": "JSON",
       "last": "Letzte",
@@ -4612,7 +4610,6 @@
       "max": "Max.",
       "min": "Min.",
       "noNodes": "Dieses Panel hat keine Nodes.",
-      "node": "Node",
       "nodes": "Nodes",
       "notConnected": "Nicht verbunden",
       "parentHost": "Adresse des übergeordneten Panels",
@@ -4621,7 +4618,6 @@
       "publish": "Änderung veröffentlichen",
       "push": "Änderungsbenachrichtigung",
       "pushHint": "Veröffentlicht eine Änderung über Redis, wie es eine Bearbeitung tut; offene Seiten und verbundene Nodes werden auf dieselbe Weise geweckt.",
-      "pushResult": "Nach {ms} ms zurückgekommen",
       "pushTimeout": "Keine Benachrichtigung innerhalb von 5 Sekunden: Redis Pub/Sub erreicht diesen Server nicht.",
       "pushVerdict": {
         "missing": "Nicht alle Nachrichten kamen an: Etwas auf dem Weg hält den Stream zurück (puffernder Proxy?).",
@@ -4651,8 +4647,93 @@
         "websocket": "WebSocket"
       },
       "users": "Benutzer",
-      "websocket": "WebSocket",
-      "wireSize": "Komprimiert"
+      "wireSize": "Komprimiert",
+      "diag": {
+        "h3Missing": {
+          "title": "HTTP/3 ist auf diesem Weg nicht verfügbar",
+          "text": "Der Browser hat den Server stattdessen über {protocol} erreicht. HTTP/3 läuft über UDP (QUIC): Entweder blockiert etwas auf dem Weg es, oder dieser Browser bietet es nicht an. Automatisch nutzt von selbst HTTP/2, die Seiten funktionieren also weiter."
+        },
+        "wsBlocked": {
+          "title": "Der WebSocket konnte nicht verbunden werden",
+          "text": "Der Server oder ein CDN bzw. Proxy auf dem Weg lässt keine WebSocket-Verbindungen durch (zum Beispiel wenn WebSockets in Cloudflare deaktiviert sind). Automatisch nutzt stattdessen einen Stream."
+        },
+        "auth": {
+          "title": "Der Server hat die Verbindung abgelehnt: Sie sind abgemeldet",
+          "text": "Ihre Sitzung ist beendet oder auf dieser Domain ungültig. Melden Sie sich erneut an und verbinden Sie dann neu."
+        },
+        "notFound": {
+          "title": "Der Server hat die Live-Verbindung nicht gefunden",
+          "text": "Die Adresse des Panels hat sich möglicherweise geändert (neuer Admin-Pfad), oder auf dem Server läuft ein älteres Panel. Laden Sie die Seite neu."
+        },
+        "server": {
+          "title": "Der Server hatte einen Fehler ({status})",
+          "text": "Die Live-Verbindung ist auf Serverseite fehlgeschlagen. Sehen Sie im Log des Panels auf der Seite Apply nach und verbinden Sie dann neu."
+        },
+        "unreachable": {
+          "title": "Der Server ist nicht erreichbar",
+          "text": "Die Verbindung wurde unterwegs getrennt oder blockiert. Prüfen Sie das Internet dieses Geräts und verbinden Sie neu; bis dahin fragen die Seiten den Server über einfaches HTTP ab."
+        },
+        "fallback": {
+          "title": "Auf anderem Weg verbunden",
+          "text": "Die erste Wahl war nicht verfügbar ({detail}), deshalb hat Automatisch den nächsten Weg genommen. Alles funktioniert."
+        },
+        "notOpen": {
+          "title": "Die Live-Verbindung ist nicht offen",
+          "text": "Dieser Test braucht die Live-Verbindung. Warten Sie, bis Verbunden angezeigt wird, oder verbinden Sie neu."
+        },
+        "noAnswer": {
+          "title": "Der Server hat nicht rechtzeitig geantwortet",
+          "text": "Der Test wurde gesendet, aber es kam keine Antwort: Der Server ist vielleicht ausgelastet oder die Verbindung langsam. Versuchen Sie es erneut."
+        },
+        "closed": {
+          "title": "Die Verbindung wurde während des Tests geschlossen",
+          "text": "Sie verbindet sich von selbst neu; versuchen Sie den Test gleich noch einmal."
+        },
+        "failed": {
+          "title": "Der Test ist fehlgeschlagen",
+          "text": "Der Server hat mit einem Fehler geantwortet."
+        },
+        "useAuto": "Automatisch verwenden",
+        "detail": "Technisches Detail",
+        "h1Only": {
+          "title": "Auf diesem Weg nur HTTP/1.1",
+          "text": "Die Verbindung lief über {protocol}. Das bedeutet meist, dass ein Proxy auf dem Weg nur HTTP/1.1 spricht, sodass weder HTTP/3 noch HTTP/2 die Live-Verbindung tragen kann. Automatisch wechselt von selbst zu einem WebSocket."
+        },
+        "h3Preferred": {
+          "title": "Dieser Browser hat HTTP/3 gewählt",
+          "text": "Der Browser hat den Server über HTTP/3 erreicht, das er bevorzugt, wann immer es funktioniert, daher kann die Seite ihn nicht zu HTTP/2 zwingen. Auf dem Weg ist nichts falsch: Automatisch nutzt ebenfalls HTTP/3."
+        },
+        "forbidden": {
+          "title": "Der Server hat die Adresse dieser Seite abgelehnt",
+          "text": "Die Live-Verbindung akzeptiert nur Seiten, die unter der eigenen Adresse des Panels geöffnet wurden. Öffnen Sie das Panel unter seiner üblichen Domain (nicht über eine andere Seite oder eine geänderte Adresse) und verbinden Sie dann neu."
+        }
+      },
+      "speed": {
+        "good": "Schnell",
+        "fair": "Mittel",
+        "poor": "Langsam",
+        "goodHint": "Große Seiten und lange Listen laden über diese Verbindung schnell.",
+        "fairHint": "Brauchbar: Große Seiten und lange Listen brauchen eventuell einen Moment zum Laden.",
+        "poorHint": "Große Seiten und lange Listen laden lange: Das Netzwerk zwischen diesem Gerät und dem Server ist der Engpass.",
+        "smallHint": "Ein kleiner Download misst vor allem die Laufzeit, nicht die Geschwindigkeit: Testen Sie 1 MB oder mehr für die echte Geschwindigkeit.",
+        "size": "Größe",
+        "time": "Zeit",
+        "seconds": "{n} s"
+      },
+      "stop": "Stopp",
+      "notify": {
+        "good": "Sofort",
+        "fair": "Schnell",
+        "poor": "Langsam",
+        "bad": "Sehr langsam",
+        "goodHint": "Änderungen erscheinen auf offenen Seiten und verbundenen Nodes fast sofort.",
+        "fairHint": "Änderungen erscheinen auf offenen Seiten und verbundenen Nodes nach einem kurzen Moment.",
+        "poorHint": "Änderungen brauchen einige Sekunden, bis sie auf offenen Seiten und verbundenen Nodes erscheinen: Redis oder das Panel ist ausgelastet.",
+        "badHint": "Änderungen brauchen mehrere Sekunden, bis sie auf offenen Seiten und verbundenen Nodes erscheinen: Redis oder das Panel ist überlastet.",
+        "route": "Veröffentlicht → Redis → zurück hier",
+        "missing": "Nicht zurückgekommen"
+      },
+      "feedLimitHint": "Ein Node erhält Benutzer in Stapeln von 1000; die Vorschau reicht bis 5000."
     },
     "tgBot": {
       "title": "Telegram-Bot",

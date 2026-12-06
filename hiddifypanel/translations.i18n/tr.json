@@ -4595,12 +4595,10 @@
       "clear": "Temizle",
       "connected": "Bağlı",
       "echo": "İndirme",
-      "echoResult": "{ms} ms içinde {size} ({speed})",
       "empty": "Henüz mesaj yok.",
       "feed": "Düğüm akışı",
       "feedHint": "Yeni bir düğümün alacağı ilk grup ve tel üzerindeki boyutu.",
       "gapAvg": "Ortalama aralık",
-      "issue": "Alınmadı: {issue}",
       "jitter": "Titreşim",
       "jsonSize": "JSON",
       "last": "Son",
@@ -4612,7 +4610,6 @@
       "max": "En çok",
       "min": "En az",
       "noNodes": "Bu panelde düğüm yok.",
-      "node": "Düğüm",
       "nodes": "Düğümler",
       "notConnected": "Bağlı değil",
       "parentHost": "Ana panel adresi",
@@ -4621,7 +4618,6 @@
       "publish": "Bir değişiklik yayınla",
       "push": "Değişiklik bildirimi",
       "pushHint": "Bir düzenleme gibi Redis üzerinde bir değişiklik yayınlar; açık sayfalar ve bağlı düğümler aynı şekilde uyandırılır.",
-      "pushResult": "{ms} ms sonra geri geldi",
       "pushTimeout": "5 saniye içinde bildirim gelmedi: Redis pub/sub bu sunucuya ulaşmıyor.",
       "pushVerdict": {
         "missing": "Tüm mesajlar gelmedi: yolda bir şey akışı tutuyor (arabelleğe alan proxy?).",
@@ -4651,8 +4647,93 @@
         "websocket": "WebSocket"
       },
       "users": "Kullanıcılar",
-      "websocket": "WebSocket",
-      "wireSize": "Sıkıştırılmış"
+      "wireSize": "Sıkıştırılmış",
+      "diag": {
+        "h3Missing": {
+          "title": "HTTP/3 bu yolda kullanılamıyor",
+          "text": "Tarayıcınız sunucuya bunun yerine {protocol} ile ulaştı. HTTP/3, UDP (QUIC) üzerinden çalışır: yolda bir şey onu engelliyor ya da bu tarayıcı onu sunmuyor. Otomatik kendiliğinden HTTP/2 kullanır, bu yüzden sayfalar çalışmaya devam eder."
+        },
+        "wsBlocked": {
+          "title": "WebSocket bağlanamadı",
+          "text": "Sunucu ya da yoldaki bir CDN veya proxy WebSocket bağlantılarına izin vermiyor (örneğin Cloudflare'de WebSocket kapalı). Otomatik bunun yerine bir akış kullanır."
+        },
+        "auth": {
+          "title": "Sunucu bağlantıyı reddetti: oturumunuz kapalı",
+          "text": "Oturumunuz sona erdi veya bu alan adında geçerli değil. Yeniden giriş yapın, sonra tekrar bağlanın."
+        },
+        "notFound": {
+          "title": "Sunucu canlı bağlantıyı bulamadı",
+          "text": "Panelin adresi değişmiş olabilir (yeni bir yönetici yolu) ya da sunucuda daha eski bir panel çalışıyor. Sayfayı yenileyin."
+        },
+        "server": {
+          "title": "Sunucuda bir hata oluştu ({status})",
+          "text": "Canlı bağlantı sunucu tarafında başarısız oldu. Apply sayfasında panelin günlüğüne bakın, sonra tekrar bağlanın."
+        },
+        "unreachable": {
+          "title": "Sunucuya ulaşılamadı",
+          "text": "Bağlantı yolda koptu veya engellendi. Bu cihazın internetini kontrol edip tekrar bağlanın; bu arada sayfalar sunucuya düz HTTP ile sorar."
+        },
+        "fallback": {
+          "title": "Başka bir yoldan bağlandı",
+          "text": "İlk seçenek kullanılamadı ({detail}), bu yüzden Otomatik bir sonraki yolu seçti. Her şey çalışıyor."
+        },
+        "notOpen": {
+          "title": "Canlı bağlantı açık değil",
+          "text": "Bu test canlı bağlantıya ihtiyaç duyar. Bağlandı yazana kadar bekleyin veya tekrar bağlanın."
+        },
+        "noAnswer": {
+          "title": "Sunucu zamanında yanıt vermedi",
+          "text": "Test gönderildi ama yanıt gelmedi: sunucu meşgul veya bağlantı yavaş olabilir. Tekrar deneyin."
+        },
+        "closed": {
+          "title": "Bağlantı test sırasında kapandı",
+          "text": "Kendiliğinden yeniden bağlanır; birazdan testi tekrar deneyin."
+        },
+        "failed": {
+          "title": "Test başarısız oldu",
+          "text": "Sunucu bir hata ile yanıt verdi."
+        },
+        "useAuto": "Otomatik kullan",
+        "detail": "Teknik ayrıntı",
+        "h1Only": {
+          "title": "Bu yolda yalnızca HTTP/1.1",
+          "text": "Bağlantı {protocol} kullandı; bu genellikle yoldaki bir proxy'nin yalnızca HTTP/1.1 konuştuğu anlamına gelir, bu yüzden ne HTTP/3 ne de HTTP/2 canlı bağlantıyı taşıyabilir. Otomatik kendiliğinden WebSocket'e geçer."
+        },
+        "h3Preferred": {
+          "title": "Bu tarayıcı HTTP/3'ü seçti",
+          "text": "Tarayıcı sunucuya HTTP/3 ile ulaştı; çalıştığı sürece onu tercih eder, bu yüzden sayfa onu HTTP/2 kullanmaya zorlayamaz. Yolda yanlış bir şey yok: Otomatik de HTTP/3 kullanır."
+        },
+        "forbidden": {
+          "title": "Sunucu bu sayfanın adresini reddetti",
+          "text": "Canlı bağlantı yalnızca panelin kendi adresinde açılan sayfaları kabul eder. Paneli her zamanki alan adında açın (başka bir site üzerinden veya değiştirilmiş bir adresle değil), sonra yeniden bağlanın."
+        }
+      },
+      "speed": {
+        "good": "Hızlı",
+        "fair": "Orta",
+        "poor": "Yavaş",
+        "goodHint": "Büyük sayfalar ve uzun listeler bu bağlantıyla hızlı yüklenir.",
+        "fairHint": "Kullanılabilir: büyük sayfalar ve uzun listelerin yüklenmesi biraz sürebilir.",
+        "poorHint": "Büyük sayfalar ve uzun listelerin yüklenmesi uzun sürer: darboğaz, bu cihaz ile sunucu arasındaki ağdır.",
+        "smallHint": "Küçük bir indirme hızı değil, daha çok gidiş-dönüş süresini ölçer: gerçek hız için 1 MB veya daha fazlasını deneyin.",
+        "size": "Boyut",
+        "time": "Süre",
+        "seconds": "{n} sn"
+      },
+      "stop": "Durdur",
+      "notify": {
+        "good": "Anında",
+        "fair": "Hızlı",
+        "poor": "Yavaş",
+        "bad": "Çok yavaş",
+        "goodHint": "Düzenlemeler açık sayfalarda ve bağlı düğümlerde neredeyse anında görünür.",
+        "fairHint": "Düzenlemeler açık sayfalarda ve bağlı düğümlerde kısa bir an sonra görünür.",
+        "poorHint": "Düzenlemelerin açık sayfalarda ve bağlı düğümlerde görünmesi birkaç saniye sürer: Redis veya panel meşgul.",
+        "badHint": "Düzenlemelerin açık sayfalarda ve bağlı düğümlerde görünmesi birkaç saniyeden uzun sürer: Redis veya panel aşırı yüklü.",
+        "route": "Yayınlandı → Redis → buraya döndü",
+        "missing": "Geri dönmedi"
+      },
+      "feedLimitHint": "Bir düğüm kullanıcıları 1000'lik gruplar halinde alır; önizleme 5000'e kadar çıkar."
     },
     "tgBot": {
       "title": "Telegram Botu",
