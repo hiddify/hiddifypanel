@@ -17,6 +17,8 @@ from loguru import logger
 from hiddifypanel.cache import redis_client
 from hiddifypanel.models import ConfigEnum, hconfig
 
+from . import panel_api
+
 #: Telegram's own animated versions of the standard emoji first (the same Apple-style faces and objects as the
 #: labels), then animated icon sets for what it lacks.
 DEFAULT_SETS = (
@@ -150,8 +152,6 @@ def enabled() -> bool:
 
 def _fetch_set(name: str, timeout: float) -> list[dict]:
     """One set's stickers, asked with the panel bot's token (panel_api)."""
-    from . import panel_api
-
     return (panel_api.call("getStickerSet", timeout, name=name) or {}).get("stickers") or []
 
 
@@ -168,8 +168,6 @@ def _load_map(names: tuple[str, ...]) -> dict[str, str] | None:
     - Another request is loading them already: None (one load at a time, not one per bot update).
     """
     import requests
-
-    from . import panel_api
 
     key = _MAP_KEY.format(",".join(names))
     cached = redis_client.get(key)
@@ -201,16 +199,16 @@ def _load_map(names: tuple[str, ...]) -> dict[str, str] | None:
             except Exception as e:
                 code = getattr(e, "error_code", None)
                 if code == 400:  # no such set (STICKERSET_INVALID)
-                    logger.debug(f"tgbot: icon set {name} unavailable: {e}")
+                    logger.debug(f"tgbot: icon set {name} unavailable: {panel_api.safe(e)}")
                     continue
                 if panel_api.token_rejected(e) or isinstance(e, (requests.ConnectionError, requests.Timeout)):
-                    logger.info(f"tgbot: icon sets not loaded: {e}")
+                    logger.info(f"tgbot: icon sets not loaded: {panel_api.safe(e)}")
                     if not found:
                         redis_client.set(_FAILED_KEY, "1", ex=_FAILED_TTL)
                         return None
                     complete = False
                     break
-                logger.info(f"tgbot: icon set {name} not loaded now: {e}")
+                logger.info(f"tgbot: icon set {name} not loaded now: {panel_api.safe(e)}")
                 complete = False
                 if code == 429:
                     break
@@ -312,7 +310,7 @@ def install_text_icons() -> None:
                     if isinstance(params.get(field), str):
                         params = {**params, field: animate_html(params[field])}
             except Exception as e:  # never in the way of the message itself
-                logger.debug(f"tgbot: emoji not animated: {e}")
+                logger.debug(f"tgbot: emoji not animated: {panel_api.safe(e)}")
         return original(token, method_name, method, params, files)
 
     animated._hiddify_text_icons = True  # type: ignore[attr-defined]
@@ -392,7 +390,7 @@ def install_refusal_guard() -> None:
         except apihelper.ApiTelegramException as e:
             if not with_icons or not _is_icon_refusal(e):
                 raise
-            logger.warning(f"tgbot: Telegram refused the animated button icons ({e}); they stay off for a day")
+            logger.warning(f"tgbot: Telegram refused the animated button icons ({panel_api.safe(e)}); they stay off for a day")
             redis_client.set(_REFUSED_KEY, "1", ex=_REFUSED_TTL)
             params = {**params, "reply_markup": strip_icons(markup)}
             return original(token, method_name, method, params, files)
@@ -404,7 +402,7 @@ def install_refusal_guard() -> None:
             try:
                 original(token, "editMessageReplyMarkup", "post", {"chat_id": result["chat"]["id"], "message_id": result["message_id"], "reply_markup": strip_icons(markup)}, None)
             except Exception as e:
-                logger.debug(f"tgbot: plain emoji not put back: {e}")
+                logger.debug(f"tgbot: plain emoji not put back: {panel_api.safe(e)}")
         return result
 
     guarded._hiddify_icon_guard = True  # type: ignore[attr-defined]

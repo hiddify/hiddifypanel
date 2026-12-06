@@ -4,6 +4,8 @@ bot."""
 
 from __future__ import annotations
 
+import re
+
 from hiddifypanel.models import ConfigEnum, hconfig
 
 #: Seconds for each of connecting and reading (telebot uses the one value for both)
@@ -24,3 +26,11 @@ def call(method: str, timeout: float = TIMEOUT, **params) -> dict:
 def token_rejected(e: Exception) -> bool:
     """Telegram does not know the token (Unauthorized / Not Found)."""
     return getattr(e, "error_code", None) in (401, 404)
+
+
+_TOKEN_IN_URL = re.compile(r"bot\d+:[A-Za-z0-9_-]+")
+
+
+def safe(e: object) -> str:
+    """An error as text for the log, without the bot token (a request's error carries its URL, and the URL the token)."""
+    return _TOKEN_IN_URL.sub("bot<token>", str(e))

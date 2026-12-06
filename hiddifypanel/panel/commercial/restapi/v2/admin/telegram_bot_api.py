@@ -26,6 +26,13 @@ def _call(method: str, **params) -> dict:
     return panel_api.call(method, **params)
 
 
+def _safe(e: Exception) -> str:
+    """The error for the log, without the bot token."""
+    from hiddifypanel.panel.commercial.telegrambot import panel_api
+
+    return panel_api.safe(e)
+
+
 def _error_kind(e: Exception) -> str:
     """What went wrong, as a key the page translates: the token is wrong, or Telegram is out of reach."""
     from hiddifypanel.panel.commercial.telegrambot import panel_api
@@ -94,7 +101,7 @@ def _state(load_icons: bool = True) -> dict:
     try:
         me = _call("getMe")
     except Exception as e:
-        logger.info(f"tgbot page: getMe failed: {e}")
+        logger.info(f"tgbot page: getMe failed: {_safe(e)}")
         state["error"] = _error_kind(e)
         return state
     state["bot"] = {
@@ -116,12 +123,12 @@ def _state(load_icons: bool = True) -> dict:
             "last_error_at": _when(info.get("last_error_date")),
         }
     except Exception as e:
-        logger.info(f"tgbot page: getWebhookInfo failed: {e}")
+        logger.info(f"tgbot page: getWebhookInfo failed: {_safe(e)}")
         state["error"] = _error_kind(e)
     try:
         state["icons"] = _icons(load=load_icons)
     except Exception as e:
-        logger.info(f"tgbot page: icons not checked: {e}")
+        logger.info(f"tgbot page: icons not checked: {_safe(e)}")
     return state
 
 
@@ -161,7 +168,7 @@ class TelegramBotTestApi(MethodView):
         try:
             celebrate(bot.send_message, chat_id, f"✅ <b>{t(T.test_title, lang)}</b>\n{t(T.test_body, lang)}", reply_markup=keyboard([btn(t(T.menu, lang), Cb.home)]))
         except Exception as e:
-            logger.info(f"tgbot page: test message failed: {e}")
+            logger.info(f"tgbot page: test message failed: {_safe(e)}")
             code = getattr(e, "error_code", None)
             return {"ok": False, "error": "blocked" if code in (400, 403) else _error_kind(e)}
         return {"ok": True, "error": None}
@@ -216,5 +223,5 @@ class TelegramBotIconsApi(MethodView):
             icons.settings_changed()
             return _icons(load=True)
         except Exception as e:
-            logger.info(f"tgbot page: icons not checked: {e}")
+            logger.info(f"tgbot page: icons not checked: {_safe(e)}")
             return _icons(load=False)

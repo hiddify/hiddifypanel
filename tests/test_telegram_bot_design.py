@@ -219,6 +219,14 @@ class PanelTokenTest(unittest.TestCase):
         self.assertEqual(request.call_args.kwargs["params"], {"name": "A", "timeout": 3})
 
 
+class SafeLogTest(unittest.TestCase):
+    def test_the_token_never_reaches_the_log(self):
+        from hiddifypanel.panel.commercial.telegrambot import panel_api
+
+        err = "HTTPSConnectionPool(host='api.telegram.org'): url: /bot123456:AAbb-cc_DD/getStickerSet?name=A (timed out)"
+        self.assertEqual(panel_api.safe(err), "HTTPSConnectionPool(host='api.telegram.org'): url: /bot<token>/getStickerSet?name=A (timed out)")
+
+
 class CleanSetsTests(unittest.TestCase):
     def test_names_are_trimmed_and_joined(self):
         self.assertEqual(icons.clean_sets(" PremiumIcons , ,RestrictedEmoji\nMajorEmojis "), "PremiumIcons,RestrictedEmoji,MajorEmojis")
