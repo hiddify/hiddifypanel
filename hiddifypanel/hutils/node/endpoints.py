@@ -139,7 +139,7 @@ def alternates(base: str) -> list[str]:
             hosts = node_hosts(child.unique_id)
             path = hconfig(ConfigEnum.proxy_path_admin, child.id) or urlparse(primary).path
             return ordered_bases(primary, hosts, path)
-        parent = (hconfig(ConfigEnum.parent_panel) or "").strip()
+        parent = (hconfig(ConfigEnum.parent_panel, 0) or "").strip()
         if parent and urlparse(parent.rstrip("/") + "/").netloc.lower() == host:  # we are a node: the parent's domains
             return ordered_bases(primary, parent_hosts(), urlparse(primary).path)
     except Exception:  # noqa: BLE001  without the extra addresses it still works with the one it was given

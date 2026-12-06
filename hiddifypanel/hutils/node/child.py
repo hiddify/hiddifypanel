@@ -107,7 +107,7 @@ def _apply_server_config() -> None:
 
 
 def __get_parent_panel_url() -> str:
-    return hconfig(ConfigEnum.parent_panel)
+    return hconfig(ConfigEnum.parent_panel, 0)
 
 
 def _parent_base_url() -> str:

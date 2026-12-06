@@ -57,10 +57,9 @@ def _v212(child_id):
 
 # (no MAX_DB_VERSION bump needed: latest_db_version scans above it)
 def _v214(child_id):
-    """Two roles only: the owner is the one Super Admin, everyone else is an Agent (see ``one_super_admin``)."""
-    if child_id != 0:
-        return
-    one_super_admin()
+    """Two roles only: kept as a version mark. The conversion (``one_super_admin``) runs once after every versioned step
+    (init_db): here, a later step that writes capabilities from the mode would undo it."""
+    return
 
 
 def one_super_admin() -> None:
@@ -1756,11 +1755,30 @@ def add_new_enum_values():
 
 
 def current_db_version() -> int:
+    """The root panel's db version; 0 when there is none yet (a fresh database). An error on a database that has the
+    table is raised: read as 0, it would run every old migration again on live data."""
+    from sqlalchemy import inspect
+    from sqlalchemy.exc import OperationalError, ProgrammingError
+
     try:
-        if db_version := db.session.execute(db.text("select value from str_config where `key`='db_version'")).fetchall():
-            return int(db_version[0][0])
-    except:
-        pass
+        rows = db.session.execute(db.text("select child_id, value from str_config where `key`='db_version'")).fetchall()
+    except (OperationalError, ProgrammingError):
+        db.session.rollback()
+        insp = inspect(db.engine)
+        if not insp.has_table("str_config"):
+            logger.warning("db version not found (a fresh database)")
+            return 0
+        if "child_id" in {c["name"] for c in insp.get_columns("str_config")}:
+            raise  # the table and the column are there: a real error (connection, lock...), not "no version yet"
+        # a very old database: str_config has no child_id yet
+        rows = [(0, v) for (v,) in db.session.execute(db.text("select value from str_config where `key`='db_version'")).fetchall()]
+    root = [v for child_id, v in rows if child_id == 0]
+    if root:
+        return int(root[0])
+    if rows:
+        # the version kept only under another child (an old database): the panel is at that version, not at zero
+        logger.warning("db version found only for another child; using the highest")
+        return max(int(v) for _, v in rows)
     logger.warning("db version not found")
     return 0
 
@@ -1805,7 +1823,7 @@ def upgrade_database():
                 override_unique_id=True,
                 set_admins=True,
                 override_root_admin=True,
-                override_child_unique_id=0,
+                override_child_unique_id=True,
                 replace_owner_admin=True,
             )
             db_version = int([d["value"] for d in json_data["hconfigs"] if d["key"] == "db_version"][0])
@@ -1815,24 +1833,9 @@ def upgrade_database():
         logger.info("Upgrading to the new dataset succuess.")
 
 
-def init_db():
-
-    # WIP proxy reset: use `flask reset-wip-proxy-db` then restart — not on every boot.
-    # _drop_wip_proxy_tables()
-    # set_hconfig(ConfigEnum.db_version, 172, commit=True)
-    db_version = current_db_version()
-    if db_version >= latest_db_version():
-        # Nothing to migrate, but the two roles still hold: db_version may have passed 214 through another
-        # migration first (a cheap query once done).
-        one_super_admin()
-        db.session.commit()
-        return
-
-    db.create_all()
-
-    cache.invalidate_all_cached_functions()
-    migrate(db_version)
-
+def ensure_root_child() -> Child:
+    """This panel's own row in `child` (id 0), created when missing (a fresh database). Settings are stored per child, so
+    anything that reads or writes one (hconfig, Child.current()) needs it first."""
     child = Child.by_id(0)
     if child is None:
         tmp_uuid = str(uuid.uuid4())
@@ -1840,7 +1843,86 @@ def init_db():
         db.session.commit()
         db_execute(f"update child set id=0 where unique_id='{tmp_uuid}'", commit=True)
         child = Child.by_id(0)
+    return child
 
+
+class _InitLock:
+    """One process migrates at a time (the panel service, `init-db` and the installer's other commands all start the
+    app while installing): a MySQL named lock, per database (panels sharing an external server do not wait for each
+    other); nothing on other databases (tests). A long upgrade is waited for (30 minutes), not failed after a few."""
+
+    WAIT_S = 1800
+
+    def __enter__(self):
+        self.conn = None
+        if db.engine.dialect.name not in ("mysql", "mariadb"):
+            return self
+        self.name = f"hiddify_init_db:{db.engine.url.database}"[:64]
+        # its own connection: a named lock belongs to the connection that took it, and the session's connection can
+        # change at every commit (released elsewhere, the lock would stay taken)
+        conn = db.engine.connect()
+        try:
+            got = conn.execute(db.text("SELECT GET_LOCK(:n, 0)"), {"n": self.name}).scalar()
+            if got != 1:
+                logger.info("another process is migrating the database: waiting for it")
+                got = conn.execute(db.text("SELECT GET_LOCK(:n, :t)"), {"n": self.name, "t": self.WAIT_S}).scalar()
+            if got != 1:
+                raise RuntimeError(f"another process kept the database migration lock for {self.WAIT_S // 60} minutes")
+        except BaseException:
+            conn.invalidate()  # drop it (with any lock it may hold), never back to the pool
+            raise
+        self.conn = conn
+        return self
+
+    def __exit__(self, *exc):
+        if self.conn is None:
+            return False
+        try:
+            self.conn.execute(db.text("SELECT RELEASE_LOCK(:n)"), {"n": self.name})
+            self.conn.close()
+        except BaseException as e:
+            logger.warning(f"releasing the migration lock: {e}")
+            self.conn.invalidate()  # closing the connection frees the lock; never back to the pool holding it
+        return False
+
+
+def init_db():
+
+    # WIP proxy reset: use `flask reset-wip-proxy-db` then restart — not on every boot.
+    # _drop_wip_proxy_tables()
+    # set_hconfig(ConfigEnum.db_version, 172, commit=True)
+    if current_db_version() >= latest_db_version():
+        return _up_to_date()
+    # end the read's transaction before waiting: an open one holds a metadata lock on str_config, which the process
+    # migrating (holding the lock) must alter
+    db.session.rollback()
+    with _InitLock():
+        # read again under the lock: another process may have just finished the migration
+        db_version = current_db_version()
+        if db_version >= latest_db_version():
+            return _up_to_date()
+        return _migrate_all(db_version)
+
+
+def _up_to_date():
+    # Nothing to migrate, but the two roles still hold: db_version may have passed 214 through another migration first
+    # (a cheap query once done).
+    one_super_admin()
+    db.session.commit()
+
+
+def _migrate_all(db_version: int):
+    from sqlalchemy import inspect
+
+    # a fresh database (no table at all): create_all builds today's schema, so migrate()'s fixes for old schemas are
+    # skipped; a database with any table (even one that lost str_config) gets them all
+    fresh = not inspect(db.engine).get_table_names()
+    db.create_all()
+
+    cache.invalidate_all_cached_functions()
+    migrate(db_version, fresh=fresh)
+
+    child = Child.by_id(0)  # created by migrate()
     child.mode = ChildMode.virtual
     # if db_version < 69:
     #     _v70(0)
@@ -1873,11 +1955,17 @@ def init_db():
             logger.info(f"Updated successfuly db from version {db_version} to {ver}")
 
             db_version = ver
-            db.session.commit()
+            # the version in the same commit as its step: a crash in the next step does not run this one again
             set_hconfig(ConfigEnum.db_version, db_version, child_id=child.id, commit=False)
+            db.session.commit()
 
         db.session.commit()
     g.child = Child.by_id(0)
+
+    # The two roles (one Super Admin), once every versioned step ran: earlier, the old steps (_v187, _v204) would reset
+    # the capabilities of admins already turned into agents.
+    one_super_admin()
+    db.session.commit()
 
     from hiddifypanel.proxy_v3.builtin_proxy_sync.orchestrator import sync_all
 
@@ -1885,13 +1973,18 @@ def init_db():
     return BoolConfig.query.all()
 
 
-def migrate(db_version):
+def migrate(db_version, fresh: bool = False):
 
     for table_name, table_obj in db.metadata.tables.items():
         for column in table_obj.columns:
             add_column(column)
 
     add_new_enum_values()
+    # This panel's own child row, before anything below reads or writes a setting (it needs the columns added above)
+    ensure_root_child()
+    if fresh:
+        # today's schema was just created: the version-guarded fixes below are for old databases only
+        db_version = latest_db_version()
     if db_version < 161:
         # The outbound table lost its child_id (a NOT NULL foreign key the model no longer fills).
         execute("ALTER TABLE outbound DROP FOREIGN KEY outbound_ibfk_1")
@@ -2021,6 +2114,4 @@ def migrate(db_version):
     AdminUser.get_super_admin()  # to create super admin if not exist
 
     upgrade_database()
-    db.session.commit()
-    one_super_admin()
     db.session.commit()

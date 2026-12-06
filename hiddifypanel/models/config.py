@@ -65,10 +65,22 @@ class StrConfig(db.Model):
         return HConfigSchema.model_validate(conf_dict)
 
 
+def current_child_id() -> int:
+    """The child whose settings are meant when none is given: the request's (g.child), else this panel's own (0). No
+    query: the root child row does not exist yet on a fresh database (Child.current() is None there)."""
+    from flask import has_app_context
+
+    from hiddifypanel import g
+
+    if has_app_context() and getattr(g, "child", None) is not None:
+        return g.child.id
+    return 0
+
+
 @cache.cache(ttl=500, modes=(CacheMode.settings, CacheMode.nodes))
 def hconfig(key: ConfigEnum, child_id: int | None = None):  # -> str | int | StrEnum | None:
     if child_id is None:
-        child_id = Child.current().id
+        child_id = current_child_id()
 
     value = None
     try:
@@ -98,7 +110,7 @@ def hconfig(key: ConfigEnum, child_id: int | None = None):  # -> str | int | Str
 
 def set_hconfig(key: ConfigEnum, value: str | int | bool, child_id: int | None = None, commit: bool = True):
     if child_id is None:
-        child_id = Child.current().id
+        child_id = current_child_id()
 
     if key.type is int and value is not None:
         int(value)  # for testing int
@@ -108,7 +120,7 @@ def set_hconfig(key: ConfigEnum, value: str | int | bool, child_id: int | None =
     hconfig.invalidate(key, child_id)
     hconfig.invalidate(key, child_id=child_id)
     hconfig.invalidate(key=key, child_id=child_id)
-    if child_id == Child.current().id:
+    if child_id == current_child_id():
         hconfig.invalidate(key)
     # hconfig.invalidate_all()
     get_hconfigs.invalidate_all()
@@ -168,7 +180,7 @@ def __parse_hconfig(u: StrConfig) -> Any:
 @cache.cache(ttl=500, modes=(CacheMode.settings, CacheMode.nodes))
 def get_hconfigs(child_id: int | None = None) -> dict[ConfigEnum, bool | int | str]:
     if child_id is None:
-        child_id = Child.current().id
+        child_id = current_child_id()
 
     return {
         u.key: __parse_hconfig(u)
@@ -198,7 +210,7 @@ def add_or_update_config(commit: bool = True, child_id: int | None = None, overr
 
 def upsert_config(data: "HConfigModel", *, commit: bool = True, child_id: int | None = None, override_unique_id: bool = True) -> None:
     if child_id is None:
-        child_id = Child.current().id
+        child_id = current_child_id()
     ckey = data.key
     if ckey is None:  # unknown key (e.g. from a newer/older panel)
         return
