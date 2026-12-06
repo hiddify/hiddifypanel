@@ -810,10 +810,13 @@
           "deactivating": "درېږي",
           "failed": "ناکام شو",
           "inactive": "ودرېد",
-          "reloading": "بیا بارېږي"
+          "reloading": "بیا بارېږي",
+          "refreshing": "تازه کېږي",
+          "maintenance": "ساتنه روانه ده"
         },
         "title": "د سرور حالت",
-        "warpNoNetwork": "WARP چالان دی، خو شبکې یې ځواب ورنکړ."
+        "warpNoNetwork": "WARP چالان دی، خو شبکې یې ځواب ورنکړ.",
+        "someStarting": "{n} خدمت پیلېږي | {n} خدمتونه پیلېږي"
       }
     },
     "applyNotice": {

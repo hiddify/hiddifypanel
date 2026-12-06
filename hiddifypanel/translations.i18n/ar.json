@@ -810,10 +810,13 @@
           "deactivating": "قيد الإيقاف",
           "failed": "فشلت",
           "inactive": "متوقفة",
-          "reloading": "قيد إعادة التحميل"
+          "reloading": "قيد إعادة التحميل",
+          "refreshing": "قيد التحديث",
+          "maintenance": "قيد الصيانة"
         },
         "title": "حالة الخادم",
-        "warpNoNetwork": "WARP مفعّل، لكن شبكته لم تستجب."
+        "warpNoNetwork": "WARP مفعّل، لكن شبكته لم تستجب.",
+        "someStarting": "{n} خدمة قيد البدء | {n} خدمات قيد البدء"
       }
     },
     "applyNotice": {

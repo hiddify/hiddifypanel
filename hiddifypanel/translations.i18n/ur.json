@@ -810,10 +810,13 @@
           "deactivating": "بند ہو رہی ہے",
           "failed": "ناکام",
           "inactive": "بند ہے",
-          "reloading": "دوبارہ لوڈ ہو رہی ہے"
+          "reloading": "دوبارہ لوڈ ہو رہی ہے",
+          "refreshing": "ریفریش ہو رہی ہے",
+          "maintenance": "دیکھ بھال جاری ہے"
         },
         "title": "سرور کی حالت",
-        "warpNoNetwork": "WARP آن ہے، لیکن اس کے نیٹ ورک نے جواب نہیں دیا۔"
+        "warpNoNetwork": "WARP آن ہے، لیکن اس کے نیٹ ورک نے جواب نہیں دیا۔",
+        "someStarting": "{n} سروس شروع ہو رہی ہے | {n} سروسز شروع ہو رہی ہیں"
       }
     },
     "applyNotice": {

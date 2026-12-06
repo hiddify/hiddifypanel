@@ -810,10 +810,13 @@
           "deactivating": "Deteniéndose",
           "failed": "Con error",
           "inactive": "Detenido",
-          "reloading": "Recargando"
+          "reloading": "Recargando",
+          "refreshing": "Actualizando",
+          "maintenance": "Mantenimiento"
         },
         "title": "Estado del servidor",
-        "warpNoNetwork": "WARP está activado, pero su red no respondió."
+        "warpNoNetwork": "WARP está activado, pero su red no respondió.",
+        "someStarting": "{n} servicio iniciando | {n} servicios iniciando"
       }
     },
     "applyNotice": {

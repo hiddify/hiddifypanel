@@ -811,10 +811,13 @@
                     "deactivating": "正在停止",
                     "failed": "失败",
                     "inactive": "已停止",
-                    "reloading": "正在重新加载"
+                    "reloading": "正在重新加载",
+                    "refreshing": "正在刷新",
+                    "maintenance": "维护中"
                 },
                 "title": "服务器状态",
-                "warpNoNetwork": "WARP 已开启，但其网络没有响应。"
+                "warpNoNetwork": "WARP 已开启，但其网络没有响应。",
+                "someStarting": "{n} 个服务正在启动 | {n} 个服务正在启动"
             },
             "version": {
                 "current": "当前版本",

@@ -4,20 +4,37 @@
  * are down), where the server reaches the internet from (flag, city, provider, address), WARP when it is in use, and
  * every service as a row of a grouped list with its own icon and a breathing status dot. The cards rise in one after
  * another. The raw log stays one tap away below (RunPanel).
+ *
+ * `part`: the summary alone (shown as soon as the check ends, only when it found services), the rest alone (behind Show
+ * Details), or both (the default).
  */
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FlagIcon from '@/shared/components/FlagIcon.vue'
 import ServiceLogo from './ServiceLogo.vue'
-import { countryCode, parseStatus, serviceLook, type StatusPlace } from '../status-parse'
+import { countryCode, parseStatus, serviceLook, serviceTone, type StatusPlace } from '../status-parse'
 
-const props = defineProps<{ text: string }>()
+const props = withDefaults(defineProps<{ text: string; part?: 'summary' | 'details' | 'all' }>(), { part: 'all' })
 const { t } = useI18n()
 
 const report = computed(() => parseStatus(props.text))
-const services = computed(() => report.value.services.map((s) => ({ ...s, ...serviceLook(s.unit), up: s.state === 'active' })))
-const down = computed(() => services.value.filter((s) => !s.up).length)
-const allUp = computed(() => services.value.length > 0 && down.value === 0)
+/** Each service with its look and its tone (one tone for its tick, its row and the counts). */
+const services = computed(() => report.value.services.map((s) => ({ ...s, ...serviceLook(s.unit), tone: serviceTone(s.state) })))
+const running = computed(() => services.value.filter((s) => s.tone === 'ok').length)
+const down = computed(() => services.value.filter((s) => s.tone === 'bad').length)
+const starting = computed(() => services.value.filter((s) => s.tone === 'warn').length)
+const allUp = computed(() => services.value.length > 0 && running.value === services.value.length)
+/** The summary's tone: green when all run, red when one failed or stopped, orange when the rest are only on their way. */
+const heroTone = computed(() => (allUp.value ? 'ok' : down.value ? 'bad' : 'warn'))
+const heroTitle = computed(() =>
+  allUp.value
+    ? t('apply.details.allRunning')
+    : down.value
+      ? t('apply.details.someDown', { n: down.value }, down.value)
+      : t('apply.details.someStarting', { n: starting.value }, starting.value),
+)
+/** The summary alone shows only for a complete list (a check cut short must not read "all running"). */
+const showSummary = computed(() => services.value.length > 0 && report.value.complete)
 
 const copied = ref('')
 async function copy(value: string) {
@@ -38,75 +55,83 @@ function stateLabel(state: string) {
 </script>
 
 <template>
-  <section class="sd" :aria-label="t('apply.details.title')">
+  <!-- the summary alone is a live region (read out when the check ends); the details are the labelled section -->
+  <section
+    v-if="part !== 'summary' || showSummary"
+    class="sd"
+    :role="part === 'summary' ? 'status' : undefined"
+    :aria-label="part === 'summary' ? undefined : t('apply.details.title')"
+  >
     <!-- the summary -->
-    <div class="sd-card sd-hero" :class="allUp ? 'sd-hero--ok' : 'sd-hero--bad'" style="--i: 0">
+    <div v-if="part !== 'details'" class="sd-card sd-hero" :class="`sd-hero--${heroTone}`" style="--i: 0">
       <span class="sd-hero__icon" aria-hidden="true">
         <svg v-if="allUp" viewBox="0 0 24 24"><path d="M6.5 12.5l3.6 3.6L17.8 8.4" /></svg>
         <svg v-else viewBox="0 0 24 24"><path d="M12 7.5v6M12 16.8v.2" /></svg>
       </span>
       <div class="sd-hero__text">
-        <strong>{{ allUp ? t('apply.details.allRunning') : t('apply.details.someDown', { n: down }, down) }}</strong>
-        <span>{{ t('apply.details.runningOf', { n: services.length - down, total: services.length }) }}</span>
+        <strong>{{ heroTitle }}</strong>
+        <span>{{ t('apply.details.runningOf', { n: running, total: services.length }) }}</span>
       </div>
-      <!-- one tick per service -->
+      <!-- one tick per service: they fill one after another, each in its service's tone (green, orange, red) -->
       <div class="sd-hero__ticks" aria-hidden="true">
-        <i v-for="s in services" :key="s.unit" :class="{ off: !s.up }" />
+        <i v-for="(s, k) in services" :key="s.unit" :class="`is-${s.tone}`" :style="{ '--k': k }" />
       </div>
     </div>
 
-    <div class="sd-grid">
-      <!-- where the server reaches the internet from -->
-      <div v-if="report.ip && (report.ip.country || report.ip.query)" class="sd-card sd-place" style="--i: 1">
-        <header class="sd-card__head"><i class="pi pi-globe" />{{ t('apply.details.publicAddress') }}</header>
-        <div class="sd-place__main">
-          <FlagIcon v-if="countryCode(report.ip.country)" class="sd-place__flag" :code="countryCode(report.ip.country)" :label="report.ip.country" waving />
-          <span v-else class="sd-place__noflag"><i class="pi pi-map-marker" /></span>
-          <div>
-            <strong>{{ placeLine(report.ip) || '—' }}</strong>
-            <span v-if="report.ip.org">{{ report.ip.org }}</span>
+    <template v-if="part !== 'summary'">
+      <div class="sd-grid">
+        <!-- where the server reaches the internet from -->
+        <div v-if="report.ip && (report.ip.country || report.ip.query)" class="sd-card sd-place" style="--i: 1">
+          <header class="sd-card__head"><i class="pi pi-globe" />{{ t('apply.details.publicAddress') }}</header>
+          <div class="sd-place__main">
+            <FlagIcon v-if="countryCode(report.ip.country)" class="sd-place__flag" :code="countryCode(report.ip.country)" :label="report.ip.country" waving />
+            <span v-else class="sd-place__noflag"><i class="pi pi-map-marker" /></span>
+            <div>
+              <strong>{{ placeLine(report.ip) || '—' }}</strong>
+              <span v-if="report.ip.org">{{ report.ip.org }}</span>
+            </div>
           </div>
+          <button v-if="report.ip.query" type="button" class="sd-ip" :aria-label="t('common.copy')" @click="copy(report.ip.query)">
+            <span dir="ltr">{{ report.ip.query }}</span>
+            <i :class="copied === report.ip.query ? 'pi pi-check' : 'pi pi-copy'" />
+          </button>
         </div>
-        <button v-if="report.ip.query" type="button" class="sd-ip" :aria-label="t('common.copy')" @click="copy(report.ip.query)">
-          <span dir="ltr">{{ report.ip.query }}</span>
-          <i :class="copied === report.ip.query ? 'pi pi-check' : 'pi pi-copy'" />
-        </button>
-      </div>
 
-      <!-- WARP, when in use -->
-      <div v-if="report.warp" class="sd-card sd-place sd-place--warp" style="--i: 2">
-        <header class="sd-card__head"><i class="pi pi-cloud" />WARP</header>
-        <div v-if="report.warp.network && (report.warp.network.country || report.warp.network.query)" class="sd-place__main">
-          <FlagIcon v-if="countryCode(report.warp.network.country)" class="sd-place__flag" :code="countryCode(report.warp.network.country)" :label="report.warp.network.country" waving />
-          <div>
-            <strong>{{ placeLine(report.warp.network) || '—' }}</strong>
-            <span v-if="report.warp.network.org">{{ report.warp.network.org }}</span>
+        <!-- WARP, when in use -->
+        <div v-if="report.warp" class="sd-card sd-place sd-place--warp" style="--i: 2">
+          <header class="sd-card__head"><i class="pi pi-cloud" />WARP</header>
+          <div v-if="report.warp.network && (report.warp.network.country || report.warp.network.query)" class="sd-place__main">
+            <FlagIcon v-if="countryCode(report.warp.network.country)" class="sd-place__flag" :code="countryCode(report.warp.network.country)" :label="report.warp.network.country" waving />
+            <div>
+              <strong>{{ placeLine(report.warp.network) || '—' }}</strong>
+              <span v-if="report.warp.network.org">{{ report.warp.network.org }}</span>
+            </div>
           </div>
+          <p v-else class="sd-muted">{{ t('apply.details.warpNoNetwork') }}</p>
+          <button v-if="report.warp.network?.query" type="button" class="sd-ip" :aria-label="t('common.copy')" @click="copy(report.warp.network.query)">
+            <span dir="ltr">{{ report.warp.network.query }}</span>
+            <i :class="copied === report.warp.network.query ? 'pi pi-check' : 'pi pi-copy'" />
+          </button>
         </div>
-        <p v-else class="sd-muted">{{ t('apply.details.warpNoNetwork') }}</p>
-        <button v-if="report.warp.network?.query" type="button" class="sd-ip" :aria-label="t('common.copy')" @click="copy(report.warp.network.query)">
-          <span dir="ltr">{{ report.warp.network.query }}</span>
-          <i :class="copied === report.warp.network.query ? 'pi pi-check' : 'pi pi-copy'" />
-        </button>
       </div>
-    </div>
 
-    <!-- every service: a grouped list as in iOS Settings -->
-    <div v-if="services.length" class="sd-card sd-services" style="--i: 3">
-      <header class="sd-card__head"><i class="pi pi-th-large" />{{ t('apply.details.services') }}</header>
-      <ul>
-        <li v-for="(s, n) in services" :key="s.unit" :style="{ '--c': s.color, '--j': n }">
-          <ServiceLogo :logo="s.logo" :icon="s.icon" :color="s.color" />
-          <span class="sd-svc__name">
-            <strong>{{ s.name }}</strong>
-            <small dir="ltr">{{ s.unit }}</small>
-          </span>
-          <span class="sd-svc__state" :class="{ 'is-down': !s.up }"><i />{{ stateLabel(s.state) }}</span>
-        </li>
-      </ul>
-    </div>
+      <!-- every service: a grouped list as in iOS Settings -->
+      <div v-if="services.length" class="sd-card sd-services" style="--i: 3">
+        <header class="sd-card__head"><i class="pi pi-th-large" />{{ t('apply.details.services') }}</header>
+        <ul>
+          <li v-for="(s, n) in services" :key="s.unit" :style="{ '--c': s.color, '--j': n }">
+            <ServiceLogo :logo="s.logo" :icon="s.icon" :color="s.color" />
+            <span class="sd-svc__name">
+              <strong>{{ s.name }}</strong>
+              <small dir="ltr">{{ s.unit }}</small>
+            </span>
+            <span class="sd-svc__state" :class="{ 'is-down': s.tone === 'bad', 'is-warn': s.tone === 'warn' }"><i />{{ stateLabel(s.state) }}</span>
+          </li>
+        </ul>
+      </div>
 
-    <p v-if="!services.length && !report.ip" class="sd-muted sd-empty">{{ t('apply.details.nothing') }}</p>
+      <p v-if="!services.length && !report.ip" class="sd-muted sd-empty">{{ t('apply.details.nothing') }}</p>
+    </template>
   </section>
 </template>
 
@@ -114,6 +139,7 @@ function stateLabel(state: string) {
 .sd {
   --sd-green: #34c759;
   --sd-red: #ff3b30;
+  --sd-orange: #ff9500;
   display: grid;
   gap: 0.75rem;
   margin-top: 0.75rem;
@@ -121,6 +147,7 @@ function stateLabel(state: string) {
 html.app-dark .sd {
   --sd-green: #30d158;
   --sd-red: #ff453a;
+  --sd-orange: #ff9f0a;
 }
 
 /* each card rises in after the one before it */
@@ -168,6 +195,9 @@ html.app-dark .sd {
 }
 .sd-hero--bad {
   --tone: var(--sd-red);
+}
+.sd-hero--warn {
+  --tone: var(--sd-orange);
 }
 .sd-hero__icon {
   position: relative;
@@ -225,15 +255,61 @@ html.app-dark .sd {
   gap: 3px;
   margin-top: 0.35rem;
 }
+/* Each tick starts as an empty grey track and fills from its start edge in its service's tone, one after another (as if
+   each service were checked in turn); a failed one, once filled, gives a short shake so it is seen */
 .sd-hero__ticks i {
+  --fill: var(--sd-green);
+  position: relative;
+  overflow: hidden;
   flex: 1;
   height: 0.35rem;
   border-radius: 999px;
-  background: var(--sd-green);
-  animation: sd-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  background: color-mix(in srgb, var(--p-text-color) 12%, transparent);
 }
-.sd-hero__ticks i.off {
-  background: var(--sd-red);
+.sd-hero__ticks i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--fill);
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: sd-tick-fill 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(0.25s + var(--k, 0) * 0.12s);
+}
+html[dir='rtl'] .sd-hero__ticks i::after {
+  transform-origin: right center;
+}
+.sd-hero__ticks i.is-warn {
+  --fill: var(--sd-orange);
+}
+.sd-hero__ticks i.is-bad {
+  --fill: var(--sd-red);
+  animation: sd-tick-shake 0.45s ease-in-out both;
+  animation-delay: calc(0.25s + var(--k, 0) * 0.12s + 0.4s);
+}
+@keyframes sd-tick-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes sd-tick-shake {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  25% {
+    transform: translateY(-2px);
+  }
+  50% {
+    transform: translateY(1px);
+  }
+  75% {
+    transform: translateY(-1px);
+  }
 }
 
 .sd-grid {
@@ -369,6 +445,13 @@ html[dir='rtl'] .sd-svc__name small {
   background: var(--sd-red);
   animation: none;
 }
+.sd-svc__state.is-warn {
+  background: color-mix(in srgb, var(--sd-orange) 14%, transparent);
+  color: color-mix(in srgb, var(--sd-orange) 80%, var(--p-text-color));
+}
+.sd-svc__state.is-warn i {
+  background: var(--sd-orange);
+}
 @keyframes sd-breathe {
   50% {
     opacity: 0.35;
@@ -389,10 +472,16 @@ html[dir='rtl'] .sd-svc__name small {
   .sd-card,
   .sd-services li,
   .sd-hero__ticks i,
+  .sd-hero__ticks i.is-bad,
+  .sd-hero__ticks i::after,
   .sd-hero__icon svg,
   .sd-hero__icon::after,
   .sd-svc__state i {
     animation: none;
+  }
+  /* the ticks show filled at once */
+  .sd-hero__ticks i::after {
+    transform: none;
   }
 }
 </style>

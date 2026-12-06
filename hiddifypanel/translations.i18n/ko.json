@@ -810,10 +810,13 @@
           "deactivating": "중지 중",
           "failed": "실패",
           "inactive": "중지됨",
-          "reloading": "다시 불러오는 중"
+          "reloading": "다시 불러오는 중",
+          "refreshing": "새로 고치는 중",
+          "maintenance": "점검 중"
         },
         "title": "서버 상태",
-        "warpNoNetwork": "WARP는 켜져 있지만 네트워크가 응답하지 않았습니다."
+        "warpNoNetwork": "WARP는 켜져 있지만 네트워크가 응답하지 않았습니다.",
+        "someStarting": "서비스 {n}개 시작 중 | 서비스 {n}개 시작 중"
       }
     },
     "applyNotice": {

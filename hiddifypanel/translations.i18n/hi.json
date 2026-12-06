@@ -810,10 +810,13 @@
           "deactivating": "बंद हो रही है",
           "failed": "विफल",
           "inactive": "बंद",
-          "reloading": "रीलोड हो रही है"
+          "reloading": "रीलोड हो रही है",
+          "refreshing": "रीफ़्रेश हो रही है",
+          "maintenance": "रखरखाव में है"
         },
         "title": "सर्वर की स्थिति",
-        "warpNoNetwork": "WARP चालू है, लेकिन उसके नेटवर्क ने जवाब नहीं दिया।"
+        "warpNoNetwork": "WARP चालू है, लेकिन उसके नेटवर्क ने जवाब नहीं दिया।",
+        "someStarting": "{n} सेवा शुरू हो रही है | {n} सेवाएँ शुरू हो रही हैं"
       }
     },
     "applyNotice": {

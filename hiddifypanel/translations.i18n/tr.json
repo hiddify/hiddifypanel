@@ -810,10 +810,13 @@
           "deactivating": "Durduruluyor",
           "failed": "Başarısız",
           "inactive": "Durdu",
-          "reloading": "Yeniden yükleniyor"
+          "reloading": "Yeniden yükleniyor",
+          "refreshing": "Yenileniyor",
+          "maintenance": "Bakımda"
         },
         "title": "Sunucu durumu",
-        "warpNoNetwork": "WARP açık, ancak ağı yanıt vermedi."
+        "warpNoNetwork": "WARP açık, ancak ağı yanıt vermedi.",
+        "someStarting": "{n} Hizmet Başlıyor | {n} Hizmet Başlıyor"
       }
     },
     "applyNotice": {

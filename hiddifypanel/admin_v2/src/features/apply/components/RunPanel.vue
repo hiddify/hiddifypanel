@@ -256,8 +256,9 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <!-- Check Status: its log drawn as cards (StatusDetails), the raw log one tap away below them -->
+    <!-- Check Status: its summary as soon as it ends; the rest of its cards (StatusDetails) and the raw log one tap away -->
     <template v-if="action === 'status'">
+      <StatusDetails v-if="phase === 'done'" part="summary" :text="plainText" />
       <Button
         class="run__toggle"
         :label="showLog ? t('apply.details.hide') : t('apply.details.show')"
@@ -269,7 +270,7 @@ onBeforeUnmount(() => {
       />
       <Transition name="run-details">
         <div v-if="showLog" ref="detailsEl" class="run__details">
-          <StatusDetails :text="plainText" />
+          <StatusDetails part="details" :text="plainText" />
           <Button class="run__toggle run__raw" :label="showRaw ? t('apply.log.hide') : t('apply.details.rawLog')" :icon="showRaw ? 'pi pi-chevron-up' : 'pi pi-align-left'" text size="small" severity="secondary" @click="showRaw = !showRaw" />
           <TerminalView v-show="showRaw" :spans="spans" height="18rem" />
         </div>

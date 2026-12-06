@@ -26,18 +26,40 @@ export interface StatusReport {
   ip: StatusPlace | null
   warp: { network: StatusPlace | null; account: string[] } | null
   services: StatusService[]
+  /** The services list ended (status.sh prints its closing rule only after every service answered). */
+  complete: boolean
+}
+
+/** A service's tone: running (green), on its way up, down or through a reload (orange), or failed / stopped (red). */
+export type ServiceTone = 'ok' | 'warn' | 'bad'
+const TRANSIENT = ['activating', 'deactivating', 'reloading', 'refreshing', 'maintenance']
+export function serviceTone(state: string): ServiceTone {
+  return state === 'active' ? 'ok' : TRANSIENT.includes(state) ? 'warn' : 'bad'
 }
 
 const KEY_VALUE = /"(\w+)"\s*:\s*"([^"]*)"/
 
+/** The last report (the summary and the details cards read the same log). */
+let last: { text: string; report: StatusReport } | null = null
 export function parseStatus(text: string): StatusReport {
-  const report: StatusReport = { ip: null, warp: null, services: [] }
+  if (last?.text === text) return last.report
+  const report = parse(text)
+  last = { text, report }
+  return report
+}
+function parse(text: string): StatusReport {
+  const report: StatusReport = { ip: null, warp: null, services: [], complete: false }
   let section: 'none' | 'ip' | 'services' | 'warp-account' | 'warp-network' = 'none'
   let pendingUnit: string | null = null
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.replace(/\t/g, '    ')
     const trimmed = line.trim()
-    if (!trimmed || /^-{8,}$/.test(trimmed)) {
+    if (!trimmed) continue
+    if (/^-{8,}$/.test(trimmed)) {
+      if (section === 'services') {
+        report.complete = true
+        section = 'none'
+      }
       continue
     }
     if (/^- Global IP:/.test(trimmed)) {

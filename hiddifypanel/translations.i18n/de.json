@@ -810,10 +810,13 @@
           "deactivating": "Wird beendet",
           "failed": "Fehlgeschlagen",
           "inactive": "Gestoppt",
-          "reloading": "Lädt neu"
+          "reloading": "Lädt neu",
+          "refreshing": "Aktualisiert",
+          "maintenance": "Wartung"
         },
         "title": "Serverstatus",
-        "warpNoNetwork": "WARP ist aktiv, aber das Netzwerk hat nicht geantwortet."
+        "warpNoNetwork": "WARP ist aktiv, aber das Netzwerk hat nicht geantwortet.",
+        "someStarting": "{n} Dienst startet | {n} Dienste starten"
       }
     },
     "applyNotice": {

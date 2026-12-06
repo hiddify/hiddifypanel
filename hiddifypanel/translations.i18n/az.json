@@ -810,10 +810,13 @@
           "deactivating": "Dayandırılır",
           "failed": "Uğursuz oldu",
           "inactive": "Dayandırılıb",
-          "reloading": "Yenidən yüklənir"
+          "reloading": "Yenidən yüklənir",
+          "refreshing": "Yenilənir",
+          "maintenance": "Təmir olunur"
         },
         "title": "Server statusu",
-        "warpNoNetwork": "WARP aktivdir, amma şəbəkəsi cavab vermədi."
+        "warpNoNetwork": "WARP aktivdir, amma şəbəkəsi cavab vermədi.",
+        "someStarting": "{n} xidmət başlayır | {n} xidmət başlayır"
       }
     },
     "applyNotice": {
