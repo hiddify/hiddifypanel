@@ -6569,7 +6569,8 @@
     "reality_sni_spares": {
       "description": "কোনো REALITY SNI ফিল্টার হলে যেগুলোতে বদলানো হবে সেই REALITY SNI, প্রতি লাইনে একটি",
       "label": "বিকল্প REALITY SNI"
-    }
+    },
+    "not-saved-here": "সংরক্ষিত হয়নি: %(names)s। এই সেটিংসগুলো আর এই পেজে নেই; পেজটি রিলোড করুন।"
   },
   "copy": "কপি",
   "daily": "⏰ দৈনিক",

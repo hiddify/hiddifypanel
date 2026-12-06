@@ -6569,7 +6569,8 @@
     "reality_sni_spares": {
       "description": "አንዱ ሲታገድ የሚቀየርባቸው REALITY SNIዎች፣ በአንድ መስመር አንድ",
       "label": "መለዋወጫ REALITY SNIዎች"
-    }
+    },
+    "not-saved-here": "አልተቀመጠም፡ %(names)s። እነዚህ ቅንብሮች ከአሁን በኋላ በዚህ ገጽ ላይ የሉም፤ ገጹን እንደገና ይጫኑ።"
   },
   "copy": "ቅዳ",
   "daily": "⏰ ዕለታዊ",

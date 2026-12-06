@@ -191,6 +191,16 @@ def validate_vless_encryption(form, field):
         raise wtf.ValidationError(_(f"config.invalid_vless_{error}"))
 
 
+# Set on admin_v2's Telegram Bot page, so not in the settings form too. That page is not on a node (its admin UI hides
+# it), so a node, which may run a bot of its own, keeps them here.
+ON_TELEGRAM_BOT_PAGE = frozenset({ConfigEnum.telegram_bot_animated_icons, ConfigEnum.telegram_bot_icon_sets})
+
+
+def on_telegram_bot_page() -> frozenset:
+    """The settings edited on the Telegram Bot page on this panel instead of in the settings form."""
+    return frozenset() if hutils.node.is_child() else ON_TELEGRAM_BOT_PAGE
+
+
 def get_config_form(**form_kwargs):
     """The settings form; ``form_kwargs`` go to the form (e.g. explicit ``formdata`` and ``meta`` for the API)."""
     strconfigs = StrConfig.query.filter(StrConfig.child_id == Child.current().id).all()
@@ -206,12 +216,13 @@ def get_config_form(**form_kwargs):
         pass
 
     is_parent = hutils.node.is_parent()
+    on_bot_page = on_telegram_bot_page()
 
     for cat in ConfigCategory:
         if cat == "hidden":
             continue
 
-        cat_configs = [c for c in ConfigEnum if c.category == cat and (not is_parent or c.show_in_parent)]
+        cat_configs = [c for c in ConfigEnum if c.category == cat and (not is_parent or c.show_in_parent) and c not in on_bot_page]
         if len(cat_configs) == 0:
             continue
 

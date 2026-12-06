@@ -18,7 +18,7 @@ from werkzeug.datastructures import MultiDict
 
 from hiddifypanel.auth import login_required
 from hiddifypanel.models import ConfigEnum, Role, hconfig, set_hconfig
-from hiddifypanel.models.config_enum import ApplyMode, is_protocol_switch
+from hiddifypanel.models.config_enum import ApplyMode, config_enum_members, is_protocol_switch
 
 # Shown by default; everything else is "advanced" and only shown on request (search always finds it).
 ESSENTIAL_KEYS = frozenset(
@@ -175,6 +175,16 @@ def _warp_terms_flag() -> dict[str, bool]:
     return {"warp_tos_accepted": warp_terms_accepted()}
 
 
+def _not_in_form(values: dict, known: set[str]) -> tuple[list[str], list[str]]:
+    """The keys sent that are not in the settings form: real settings that are not in it now (a tab opened before one
+    moved to another page, or before this panel became a node or stopped being one: the rest is saved and the admin is
+    told to reload), and anything else (refused)."""
+    extra = set(values) - known
+    real = {c.name for c in config_enum_members()}
+    moved = sorted(k for k in extra if k in real)
+    return moved, sorted(extra - set(moved))
+
+
 class SettingsApi(MethodView):
     decorators = [login_required({Role.super_admin})]
 
@@ -195,9 +205,12 @@ class SettingsApi(MethodView):
 
         current = get_config_form(formdata=None, meta={"csrf": False})
         known = {f.short_name for c in current if isinstance(c, wtf.FormField) for f in c.form}
-        unknown = sorted(set(values) - known)
+        moved, unknown = _not_in_form(values, known)
         if unknown:
             return {"errors": [f"Unknown settings: {', '.join(unknown)}"], "field_errors": {}}, 400
+        values = {k: v for k, v in values.items() if k not in moved}
+        if not values:
+            return {"errors": [str(_("config.not-saved-here", names=", ".join(moved)))], "field_errors": {}}, 409
 
         form = get_config_form(formdata=_formdata(current, values), meta={"csrf": False})
         if not form.validate():
@@ -225,7 +238,7 @@ class SettingsApi(MethodView):
         return {
             "categories": describe_settings(get_config_form(formdata=None, meta={"csrf": False})),
             "restart_mode": _restart_mode(result.old_configs),
-            "warnings": result.warnings,
+            "warnings": [*result.warnings, *([str(_("config.not-saved-here", names=", ".join(moved)))] if moved else [])],
             # {"ok", "username", "error"} when the Telegram bot token changed, else null.
             "telegram": result.telegram,
             "changed": sorted(str(k) for k in result.changed_configs),

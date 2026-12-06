@@ -6634,7 +6634,8 @@
         "telegram_bot_icon_sets": {
             "description": "动画图标来源的自定义表情集，用逗号分隔，按顺序排列（t.me/addemoji/<name> 中的名称）。留空则使用内置列表。",
             "label": "🎨 机器人图标集"
-        }
+        },
+        "not-saved-here": "未保存：%(names)s。这些设置已不在此页面上；请刷新页面。"
     },
     "copy": "复制",
     "daily": "⏰ 每日",

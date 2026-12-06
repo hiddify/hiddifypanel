@@ -6635,7 +6635,8 @@
         "telegram_bot_icon_sets": {
             "description": "Conjuntos de emojis personalizados de onde vêm os ícones animados, separados por vírgula, em ordem (o nome em t.me/addemoji/<name>). Deixe vazio para usar a lista integrada.",
             "label": "🎨 Conjuntos de ícones do bot"
-        }
+        },
+        "not-saved-here": "Não guardado: %(names)s. Estas definições já não estão nesta página; recarregue-a."
     },
     "copy": "cópia de",
     "daily": "⏰ Diariamente",

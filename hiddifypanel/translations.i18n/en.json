@@ -6634,7 +6634,8 @@
         "xtls_enable": {
             "description": "Enables XTLS Protocol",
             "label": "🟢 XTLS"
-        }
+        },
+        "not-saved-here": "Not saved: %(names)s. These settings are not on this page any more; reload it."
     },
     "copy": "Copy",
     "daily": "⏰ Daily",

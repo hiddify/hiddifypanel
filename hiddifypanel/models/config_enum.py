@@ -210,9 +210,9 @@ class ConfigEnum(metaclass=FastEnum):
     telegram_bot_token = _StrConfigDscr(ConfigCategory.telegram, hide_in_virtual_child=True)
     # Animated custom emoji as the bot's button icons (needs the bot owner's Telegram Premium), and the custom emoji
     # sets they come from (comma separated, empty: the built-in list in telegrambot/icons.py). Set on the Telegram Bot
-    # page (super admin only, like this settings section), so not in the settings form too.
-    telegram_bot_animated_icons = _BoolConfigDscr(ConfigCategory.hidden, hide_in_virtual_child=True)
-    telegram_bot_icon_sets = _StrConfigDscr(ConfigCategory.hidden, hide_in_virtual_child=True)
+    # page, and in the settings form only where that page is not (see settings_form.ON_TELEGRAM_BOT_PAGE).
+    telegram_bot_animated_icons = _BoolConfigDscr(ConfigCategory.telegram, hide_in_virtual_child=True)
+    telegram_bot_icon_sets = _StrConfigDscr(ConfigCategory.telegram, hide_in_virtual_child=True)
 
     additional_configs_urls = _StrConfigDscr(ConfigCategory.hidden)
     additional_configs_singbox = _StrConfigDscr(ConfigCategory.hidden)

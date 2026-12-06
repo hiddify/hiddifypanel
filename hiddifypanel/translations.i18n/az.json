@@ -6569,7 +6569,8 @@
     "reality_sni_spares": {
       "description": "Biri filtrlənəndə keçiləcək REALITY SNI-lər, hər sətirdə bir dənə",
       "label": "Ehtiyat REALITY SNI-lər"
-    }
+    },
+    "not-saved-here": "Saxlanmadı: %(names)s. Bu parametrlər artıq bu səhifədə yoxdur; səhifəni yenidən yükləyin."
   },
   "copy": "Kopyala",
   "daily": "⏰ Gündəlik",

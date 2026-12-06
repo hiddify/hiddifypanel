@@ -6569,7 +6569,8 @@
     "reality_sni_spares": {
       "description": "SNI de REALITY a los que cambiar cuando uno se filtra, uno por línea",
       "label": "SNI de REALITY de reserva"
-    }
+    },
+    "not-saved-here": "No guardado: %(names)s. Estos ajustes ya no están en esta página; vuelva a cargarla."
   },
   "copy": "Copiar",
   "daily": "⏰ Diario",

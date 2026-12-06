@@ -229,8 +229,8 @@ onMounted(() => load())
         <TelegramConnect v-else :connected="false" show-qr @check="onConnectCheck" />
       </section>
 
-      <!-- Animated icons -->
-      <BotIconsCard v-if="state.bot" class="tb-span" :icons="state.icons" @saved="onIcons" />
+      <!-- Animated icons: also while Telegram cannot be reached or rejects the token (they are only settings) -->
+      <BotIconsCard class="tb-span" :icons="state.icons" @saved="onIcons" />
     </div>
   </div>
 </template>

@@ -6569,7 +6569,8 @@
     "reality_sni_spares": {
       "description": "Biri süzülende geçiljek REALITY SNI-ler, her setirde bir sany",
       "label": "Ätiýaçdaky REALITY SNI-ler"
-    }
+    },
+    "not-saved-here": "Ýatda saklanmady: %(names)s. Bu sazlamalar indi bu sahypada ýok; sahypany täzeden ýükläň."
   },
   "copy": "Göçür",
   "daily": "⏰ Gündelik",

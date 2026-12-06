@@ -6633,7 +6633,8 @@
         "reality_sni_spares": {
             "description": "SNI REALITY vers lesquels basculer lorsqu'un SNI est filtré, un par ligne",
             "label": "SNI REALITY de secours"
-        }
+        },
+        "not-saved-here": "Non enregistré : %(names)s. Ces paramètres ne figurent plus sur cette page ; rechargez-la."
     },
     "copy": "Copier",
     "daily": "⏰ Quotidien",

@@ -6569,7 +6569,8 @@
     "reality_sni_spares": {
       "description": "REALITY-SNI's om naar over te schakelen wanneer er een wordt gefilterd, één per regel",
       "label": "Reserve-REALITY-SNI's"
-    }
+    },
+    "not-saved-here": "Niet opgeslagen: %(names)s. Deze instellingen staan niet meer op deze pagina; laad de pagina opnieuw."
   },
   "copy": "Kopiëren",
   "daily": "⏰ Dagelijks",

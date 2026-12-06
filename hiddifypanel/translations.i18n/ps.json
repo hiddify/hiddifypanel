@@ -6569,7 +6569,8 @@
     "reality_sni_spares": {
       "description": "REALITY SNI چې کله یو فلټر شي هغو ته واړول شي، په هره کرښه کې یو",
       "label": "بدیل REALITY SNI"
-    }
+    },
+    "not-saved-here": "خوندي نه شول: %(names)s. دا تنظیمات نور پدې پاڼه کې نشته؛ پاڼه بیا ولوډ کړئ."
   },
   "copy": "کاپي کول",
   "daily": "⏰ ورځنی",

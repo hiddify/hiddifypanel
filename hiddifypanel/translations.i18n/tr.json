@@ -6569,7 +6569,8 @@
     "reality_sni_spares": {
       "description": "Biri filtrelenince geçilecek REALITY SNI'leri, her satıra bir tane",
       "label": "Yedek REALITY SNI'ler"
-    }
+    },
+    "not-saved-here": "Kaydedilmedi: %(names)s. Bu ayarlar artık bu sayfada yok; sayfayı yeniden yükleyin."
   },
   "copy": "Kopyala",
   "daily": "⏰ Günlük",
