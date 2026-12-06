@@ -871,7 +871,9 @@
                 "noVersion": "暂无版本",
                 "developTitle": "您使用的是开发版",
                 "developHint": "它跟随 dev 分支：“更新”会安装其最新更改。"
-            }
+            },
+            "busyTitle": "「{running}」正在运行",
+            "busyText": "它完成后即可开始「{action}」。此按钮会自动启用。"
         },
         "applyNotice": {
             "apply": "已保存。请应用配置使更改生效。",

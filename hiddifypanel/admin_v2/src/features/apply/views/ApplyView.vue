@@ -36,7 +36,7 @@
               :severity="a.meta.danger ? 'danger' : undefined"
               :outlined="a.key !== 'apply'"
               :loading="starting === a.key"
-              :disabled="blocked"
+              :disabled="blocked && (!a.meta.confirm || busyAction === a.key || liveRunning.includes(a.key))"
               class="ap-card__btn"
               @click="ask(a.key)"
             />
@@ -146,6 +146,7 @@
 
     <LogViewerDialog v-model:visible="logVisible" :file="logFile" @cleared="refresh(true)" />
     <PublicPortsDialog v-model:visible="portsVisible" />
+    <ActionConfirmDialog v-model:action="confirming" :busy="busyAction" @confirm="(key) => void start(key)" />
     <WsTestDialog v-model:visible="wsTestVisible" />
   </div>
 </template>
@@ -167,6 +168,7 @@ import LogViewerDialog from '@/features/apply/components/LogViewerDialog.vue'
 import LogTile from '@/features/apply/components/LogTile.vue'
 import RunPanel from '@/features/apply/components/RunPanel.vue'
 import PublicPortsDialog from '@/features/actions/components/PublicPortsDialog.vue'
+import ActionConfirmDialog from '@/features/apply/components/ActionConfirmDialog.vue'
 import WsTestDialog from '@/features/apply/components/WsTestDialog.vue'
 import PanelVersionBox from '@/features/apply/components/PanelVersionBox.vue'
 import UpdateGlyph from '@/shared/components/UpdateGlyph.vue'
@@ -200,13 +202,44 @@ const busyOutside = computed(() => !!state.value?.running.length)
 const cards = computed(() =>
   ACTIONS.map((key) => {
     const last = state.value?.last[key]
-    return { key, meta: ACTION_META[key], last, when: last ? ago(last.mtime) : '', running: !!state.value?.running.includes(key) }
+    return { key, meta: ACTION_META[key], last, when: last ? ago(last.mtime) : '', running: liveRunning.value.includes(key) }
   }),
 )
 
-/** Only one action at a time. */
+/** What runs on the server, live: kept up to date also while a run panel holds `state` back (see `latest`). */
+const liveRunning = ref<ApplyAction[]>([])
+/** Live deliveries so far: an HTTP snapshot that was asked for before the latest one must not overwrite it. */
+let liveSeq = 0
+/** The server has reported this page's run as running: from then on, its saying nothing runs means the run is over,
+ *  even when the run panel never hears the end (an update that restarts the panel, a stalled log). */
+const ownSeen = ref(false)
 const runDone = ref(false)
-const blocked = computed(() => !!starting.value || (!!run.value && !runDone.value) || busyOutside.value)
+/** How long the server must keep not reporting this page's run before it counts as over: one answer can miss a running
+ *  action (systemctl answering slowly under a heavy install), and that blip must not turn the cards and the alert on. */
+const OWN_GONE_MS = 15_000
+const ownGone = ref(false)
+let goneTimer = 0
+watch([liveRunning, run, ownSeen], () => {
+  const key = run.value?.action
+  const missing = !!key && ownSeen.value && !liveRunning.value.includes(key)
+  if (!missing) {
+    window.clearTimeout(goneTimer)
+    goneTimer = 0
+    ownGone.value = false
+  } else if (!goneTimer && !ownGone.value) {
+    goneTimer = window.setTimeout(() => {
+      goneTimer = 0
+      ownGone.value = true
+    }, OWN_GONE_MS)
+  }
+})
+onBeforeUnmount(() => window.clearTimeout(goneTimer))
+const ownBusy = computed<ApplyAction | null>(() => (run.value && !runDone.value && (!ownSeen.value || !ownGone.value) ? run.value.action : null))
+/** The action running now (this page's, or one started elsewhere: another admin, the console, cron), live: the alert
+ *  keeps its yes off and says why while it runs, and turns it on by itself when it ends. */
+const busyAction = computed<ApplyAction | null>(() => starting.value ?? ownBusy.value ?? liveRunning.value[0] ?? null)
+/** Only one action at a time. */
+const blocked = computed(() => !!busyAction.value)
 
 function ago(seconds: number): string {
   const diff = seconds - Date.now() / 1000
@@ -225,7 +258,15 @@ function ago(seconds: number): string {
 
 async function refresh(quiet = false) {
   try {
-    state.value = latest = await applyApi.state()
+    const seq = liveSeq
+    const fresh = await applyApi.state()
+    // A live push that came while this was on its way is newer: keep it, for what runs and for the whole state (the
+    // live channel does not send the same state twice, so a stale one shown here would stay)
+    if (seq === liveSeq || !latest) {
+      latest = fresh
+      liveRunning.value = fresh.running
+    }
+    state.value = latest
     loadError.value = null
   } catch (err) {
     if (!quiet) loadError.value = apiErrorMessage(err) || t('common.loadFailed')
@@ -234,14 +275,11 @@ async function refresh(quiet = false) {
   }
 }
 
+/** The heavy action waiting for a yes (its iOS-style alert is open). */
+const confirming = ref<ApplyAction | null>(null)
 function ask(key: ApplyAction) {
   if (!ACTION_META[key].confirm) return void start(key)
-  dangerConfirm({
-    header: t(`apply.action.${key}.title`),
-    message: t(`apply.action.${key}.confirm`),
-    acceptLabel: t(`apply.action.${key}.button`),
-    accept: () => void start(key),
-  })
+  confirming.value = key
 }
 
 /** Jump to the absolute top of the page so the run panel (under the title) is on screen after a click far down. */
@@ -300,7 +338,8 @@ function closeRun() {
       return
     }
   }
-  closedRunning = state.value?.running.join(',') ?? ''
+  // what runs now (live): `state` is still the snapshot the run panel held back
+  closedRunning = liveRunning.value.join(',')
   run.value = null
 }
 
@@ -315,9 +354,13 @@ function openRunning() {
 async function start(key: ApplyAction) {
   starting.value = key
   try {
+    const seq = liveSeq
     run.value = await applyApi.start(key)
     runDone.value = false
     state.value = run.value
+    // (a live push that came while the start was on its way is newer: keep it)
+    if (seq === liveSeq) liveRunning.value = run.value.running
+    ownSeen.value = run.value.running.includes(key) || liveRunning.value.includes(key)
     closedRunning = ''
     showRunPanel()
   } catch (err) {
@@ -333,6 +376,7 @@ function watchRunning() {
   if (!key) return
   run.value = { ...(state.value as ApplyState), action: key, log: ACTION_LOG[key], started: 0 }
   runDone.value = false
+  ownSeen.value = true
 }
 
 async function onFinished() {
@@ -463,6 +507,9 @@ onMounted(async () => {
     tags: ['apply'],
     onData: (next) => {
       latest = next
+      liveSeq++
+      liveRunning.value = next.running
+      if (run.value && next.running.includes(run.value.action)) ownSeen.value = true
       if (!run.value) {
         state.value = next
         openRunning() // started meanwhile (another tab, the console, cron)
@@ -474,7 +521,8 @@ onMounted(async () => {
   openRunning()
   // Sent here by "Apply" notices elsewhere: ?run=apply asks for it right away.
   const wanted = String(route.query.run ?? '') as ApplyAction
-  if (ACTIONS.includes(wanted) && !busyOutside.value) {
+  // A heavy action asked for while another runs still opens its alert, which says why it waits (not for itself, though)
+  if (ACTIONS.includes(wanted) && (ACTION_META[wanted].confirm ? busyAction.value !== wanted : !blocked.value)) {
     void router.replace({ query: {} })
     ask(wanted)
   }

@@ -871,7 +871,9 @@
                 "noVersion": "Nenhuma versão ainda",
                 "developTitle": "Você está na versão de desenvolvimento",
                 "developHint": "Ela segue o ramo dev: Atualizar instala as alterações mais recentes."
-            }
+            },
+            "busyTitle": "“{running}” está em andamento",
+            "busyText": "“{action}” poderá começar assim que terminar. Este botão será ativado sozinho."
         },
         "applyNotice": {
             "apply": "Salvo. Aplique as configs para que as alterações entrem em vigor.",
