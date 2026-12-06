@@ -810,10 +810,13 @@
           "deactivating": "Спыняецца",
           "failed": "Збой",
           "inactive": "Спынена",
-          "reloading": "Перазагружаецца"
+          "reloading": "Перазагружаецца",
+          "refreshing": "Абнаўляецца",
+          "maintenance": "Тэхнічнае абслугоўванне"
         },
         "title": "Стан сервера",
-        "warpNoNetwork": "WARP уключаны, але яго сетка не адказала."
+        "warpNoNetwork": "WARP уключаны, але яго сетка не адказала.",
+        "someStarting": "{n} служба запускаецца | Службаў запускаецца: {n}"
       }
     },
     "applyNotice": {

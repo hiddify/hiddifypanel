@@ -810,10 +810,13 @@
           "deactivating": "በማቆም ላይ",
           "failed": "አልተሳካም",
           "inactive": "ቆሟል",
-          "reloading": "እንደገና በመጫን ላይ"
+          "reloading": "እንደገና በመጫን ላይ",
+          "refreshing": "በማደስ ላይ",
+          "maintenance": "በጥገና ላይ"
         },
         "title": "የአገልጋይ ሁኔታ",
-        "warpNoNetwork": "WARP በርቷል፣ ነገር ግን አውታረ መረቡ አልመለሰም።"
+        "warpNoNetwork": "WARP በርቷል፣ ነገር ግን አውታረ መረቡ አልመለሰም።",
+        "someStarting": "{n} አገልግሎት በመጀመር ላይ | {n} አገልግሎቶች በመጀመር ላይ"
       }
     },
     "applyNotice": {

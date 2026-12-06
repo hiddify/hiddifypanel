@@ -810,10 +810,13 @@
           "deactivating": "Toʻxtatilmoqda",
           "failed": "Xato",
           "inactive": "Toʻxtatilgan",
-          "reloading": "Qayta yuklanmoqda"
+          "reloading": "Qayta yuklanmoqda",
+          "refreshing": "Yangilanmoqda",
+          "maintenance": "Texnik xizmatda"
         },
         "title": "Server holati",
-        "warpNoNetwork": "WARP yoqilgan, lekin uning tarmogʻi javob bermadi."
+        "warpNoNetwork": "WARP yoqilgan, lekin uning tarmogʻi javob bermadi.",
+        "someStarting": "{n} ta xizmat ishga tushmoqda | {n} ta xizmat ishga tushmoqda"
       }
     },
     "applyNotice": {

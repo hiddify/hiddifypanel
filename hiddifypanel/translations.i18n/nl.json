@@ -810,10 +810,13 @@
           "deactivating": "Stoppen",
           "failed": "Mislukt",
           "inactive": "Gestopt",
-          "reloading": "Opnieuw laden"
+          "reloading": "Opnieuw laden",
+          "refreshing": "Vernieuwen",
+          "maintenance": "Onderhoud"
         },
         "title": "Serverstatus",
-        "warpNoNetwork": "WARP staat aan, maar het netwerk ervan reageert niet."
+        "warpNoNetwork": "WARP staat aan, maar het netwerk ervan reageert niet.",
+        "someStarting": "{n} service wordt gestart | {n} services worden gestart"
       }
     },
     "applyNotice": {

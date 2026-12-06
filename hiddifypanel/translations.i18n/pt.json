@@ -811,10 +811,13 @@
                     "deactivating": "Parando",
                     "failed": "Com falha",
                     "inactive": "Parado",
-                    "reloading": "Recarregando"
+                    "reloading": "Recarregando",
+                    "refreshing": "Atualizando",
+                    "maintenance": "Manutenção"
                 },
                 "title": "Status do servidor",
-                "warpNoNetwork": "O WARP está ativado, mas sua rede não respondeu."
+                "warpNoNetwork": "O WARP está ativado, mas sua rede não respondeu.",
+                "someStarting": "{n} serviço iniciando | {n} serviços iniciando"
             },
             "version": {
                 "current": "Versão atual",

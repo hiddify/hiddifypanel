@@ -752,10 +752,13 @@
                     "deactivating": "Stopping",
                     "failed": "Failed",
                     "inactive": "Stopped",
-                    "reloading": "Reloading"
+                    "reloading": "Reloading",
+                    "refreshing": "Refreshing",
+                    "maintenance": "Maintenance"
                 },
                 "title": "Server status",
-                "warpNoNetwork": "WARP is on, but its network did not answer."
+                "warpNoNetwork": "WARP is on, but its network did not answer.",
+                "someStarting": "{n} Service Starting | {n} Services Starting"
             },
             "lastRun": "Last run {when}",
             "log": {

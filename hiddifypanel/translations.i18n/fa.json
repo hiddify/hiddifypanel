@@ -752,10 +752,13 @@
                     "deactivating": "در حال توقف",
                     "failed": "خطا",
                     "inactive": "متوقف",
-                    "reloading": "در حال بارگذاری دوباره"
+                    "reloading": "در حال بارگذاری دوباره",
+                    "refreshing": "در حال تازه‌سازی",
+                    "maintenance": "حالت نگهداری"
                 },
                 "title": "وضعیت سرور",
-                "warpNoNetwork": "WARP روشن است، ولی شبکه‌اش پاسخ نداد."
+                "warpNoNetwork": "WARP روشن است، ولی شبکه‌اش پاسخ نداد.",
+                "someStarting": "{n} سرویس در حال روشن شدن"
             },
             "lastRun": "آخرین اجرا {when}",
             "log": {

@@ -810,10 +810,13 @@
           "deactivating": "Қатъ мешавад",
           "failed": "Хато шуд",
           "inactive": "Қатъ шудааст",
-          "reloading": "Аз нав бор мешавад"
+          "reloading": "Аз нав бор мешавад",
+          "refreshing": "Нав мешавад",
+          "maintenance": "Хизматрасонӣ"
         },
         "title": "Ҳолати сервер",
-        "warpNoNetwork": "WARP фаъол аст, аммо шабакаи он ҷавоб надод."
+        "warpNoNetwork": "WARP фаъол аст, аммо шабакаи он ҷавоб надод.",
+        "someStarting": "{n} хидмат оғоз мешавад | {n} хидмат оғоз мешаванд"
       }
     },
     "applyNotice": {
