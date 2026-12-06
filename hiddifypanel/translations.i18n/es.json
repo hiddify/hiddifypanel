@@ -6569,7 +6569,9 @@
     "reality_sni_spares": {
       "description": "SNI de REALITY a los que cambiar cuando uno se filtra, uno por línea",
       "label": "SNI de REALITY de reserva"
-    }
+    },
+    "not-saved-here": "No guardado: %(names)s. Estos ajustes ya no están en esta página; vuelva a cargarla.",
+    "invalid_icon_sets": "Los nombres de los conjuntos de iconos solo llevan letras latinas (A-Z), dígitos y _, separados por comas (1000 caracteres como máximo en total)."
   },
   "copy": "Copiar",
   "daily": "⏰ Diario",

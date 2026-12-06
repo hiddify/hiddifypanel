@@ -6569,7 +6569,9 @@
     "reality_sni_spares": {
       "description": "Biri filtrlanganda oʻtiladigan REALITY SNI lar, har qatorda bittadan",
       "label": "Zaxira REALITY SNI lar"
-    }
+    },
+    "not-saved-here": "Saqlanmadi: %(names)s. Bu sozlamalar endi bu sahifada yo‘q; sahifani qayta yuklang.",
+    "invalid_icon_sets": "Ikonlar toʻplami nomlarida faqat lotin harflari, raqamlar va _ boʻladi, vergul bilan ajratiladi (jami koʻpi bilan 1000 belgi)."
   },
   "copy": "Nusxalash",
   "daily": "⏰ Kunlik",

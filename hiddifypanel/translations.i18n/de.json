@@ -6569,7 +6569,9 @@
     "reality_sni_spares": {
       "description": "REALITY-SNIs, auf die gewechselt wird, wenn einer gefiltert wird, einer pro Zeile",
       "label": "Ersatz-REALITY-SNIs"
-    }
+    },
+    "not-saved-here": "Nicht gespeichert: %(names)s. Diese Einstellungen sind nicht mehr auf dieser Seite; laden Sie die Seite neu.",
+    "invalid_icon_sets": "Namen von Icon-Sets enthalten nur lateinische Buchstaben (A-Z), Ziffern und _, durch Kommas getrennt (insgesamt höchstens 1000 Zeichen)."
   },
   "copy": "Kopieren",
   "daily": "⏰ Täglich",

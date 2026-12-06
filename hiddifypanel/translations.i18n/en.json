@@ -6634,7 +6634,9 @@
         "xtls_enable": {
             "description": "Enables XTLS Protocol",
             "label": "🟢 XTLS"
-        }
+        },
+        "not-saved-here": "Not saved: %(names)s. These settings are not on this page any more; reload it.",
+        "invalid_icon_sets": "Icon set names have only letters, digits and _, separated by commas (1000 characters at most in all)."
     },
     "copy": "Copy",
     "daily": "⏰ Daily",

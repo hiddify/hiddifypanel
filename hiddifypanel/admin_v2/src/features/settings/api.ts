@@ -34,6 +34,10 @@ export interface SettingCategory {
 
 export interface SettingsSaveOut {
   categories: SettingCategory[]
+  /** False: nothing was saved (only settings that are not in this panel's form any more were sent). */
+  saved: boolean
+  /** Settings sent but not saved: not in this panel's form (any more). */
+  skipped: string[]
   restart_mode: RestartMode
   warnings: string[]
   changed: string[]
@@ -54,6 +58,8 @@ export interface SettingsList {
 export interface SettingsErrorBody {
   errors?: string[]
   field_errors?: Record<string, string[]>
+  /** Settings sent but not saved: not in this panel's form (any more). */
+  skipped?: string[]
 }
 
 export const settingsApi = {
