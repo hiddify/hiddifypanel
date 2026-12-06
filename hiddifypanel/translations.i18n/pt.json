@@ -768,9 +768,16 @@
                 "sub": "O que cada ação fez, direto do servidor.",
                 "title": "Logs",
                 "view": "Ver",
-                "part": {
-                    "err": "Erros",
-                    "out": "Saída"
+                "issues": {
+                    "count": "{n} erro | {n} erros"
+                },
+                "named": {
+                    "err": "Erro de {title}",
+                    "out": "Saída de {title}"
+                },
+                "label": {
+                    "err": "log de erros de {title}",
+                    "out": "log de saída de {title}"
                 }
             },
             "minutes": "~{n} min",

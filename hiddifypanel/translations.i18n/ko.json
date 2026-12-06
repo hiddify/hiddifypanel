@@ -767,9 +767,16 @@
         "sub": "서버에서 각 작업이 수행한 내용입니다.",
         "title": "로그",
         "view": "보기",
-        "part": {
-          "err": "오류",
-          "out": "출력"
+        "issues": {
+          "count": "오류 {n}개 | 오류 {n}개"
+        },
+        "named": {
+          "err": "{title} 오류",
+          "out": "{title} 출력"
+        },
+        "label": {
+          "err": "{title} 오류 로그",
+          "out": "{title} 출력 로그"
         }
       },
       "minutes": "약 {n}분",
