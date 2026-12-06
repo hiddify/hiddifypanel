@@ -6,6 +6,8 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
+from telebot.apihelper import ApiTelegramException
+
 from hiddifypanel.panel.commercial.telegrambot import icons, ui
 
 MAP = {"👥": "111", "🔄": "222", "➕": "333", "♻": "444", "🚫": "555"}
@@ -20,6 +22,10 @@ class FakeRedis:
 
     def set(self, key, value, ex=None):
         self.data[key] = value
+
+    def delete(self, *keys):
+        for key in keys:
+            self.data.pop(key, None)
 
 
 class IconsTestCase(unittest.TestCase):
@@ -107,13 +113,50 @@ class LoadMapTests(unittest.TestCase):
             "B": SimpleNamespace(stickers=[sticker("👥", "b1"), sticker("🔄", "b2")]),
         }
         fake_bot = mock.MagicMock()
-        fake_bot.get_sticker_set.side_effect = lambda name: sets[name] if name in sets else (_ for _ in ()).throw(RuntimeError("no set"))
+        no_set = ApiTelegramException("getStickerSet", None, {"error_code": 400, "description": "Bad Request: STICKERSET_INVALID"})
+        fake_bot.get_sticker_set.side_effect = lambda name: sets[name] if name in sets else (_ for _ in ()).throw(no_set)
         with mock.patch.object(icons, "redis_client", redis), mock.patch("hiddifypanel.panel.commercial.telegrambot.bot", fake_bot):
             found = icons._load_map(("Missing", "A", "B"))
             self.assertEqual(found, {"👥": "a1", "⭐": "a2", "🔄": "b2"})
             fake_bot.get_sticker_set.reset_mock()
             self.assertEqual(icons._load_map(("Missing", "A", "B")), found)
             fake_bot.get_sticker_set.assert_not_called()
+
+
+    def test_an_unreachable_telegram_stops_at_once_and_is_not_kept_as_no_icons(self):
+        redis = FakeRedis()
+        fake_bot = mock.MagicMock()
+        fake_bot.get_sticker_set.side_effect = ConnectionError("blocked")
+        with mock.patch.object(icons, "redis_client", redis), mock.patch("hiddifypanel.panel.commercial.telegrambot.bot", fake_bot):
+            self.assertIsNone(icons._load_map(("A", "B", "C")))
+            self.assertEqual(fake_bot.get_sticker_set.call_count, 1)  # one timeout, not one per set
+            self.assertIsNone(redis.get(icons._MAP_KEY.format("A,B,C")))
+            fake_bot.get_sticker_set.reset_mock()
+            self.assertIsNone(icons._load_map(("A", "B", "C")))  # not asked again for a while
+            fake_bot.get_sticker_set.assert_not_called()
+            icons.settings_changed()  # a save tries again
+            fake_bot.get_sticker_set.side_effect = None
+            fake_bot.get_sticker_set.return_value = SimpleNamespace(stickers=[])
+            self.assertEqual(icons._load_map(("A", "B", "C")), {})
+
+    def test_a_rejected_token_is_not_no_such_set(self):
+        redis = FakeRedis()
+        fake_bot = mock.MagicMock()
+        fake_bot.get_sticker_set.side_effect = ApiTelegramException("getStickerSet", None, {"error_code": 401, "description": "Unauthorized"})
+        with mock.patch.object(icons, "redis_client", redis), mock.patch("hiddifypanel.panel.commercial.telegrambot.bot", fake_bot):
+            self.assertIsNone(icons._load_map(("A", "B")))
+            self.assertEqual(fake_bot.get_sticker_set.call_count, 1)
+
+
+class CleanSetsTests(unittest.TestCase):
+    def test_names_are_trimmed_and_joined(self):
+        self.assertEqual(icons.clean_sets(" PremiumIcons , ,RestrictedEmoji\nMajorEmojis "), "PremiumIcons,RestrictedEmoji,MajorEmojis")
+        self.assertEqual(icons.clean_sets(""), "")
+
+    def test_a_name_telegram_cannot_have_or_too_long(self):
+        for bad in ("my set", "foo/bar", "a" * 65, "a," * 600):
+            with self.assertRaises(ValueError):
+                icons.clean_sets(bad)
 
 
 class ButtonTests(IconsTestCase):

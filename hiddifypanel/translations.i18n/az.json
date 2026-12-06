@@ -6570,7 +6570,8 @@
       "description": "Biri filtrlənəndə keçiləcək REALITY SNI-lər, hər sətirdə bir dənə",
       "label": "Ehtiyat REALITY SNI-lər"
     },
-    "not-saved-here": "Saxlanmadı: %(names)s. Bu parametrlər artıq bu səhifədə yoxdur; səhifəni yenidən yükləyin."
+    "not-saved-here": "Saxlanmadı: %(names)s. Bu parametrlər artıq bu səhifədə yoxdur; səhifəni yenidən yükləyin.",
+    "invalid_icon_sets": "İkon dəstlərinin adlarında yalnız latın hərfləri, rəqəmlər və _ ola bilər, vergüllə ayrılır (cəmi ən çox 1000 simvol)."
   },
   "copy": "Kopyala",
   "daily": "⏰ Gündəlik",

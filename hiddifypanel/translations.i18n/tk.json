@@ -6570,7 +6570,8 @@
       "description": "Biri süzülende geçiljek REALITY SNI-ler, her setirde bir sany",
       "label": "Ätiýaçdaky REALITY SNI-ler"
     },
-    "not-saved-here": "Ýatda saklanmady: %(names)s. Bu sazlamalar indi bu sahypada ýok; sahypany täzeden ýükläň."
+    "not-saved-here": "Ýatda saklanmady: %(names)s. Bu sazlamalar indi bu sahypada ýok; sahypany täzeden ýükläň.",
+    "invalid_icon_sets": "Nyşan toplumlarynyň atlarynda diňe latyn harplary, sanlar we _ bolýar, otur bilen aýrylýar (jemi iň köp 1000 belgi)."
   },
   "copy": "Göçür",
   "daily": "⏰ Gündelik",

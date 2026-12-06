@@ -23,8 +23,9 @@ class FakeRedis:
     def set(self, key, value, ex=None):
         self.data[key] = value
 
-    def delete(self, key):
-        self.data.pop(key, None)
+    def delete(self, *keys):
+        for key in keys:
+            self.data.pop(key, None)
 
 
 def telegram_error(code):
@@ -132,7 +133,8 @@ class IconsApiTests(PageApiTestCase):
             mock.patch.object(api, "set_hconfig", lambda key, value, commit=True: self.saved.__setitem__(key.name, value) or self.config.__setitem__(key.name, value)),
             mock.patch.object(api, "db"),
             mock.patch.object(api, "_forget", lambda *keys: self.saved.__setitem__("forgotten", [k.name for k in keys])),
-            mock.patch.object(api, "_icons", lambda load: {"enabled": self.config["telegram_bot_animated_icons"], "sets": self.config["telegram_bot_icon_sets"]}),
+            mock.patch.object(api, "_icons", lambda load: self.saved.__setitem__("load", load) or {"enabled": self.config["telegram_bot_animated_icons"], "sets": self.config["telegram_bot_icon_sets"]}),
+            mock.patch("hiddifypanel.panel.commercial.telegrambot.icons.redis_client", self.redis),
         ]
         for p in patches:
             p.start()
@@ -149,6 +151,20 @@ class IconsApiTests(PageApiTestCase):
         self.assertEqual(self.put({"enabled": True})["enabled"], True)
         self.assertIsNone(self.redis.get(icons._REFUSED_KEY))
         self.assertEqual(self.saved["forgotten"], ["telegram_bot_animated_icons", "telegram_bot_icon_sets"])
+
+    def test_the_sets_are_checked_only_with_a_bot_telegram_answers_for(self):
+        self.config["telegram_bot_token"] = "123:abc"
+        self.calls["getMe"] = {"id": 1}
+        self.put({"enabled": True})
+        self.assertTrue(self.saved["load"])
+        for failure in (ConnectionError("blocked"), telegram_error(401)):
+            self.calls["getMe"] = failure
+            self.put({"enabled": True})
+            self.assertFalse(self.saved["load"])  # saved, but not waiting on Telegram nor blaming the sets
+        self.config["telegram_bot_token"] = ""
+        self.calls["getMe"] = AssertionError("called")
+        self.put({"enabled": False})
+        self.assertFalse(self.saved["load"])
 
     def test_set_names_are_cleaned_and_checked(self):
         self.assertEqual(self.put({"sets": " PremiumIcons ,\nRestrictedEmoji ,"})["sets"], "PremiumIcons,RestrictedEmoji")

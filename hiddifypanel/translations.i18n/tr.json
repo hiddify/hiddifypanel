@@ -6570,7 +6570,8 @@
       "description": "Biri filtrelenince geçilecek REALITY SNI'leri, her satıra bir tane",
       "label": "Yedek REALITY SNI'ler"
     },
-    "not-saved-here": "Kaydedilmedi: %(names)s. Bu ayarlar artık bu sayfada yok; sayfayı yeniden yükleyin."
+    "not-saved-here": "Kaydedilmedi: %(names)s. Bu ayarlar artık bu sayfada yok; sayfayı yeniden yükleyin.",
+    "invalid_icon_sets": "Simge seti adları yalnızca Latin harfleri (A-Z), rakamlar ve _ içerir, virgülle ayrılır (toplamda en fazla 1000 karakter)."
   },
   "copy": "Kopyala",
   "daily": "⏰ Günlük",

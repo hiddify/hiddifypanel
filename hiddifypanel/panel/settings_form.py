@@ -134,9 +134,17 @@ def save_config_form(form) -> SettingsSaveResult:
             v = bleach_clean(v, tags=ALLOWED_TAGS)
         elif k in {ConfigEnum.branding_freetext, ConfigEnum.branding_freetext_full}:  # the users' support box: HTML5 with inline styles
             v = hutils.user_html.clean_user_html(v)
+        elif k == ConfigEnum.telegram_bot_icon_sets:
+            from hiddifypanel.panel.commercial.telegrambot import icons
+
+            v = icons.clean_sets(v)  # validated already: only made like the Telegram Bot page saves it
         set_hconfig(k, v, commit=False)
 
     db.session.commit()
+    if config_enum.TELEGRAM_BOT_PAGE_SETTINGS & changed_configs.keys():
+        from hiddifypanel.panel.commercial.telegrambot import icons
+
+        icons.settings_changed()  # as the Telegram Bot page does: a refusal from before no longer holds
     flask_babel.refresh()
 
     if parent_apikey or changed_configs.get(ConfigEnum.node_name):
@@ -191,14 +199,18 @@ def validate_vless_encryption(form, field):
         raise wtf.ValidationError(_(f"config.invalid_vless_{error}"))
 
 
-# Set on admin_v2's Telegram Bot page, so not in the settings form too. That page is not on a node (its admin UI hides
-# it), so a node, which may run a bot of its own, keeps them here.
-ON_TELEGRAM_BOT_PAGE = frozenset({ConfigEnum.telegram_bot_animated_icons, ConfigEnum.telegram_bot_icon_sets})
-
-
 def on_telegram_bot_page() -> frozenset:
-    """The settings edited on the Telegram Bot page on this panel instead of in the settings form."""
-    return frozenset() if hutils.node.is_child() else ON_TELEGRAM_BOT_PAGE
+    """The settings edited on the Telegram Bot page on this panel instead of in the settings form (none on a node)."""
+    return frozenset() if hutils.node.is_child() else config_enum.TELEGRAM_BOT_PAGE_SETTINGS
+
+
+def _valid_icon_sets(form, field) -> None:
+    from hiddifypanel.panel.commercial.telegrambot import icons
+
+    try:
+        icons.clean_sets(field.data or "")
+    except ValueError:
+        raise wtf.validators.ValidationError(_("config.invalid_icon_sets"))
 
 
 def get_config_form(**form_kwargs):
@@ -344,6 +356,8 @@ def get_config_form(**form_kwargs):
                     validators.append(wtf.validators.Regexp("()|(http(s|)://([A-Za-z0-9\\-\\.]+\\.[a-zA-Z]{2,})/.*)", re.IGNORECASE, _("Invalid admin link")))
                 if c.key == ConfigEnum.telegram_bot_token:
                     validators.append(wtf.validators.Regexp("()|^([0-9]{8,12}:[a-zA-Z0-9_-]{30,40})|$", re.IGNORECASE, _("config.Invalid_telegram_bot_token")))
+                if c.key == ConfigEnum.telegram_bot_icon_sets:  # the same rules as on the Telegram Bot page (a node edits it here)
+                    validators.append(_valid_icon_sets)
                 if c.key == ConfigEnum.branding_site:
                     validators.append(wtf.validators.Regexp("()|(http(s|)://([A-Za-z0-9\\-\\.]+\\.[a-zA-Z]{2,})/?.*)", re.IGNORECASE, _("config.Invalid_brand_link")))
                     # render_kw['required']=""

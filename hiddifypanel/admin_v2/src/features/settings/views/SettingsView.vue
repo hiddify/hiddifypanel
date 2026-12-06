@@ -505,7 +505,8 @@ async function save() {
     pendingApply.value = strongerRestartMode(pendingApply.value, res.restart_mode)
     if (res.new_admin_path) newAdminPath.value = res.new_admin_path
     for (const warning of res.warnings) toast.add({ severity: 'warn', summary: warning, life: 8000 })
-    toast.add({ severity: 'success', summary: t('common.saved'), life: 3000 })
+    // nothing saved (only settings that are not on this page any more, told in a warning): no "saved"
+    if (res.changed.length || !res.warnings.length) toast.add({ severity: 'success', summary: t('common.saved'), life: 3000 })
     if (res.telegram?.ok) {
       toast.add({ severity: 'success', summary: t('settings.telegramConnected', { username: res.telegram.username }), life: 8000 })
     } else if (res.telegram) {

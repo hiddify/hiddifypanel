@@ -6636,7 +6636,8 @@
             "description": "Conjuntos de emojis personalizados de onde vêm os ícones animados, separados por vírgula, em ordem (o nome em t.me/addemoji/<name>). Deixe vazio para usar a lista integrada.",
             "label": "🎨 Conjuntos de ícones do bot"
         },
-        "not-saved-here": "Não guardado: %(names)s. Estas definições já não estão nesta página; recarregue-a."
+        "not-saved-here": "Não guardado: %(names)s. Estas definições já não estão nesta página; recarregue-a.",
+        "invalid_icon_sets": "Os nomes dos conjuntos de ícones têm apenas letras latinas (A-Z), dígitos e _, separados por vírgulas (no máximo 1000 caracteres no total)."
     },
     "copy": "cópia de",
     "daily": "⏰ Diariamente",

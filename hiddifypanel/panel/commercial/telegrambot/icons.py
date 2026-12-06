@@ -65,8 +65,15 @@ ALIASES: dict[str, tuple[str, ...]] = {
 
 _MAP_KEY = "tgbot:icons:map:{}"
 _MAP_TTL = 24 * 3600
+#: Telegram could not be asked for the sets (unreachable, or the token rejected): not asked again for a minute
+_FAILED_KEY = "tgbot:icons:failed"
+_FAILED_TTL = 60
 _REFUSED_KEY = "tgbot:icons:refused"
 _REFUSED_TTL = 24 * 3600
+
+#: The icon sets setting: names of t.me/addemoji/<name>, comma (or line) separated
+MAX_SETS_LENGTH = 1000
+_SET_NAME = re.compile(r"^[A-Za-z0-9_]{1,64}$")
 
 #: A label's leading emoji (with its variation selector / joiners), then a space.
 _LEADING_EMOJI = re.compile(r"^((?:[\U0001F000-\U0001FAFF←-⯿⌀-⏿☀-➿⬀-⯿][️‍⃣]*)+)\s+(.*)$", re.S)
@@ -83,6 +90,22 @@ def sets() -> tuple[str, ...]:
     return names or DEFAULT_SETS
 
 
+def clean_sets(text: str) -> str:
+    """The icon sets setting as saved: the names, comma separated. ValueError for a name Telegram cannot have."""
+    if not isinstance(text, str) or len(text) > MAX_SETS_LENGTH:
+        raise ValueError("too long")
+    names = [n.strip() for n in text.replace("\n", ",").split(",") if n.strip()]
+    if any(not _SET_NAME.match(n) for n in names):
+        raise ValueError("bad name")
+    return ",".join(names)
+
+
+def settings_changed() -> None:
+    """After either icon setting was saved (on the Telegram Bot page or in the settings form): the bot tries the icons
+    again at once (a refusal or a failed check from before no longer holds)."""
+    redis_client.delete(_REFUSED_KEY, _FAILED_KEY)
+
+
 def enabled() -> bool:
     from hiddifypanel.panel.commercial.restapi.v1.tgbot import managed_bot
 
@@ -94,8 +117,10 @@ def enabled() -> bool:
         return False
 
 
-def _load_map(names: tuple[str, ...]) -> dict[str, str]:
-    """emoji → custom emoji id over ``names``, the first set that has an emoji wins (kept a day in redis)."""
+def _load_map(names: tuple[str, ...]) -> dict[str, str] | None:
+    """emoji → custom emoji id over ``names``, the first set that has an emoji wins (kept a day in redis). None when
+    Telegram could not be asked (unreachable, or the token rejected): the first such failure stops, so a blocked
+    Telegram costs one timeout, not one per set, and it is not asked again for a minute."""
     key = _MAP_KEY.format(",".join(names))
     cached = redis_client.get(key)
     if cached:
@@ -103,15 +128,27 @@ def _load_map(names: tuple[str, ...]) -> dict[str, str]:
             return json.loads(cached)
         except ValueError:
             pass
+    if redis_client.get(_FAILED_KEY):
+        return None
+    from telebot.apihelper import ApiTelegramException
+
     from . import bot
 
     found: dict[str, str] = {}
     for name in names:
         try:
             sticker_set = bot.get_sticker_set(name)
+        except ApiTelegramException as e:
+            if e.error_code == 400:  # no such set (STICKERSET_INVALID): the next one
+                logger.debug(f"tgbot: icon set {name} unavailable: {e}")
+                continue
+            logger.info(f"tgbot: icon sets not loaded: {e}")
+            redis_client.set(_FAILED_KEY, "1", ex=_FAILED_TTL)
+            return None
         except Exception as e:
-            logger.debug(f"tgbot: icon set {name} unavailable: {e}")
-            continue
+            logger.info(f"tgbot: icon sets not loaded: {e}")
+            redis_client.set(_FAILED_KEY, "1", ex=_FAILED_TTL)
+            return None
         for sticker in sticker_set.stickers:
             emoji = _norm(getattr(sticker, "emoji", "") or "")
             custom_id = getattr(sticker, "custom_emoji_id", None)
@@ -122,13 +159,15 @@ def _load_map(names: tuple[str, ...]) -> dict[str, str]:
     return found
 
 
-def icon_map() -> dict[str, str]:
+def icon_map() -> dict[str, str] | None:
+    """The icons of the configured sets, or None when Telegram could not be asked."""
     return _load_map(sets())
 
 
-def icon_for(emoji: str) -> str | None:
-    """The animated icon for ``emoji`` (or for the first of its aliases a set has)."""
-    found = icon_map()
+def icon_for(emoji: str, found: dict[str, str] | None = None) -> str | None:
+    """The animated icon for ``emoji`` (or for the first of its aliases a set has), from ``found`` or the sets."""
+    if found is None:
+        found = icon_map() or {}
     key = _norm(emoji)
     for candidate in (key, *ALIASES.get(key, ())):
         if custom_id := found.get(_norm(candidate)):
@@ -225,7 +264,7 @@ def _emoji_for(custom_id: str) -> str | None:
     for emoji in ALIASES:
         if icon_for(emoji) == custom_id:
             return emoji
-    for emoji, cid in icon_map().items():
+    for emoji, cid in (icon_map() or {}).items():
         if cid == custom_id:
             return emoji
     return None

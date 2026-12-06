@@ -4,7 +4,6 @@ the webhook again, and the animated button icons."""
 from __future__ import annotations
 
 import datetime
-import re
 
 from apiflask import abort
 from flask import request
@@ -20,8 +19,6 @@ from hiddifypanel.models import AdminUser, ConfigEnum, Role, User, hconfig, set_
 ROLES = {Role.super_admin}
 #: Telegram may be blocked from the server: the page answers within this, whatever Telegram does.
 TELEGRAM_TIMEOUT = 8
-MAX_SETS_LENGTH = 1000
-_SET_NAME = re.compile(r"^[A-Za-z0-9_]{1,64}$")
 
 
 def _call(method: str, **params) -> dict:
@@ -61,10 +58,11 @@ def _icons(load: bool) -> dict:
         "needed": None,
         "missing": [],
     }
-    if load and state["enabled"]:
+    if load and state["enabled"] and (found := icons.icon_map()) is not None:
         # How many of the emoji the bot's buttons start with have an animated icon in the sets, and which do not
+        # (Telegram not asked: left unknown, not "none found")
         needed = sorted({icons._norm(m.group(1)) for text in texts._table("en").values() if (m := icons._LEADING_EMOJI.match(text))})
-        missing = [emoji for emoji in needed if not icons.icon_for(emoji)]
+        missing = [emoji for emoji in needed if not icons.icon_for(emoji, found)]
         state["needed"] = len(needed)
         state["found"] = len(needed) - len(missing)
         state["missing"] = missing
@@ -194,15 +192,21 @@ class TelegramBotIconsApi(MethodView):
                 abort(400, "enabled must be true or false")
             set_hconfig(ConfigEnum.telegram_bot_animated_icons, enabled, commit=False)
         if sets is not None:
-            if not isinstance(sets, str) or len(sets) > MAX_SETS_LENGTH:
-                abort(400, "Invalid icon sets")
-            names = [n.strip() for n in sets.replace("\n", ",").split(",") if n.strip()]
-            if any(not _SET_NAME.match(n) for n in names):
+            try:
+                cleaned = icons.clean_sets(sets)
+            except ValueError:
                 abort(400, "An icon set name has only letters, digits and _")
-            set_hconfig(ConfigEnum.telegram_bot_icon_sets, ",".join(names), commit=False)
+            set_hconfig(ConfigEnum.telegram_bot_icon_sets, cleaned, commit=False)
         db.session.commit()
         # set_hconfig clears the cache before the commit: a request in between (the bot answering someone) would keep
         # the old value for the cache's whole life, so it is cleared again now that the new one is in the database.
         _forget(ConfigEnum.telegram_bot_animated_icons, ConfigEnum.telegram_bot_icon_sets)
-        redis_client.delete(icons._REFUSED_KEY)
-        return _icons(load=True) if hconfig(ConfigEnum.telegram_bot_token) else _icons(load=False)
+        icons.settings_changed()
+        # The sets are checked only with a bot Telegram answers for (asked once, with the page's short timeout): else the
+        # check would wait on Telegram, or blame the sets for a rejected token
+        try:
+            reachable = bool(hconfig(ConfigEnum.telegram_bot_token)) and bool(_call("getMe"))
+        except Exception as e:
+            logger.info(f"tgbot page: icons not checked: {e}")
+            reachable = False
+        return _icons(load=reachable)

@@ -6570,7 +6570,8 @@
       "description": "SNI REALITY a cui passare quando uno viene filtrato, uno per riga",
       "label": "SNI REALITY di riserva"
     },
-    "not-saved-here": "Non salvato: %(names)s. Queste impostazioni non sono più in questa pagina; ricaricala."
+    "not-saved-here": "Non salvato: %(names)s. Queste impostazioni non sono più in questa pagina; ricaricala.",
+    "invalid_icon_sets": "I nomi dei set di icone contengono solo lettere latine (A-Z), cifre e _, separati da virgole (al massimo 1000 caratteri in totale)."
   },
   "copy": "Copia",
   "daily": "⏰ Giornaliero",

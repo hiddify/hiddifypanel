@@ -6634,7 +6634,8 @@
             "description": "SNI REALITY vers lesquels basculer lorsqu'un SNI est filtré, un par ligne",
             "label": "SNI REALITY de secours"
         },
-        "not-saved-here": "Non enregistré : %(names)s. Ces paramètres ne figurent plus sur cette page ; rechargez-la."
+        "not-saved-here": "Non enregistré : %(names)s. Ces paramètres ne figurent plus sur cette page ; rechargez-la.",
+        "invalid_icon_sets": "Les noms des jeux d'icônes ne contiennent que des lettres latines (A-Z), des chiffres et _, séparés par des virgules (1000 caractères au maximum au total)."
     },
     "copy": "Copier",
     "daily": "⏰ Quotidien",

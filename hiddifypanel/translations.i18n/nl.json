@@ -6570,7 +6570,8 @@
       "description": "REALITY-SNI's om naar over te schakelen wanneer er een wordt gefilterd, één per regel",
       "label": "Reserve-REALITY-SNI's"
     },
-    "not-saved-here": "Niet opgeslagen: %(names)s. Deze instellingen staan niet meer op deze pagina; laad de pagina opnieuw."
+    "not-saved-here": "Niet opgeslagen: %(names)s. Deze instellingen staan niet meer op deze pagina; laad de pagina opnieuw.",
+    "invalid_icon_sets": "Namen van pictogrammensets bevatten alleen Latijnse letters (A-Z), cijfers en _, gescheiden door komma's (in totaal maximaal 1000 tekens)."
   },
   "copy": "Kopiëren",
   "daily": "⏰ Dagelijks",

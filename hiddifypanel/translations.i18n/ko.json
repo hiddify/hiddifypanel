@@ -6570,7 +6570,8 @@
       "description": "REALITY SNI가 필터링되면 교체할 SNI이며, 한 줄에 하나씩 입력합니다",
       "label": "예비 REALITY SNI"
     },
-    "not-saved-here": "저장되지 않음: %(names)s. 이 설정은 더 이상 이 페이지에 없습니다. 페이지를 새로고침하세요."
+    "not-saved-here": "저장되지 않음: %(names)s. 이 설정은 더 이상 이 페이지에 없습니다. 페이지를 새로고침하세요.",
+    "invalid_icon_sets": "아이콘 세트 이름에는 영문(라틴) 문자, 숫자, _만 쓸 수 있으며 쉼표로 구분합니다(전체 최대 1000자)."
   },
   "copy": "복사",
   "daily": "⏰ 매일",

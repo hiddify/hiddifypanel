@@ -18,7 +18,7 @@ from werkzeug.datastructures import MultiDict
 
 from hiddifypanel.auth import login_required
 from hiddifypanel.models import ConfigEnum, Role, hconfig, set_hconfig
-from hiddifypanel.models.config_enum import ApplyMode, config_enum_members, is_protocol_switch
+from hiddifypanel.models.config_enum import TELEGRAM_BOT_PAGE_SETTINGS, ApplyMode, is_protocol_switch
 
 # Shown by default; everything else is "advanced" and only shown on request (search always finds it).
 ESSENTIAL_KEYS = frozenset(
@@ -176,13 +176,20 @@ def _warp_terms_flag() -> dict[str, bool]:
 
 
 def _not_in_form(values: dict, known: set[str]) -> tuple[list[str], list[str]]:
-    """The keys sent that are not in the settings form: real settings that are not in it now (a tab opened before one
-    moved to another page, or before this panel became a node or stopped being one: the rest is saved and the admin is
-    told to reload), and anything else (refused)."""
+    """The keys sent that are not in the settings form: the ones that can leave it (edited on the Telegram Bot page,
+    sent by a tab opened before that, or before this panel became a node or stopped being one: skipped, the rest is
+    saved and the admin is told to reload), and anything else (refused, as before)."""
     extra = set(values) - known
-    real = {c.name for c in config_enum_members()}
-    moved = sorted(k for k in extra if k in real)
+    can_leave = {c.name for c in TELEGRAM_BOT_PAGE_SETTINGS}
+    moved = sorted(k for k in extra if k in can_leave)
     return moved, sorted(extra - set(moved))
+
+
+def _not_saved_here(moved: list[str]) -> list[str]:
+    """The warning for skipped settings, with their labels as the admin saw them."""
+    if not moved:
+        return []
+    return [_("config.not-saved-here", names=", ".join(_(f"config.{k}.label") for k in moved))]
 
 
 class SettingsApi(MethodView):
@@ -210,7 +217,17 @@ class SettingsApi(MethodView):
             return {"errors": [f"Unknown settings: {', '.join(unknown)}"], "field_errors": {}}, 400
         values = {k: v for k, v in values.items() if k not in moved}
         if not values:
-            return {"errors": [str(_("config.not-saved-here", names=", ".join(moved)))], "field_errors": {}}, 409
+            # nothing else to save: the fresh form (the skipped field is gone from the tab) and the warning
+            return {
+                "categories": describe_settings(current),
+                "restart_mode": ApplyMode.nothing.value,
+                "warnings": _not_saved_here(moved),
+                "telegram": None,
+                "changed": [],
+                "reload": False,
+                "new_admin_path": None,
+                **_warp_terms_flag(),
+            }
 
         form = get_config_form(formdata=_formdata(current, values), meta={"csrf": False})
         if not form.validate():
@@ -225,20 +242,20 @@ class SettingsApi(MethodView):
 
             blocking = {key: msgs for key, msgs in _field_errors(form).items() if key in values and is_changed(key)}
             if blocking:
-                return {"errors": [_("config.validation-error")], "field_errors": blocking}, 422
+                return {"errors": [_("config.validation-error"), *_not_saved_here(moved)], "field_errors": blocking}, 422
 
         set_hconfig(ConfigEnum.first_setup, False)
         admin_lang = hconfig(ConfigEnum.admin_lang)
         admin_path = hconfig(ConfigEnum.proxy_path_admin)
         result = save_config_form(form)
         if result.errors:
-            return {"errors": result.errors, "field_errors": {}}, 422
+            return {"errors": [*result.errors, *_not_saved_here(moved)], "field_errors": {}}, 422
 
         new_admin_path = hconfig(ConfigEnum.proxy_path_admin)
         return {
             "categories": describe_settings(get_config_form(formdata=None, meta={"csrf": False})),
             "restart_mode": _restart_mode(result.old_configs),
-            "warnings": [*result.warnings, *([str(_("config.not-saved-here", names=", ".join(moved)))] if moved else [])],
+            "warnings": [*result.warnings, *_not_saved_here(moved)],
             # {"ok", "username", "error"} when the Telegram bot token changed, else null.
             "telegram": result.telegram,
             "changed": sorted(str(k) for k in result.changed_configs),
