@@ -7,6 +7,7 @@ only translates it to JSON and back.
 
 from __future__ import annotations
 
+import functools
 from typing import Any
 
 import wtforms as wtf
@@ -18,7 +19,7 @@ from werkzeug.datastructures import MultiDict
 
 from hiddifypanel.auth import login_required
 from hiddifypanel.models import ConfigEnum, Role, hconfig, set_hconfig
-from hiddifypanel.models.config_enum import TELEGRAM_BOT_PAGE_SETTINGS, ApplyMode, ConfigCategory, config_enum_members, is_protocol_switch
+from hiddifypanel.models.config_enum import ApplyMode, ConfigCategory, config_enum_members, is_protocol_switch
 
 # Shown by default; everything else is "advanced" and only shown on request (search always finds it).
 ESSENTIAL_KEYS = frozenset(
@@ -175,19 +176,19 @@ def _warp_terms_flag() -> dict[str, bool]:
     return {"warp_tos_accepted": warp_terms_accepted()}
 
 
-def _can_leave_form(key: ConfigEnum) -> bool:
-    """A setting that is in the settings form on some panels and not on others (or not any more): the Telegram Bot
-    page's ones (in the form only on a node), the parent's address (not on a parent), the ones a parent hides."""
-    return key.category != ConfigCategory.hidden and (key in TELEGRAM_BOT_PAGE_SETTINGS or key == ConfigEnum.parent_panel or not key.show_in_parent)
+@functools.cache
+def _form_settings() -> frozenset[str]:
+    """Every setting that is in some panel's settings form: all but the hidden ones. Which of them a panel shows is
+    get_config_form's to say (the Telegram Bot page's ones only on a node, the parent's address not on a parent, ...)."""
+    return frozenset(c.name for c in config_enum_members() if c.category != ConfigCategory.hidden)
 
 
 def _not_in_form(values: dict, known: set[str]) -> tuple[list[str], list[str]]:
-    """The keys sent that are not in the settings form: settings that can leave it (a tab opened before one moved to
-    the Telegram Bot page, or before this panel became a node or a parent: skipped, the rest is saved and the admin is
-    told to reload), and anything else (refused, as before)."""
+    """The keys sent that are not in this panel's settings form: settings that are in the form elsewhere or were before (a
+    tab opened before one moved to the Telegram Bot page, or before this panel became a node or a parent: skipped, the
+    rest is saved and the admin is told to reload), and anything else, hidden settings included (refused, as before)."""
     extra = set(values) - known
-    can_leave = {c.name for c in config_enum_members() if _can_leave_form(c)}
-    moved = sorted(k for k in extra if k in can_leave)
+    moved = sorted(extra & _form_settings())
     return moved, sorted(extra - set(moved))
 
 

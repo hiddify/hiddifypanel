@@ -22,8 +22,11 @@ class FakeRedis:
     def get(self, key):
         return self.data.get(key)
 
-    def set(self, key, value, ex=None):
+    def set(self, key, value, ex=None, nx=False):
+        if nx and key in self.data:
+            return None
         self.data[key] = value
+        return True
 
     def delete(self, *keys):
         for key in keys:
@@ -117,10 +120,13 @@ class LoadMapTests(unittest.TestCase):
         self.redis = FakeRedis()
         self.sets = {}
         self.asked = []
+        self.timeouts = []
         self.panel_bot = "panel-bot"
+        icons._memo.clear()
 
-        def fetch(token, name):
-            self.asked.append((token, name))
+        def fetch(name, timeout):
+            self.asked.append((self.panel_bot, name))
+            self.timeouts.append(timeout)
             result = self.sets.get(name, telegram_error(400))
             if isinstance(result, Exception):
                 raise result
@@ -129,7 +135,8 @@ class LoadMapTests(unittest.TestCase):
         for p in (
             mock.patch.object(icons, "redis_client", self.redis),
             mock.patch.object(icons, "_fetch_set", fetch),
-            mock.patch.object(icons, "hconfig", lambda key: self.panel_bot if key == ConfigEnum.telegram_bot_token else None),
+            mock.patch.object(icons, "hconfig", lambda key: None),
+            mock.patch("hiddifypanel.panel.commercial.telegrambot.panel_api.token", lambda: self.panel_bot),
         ):
             p.start()
             self.addCleanup(p.stop)
@@ -138,7 +145,6 @@ class LoadMapTests(unittest.TestCase):
         self.sets = {"A": [("👥", "a1"), ("⭐️", "a2")], "B": [("👥", "b1"), ("🔄", "b2")]}
         found = icons._load_map(("Missing", "A", "B"))
         self.assertEqual(found, {"👥": "a1", "⭐": "a2", "🔄": "b2"})
-        self.assertEqual({t for t, _ in self.asked}, {"panel-bot"})  # the panel bot's token, not this worker's bot object
         self.asked.clear()
         self.assertEqual(icons._load_map(("Missing", "A", "B")), found)
         self.assertEqual(self.asked, [])
@@ -151,7 +157,10 @@ class LoadMapTests(unittest.TestCase):
         self.asked.clear()
         self.assertIsNone(icons._load_map(("A", "B", "C")))  # not asked again for a while
         self.assertEqual(self.asked, [])
-        icons.settings_changed()  # a save tries again
+        icons.settings_changed()  # saving the icon settings does not wait on a blocked Telegram again
+        self.assertIsNone(icons._load_map(("A", "B", "C")))
+        self.assertEqual(self.asked, [])
+        icons.token_changed()  # a new token tries again
         self.sets = {}
         self.assertEqual(icons._load_map(("A", "B", "C")), {})
 
@@ -161,12 +170,31 @@ class LoadMapTests(unittest.TestCase):
         self.assertEqual(len(self.asked), 1)
 
     def test_a_set_failing_for_a_while_skips_only_that_set_and_is_kept_briefly(self):
-        self.sets = {"A": telegram_error(429), "B": [("👥", "b1")], "C": ValueError("unreadable reply")}
+        self.sets = {"A": telegram_error(500), "B": [("👥", "b1")], "C": ValueError("unreadable reply")}
         ttl = {}
-        self.redis.set = lambda key, value, ex=None: (self.redis.data.__setitem__(key, value), ttl.__setitem__(key, ex))
+        plain_set = self.redis.set
+        self.redis.set = lambda key, value, ex=None, nx=False: ttl.__setitem__(key, ex) or plain_set(key, value, ex, nx)
         self.assertEqual(icons._load_map(("A", "B", "C")), {"👥": "b1"})
         self.assertEqual(ttl[icons._MAP_KEY.format("A,B,C")], icons._PARTIAL_TTL)
         self.assertIsNone(self.redis.get(icons._FAILED_KEY))
+
+    def test_a_rate_limit_stops(self):
+        self.sets = {"A": telegram_error(429), "B": [("👥", "b1")]}
+        self.assertEqual(icons._load_map(("A", "B")), {})
+        self.assertEqual([n for _, n in self.asked], ["A"])
+        self.assertIsNone(self.redis.get(icons._LOADING_KEY))
+
+    def test_one_load_at_a_time(self):
+        self.redis.set(icons._LOADING_KEY, "1")
+        self.assertIsNone(icons._load_map(("A",)))
+        self.assertEqual(self.asked, [])
+
+    def test_each_request_gets_at_most_half_of_the_time_left(self):
+        self.sets = {"A": [("👥", "a1")], "B": [("🔄", "b1")]}
+        clock = iter([0, 0, icons._FETCH_BUDGET - 4])
+        with mock.patch.object(icons.time, "monotonic", lambda: next(clock)):
+            icons._load_map(("A", "B"))
+        self.assertEqual(self.timeouts, [8, 2.0])
 
     def test_no_token_asks_nothing(self):
         self.panel_bot = ""
@@ -176,9 +204,19 @@ class LoadMapTests(unittest.TestCase):
     def test_the_time_runs_out(self):
         self.sets = {"A": [("👥", "a1")], "B": [("🔄", "b1")]}
         clock = iter([0, 0, icons._FETCH_BUDGET + 1])
-        with mock.patch("time.monotonic", lambda: next(clock)):
+        with mock.patch.object(icons.time, "monotonic", lambda: next(clock)):
             self.assertEqual(icons._load_map(("A", "B")), {"👥": "a1"})
         self.assertEqual([n for _, n in self.asked], ["A"])
+
+
+class PanelTokenTest(unittest.TestCase):
+    def test_the_sets_are_asked_with_the_panels_token_and_a_short_timeout(self):
+        from hiddifypanel.panel.commercial.telegrambot import panel_api
+
+        with mock.patch.object(panel_api, "hconfig", lambda key: "saved-bot" if key == ConfigEnum.telegram_bot_token else None), mock.patch("telebot.apihelper._make_request", return_value={"stickers": []}) as request:
+            icons._fetch_set("A", 3)
+        self.assertEqual(request.call_args.args[:2], ("saved-bot", "getStickerSet"))
+        self.assertEqual(request.call_args.kwargs["params"], {"name": "A", "timeout": 3})
 
 
 class CleanSetsTests(unittest.TestCase):
@@ -187,10 +225,10 @@ class CleanSetsTests(unittest.TestCase):
         self.assertEqual(icons.clean_sets(""), "")
 
     def test_a_name_telegram_cannot_have_or_too_long(self):
-        for bad, too_long in (("my set", False), ("foo/bar", False), ("a" * 65, False), ("a," * 600, True), (["A"], True)):
+        for bad, reason in (("my set", "name"), ("foo/bar", "name"), ("a" * 65, "name"), ("a," * 600, "long"), (["A"], "type"), (5, "type")):
             with self.assertRaises(icons.BadSets) as caught:
                 icons.clean_sets(bad)
-            self.assertEqual(caught.exception.too_long, too_long)
+            self.assertEqual(caught.exception.reason, reason)
 
 
 class ButtonTests(IconsTestCase):

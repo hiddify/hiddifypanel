@@ -17,22 +17,20 @@ from hiddifypanel.database import db
 from hiddifypanel.models import AdminUser, ConfigEnum, Role, User, hconfig, set_hconfig
 
 ROLES = {Role.super_admin}
-#: Telegram may be blocked from the server: the page answers within this, whatever Telegram does.
-TELEGRAM_TIMEOUT = 8
 
 
 def _call(method: str, **params) -> dict:
-    """One Bot API call with a short timeout (through the same path as the bot, so the icon guard applies)."""
-    from telebot import apihelper
+    """One Bot API call with the panel bot's token and a short timeout."""
+    from hiddifypanel.panel.commercial.telegrambot import panel_api
 
-    token = str(hconfig(ConfigEnum.telegram_bot_token) or "")
-    return apihelper._make_request(token, method, params={**params, "timeout": TELEGRAM_TIMEOUT})
+    return panel_api.call(method, **params)
 
 
 def _error_kind(e: Exception) -> str:
     """What went wrong, as a key the page translates: the token is wrong, or Telegram is out of reach."""
-    code = getattr(e, "error_code", None)
-    return "token_rejected" if code in (401, 404) else "unreachable"
+    from hiddifypanel.panel.commercial.telegrambot import panel_api
+
+    return "token_rejected" if panel_api.token_rejected(e) else "unreachable"
 
 
 def _expected_webhook() -> tuple[str | None, str]:
@@ -46,12 +44,21 @@ def _when(unix: object) -> str | None:
     return datetime.datetime.fromtimestamp(unix).isoformat() if isinstance(unix, int) and unix > 0 else None
 
 
+def _refused() -> bool:
+    from hiddifypanel.panel.commercial.telegrambot import icons
+
+    try:
+        return bool(redis_client.get(icons._REFUSED_KEY))
+    except Exception:  # redis out of reach: not known, the page shows no refusal
+        return False
+
+
 def _icons(load: bool) -> dict:
     from hiddifypanel.panel.commercial.telegrambot import icons, texts
 
     state = {
         "enabled": bool(hconfig(ConfigEnum.telegram_bot_animated_icons)),
-        "refused": bool(redis_client.get(icons._REFUSED_KEY)),
+        "refused": _refused(),
         "sets": str(hconfig(ConfigEnum.telegram_bot_icon_sets) or ""),
         "default_sets": list(icons.DEFAULT_SETS),
         "found": None,
@@ -195,16 +202,18 @@ class TelegramBotIconsApi(MethodView):
             try:
                 cleaned = icons.clean_sets(sets)
             except icons.BadSets as e:
-                abort(400, f"The icon sets are {icons.MAX_SETS_LENGTH} characters at most" if e.too_long else "An icon set name has only letters, digits and _")
+                abort(400, {"type": "Invalid icon sets", "long": f"The icon sets are {icons.MAX_SETS_LENGTH} characters at most"}.get(e.reason, "An icon set name has only letters, digits and _"))
             set_hconfig(ConfigEnum.telegram_bot_icon_sets, cleaned, commit=False)
         db.session.commit()
         # set_hconfig clears the cache before the commit: a request in between (the bot answering someone) would keep
         # the old value for the cache's whole life, so it is cleared again now that the new one is in the database.
         _forget(ConfigEnum.telegram_bot_animated_icons, ConfigEnum.telegram_bot_icon_sets)
-        icons.settings_changed()
-        # Saved: how many icons the sets have is extra (from redis, or asked within a short time; Telegram not answering
-        # leaves it unknown, see icons._load_map), and never turns the save into an error
+        # Saved. What follows is extra and never turns the save into an error: the refusal mark lifted, and how many icons
+        # the sets have (from redis, or asked within a short time; Telegram not answering leaves it unknown, see
+        # icons._load_map). A failed check from before is kept: only a new token lifts it, so a blocked Telegram is not
+        # waited on at every save.
         try:
+            icons.settings_changed()
             return _icons(load=True)
         except Exception as e:
             logger.info(f"tgbot page: icons not checked: {e}")

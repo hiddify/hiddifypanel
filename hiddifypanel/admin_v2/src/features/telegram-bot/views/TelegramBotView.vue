@@ -124,24 +124,21 @@ onMounted(() => load())
       </div>
     </Message>
 
-    <!-- No bot yet: how to make one (its icon options can be set already: they are only settings) -->
-    <div v-else-if="state && !state.configured" class="tb-grid">
-      <section class="tb-card tb-empty tb-span">
-        <span class="tb-empty__logo" aria-hidden="true"><i class="pi pi-telegram" /></span>
-        <h3>{{ t('tgBot.empty.title') }}</h3>
-        <p>{{ t('tgBot.empty.lead') }}</p>
-        <ol class="tb-steps">
-          <li><span>1</span>{{ t('tgBot.empty.step1') }}</li>
-          <li><span>2</span>{{ t('tgBot.empty.step2') }}</li>
-          <li><span>3</span>{{ t('tgBot.empty.step3') }}</li>
-        </ol>
-        <div class="tb-empty__actions">
-          <Button as="a" href="https://t.me/BotFather" target="_blank" rel="noopener" :label="t('tgBot.empty.openFather')" icon="pi pi-external-link" severity="secondary" outlined />
-          <Button as="router-link" :to="{ path: '/settings', query: { category: 'telegram' } }" :label="t('tgBot.empty.toSettings')" icon="pi pi-cog" />
-        </div>
-      </section>
-      <BotIconsCard class="tb-span" :icons="state.icons" @saved="onIcons" />
-    </div>
+    <!-- No bot yet: how to make one -->
+    <section v-else-if="state && !state.configured" class="tb-card tb-empty">
+      <span class="tb-empty__logo" aria-hidden="true"><i class="pi pi-telegram" /></span>
+      <h3>{{ t('tgBot.empty.title') }}</h3>
+      <p>{{ t('tgBot.empty.lead') }}</p>
+      <ol class="tb-steps">
+        <li><span>1</span>{{ t('tgBot.empty.step1') }}</li>
+        <li><span>2</span>{{ t('tgBot.empty.step2') }}</li>
+        <li><span>3</span>{{ t('tgBot.empty.step3') }}</li>
+      </ol>
+      <div class="tb-empty__actions">
+        <Button as="a" href="https://t.me/BotFather" target="_blank" rel="noopener" :label="t('tgBot.empty.openFather')" icon="pi pi-external-link" severity="secondary" outlined />
+        <Button as="router-link" :to="{ path: '/settings', query: { category: 'telegram' } }" :label="t('tgBot.empty.toSettings')" icon="pi pi-cog" />
+      </div>
+    </section>
 
     <div v-else-if="state" class="tb-grid">
       <!-- The bot -->
@@ -231,8 +228,10 @@ onMounted(() => load())
         </template>
         <TelegramConnect v-else :connected="false" show-qr @check="onConnectCheck" />
       </section>
+    </div>
 
-      <!-- Animated icons: also while Telegram cannot be reached or rejects the token (they are only settings) -->
+    <!-- Animated icons: whatever the bot's state (before a token, Telegram out of reach, a rejected token): only settings -->
+    <div v-if="state && !loading && !loadError" class="tb-grid tb-grid--next">
       <BotIconsCard class="tb-span" :icons="state.icons" @saved="onIcons" />
     </div>
   </div>
@@ -250,6 +249,9 @@ onMounted(() => load())
 }
 .tb-span {
   grid-column: 1 / -1;
+}
+.tb-grid--next {
+  margin-top: 1rem;
 }
 @media (max-width: 860px) {
   .tb-grid {

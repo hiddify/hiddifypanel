@@ -414,7 +414,9 @@ async function openDeepLink() {
 // --- data ---
 /** Settings the server says are not in this panel's form (any more): off this tab, so nobody edits what cannot be saved. */
 function dropFields(keys: string[]) {
-  categories.value = categories.value.map((cat) => ({ ...cat, fields: cat.fields.filter((field) => !keys.includes(field.key)) }))
+  categories.value = categories.value
+    .map((cat) => ({ ...cat, fields: cat.fields.filter((field) => !keys.includes(field.key)) }))
+    .filter((cat) => cat.fields.length)
   for (const key of keys) delete draft[key]
 }
 
