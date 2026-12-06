@@ -811,10 +811,13 @@
                     "deactivating": "正在停止",
                     "failed": "失败",
                     "inactive": "已停止",
-                    "reloading": "正在重新加载"
+                    "reloading": "正在重新加载",
+                    "refreshing": "正在刷新",
+                    "maintenance": "维护中"
                 },
                 "title": "服务器状态",
-                "warpNoNetwork": "WARP 已开启，但其网络没有响应。"
+                "warpNoNetwork": "WARP 已开启，但其网络没有响应。",
+                "someStarting": "{n} 个服务正在启动 | {n} 个服务正在启动"
             },
             "version": {
                 "current": "当前版本",
@@ -4743,12 +4746,10 @@
             "clear": "清空",
             "connected": "已连接",
             "echo": "下载",
-            "echoResult": "{size}，用时 {ms} ms（{speed}）",
             "empty": "暂无消息。",
             "feed": "节点数据流",
             "feedHint": "新节点会收到的第一批数据及其传输大小。",
             "gapAvg": "平均间隔",
-            "issue": "未采用：{issue}",
             "jitter": "抖动",
             "jsonSize": "JSON",
             "last": "最近",
@@ -4760,7 +4761,6 @@
             "max": "最大",
             "min": "最小",
             "noNodes": "此面板没有节点。",
-            "node": "节点",
             "nodes": "节点",
             "notConnected": "未连接",
             "parentHost": "上级地址",
@@ -4769,7 +4769,6 @@
             "publish": "发布一项更改",
             "push": "更改通知",
             "pushHint": "像编辑操作一样，在 Redis 上发布一项更改；已打开的页面和已连接的节点会以同样的方式被唤醒。",
-            "pushResult": "{ms} ms 后返回",
             "pushTimeout": "5 秒内没有收到通知：Redis 发布/订阅没有到达此服务器。",
             "pushVerdict": {
                 "missing": "消息没有全部到达：中间有环节拦住了数据流（缓冲型代理？）。",
@@ -4799,8 +4798,93 @@
                 "websocket": "WebSocket"
             },
             "users": "用户",
-            "websocket": "WebSocket",
-            "wireSize": "压缩后"
+            "wireSize": "压缩后",
+            "diag": {
+                "h3Missing": {
+                    "title": "此路径上无法使用 HTTP/3",
+                    "text": "浏览器改用 {protocol} 连接到了服务器。HTTP/3 基于 UDP（QUIC）：要么途中有设备将其屏蔽，要么此浏览器不支持。自动模式会自行使用 HTTP/2，因此页面仍可正常工作。"
+                },
+                "wsBlocked": {
+                    "title": "WebSocket 无法连接",
+                    "text": "服务器，或途中的 CDN 或代理，不允许 WebSocket 连接通过（例如在 Cloudflare 中关闭了 WebSocket）。自动模式会改用流式连接。"
+                },
+                "auth": {
+                    "title": "服务器拒绝了连接：你已退出登录",
+                    "text": "你的会话已结束，或在此域名上无效。请重新登录，然后重新连接。"
+                },
+                "notFound": {
+                    "title": "服务器未找到实时连接",
+                    "text": "面板地址可能已更改（新的管理路径），或服务器运行的是较旧的面板。请刷新页面。"
+                },
+                "server": {
+                    "title": "服务器出错（{status}）",
+                    "text": "实时连接在服务器端失败。请在 Apply 页面查看面板日志，然后重新连接。"
+                },
+                "unreachable": {
+                    "title": "无法连接到服务器",
+                    "text": "连接在途中中断或被屏蔽。请检查此设备的网络并重新连接；在此期间页面通过普通 HTTP 向服务器请求。"
+                },
+                "fallback": {
+                    "title": "已通过其他方式连接",
+                    "text": "首选方式不可用（{detail}），因此自动模式选用了下一种方式。一切正常。"
+                },
+                "notOpen": {
+                    "title": "实时连接未开启",
+                    "text": "此测试需要实时连接。请等待显示已连接，或重新连接。"
+                },
+                "noAnswer": {
+                    "title": "服务器未及时响应",
+                    "text": "测试已发送，但没有收到回复：服务器可能繁忙，或连接较慢。请重试。"
+                },
+                "closed": {
+                    "title": "测试期间连接已关闭",
+                    "text": "它会自动重新连接；请稍后再试一次测试。"
+                },
+                "failed": {
+                    "title": "测试失败",
+                    "text": "服务器返回了错误。"
+                },
+                "useAuto": "使用自动",
+                "detail": "技术详情",
+                "h1Only": {
+                    "title": "此路径上只有 HTTP/1.1",
+                    "text": "连接使用了 {protocol}，这通常意味着途中的代理只支持 HTTP/1.1，因此 HTTP/3 和 HTTP/2 都无法承载实时连接。自动模式会自行回退到 WebSocket。"
+                },
+                "h3Preferred": {
+                    "title": "此浏览器选择了 HTTP/3",
+                    "text": "浏览器通过 HTTP/3 连接到了服务器，只要 HTTP/3 可用它就会优先使用，因此页面无法强制它改用 HTTP/2。途中没有任何问题：自动模式同样使用 HTTP/3。"
+                },
+                "forbidden": {
+                    "title": "服务器拒绝了此页面的地址",
+                    "text": "实时连接只接受在面板自身地址下打开的页面。请用面板常用的域名打开面板（不要通过其他网站或被改动的地址），然后重新连接。"
+                }
+            },
+            "speed": {
+                "good": "快",
+                "fair": "一般",
+                "poor": "慢",
+                "goodHint": "通过此连接，大页面和长列表加载很快。",
+                "fairHint": "可用：大页面和长列表可能需要稍等片刻才能加载。",
+                "poorHint": "大页面和长列表加载会比较慢：瓶颈在于此设备与服务器之间的网络。",
+                "smallHint": "小文件下载主要测的是往返延迟，而不是速度：想看真实速度，请试试 1 MB 或更大。",
+                "size": "大小",
+                "time": "耗时",
+                "seconds": "{n} 秒"
+            },
+            "stop": "停止",
+            "notify": {
+                "good": "即时",
+                "fair": "很快",
+                "poor": "较慢",
+                "bad": "很慢",
+                "goodHint": "修改会几乎立刻显示在已打开的页面和已连接的节点上。",
+                "fairHint": "修改会在片刻后显示在已打开的页面和已连接的节点上。",
+                "poorHint": "修改需要几秒钟才能显示在已打开的页面和已连接的节点上：Redis 或面板正忙。",
+                "badHint": "修改需要很多秒才能显示在已打开的页面和已连接的节点上：Redis 或面板负载过高。",
+                "route": "已发布 → Redis → 回到这里",
+                "missing": "未返回"
+            },
+            "feedLimitHint": "节点按每批 1000 个接收用户；预览最多可达 5000 个。"
         }
     },
     "adminuser": {

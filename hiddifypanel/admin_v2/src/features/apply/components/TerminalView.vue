@@ -1,18 +1,20 @@
 <script setup lang="ts">
 /** A log like a console: colours, follow the end, copy. `spans` are appended by the owner. */
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from 'primevue/usetoast'
 import Button from 'primevue/button'
 import type { AnsiSpan } from '@/shared/utils/ansi'
+import { layoutLines, shapeLine, type ShapedLine } from '../log-layout'
 
 const props = defineProps<{ spans: AnsiSpan[]; height?: string; empty?: string }>()
 const { t } = useI18n()
 const toast = useToast()
 
-/** The spans cut into the log's own lines: each shown as a block, so a long line wraps under itself (indented), not as
- *  if it were the next line. */
-const lines = computed(() => {
+/** The spans cut into the log's own lines (each shown as a block, so a long line wraps under itself), each shaped once:
+ *  a line already seen (all but the last, as the log grows) is reused. */
+const shapedCache = new Map<string, ShapedLine>()
+const shaped = computed(() => {
   const out: AnsiSpan[][] = [[]]
   for (const s of props.spans) {
     s.text.split('\n').forEach((part, i) => {
@@ -22,9 +24,38 @@ const lines = computed(() => {
     })
   }
   if (out.length > 1 && !out[out.length - 1].length) out.pop()
-  return out
+  const used = new Map<string, ShapedLine>()
+  const lines = out.map((raw) => {
+    const key = raw.map((s) => `${s.cls}\u0000${s.text}`).join('\u0001')
+    const line = used.get(key) ?? shapedCache.get(key) ?? shapeLine(raw)
+    used.set(key, line)
+    return line
+  })
+  shapedCache.clear()
+  used.forEach((v, k) => shapedCache.set(k, v))
+  return lines
 })
 
+/** How many terminal cells fit across the log (measured, and again on resize). */
+const columns = ref(0)
+const pre = ref<HTMLElement | null>(null)
+const probe = ref<HTMLElement | null>(null)
+let resize: ResizeObserver | null = null
+function measure() {
+  // the layout width (offsetWidth), like clientWidth below: a box on screen can be scaled (a dialog opening) and its
+  // drawn width would count more cells than fit
+  const cell = (probe.value?.offsetWidth ?? 0) / 10
+  // one cell kept free: a line exactly as wide as the box can wrap on a sub-pixel rounding
+  if (pre.value && cell > 0) columns.value = Math.max(10, Math.floor(pre.value.clientWidth / cell) - 1)
+}
+onMounted(() => {
+  measure()
+  resize = new ResizeObserver(measure)
+  if (pre.value) resize.observe(pre.value)
+})
+onBeforeUnmount(() => resize?.disconnect())
+/** The lines laid out for the width (only when lines wrap; without wrapping they are drawn as written). */
+const laid = computed(() => layoutLines(shaped.value, columns.value || 1000))
 const box = ref<HTMLElement | null>(null)
 const follow = ref(true)
 const wrap = ref(true)
@@ -71,7 +102,13 @@ defineExpose({ toEnd })
       <Button icon="pi pi-copy" text rounded size="small" severity="secondary" :aria-label="t('common.copy')" v-tooltip.top="t('common.copy')" :disabled="!spans.length" @click="copy" />
     </div>
     <div ref="box" class="term__body" :style="{ height: height ?? '24rem' }" @scroll.passive="onScroll">
-      <pre dir="ltr" :class="{ 'term__pre--nowrap': !wrap }"><template v-if="spans.length"><span v-for="(line, li) in lines" :key="li" class="term__line"><span v-for="(s, i) in line" :key="i" :class="s.cls">{{ s.text }}</span></span></template><span v-else class="term__empty">{{ empty ?? t('apply.log.empty') }}</span></pre>
+      <pre ref="pre" dir="ltr" :class="{ 'term__pre--nowrap': !wrap }"><span ref="probe" class="term__probe" aria-hidden="true">0000000000</span><template v-if="spans.length && wrap"><span
+            v-for="(line, li) in laid"
+            :key="li"
+            class="term__line"
+            :class="{ 'term__line--rule': line.kind === 'rule' }"
+            :style="line.indent ? { '--indent': `${line.indent}ch` } : undefined"
+          ><template v-if="line.pieces"><template v-for="(piece, pi) in line.pieces" :key="pi"><span v-for="(s, i) in piece.spans" :key="i" :class="s.cls">{{ s.text }}</span><span v-if="piece.gap" class="term__gap" :style="{ width: `${piece.gap.width}ch` }">{{ piece.gap.text }}</span></template></template><template v-else><span v-for="(s, i) in line.shaped.spans" :key="i" :class="s.cls">{{ s.text }}</span></template></span></template><template v-else-if="spans.length"><span v-for="(line, li) in shaped" :key="li" class="term__line"><span v-for="(s, i) in line.spans" :key="i" :class="s.cls">{{ s.text }}</span></span></template><span v-else class="term__empty">{{ empty ?? t('apply.log.empty') }}</span></pre>
     </div>
     <Transition name="term-jump">
       <button v-if="!follow" type="button" class="term__jump" @click="toEnd"><i class="pi pi-arrow-down" />{{ t('apply.log.follow') }}</button>
@@ -124,6 +161,7 @@ defineExpose({ toEnd })
   padding: 0.7rem 0.85rem;
 }
 .term__body pre {
+  position: relative;
   margin: 0;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.76rem;
@@ -136,20 +174,34 @@ defineExpose({ toEnd })
   white-space: pre;
   overflow-wrap: normal;
 }
-/* One log line: a long one wraps with a hanging indent (its continuation sits under it, indented), and a faint rule
-   between lines shows where each one starts */
+/* One log line: a long one wraps with a hanging indent (its continuation sits under its own text, 2.5ch further in), and
+   a faint rule between lines shows where each one starts */
 .term__line {
+  --indent: 0ch;
   display: block;
   min-height: 1.5em;
-  padding-inline-start: 2.5ch;
-  text-indent: -2.5ch;
+  padding-inline-start: calc(var(--indent) + 2.5ch);
+  text-indent: calc(-1 * (var(--indent) + 2.5ch));
 }
-.term__line + .term__line {
-  border-top: 1px solid rgba(255, 255, 255, 0.04);
+/* A separator line: one line, cut at the edge */
+.term__line--rule {
+  overflow: hidden;
+  white-space: pre;
+  text-overflow: clip;
 }
-.term__pre--nowrap .term__line {
-  padding-inline-start: 0;
-  text-indent: 0;
+/* A closed-up gap between columns: the same spaces in a narrower box (copying and finding still see them) */
+.term__gap {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  white-space: pre;
+}
+/* Ten cells of the log's font, measured for how many fit across */
+.term__probe {
+  position: absolute;
+  visibility: hidden;
+  white-space: pre;
+  pointer-events: none;
 }
 .term__empty {
   color: #6b7686;

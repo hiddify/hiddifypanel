@@ -24,12 +24,18 @@ const ghostHover = (e: PointerEvent) =>
  * A glyph tile that comes alive: while a mouse is over it, or for a moment after a tap (touch, pen).
  * When it stops, every running CSS animation inside ends its current cycle first, so it always comes to rest smoothly.
  * Bind `root` as the tile's ref, `live` to its "alive" class, and the four handlers to its pointer events.
+ * `hold`: while it is true (a refresh, a download under way) neither a hover leaving nor a tap's timer stops it; call
+ * `start` when it turns on and `release` when it turns off (it stays alive if the mouse is still over it).
  */
-export function useLiveTile() {
+export function useLiveTile(hold?: () => boolean) {
   const root = ref<HTMLElement | null>(null)
   const live = ref(false)
   let tapTimer = 0
   let stopping = false
+  /** Counts the stops: a cycle-end wait from an earlier stop (since resumed) must not end a later one early. */
+  let stopRun = 0
+  /** A real mouse is over it (it was brought alive by the hover). */
+  let hovered = false
   /** The animations told to end their cycle (kept: one that already ended is no longer listed by getAnimations). */
   let ending: Animation[] = []
 
@@ -64,6 +70,7 @@ export function useLiveTile() {
       return
     }
     stopping = true
+    const run = ++stopRun
     ending = anims
     for (const a of anims) {
       const it = a.effect?.getComputedTiming().currentIteration
@@ -72,7 +79,7 @@ export function useLiveTile() {
       })
     }
     Promise.all(anims.map((a) => a.finished.catch(() => undefined))).then(() => {
-      if (stopping) {
+      if (stopping && run === stopRun) {
         stopping = false
         ending = []
         live.value = false
@@ -82,10 +89,20 @@ export function useLiveTile() {
 
   // A mouse brings it alive while over it; touch and pen use the tap
   function onEnter(e: PointerEvent) {
-    if (e.pointerType === 'mouse' && !ghostHover(e)) start()
+    if (e.pointerType === 'mouse' && !ghostHover(e)) {
+      hovered = true
+      start()
+    }
   }
   function onLeave(e: PointerEvent) {
-    if (e.pointerType === 'mouse') stop()
+    if (e.pointerType !== 'mouse') return
+    hovered = false
+    if (!hold?.()) stop()
+  }
+  /** The hold is over: it comes to rest, unless the mouse is still over it (checked with :hover as well, since a
+   * disabled button may swallow the pointerleave). */
+  function release() {
+    if (!(hovered && root.value?.matches(':hover'))) stop()
   }
   // A tap: told by the pointerdown's own type (iOS Safari's click does not say it was a finger), on pointerup (Safari
   // sends no click for a plain span); a mouse click does nothing more than its hover
@@ -94,7 +111,7 @@ export function useLiveTile() {
     downType = e.pointerType
   }
   function onUp(e: PointerEvent) {
-    if ((downType || e.pointerType) === 'mouse') return
+    if ((downType || e.pointerType) === 'mouse' || hold?.()) return
     start()
     window.clearTimeout(tapTimer)
     tapTimer = window.setTimeout(stop, TAP_MS)
@@ -102,5 +119,6 @@ export function useLiveTile() {
 
   onBeforeUnmount(() => window.clearTimeout(tapTimer))
 
-  return { root, live, onEnter, onLeave, onDown, onUp }
+  // start / release: for a tile that is also alive while something runs (see `hold`), driven from outside
+  return { root, live, onEnter, onLeave, onDown, onUp, start, release }
 }

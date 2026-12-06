@@ -810,13 +810,14 @@
           "deactivating": "Toʻxtatilmoqda",
           "failed": "Xato",
           "inactive": "Toʻxtatilgan",
-          "reloading": "Qayta yuklanmoqda"
+          "reloading": "Qayta yuklanmoqda",
+          "refreshing": "Yangilanmoqda",
+          "maintenance": "Texnik xizmatda"
         },
         "title": "Server holati",
-        "warpNoNetwork": "WARP yoqilgan, lekin uning tarmogʻi javob bermadi."
-      },
-      "busyTitle": "“{running}” bajarilmoqda",
-      "busyText": "U tugashi bilan “{action}” boshlanishi mumkin. Bu tugma o‘zi yoqiladi."
+        "warpNoNetwork": "WARP yoqilgan, lekin uning tarmogʻi javob bermadi.",
+        "someStarting": "{n} ta xizmat ishga tushmoqda | {n} ta xizmat ishga tushmoqda"
+      }
     },
     "applyNotice": {
       "apply": "Saqlandi. Oʻzgarishlar kuchga kirishi uchun konfiguratsiyalarni qoʻllang.",
@@ -4594,12 +4595,10 @@
       "clear": "Tozalash",
       "connected": "Ulangan",
       "echo": "Yuklab olish",
-      "echoResult": "{ms} ms da {size} ({speed})",
       "empty": "Hozircha xabarlar yoʻq.",
       "feed": "Tugun lentasi",
       "feedHint": "Yangi tugun oladigan birinchi toʻplam va uning tarmoqdagi hajmi.",
       "gapAvg": "Oʻrtacha oraliq",
-      "issue": "Qabul qilinmadi: {issue}",
       "jitter": "Jitter",
       "jsonSize": "JSON",
       "last": "Oxirgi",
@@ -4611,7 +4610,6 @@
       "max": "Maks.",
       "min": "Min.",
       "noNodes": "Bu panelda tugunlar yoʻq.",
-      "node": "Tugun",
       "nodes": "Tugunlar",
       "notConnected": "Ulanmagan",
       "parentHost": "Asosiy panel manzili",
@@ -4620,7 +4618,6 @@
       "publish": "Oʻzgarishni eʼlon qilish",
       "push": "Oʻzgarish haqida bildirishnoma",
       "pushHint": "Oʻzgarishni Redis da eʼlon qiladi, tahrir kabi; ochiq sahifalar va ulangan tugunlar xuddi shunday uygʻotiladi.",
-      "pushResult": "{ms} ms dan keyin qaytdi",
       "pushTimeout": "5 soniya ichida bildirishnoma kelmadi: Redis pub/sub bu serverga yetib kelmayapti.",
       "pushVerdict": {
         "missing": "Barcha xabarlar kelmadi: yoʻlda biror narsa oqimni ushlab turibdi (buferlovchi proksi?).",
@@ -4650,8 +4647,93 @@
         "websocket": "WebSocket"
       },
       "users": "Foydalanuvchilar",
-      "websocket": "WebSocket",
-      "wireSize": "Siqilgan"
+      "wireSize": "Siqilgan",
+      "diag": {
+        "h3Missing": {
+          "title": "Bu yo'lda HTTP/3 mavjud emas",
+          "text": "Brauzeringiz serverga o'rniga {protocol} orqali yetib bordi. HTTP/3 UDP (QUIC) orqali ishlaydi: yo'lda nimadir uni to'sib qo'ygan yoki bu brauzer uni taklif qilmaydi. Avtomatik o'zi HTTP/2 dan foydalanadi, shuning uchun sahifalar ishlashda davom etadi."
+        },
+        "wsBlocked": {
+          "title": "WebSocket ulana olmadi",
+          "text": "Server yoki yo'ldagi CDN yoxud proksi WebSocket ulanishlarini o'tkazmayapti (masalan, Cloudflare da WebSocket o'chirilgan). Avtomatik o'rniga oqimdan foydalanadi."
+        },
+        "auth": {
+          "title": "Server ulanishni rad etdi: siz tizimdan chiqqansiz",
+          "text": "Seansingiz tugagan yoki bu domenda yaroqsiz. Qaytadan kiring, so'ng qayta ulaning."
+        },
+        "notFound": {
+          "title": "Server jonli ulanishni topmadi",
+          "text": "Panel manzili o'zgargan bo'lishi mumkin (yangi admin yo'li) yoki serverda eskiroq panel ishlayapti. Sahifani qayta yuklang."
+        },
+        "server": {
+          "title": "Serverda xatolik yuz berdi ({status})",
+          "text": "Jonli ulanish server tomonida muvaffaqiyatsiz bo'ldi. Apply sahifasida panel jurnaliga qarang, so'ng qayta ulaning."
+        },
+        "unreachable": {
+          "title": "Serverga yetib bo'lmadi",
+          "text": "Ulanish yo'lda uzildi yoki to'sildi. Bu qurilmaning internetini tekshiring va qayta ulaning; shu orada sahifalar serverdan oddiy HTTP orqali so'raydi."
+        },
+        "fallback": {
+          "title": "Boshqa yo'l bilan ulandi",
+          "text": "Birinchi tanlov mavjud emas edi ({detail}), shuning uchun Avtomatik keyingi yo'lni tanladi. Hammasi ishlayapti."
+        },
+        "notOpen": {
+          "title": "Jonli ulanish ochiq emas",
+          "text": "Bu test jonli ulanishni talab qiladi. Ulandi deb ko'rsatguncha kuting yoki qayta ulaning."
+        },
+        "noAnswer": {
+          "title": "Server o'z vaqtida javob bermadi",
+          "text": "Test yuborildi, lekin javob kelmadi: server band bo'lishi yoki ulanish sekin bo'lishi mumkin. Qayta urinib ko'ring."
+        },
+        "closed": {
+          "title": "Ulanish test paytida yopildi",
+          "text": "U o'zi qayta ulanadi; birozdan so'ng testni qayta urinib ko'ring."
+        },
+        "failed": {
+          "title": "Test muvaffaqiyatsiz bo'ldi",
+          "text": "Server xato bilan javob berdi."
+        },
+        "useAuto": "Avtomatik dan foydalanish",
+        "detail": "Texnik tafsilot",
+        "h1Only": {
+          "title": "Bu yo'lda faqat HTTP/1.1",
+          "text": "Ulanish {protocol} dan foydalandi, bu odatda yo'ldagi proksi faqat HTTP/1.1 bilan ishlashini bildiradi, shuning uchun HTTP/3 ham, HTTP/2 ham jonli ulanishni ko'tara olmaydi. Avtomatik o'zi WebSocket ga o'tadi."
+        },
+        "h3Preferred": {
+          "title": "Bu brauzer HTTP/3 ni tanladi",
+          "text": "Brauzer serverga HTTP/3 orqali yetib bordi; u ishlagan zahoti uni afzal ko'radi, shuning uchun sahifa uni HTTP/2 ishlatishga majbur qila olmaydi. Yo'lda hech narsa noto'g'ri emas: Avtomatik ham HTTP/3 dan foydalanadi."
+        },
+        "forbidden": {
+          "title": "Server bu sahifa manzilini rad etdi",
+          "text": "Jonli ulanish faqat panelning o'z manzilida ochilgan sahifalarni qabul qiladi. Panelni odatdagi domenida oching (boshqa sayt orqali yoki o'zgartirilgan manzil bilan emas), so'ng qayta ulaning."
+        }
+      },
+      "speed": {
+        "good": "Tez",
+        "fair": "Oʻrtacha",
+        "poor": "Sekin",
+        "goodHint": "Katta sahifalar va uzun roʻyxatlar bu ulanishda tez yuklanadi.",
+        "fairHint": "Ishlatsa boʻladi: katta sahifalar va uzun roʻyxatlar yuklanishi biroz vaqt olishi mumkin.",
+        "poorHint": "Katta sahifalar va uzun roʻyxatlar uzoq yuklanadi: toʻsiq bu qurilma va server oʻrtasidagi tarmoqda.",
+        "smallHint": "Kichik yuklab olish tezlikni emas, asosan borib-kelish vaqtini oʻlchaydi: haqiqiy tezlik uchun 1 MB yoki undan koʻpini sinab koʻring.",
+        "size": "Hajmi",
+        "time": "Vaqti",
+        "seconds": "{n} s"
+      },
+      "stop": "Toʻxtatish",
+      "notify": {
+        "good": "Bir zumda",
+        "fair": "Tez",
+        "poor": "Sekin",
+        "bad": "Juda sekin",
+        "goodHint": "Oʻzgarishlar ochiq sahifalarda va ulangan nodelarda deyarli darhol koʻrinadi.",
+        "fairHint": "Oʻzgarishlar ochiq sahifalarda va ulangan nodelarda bir ozdan keyin koʻrinadi.",
+        "poorHint": "Oʻzgarishlarning ochiq sahifalarda va ulangan nodelarda koʻrinishi bir necha soniya oladi: Redis yoki panel band.",
+        "badHint": "Oʻzgarishlarning ochiq sahifalarda va ulangan nodelarda koʻrinishi koʻp soniya oladi: Redis yoki panelga yuk juda katta.",
+        "route": "Eʼlon qilindi → Redis → bu yerga qaytdi",
+        "missing": "Qaytib kelmadi"
+      },
+      "feedLimitHint": "Node foydalanuvchilarni 1000 talik paketlarda oladi; koʻrib chiqish 5000 gacha boradi."
     },
     "tgBot": {
       "title": "Telegram boti",

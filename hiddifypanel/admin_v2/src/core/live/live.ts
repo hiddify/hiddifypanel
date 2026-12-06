@@ -57,7 +57,7 @@ export const liveTransport = ref<TransportKind | null>(null)
 
 /** The HTTP version the channel rides (`h3`, `h2`, `http/1.1`, `websocket`; null: nothing open). */
 export const liveProtocol = ref<string | null>(null)
-/** Why the last way tried was not taken (the WebSocket test shows it). */
+/** Why the last connection attempt did not take its first way ('' when it did); set when the attempt ends (the WebSocket test shows it). */
 export const liveIssue = ref('')
 
 let choice: LiveChoice = 'auto'
@@ -155,6 +155,8 @@ const MAX_RECONNECT_MS = 60_000
 /** A channel that looks open but no longer answers (sleep, network change) is closed and opened again. */
 const HEARTBEAT_MS = 25_000
 const HEARTBEAT_TIMEOUT_MS = 10_000
+/** A call's usual limit (sending included). */
+const CALL_TIMEOUT_MS = 15_000
 
 class LiveClient {
   private transport: Transport | null = null
@@ -165,6 +167,8 @@ class LiveClient {
   private calls = new Map<string, { resolve: (v: any) => void; reject: (e: unknown) => void; timer: number; sent: boolean }>()
   private seq = 0
   private failures = 0
+  /** Calls whose big answer holds the ordered channel (the throughput test) on their way. */
+  private longCalls = 0
   private reconnectTimer: number | undefined
   private heartbeat: number | undefined
   private visibilityBound = false
@@ -181,6 +185,17 @@ class LiveClient {
   private bindVisibility() {
     if (this.visibilityBound) return
     this.visibilityBound = true
+    // The device lost its network: the channel is gone, say so now instead of after the heartbeat (or, while a big answer
+    // holds the heartbeat back, after that call's limit)
+    window.addEventListener('offline', () => this.transport && this.drop())
+    // ... and got it back: reconnect now, not after the backoff that grew while it was offline (up to a minute)
+    window.addEventListener('online', () => {
+      if (this.transport || this.connecting) return
+      this.failures = 0
+      window.clearTimeout(this.reconnectTimer)
+      this.reconnectTimer = undefined
+      this.connect()
+    })
     document.addEventListener('visibilitychange', () => {
       for (const sub of this.subs.values()) {
         if (sub.options.pauseWhenHidden === false || sub.ended) continue
@@ -220,13 +235,17 @@ class LiveClient {
   }
 
   private async openFirst(attempt: number) {
+    const issues: string[] = []
     const transport = await connectBest('live', choice, {
       onMessage: (text, t) => this.transport === t && this.received(text),
       onClose: (t) => this.transport === t && this.closed(),
-      onIssue: (issue) => (liveIssue.value = issue),
+      onIssue: (issue) => issues.push(issue),
       stale: () => attempt !== this.attempt,
     })
-    if (attempt !== this.attempt) return
+    if (attempt !== this.attempt) return // overtaken: its issues are not the news
+    // This attempt's issue only (an earlier one is stale once a way opens): the first way not taken when another opened,
+    // the last failure when none did
+    liveIssue.value = (transport ? issues[0] : issues.at(-1)) ?? ''
     this.connecting = false
     if (transport) this.opened(transport)
     else this.closed()
@@ -249,7 +268,9 @@ class LiveClient {
   private startHeartbeat() {
     window.clearInterval(this.heartbeat)
     this.heartbeat = window.setInterval(() => {
-      if (!this.open() || !this.subs.size) return
+      // A big answer on its way holds the ordered channel: a ping behind it would time out on a channel that works (that
+      // call's own limit drops a dead one)
+      if (!this.open() || !this.subs.size || this.longCalls > 0) return
       const transport = this.transport
       this.call('ping', {}, HEARTBEAT_TIMEOUT_MS).catch(() => {
         if (this.transport === transport) this.drop()
@@ -264,6 +285,9 @@ class LiveClient {
   }
 
   private closed() {
+    // An open way closing: the note of how it was reached (a fallback) is not the news any more; a failed attempt's own
+    // note (set just before, with no transport) stays as the reason
+    if (this.transport) liveIssue.value = ''
     this.transport = null
     liveTransport.value = null
     liveProtocol.value = null
@@ -357,12 +381,21 @@ class LiveClient {
    * One answer. Waits up to `openWaitMs` for the channel to open; a call that could not be sent in that time (or before the
    * channel closed) fails with `LiveNotSent`, so the caller may send it another way without doing it twice.
    */
-  call<T>(method: string, params: Record<string, unknown> = {}, timeoutMs = 15_000, openWaitMs = timeoutMs): Promise<T> {
+  /**
+   * `holdsChannel`: the answer is one big message (the throughput test) that holds the ordered channel while it comes: the
+   * heartbeat waits for it instead of timing out behind it, and if it never comes the channel is taken for dead.
+   */
+  call<T>(method: string, params: Record<string, unknown> = {}, timeoutMs = CALL_TIMEOUT_MS, openWaitMs = timeoutMs, holdsChannel = false): Promise<T> {
     return new Promise<T>((resolve, reject) => {
       const id = this.nextId('c')
       const message = { type: 'call', id, method, params }
       let waitOpen: number | undefined
+      const long = holdsChannel
+      if (long) this.longCalls++
+      let settled = false
       const settle = () => {
+        if (!settled && long) this.longCalls--
+        settled = true
         window.clearInterval(waitOpen)
         window.clearTimeout(timer)
         this.calls.delete(id)
@@ -370,6 +403,9 @@ class LiveClient {
       const timer = window.setTimeout(() => {
         const entry = this.calls.get(id)
         settle()
+        // a big answer that never came in its (generous) time: with the heartbeat held back, nothing else would notice a
+        // dead channel, so it is dropped (the subscriptions fall back and reconnect)
+        if (long && entry?.sent && this.transport) this.drop()
         reject(entry?.sent ? new Error('No answer from the live connection') : new LiveNotSent())
       }, timeoutMs)
       const entry = {
@@ -403,6 +439,7 @@ class LiveClient {
 
   /** Close and open again (the WebSocket test). */
   reconnect() {
+    liveIssue.value = '' // asked to try again: the last reason shows again only if this attempt fails too
     this.attempt++ // an attempt still running gives way
     this.connecting = false
     this.failures = 0
@@ -492,8 +529,17 @@ export async function liveRequest<T>(method: RequestMethod, path: string, option
   throw new LiveRequestError(answer.status, answer.data)
 }
 
-export function liveCall<T>(method: string, params: Record<string, unknown> = {}, timeoutMs?: number): Promise<T> {
-  return client.call<T>(method, params, timeoutMs)
+/**
+ * A call on the channel: `timeoutMs` for the answer (sending included), `openWaitMs` for the channel to open first,
+ * `holdsChannel` for a big answer that holds the channel while it comes (see LiveClient.call).
+ */
+export function liveCall<T>(method: string, params: Record<string, unknown> = {}, timeoutMs?: number, openWaitMs?: number, holdsChannel = false): Promise<T> {
+  return client.call<T>(method, params, timeoutMs, openWaitMs, holdsChannel)
+}
+
+/** The way the channel is told to go now (the WebSocket test's choice, Automatic otherwise). */
+export function liveCurrentChoice(): LiveChoice {
+  return choice
 }
 
 export function liveReconnect() {

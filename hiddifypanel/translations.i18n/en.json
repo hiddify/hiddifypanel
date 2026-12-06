@@ -752,10 +752,13 @@
                     "deactivating": "Stopping",
                     "failed": "Failed",
                     "inactive": "Stopped",
-                    "reloading": "Reloading"
+                    "reloading": "Reloading",
+                    "refreshing": "Refreshing",
+                    "maintenance": "Maintenance"
                 },
                 "title": "Server status",
-                "warpNoNetwork": "WARP is on, but its network did not answer."
+                "warpNoNetwork": "WARP is on, but its network did not answer.",
+                "someStarting": "{n} Service Starting | {n} Services Starting"
             },
             "lastRun": "Last run {when}",
             "log": {
@@ -4654,12 +4657,10 @@
             "clear": "Clear",
             "connected": "Connected",
             "echo": "Download",
-            "echoResult": "{size} in {ms} ms ({speed})",
             "empty": "No messages yet.",
             "feed": "Node Feed",
             "feedHint": "The first batch a new node would receive, and its size on the wire.",
             "gapAvg": "Average Gap",
-            "issue": "Not taken: {issue}",
             "jitter": "Jitter",
             "jsonSize": "JSON",
             "last": "Last",
@@ -4671,7 +4672,6 @@
             "max": "Max",
             "min": "Min",
             "noNodes": "This panel has no nodes.",
-            "node": "Node",
             "nodes": "Nodes",
             "notConnected": "Not Connected",
             "parentHost": "Parent Address",
@@ -4680,7 +4680,6 @@
             "publish": "Publish a Change",
             "push": "Change Notification",
             "pushHint": "Publishes a change on Redis, as an edit does; open pages and connected nodes are woken the same way.",
-            "pushResult": "Came back after {ms} ms",
             "pushTimeout": "No notification within 5 seconds: Redis pub/sub is not reaching this server.",
             "pushVerdict": {
                 "missing": "Not all messages came: something on the way holds the stream back (buffering proxy?).",
@@ -4690,7 +4689,7 @@
             "reconnect": "Reconnect",
             "refresh": "Refresh",
             "rows": "Rows Received",
-            "server": "Process {pid} · {threads} threads · node protocol v{protocol} · clock difference {skew}",
+            "server": "Process {pid} · {threads} Threads · Node Protocol v{protocol} · Clock Difference {skew}",
             "serverPush": "Server Push",
             "serverPushHint": "The server sends 5 messages, one a second, on its own: nothing is asked for in between.",
             "startPush": "Start",
@@ -4710,8 +4709,93 @@
                 "websocket": "WebSocket"
             },
             "users": "Users",
-            "websocket": "WebSocket",
-            "wireSize": "Compressed"
+            "wireSize": "Compressed",
+            "diag": {
+                "h3Missing": {
+                    "title": "HTTP/3 is not available on this path",
+                    "text": "Your browser reached the server over {protocol} instead. HTTP/3 runs over UDP (QUIC): something on the way blocks it, or this browser does not offer it. Automatic uses HTTP/2 by itself, so the pages keep working."
+                },
+                "wsBlocked": {
+                    "title": "The WebSocket could not connect",
+                    "text": "The server, or a CDN or proxy on the way, does not let WebSocket connections through (for example, WebSockets turned off in Cloudflare). Automatic uses a stream instead."
+                },
+                "auth": {
+                    "title": "The server refused the connection: you are signed out",
+                    "text": "Your session has ended or is not valid on this domain. Sign in again, then reconnect."
+                },
+                "notFound": {
+                    "title": "The server did not find the live connection",
+                    "text": "The panel's address may have changed (a new admin path), or the server runs an older panel. Reload the page."
+                },
+                "server": {
+                    "title": "The server had an error ({status})",
+                    "text": "The live connection failed on the server's side. Look at the panel's log on the Apply page, then reconnect."
+                },
+                "unreachable": {
+                    "title": "The server could not be reached",
+                    "text": "The connection dropped or was blocked on the way. Check this device's internet and reconnect; meanwhile the pages ask the server over plain HTTP."
+                },
+                "fallback": {
+                    "title": "Connected another way",
+                    "text": "The first choice was not available ({detail}), so Automatic took the next way. Everything works."
+                },
+                "notOpen": {
+                    "title": "The live connection is not open",
+                    "text": "This test needs the live connection. Wait until it shows Connected, or reconnect."
+                },
+                "noAnswer": {
+                    "title": "The server did not answer in time",
+                    "text": "The test was sent but no answer came back: the server may be busy or the connection slow. Try again."
+                },
+                "closed": {
+                    "title": "The connection closed during the test",
+                    "text": "It reconnects by itself; try the test again in a moment."
+                },
+                "failed": {
+                    "title": "The test failed",
+                    "text": "The server answered with an error."
+                },
+                "useAuto": "Use Automatic",
+                "detail": "Technical detail",
+                "h1Only": {
+                    "title": "Only HTTP/1.1 on this path",
+                    "text": "The connection used {protocol}, which usually means a proxy on the way only speaks HTTP/1.1, so neither HTTP/3 nor HTTP/2 can carry the live connection. Automatic falls back to a WebSocket by itself."
+                },
+                "h3Preferred": {
+                    "title": "This browser chose HTTP/3",
+                    "text": "The browser reached the server over HTTP/3, which it prefers whenever it works, so the page cannot make it use HTTP/2. Nothing on the way is wrong: Automatic uses HTTP/3 too."
+                },
+                "forbidden": {
+                    "title": "The server refused this page's address",
+                    "text": "The live connection only accepts pages opened at the panel's own address. Open the panel at its usual domain (not through another site or a changed address), then reconnect."
+                }
+            },
+            "speed": {
+                "good": "Fast",
+                "fair": "Fair",
+                "poor": "Slow",
+                "goodHint": "Big pages and long lists load quickly over this connection.",
+                "fairHint": "Usable: large pages and long lists may take a moment to load.",
+                "poorHint": "Large pages and long lists will take a while to load: the network between this device and the server is the bottleneck.",
+                "smallHint": "A small download mostly measures the round trip, not the speed: try 1 MB or more for the real speed.",
+                "size": "Size",
+                "time": "Time",
+                "seconds": "{n} s"
+            },
+            "stop": "Stop",
+            "notify": {
+                "good": "Instant",
+                "fair": "Quick",
+                "poor": "Slow",
+                "bad": "Very Slow",
+                "goodHint": "Edits show up on open pages and connected nodes almost at once.",
+                "fairHint": "Edits show up on open pages and connected nodes after a short moment.",
+                "poorHint": "Edits take a few seconds to show up on open pages and connected nodes: Redis or the panel is busy.",
+                "badHint": "Edits take several seconds to show up on open pages and connected nodes: Redis or the panel is overloaded.",
+                "route": "Published → Redis → back here",
+                "missing": "Did Not Come Back"
+            },
+            "feedLimitHint": "A node receives users in batches of 1000; the preview goes up to 5000."
         },
         "tgBot": {
             "title": "Telegram Bot",

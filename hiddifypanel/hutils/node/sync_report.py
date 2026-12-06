@@ -150,7 +150,7 @@ def build() -> NodeSyncReport:
         is_node=shared.is_child(),
         server_time=time.time(),
         parent=ParentInfo(
-            url=hconfig(ConfigEnum.parent_panel) or "",
+            url=hconfig(ConfigEnum.parent_panel, 0) or "",
             unique_id=parent.unique_id if parent else "",
             cursor=FeedCursor.model_validate(sync_feed.stored_cursor().to_json()),
             last_users_sync=str(hconfig(ConfigEnum.last_users_sync) or ""),

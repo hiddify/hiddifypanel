@@ -811,10 +811,13 @@
                     "deactivating": "Parando",
                     "failed": "Com falha",
                     "inactive": "Parado",
-                    "reloading": "Recarregando"
+                    "reloading": "Recarregando",
+                    "refreshing": "Atualizando",
+                    "maintenance": "Manutenção"
                 },
                 "title": "Status do servidor",
-                "warpNoNetwork": "O WARP está ativado, mas sua rede não respondeu."
+                "warpNoNetwork": "O WARP está ativado, mas sua rede não respondeu.",
+                "someStarting": "{n} serviço iniciando | {n} serviços iniciando"
             },
             "version": {
                 "current": "Versão atual",
@@ -4744,12 +4747,10 @@
             "clear": "Limpar",
             "connected": "Conectado",
             "echo": "Download",
-            "echoResult": "{size} em {ms} ms ({speed})",
             "empty": "Ainda não há mensagens.",
             "feed": "Feed do nó",
             "feedHint": "O primeiro lote que um novo nó receberia, e o tamanho dele na rede.",
             "gapAvg": "Intervalo médio",
-            "issue": "Não aceito: {issue}",
             "jitter": "Jitter",
             "jsonSize": "JSON",
             "last": "Última",
@@ -4761,7 +4762,6 @@
             "max": "Máx.",
             "min": "Mín.",
             "noNodes": "Este painel não tem nós.",
-            "node": "Nó",
             "nodes": "Nós",
             "notConnected": "Não conectado",
             "parentHost": "Endereço do pai",
@@ -4770,7 +4770,6 @@
             "publish": "Publicar uma alteração",
             "push": "Notificação de alteração",
             "pushHint": "Publica uma alteração no Redis, como uma edição faz; as páginas abertas e os nós conectados são acordados da mesma forma.",
-            "pushResult": "Voltou após {ms} ms",
             "pushTimeout": "Nenhuma notificação em 5 segundos: o pub/sub do Redis não está chegando a este servidor.",
             "pushVerdict": {
                 "missing": "Nem todas as mensagens chegaram: algo no caminho segura o fluxo (proxy com buffer?).",
@@ -4800,8 +4799,93 @@
                 "websocket": "WebSocket"
             },
             "users": "Usuários",
-            "websocket": "WebSocket",
-            "wireSize": "Comprimido"
+            "wireSize": "Comprimido",
+            "diag": {
+                "h3Missing": {
+                    "title": "HTTP/3 não está disponível neste caminho",
+                    "text": "O navegador chegou ao servidor por {protocol}. O HTTP/3 funciona sobre UDP (QUIC): algo no caminho o bloqueia, ou este navegador não o oferece. Automático usa HTTP/2 sozinho, então as páginas continuam funcionando."
+                },
+                "wsBlocked": {
+                    "title": "Não foi possível conectar o WebSocket",
+                    "text": "O servidor, ou uma CDN ou proxy no caminho, não deixa passar conexões WebSocket (por exemplo, WebSockets desativados no Cloudflare). Automático usa um stream no lugar."
+                },
+                "auth": {
+                    "title": "O servidor recusou a conexão: você saiu da conta",
+                    "text": "Sua sessão terminou ou não é válida neste domínio. Entre novamente e depois reconecte."
+                },
+                "notFound": {
+                    "title": "O servidor não encontrou a conexão ao vivo",
+                    "text": "O endereço do painel pode ter mudado (novo caminho de administração), ou o servidor executa um painel mais antigo. Recarregue a página."
+                },
+                "server": {
+                    "title": "O servidor teve um erro ({status})",
+                    "text": "A conexão ao vivo falhou no lado do servidor. Veja o log do painel na página Apply e depois reconecte."
+                },
+                "unreachable": {
+                    "title": "Não foi possível alcançar o servidor",
+                    "text": "A conexão caiu ou foi bloqueada no caminho. Verifique a internet deste dispositivo e reconecte; enquanto isso, as páginas consultam o servidor por HTTP simples."
+                },
+                "fallback": {
+                    "title": "Conectado de outra forma",
+                    "text": "A primeira opção não estava disponível ({detail}), então Automático seguiu o próximo caminho. Tudo funciona."
+                },
+                "notOpen": {
+                    "title": "A conexão ao vivo não está aberta",
+                    "text": "Este teste precisa da conexão ao vivo. Espere até mostrar Conectado, ou reconecte."
+                },
+                "noAnswer": {
+                    "title": "O servidor não respondeu a tempo",
+                    "text": "O teste foi enviado, mas nenhuma resposta voltou: o servidor pode estar ocupado ou a conexão lenta. Tente novamente."
+                },
+                "closed": {
+                    "title": "A conexão fechou durante o teste",
+                    "text": "Ela se reconecta sozinha; tente o teste de novo daqui a pouco."
+                },
+                "failed": {
+                    "title": "O teste falhou",
+                    "text": "O servidor respondeu com um erro."
+                },
+                "useAuto": "Usar Automático",
+                "detail": "Detalhe técnico",
+                "h1Only": {
+                    "title": "Apenas HTTP/1.1 neste caminho",
+                    "text": "A conexão usou {protocol}, o que normalmente significa que um proxy no caminho só fala HTTP/1.1, então nem HTTP/3 nem HTTP/2 conseguem carregar a conexão ao vivo. Automático volta para um WebSocket por conta própria."
+                },
+                "h3Preferred": {
+                    "title": "Este navegador escolheu HTTP/3",
+                    "text": "O navegador chegou ao servidor por HTTP/3, que ele prefere sempre que funciona, então a página não pode forçá-lo a usar HTTP/2. Nada no caminho está errado: Automático também usa HTTP/3."
+                },
+                "forbidden": {
+                    "title": "O servidor recusou o endereço desta página",
+                    "text": "A conexão ao vivo só aceita páginas abertas no endereço do próprio painel. Abra o painel no domínio de costume (não por outro site nem por um endereço alterado) e conecte de novo."
+                }
+            },
+            "speed": {
+                "good": "Rápida",
+                "fair": "Razoável",
+                "poor": "Lenta",
+                "goodHint": "Páginas grandes e listas longas carregam rápido com esta conexão.",
+                "fairHint": "Utilizável: páginas grandes e listas longas podem demorar um pouco para carregar.",
+                "poorHint": "Páginas grandes e listas longas vão demorar para carregar: a rede entre este dispositivo e o servidor é o gargalo.",
+                "smallHint": "Um download pequeno mede mais o tempo de ida e volta do que a velocidade: tente 1 MB ou mais para ver a velocidade real.",
+                "size": "Tamanho",
+                "time": "Tempo",
+                "seconds": "{n} s"
+            },
+            "stop": "Parar",
+            "notify": {
+                "good": "Instantânea",
+                "fair": "Rápida",
+                "poor": "Lenta",
+                "bad": "Muito lenta",
+                "goodHint": "As alterações aparecem nas páginas abertas e nos nós conectados quase na hora.",
+                "fairHint": "As alterações aparecem nas páginas abertas e nos nós conectados após um instante.",
+                "poorHint": "As alterações levam alguns segundos para aparecer nas páginas abertas e nos nós conectados: o Redis ou o painel está ocupado.",
+                "badHint": "As alterações levam vários segundos para aparecer nas páginas abertas e nos nós conectados: o Redis ou o painel está sobrecarregado.",
+                "route": "Publicado → Redis → de volta aqui",
+                "missing": "Não voltou"
+            },
+            "feedLimitHint": "Um nó recebe os usuários em lotes de 1000; a prévia vai até 5000."
         }
     },
     "adminuser": {
