@@ -2,7 +2,19 @@
   <div class="ap-page">
     <PageHeader :title="t('apply.title')" :subtitle="t('apply.subtitle')" />
 
-    <div v-if="loading" class="ap-cards"><Skeleton v-for="i in 4" :key="i" height="11rem" border-radius="18px" /></div>
+    <div v-if="loading" class="ap-cards-box">
+      <!-- one placeholder per card, in the cards' own places -->
+      <div class="ap-cards">
+        <Skeleton
+          v-for="key in CARD_ORDER"
+          :key="key"
+          :class="[`ap-card--${key}`, { 'ap-card--main': key === 'apply' }]"
+          :height="key === 'update' ? '100%' : '11rem'"
+          border-radius="18px"
+          class="ap-skel"
+        />
+      </div>
+    </div>
     <Message v-else-if="loadError" severity="error" :closable="false">{{ loadError }}</Message>
 
     <template v-else-if="state">
@@ -16,6 +28,7 @@
       </Message>
 
       <!-- Actions -->
+      <div class="ap-cards-box">
       <div class="ap-cards">
         <article v-for="a in cards" :key="a.key" class="ap-card" :class="[`ap-card--${a.key}`, { 'ap-card--main': a.key === 'apply', 'ap-card--busy': a.running }]" :style="{ '--ap-color': a.meta.color }">
           <header class="ap-card__head">
@@ -54,6 +67,7 @@
             </Button>
           </div>
         </article>
+      </div>
       </div>
 
       <!-- Tools -->
@@ -199,8 +213,11 @@ let latest: ApplyState | null = null
 
 const files = computed(() => state.value?.files ?? [])
 const busyOutside = computed(() => !!state.value?.running.length)
+/** The cards in page order, Update last (also its keyboard / screen reader order); on desktop the grid puts it in its
+ *  own last column beside the two rows (see .ap-cards). */
+const CARD_ORDER: ApplyAction[] = [...ACTIONS.filter((key) => key !== 'update'), 'update']
 const cards = computed(() =>
-  ACTIONS.map((key) => {
+  CARD_ORDER.map((key) => {
     const last = state.value?.last[key]
     return { key, meta: ACTION_META[key], last, when: last ? ago(last.mtime) : '', running: liveRunning.value.includes(key) }
   }),
@@ -547,11 +564,55 @@ onBeforeUnmount(() => feed?.stop())
   align-items: center;
   gap: 0.6rem;
 }
+/* The action cards. Update is about as tall as two rows of the others (its version box), so on desktop it takes the
+   last column beside both rows (placed there: it is last in the page, and in the keyboard order), and the cards of a
+   row are as tall as each other. The columns follow the width the cards have (the side menu takes some), in rem so a
+   larger font gets fewer columns, as before (cards at least 20rem):
+   - 4 columns: Apply (2), Reinstall | Restart, Check Status (2) | Update, both rows
+   - 3 columns: Apply, Reinstall | Restart, Check Status | Update, both rows
+   - 2 columns and 1: in page order, Update last across the row
+   Without container queries (old browsers): as many 20rem columns as fit, in page order. */
+/* the Update placeholder fills its place beside the two rows; alone on a row it keeps a card's height */
+.ap-skel.ap-card--update {
+  min-height: 11rem;
+}
+.ap-cards-box {
+  container-type: inline-size;
+  margin-bottom: 1rem;
+}
 .ap-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
   gap: 1rem;
-  margin-bottom: 1rem;
+}
+@container (min-width: 41rem) {
+  .ap-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ap-cards .ap-card--update {
+    grid-column: 1 / -1;
+  }
+}
+@container (min-width: 62rem) {
+  .ap-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ap-cards .ap-card--update {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+}
+@container (min-width: 83rem) {
+  .ap-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .ap-cards .ap-card--main,
+  .ap-cards .ap-card--status {
+    grid-column: span 2;
+  }
+  .ap-cards .ap-card--update {
+    grid-column: 4;
+  }
 }
 .ap-card {
   display: flex;
@@ -572,7 +633,6 @@ onBeforeUnmount(() => feed?.stop())
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.07);
 }
 .ap-card--main {
-  grid-column: span 2;
   background: linear-gradient(135deg, color-mix(in srgb, var(--ap-color) 9%, transparent), transparent 70%), var(--p-content-background);
 }
 .ap-card__head {
@@ -631,6 +691,19 @@ onBeforeUnmount(() => feed?.stop())
   font-size: 0.86rem;
   line-height: 1.5;
   color: var(--p-text-muted-color);
+}
+/* Update: the room left (it is as tall as the two rows beside it) goes above its last run and buttons, so they sit
+   at the bottom in line with the cards beside it, not under its description */
+.ap-card--update .ap-card__desc {
+  flex: none;
+}
+.ap-card--update .ap-card__last,
+.ap-card--update .ap-card__btns {
+  margin-top: auto;
+}
+/* with a last run: the room goes above it, and it stays right above the buttons */
+.ap-card--update .ap-card__last ~ .ap-card__btns {
+  margin-top: 0;
 }
 .ap-card__last {
   display: flex;
@@ -1052,9 +1125,6 @@ html.app-dark .ap-logs {
     text-align: center;
     white-space: normal;
     overflow-wrap: anywhere;
-  }
-  .ap-card--main {
-    grid-column: auto;
   }
   .ap-card__btns > .ap-card__btn {
     flex: 1 1 100%;
