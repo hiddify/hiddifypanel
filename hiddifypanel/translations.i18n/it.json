@@ -855,6 +855,8 @@
         "change": "Scegline un altro",
         "confirmMessage": "Queste parti del pannello vengono sostituite: {parts}. Fare prima un backup se potrebbe servire recuperarle.",
         "confirmTitle": "Ripristinare questo backup?",
+        "domainsLeft": "Domini precedenti",
+        "domainsRight": "Altri domini",
         "drop": "Trascina qui un file di backup",
         "dropHint": "oppure clicca per scegliere un backup .json",
         "fromFile": "Dal tuo dispositivo",

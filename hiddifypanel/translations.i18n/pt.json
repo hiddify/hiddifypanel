@@ -911,6 +911,8 @@
                 "change": "Escolher outro",
                 "confirmMessage": "Estas partes do painel serão substituídas: {parts}. Faça um backup antes se puder querer recuperá-las.",
                 "confirmTitle": "Restaurar este backup?",
+                "domainsLeft": "Domínios anteriores",
+                "domainsRight": "Mais domínios",
                 "drop": "Solte um arquivo de backup aqui",
                 "dropHint": "ou clique para escolher um backup .json",
                 "fromFile": "Do seu dispositivo",

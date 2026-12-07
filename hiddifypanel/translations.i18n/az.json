@@ -855,6 +855,8 @@
         "change": "Başqasını seçin",
         "confirmMessage": "Panelin bu hissələri əvəz olunur: {parts}. Onları geri istəyə bilərsinizsə, əvvəlcə ehtiyat nüsxə çıxarın.",
         "confirmTitle": "Bu ehtiyat nüsxə bərpa edilsin?",
+        "domainsLeft": "Əvvəlki domenlər",
+        "domainsRight": "Daha çox domen",
         "drop": "Ehtiyat nüsxə faylını bura sürükləyin",
         "dropHint": "və ya .json ehtiyat nüsxəsini seçmək üçün klikləyin",
         "fromFile": "Cihazınızdan",

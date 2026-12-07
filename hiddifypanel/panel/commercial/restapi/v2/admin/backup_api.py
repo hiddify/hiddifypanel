@@ -60,7 +60,9 @@ def summarize(data: dict) -> dict[str, Any]:
         "tags": len(data.get("tags") or []),
         "settings": len(data.get("hconfigs") or []),
         "nodes": max(0, len(data.get("childs") or []) - 1),
-        "domain_names": [d.get("domain") for d in (data.get("domains") or [])[:6] if isinstance(d, dict) and d.get("domain")],
+        # The same domains as the count (the main panel's), each once, all of them up to a bound for a huge panel (the
+        # Restore card scrolls through them; a "…" follows when there are more than shown)
+        "domain_names": list(dict.fromkeys(d.get("domain") for d in domains if d.get("domain")))[:200],
         # The admin link changes when settings are restored from another panel.
         "admin_path_changes": bool(admin_path) and admin_path != hconfig(ConfigEnum.proxy_path_admin),
     }

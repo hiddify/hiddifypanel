@@ -910,6 +910,8 @@
                 "change": "Choose Another",
                 "confirmMessage": "These parts of the panel are replaced: {parts}. Make a backup first if you may want them back.",
                 "confirmTitle": "Restore this backup?",
+                "domainsLeft": "Earlier domains",
+                "domainsRight": "More domains",
                 "drop": "Drop a backup file here",
                 "dropHint": "or click to choose a .json backup",
                 "fromFile": "From Your Device",

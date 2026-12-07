@@ -911,6 +911,8 @@
                 "change": "选择其他",
                 "confirmMessage": "面板的以下部分将被替换：{parts}。如果之后可能需要恢复，请先做一次备份。",
                 "confirmTitle": "恢复此备份？",
+                "domainsLeft": "上一组域名",
+                "domainsRight": "更多域名",
                 "drop": "将备份文件拖放到此处",
                 "dropHint": "或点击选择 .json 备份文件",
                 "fromFile": "来自您的设备",

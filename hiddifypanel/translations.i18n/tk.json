@@ -855,6 +855,8 @@
         "change": "Başgasyny saýla",
         "confirmMessage": "Paneliň şu bölekleri çalşylýar: {parts}. Yzyna gerek bolup biljek bolsa, ilki ätiýaçlyk nusga ediň.",
         "confirmTitle": "Bu ätiýaçlyk nusga dikeldilsinmi?",
+        "domainsLeft": "Öňki domenler",
+        "domainsRight": "Başga domenler",
         "drop": "Ätiýaçlyk nusga faýlyny şu ýere taşlaň",
         "dropHint": "ýa-da .json ätiýaçlyk nusgany saýlamak üçin basyň",
         "fromFile": "Enjamyňyzdan",

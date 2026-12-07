@@ -855,6 +855,8 @@
         "change": "ሌላ ምረጥ",
         "confirmMessage": "እነዚህ የፓነሉ ክፍሎች ይተካሉ፦ {parts}። መልሰው ሊፈልጓቸው ከቻሉ መጀመሪያ ምትኬ ያድርጉ።",
         "confirmTitle": "ይህ ምትኬ ወደነበረበት ይመለስ?",
+        "domainsLeft": "ቀዳሚ ዶሜይኖች",
+        "domainsRight": "ተጨማሪ ዶሜይኖች",
         "drop": "የምትኬ ፋይል እዚህ ጣሉ",
         "dropHint": "ወይም .json ምትኬ ለመምረጥ ጠቅ ያድርጉ",
         "fromFile": "ከመሳሪያዎ",

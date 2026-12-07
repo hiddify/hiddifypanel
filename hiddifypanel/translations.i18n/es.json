@@ -855,6 +855,8 @@
         "change": "Elegir otra",
         "confirmMessage": "Estas partes del panel se reemplazan: {parts}. Haga primero una copia de seguridad si podría querer recuperarlas.",
         "confirmTitle": "¿Restaurar esta copia de seguridad?",
+        "domainsLeft": "Dominios anteriores",
+        "domainsRight": "Más dominios",
         "drop": "Suelte aquí un archivo de copia de seguridad",
         "dropHint": "o haga clic para elegir una copia .json",
         "fromFile": "Desde su dispositivo",

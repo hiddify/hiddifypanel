@@ -855,6 +855,8 @@
         "change": "Boshqasini tanlash",
         "confirmMessage": "Panelning bu qismlari almashtiriladi: {parts}. Ularni qaytarishni xohlasangiz, avval zaxira nusxa yarating.",
         "confirmTitle": "Bu zaxira nusxa tiklansinmi?",
+        "domainsLeft": "Oldingi domenlar",
+        "domainsRight": "Yana domenlar",
         "drop": "Zaxira nusxa faylini bu yerga tashlang",
         "dropHint": "yoki .json zaxira nusxasini tanlash uchun bosing",
         "fromFile": "Qurilmangizdan",

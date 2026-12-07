@@ -4,7 +4,7 @@
  * choose the parts, then restore. The restore runs on the server, then the panel's reinstall (the Apply page's) starts and
  * its live log is shown here.
  */
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
@@ -12,6 +12,10 @@ import Message from 'primevue/message'
 import Skeleton from 'primevue/skeleton'
 import ToggleSwitch from 'primevue/toggleswitch'
 import { apiErrorMessage } from '@/core/api/client'
+import LogTile from '@/features/apply/components/LogTile.vue'
+import BackupGlyph from '@/features/backup/components/BackupGlyph.vue'
+import CountTile from '@/features/backup/components/CountTile.vue'
+import { COUNT_LOOK, countsOf, type CountKey } from '@/features/backup/parts'
 import RunPanel from '@/features/apply/components/RunPanel.vue'
 import type { StartedRun } from '@/features/apply/api'
 import { useDangerConfirm } from '@/shared/composables/useDangerConfirm'
@@ -32,41 +36,82 @@ const started = ref<StartedRun | null>(null)
 const runOpen = ref(false)
 const options = ref<RestoreOptions>({ settings: true, users: true, domains: true, replace_owner_admin: false })
 
-const PARTS = [
-  { key: 'settings', icon: 'pi pi-cog' },
-  { key: 'users', icon: 'pi pi-users' },
-  { key: 'domains', icon: 'pi pi-globe' },
-] as const
+// Each part in an iOS Settings-like tile of its own colour: the same glyph and colour as its count (COUNT_LOOK)
+const PARTS = (['settings', 'users', 'domains'] as const).map((key) => ({ key, glyph: COUNT_LOOK[key].glyph, color: COUNT_LOOK[key].color }))
 
 const anyPart = computed(() => options.value.settings || options.value.users || options.value.domains)
 
 const counts = computed(() => {
   const s = summary.value
-  if (!s) return []
-  return [
-    { key: 'users', icon: 'pi pi-users', n: s.users },
-    { key: 'admins', icon: 'pi pi-user-edit', n: s.admins },
-    { key: 'domains', icon: 'pi pi-globe', n: s.domains },
-    { key: 'custom_proxies', icon: 'pi pi-sitemap', n: s.custom_proxies },
-    { key: 'nodes', icon: 'pi pi-server', n: s.nodes },
-    { key: 'settings', icon: 'pi pi-cog', n: s.settings },
-  ].filter((c) => c.n > 0 || c.key === 'users')
+  return s ? countsOf(s, ['users', 'admins', 'domains', 'custom_proxies', 'nodes', 'settings']) : []
 })
 
+/** Will this part be brought back with the options chosen? As the server does it (set_db_from_json): users with
+ *  Users, domains with Domains, the settings with Settings, the custom proxies with Domains or Settings; the admins
+ *  and the nodes always. Those that will not turn gray in the summary. */
+function restored(key: CountKey): boolean {
+  const o = options.value
+  if (key === 'users') return o.users
+  if (key === 'domains') return o.domains
+  if (key === 'settings') return o.settings
+  if (key === 'custom_proxies') return o.domains || o.settings
+  return true
+}
+
+// The domains row: is there more to the left / right, and the arrows that slide it by most of its width
+const domainsEl = ref<HTMLElement | null>(null)
+const moreLeft = ref(false)
+const moreRight = ref(false)
+const leftArrow = ref<HTMLButtonElement | null>(null)
+const rightArrow = ref<HTMLButtonElement | null>(null)
+function measureDomains() {
+  const el = domainsEl.value
+  moreLeft.value = !!el && el.scrollLeft > 2
+  moreRight.value = !!el && el.scrollLeft + el.clientWidth < el.scrollWidth - 2
+  // an arrow that hides at the end while it has the keyboard focus hands it to the other one (else it falls to the
+  // page, and the next Tab starts over from the top)
+  const focused = document.activeElement
+  if (focused === rightArrow.value && !moreRight.value && moreLeft.value) void nextTick(() => leftArrow.value?.focus())
+  if (focused === leftArrow.value && !moreLeft.value && moreRight.value) void nextTick(() => rightArrow.value?.focus())
+}
+function slideDomains(way: 1 | -1) {
+  const el = domainsEl.value
+  if (el) el.scrollBy({ left: way * Math.max(120, el.clientWidth * 0.75), behavior: 'smooth' })
+}
+// measured when the row comes (a new summary) and when it is resized (the card, the window)
+const domainsResize = typeof ResizeObserver === 'function' ? new ResizeObserver(measureDomains) : null
+watch(domainsEl, (el, old) => {
+  if (old) domainsResize?.unobserve(old)
+  if (el) {
+    el.scrollLeft = 0
+    domainsResize?.observe(el)
+    void nextTick(measureDomains)
+  } else moreLeft.value = moreRight.value = false
+})
+onBeforeUnmount(() => domainsResize?.disconnect())
+
 // A new source: check it with the server.
+let summaryAsk = 0
 watch(
   source,
   async (src) => {
+    // a later source wins: the answer for an earlier one (still on its way) is dropped, so the card never shows one
+    // backup's name with another's counts and warnings
+    const asked = ++summaryAsk
     summary.value = null
     error.value = null
-    if (!src) return
+    if (!src) {
+      reading.value = false
+      return
+    }
     reading.value = true
     try {
-      summary.value = await backupApi.summary(src)
+      const got = await backupApi.summary(src)
+      if (asked === summaryAsk) summary.value = got
     } catch (err) {
-      error.value = apiErrorMessage(err) || t('backup.restore.unreadable')
+      if (asked === summaryAsk) error.value = apiErrorMessage(err) || t('backup.restore.unreadable')
     } finally {
-      reading.value = false
+      if (asked === summaryAsk) reading.value = false
     }
   },
   { immediate: true },
@@ -131,7 +176,7 @@ async function run() {
 <template>
   <section class="rc">
     <header class="rc__head">
-      <span class="rc__icon"><i class="pi pi-history" /></span>
+      <span class="rc__icon"><BackupGlyph name="history" /></span>
       <div>
         <h3 class="rc__title">{{ t('backup.restore.title') }}</h3>
         <p class="rc__sub">{{ t('backup.restore.sub') }}</p>
@@ -150,7 +195,7 @@ async function run() {
       @dragleave.prevent="dragging = false"
       @drop.prevent="onDrop"
     >
-      <span class="rc__drop-icon"><i class="pi pi-cloud-upload" /></span>
+      <span class="rc__drop-icon"><BackupGlyph name="upload" host=".rc__drop" /></span>
       <b>{{ t('backup.restore.drop') }}</b>
       <small>{{ t('backup.restore.dropHint') }}</small>
     </button>
@@ -158,12 +203,14 @@ async function run() {
     <!-- 2. What it holds -->
     <div v-else class="rc__file">
       <div class="rc__file-head">
-        <i class="pi" :class="source.kind === 'server' ? 'pi-server' : 'pi-file'" />
+        <LogTile :glyph="source.kind === 'server' ? 'server' : 'file'" :tone="source.kind === 'server' ? 'indigo' : 'blue'" still />
         <div class="rc__file-name">
           <b dir="ltr">{{ source.name }}</b>
           <small>{{ source.kind === 'server' ? t('backup.restore.fromServer') : t('backup.restore.fromFile') }} · {{ formatSize(source.size) }}</small>
         </div>
-        <Button icon="pi pi-times" text rounded size="small" severity="secondary" :aria-label="t('backup.restore.change')" v-tooltip.top="t('backup.restore.change')" :disabled="busy" @click="clear" />
+        <Button text rounded size="small" severity="secondary" :aria-label="t('backup.restore.change')" v-tooltip.top="t('backup.restore.change')" :disabled="busy" @click="clear">
+          <template #icon><BackupGlyph name="close" class="p-button-icon" /></template>
+        </Button>
       </div>
 
       <div v-if="reading" class="rc__counts">
@@ -171,13 +218,28 @@ async function run() {
       </div>
       <template v-else-if="summary">
         <div class="rc__counts">
-          <div v-for="c in counts" :key="c.key" class="rc__count">
-            <i :class="c.icon" />
-            <b>{{ c.n.toLocaleString() }}</b>
-            <span>{{ t(`backup.count.${c.key}`) }}</span>
-          </div>
+          <CountTile v-for="c in counts" :key="c.key" :kind="c.key" :n="c.n" :label="t(`backup.count.${c.key}`)" :off="!restored(c.key)" />
         </div>
-        <p v-if="summary.domain_names.length" class="rc__domains" dir="ltr">{{ summary.domain_names.join(' · ') }}<template v-if="summary.domains > summary.domain_names.length"> …</template></p>
+        <!-- The domains as chips on one line, fading out at its end -->
+        <!-- The domains as chips on one line that scrolls sideways (swipe, trackpad, or the arrows that show when there
+             is more that way); the edge fades where there is more -->
+        <div v-if="summary.domain_names.length" class="rc__domains" :class="{ 'rc__domains--off': !restored('domains') }" dir="ltr">
+          <button v-show="moreLeft" ref="leftArrow" type="button" class="rc__dom-arrow rc__dom-arrow--left" :aria-label="t('backup.restore.domainsLeft')" @click="slideDomains(-1)">
+            <BackupGlyph name="chevron" />
+          </button>
+          <div
+            ref="domainsEl"
+            class="rc__dom-track"
+            :class="{ 'rc__dom-track--left': moreLeft, 'rc__dom-track--right': moreRight }"
+            @scroll.passive="measureDomains"
+          >
+            <span v-for="(d, i) in summary.domain_names" :key="`${i}:${d}`" class="rc__domain"><BackupGlyph name="globe" />{{ d }}</span>
+            <span v-if="summary.domains > summary.domain_names.length" class="rc__domain">…</span>
+          </div>
+          <button v-show="moreRight" ref="rightArrow" type="button" class="rc__dom-arrow rc__dom-arrow--right" :aria-label="t('backup.restore.domainsRight')" @click="slideDomains(1)">
+            <BackupGlyph name="chevron" />
+          </button>
+        </div>
       </template>
     </div>
 
@@ -186,8 +248,8 @@ async function run() {
     <!-- 3. What to restore -->
     <template v-if="summary">
       <div class="rc__parts">
-        <label v-for="p in PARTS" :key="p.key" class="rc__part" :class="{ 'rc__part--on': options[p.key] }">
-          <span class="rc__part-icon"><i :class="p.icon" /></span>
+        <label v-for="p in PARTS" :key="p.key" class="rc__part" :class="{ 'rc__part--on': options[p.key] }" :style="{ '--c': p.color }">
+          <span class="rc__part-icon"><BackupGlyph :name="p.glyph" host=".rc__part" /></span>
           <span class="rc__part-text">
             <b>{{ t(`backup.restore.part.${p.key}`) }}</b>
             <small>{{ t(`backup.restore.part.${p.key}Hint`) }}</small>
@@ -197,10 +259,10 @@ async function run() {
       </div>
 
       <button type="button" class="rc__adv" :aria-expanded="showAdvanced" @click="showAdvanced = !showAdvanced">
-        <i class="pi pi-sliders-h" />{{ t('backup.restore.advanced') }}<i class="pi rc__chev" :class="showAdvanced ? 'pi-chevron-up' : 'pi-chevron-down'" />
+        <BackupGlyph name="sliders" />{{ t('backup.restore.advanced') }}<BackupGlyph name="chevron" class="rc__chev" :class="{ 'rc__chev--up': showAdvanced }" />
       </button>
-      <label v-if="showAdvanced" class="rc__part rc__part--plain">
-        <span class="rc__part-icon"><i class="pi pi-id-card" /></span>
+      <label v-if="showAdvanced" class="rc__part rc__part--single" :class="{ 'rc__part--on': options.replace_owner_admin }" style="--c: #ff9500">
+        <span class="rc__part-icon"><BackupGlyph name="idcard" host=".rc__part" /></span>
         <span class="rc__part-text">
           <b>{{ t('backup.restore.replaceOwner') }}</b>
           <small>{{ t('backup.restore.replaceOwnerHint') }}</small>
@@ -208,11 +270,19 @@ async function run() {
         <ToggleSwitch v-model="options.replace_owner_admin" :disabled="busy" />
       </label>
 
-      <Message v-if="summary.admin_path_changes && options.settings" severity="warn" :closable="false" size="small" icon="pi pi-link">{{ t('backup.restore.pathChanges') }}</Message>
-      <Message severity="secondary" :closable="false" size="small" icon="pi pi-info-circle">{{ t('backup.restore.whatHappens') }}</Message>
+      <Message v-if="summary.admin_path_changes && options.settings" severity="warn" :closable="false" size="small">
+        <template #icon><BackupGlyph name="link" host=".p-message" class="p-message-icon" /></template>
+        {{ t('backup.restore.pathChanges') }}
+      </Message>
+      <Message severity="secondary" :closable="false" size="small">
+        <template #icon><BackupGlyph name="info" host=".p-message" class="p-message-icon" /></template>
+        {{ t('backup.restore.whatHappens') }}
+      </Message>
 
       <div class="rc__actions">
-        <Button :label="t('backup.restore.run')" icon="pi pi-replay" severity="danger" :loading="busy" :disabled="!anyPart" @click="start" />
+        <Button :label="t('backup.restore.run')" severity="danger" :loading="busy" :disabled="!anyPart" @click="start">
+          <template #icon><BackupGlyph name="replay" class="p-button-icon p-button-icon-left" /></template>
+        </Button>
       </div>
     </template>
 
@@ -223,6 +293,7 @@ async function run() {
 </template>
 
 <style scoped>
+/* The iOS colours (--bk-fill, --bk-hairline, --bk-green...) come from the Backup page around the card */
 .rc {
   display: flex;
   flex-direction: column;
@@ -231,6 +302,9 @@ async function run() {
   border-radius: 18px;
   background: var(--p-content-background);
   border: 1px solid var(--p-content-border-color);
+}
+html.app-dark .rc__part:not(.rc__part--on) .rc__part-icon {
+  background: #48484a;
 }
 .rc__head {
   display: flex;
@@ -257,10 +331,13 @@ async function run() {
   font-size: 0.84rem;
   color: var(--p-text-muted-color);
 }
+/* The drop area takes the card's spare height (the card is as tall as the Make a Backup card beside it) */
 .rc__drop {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 0.35rem;
   padding: 2rem 1rem;
   border-radius: 16px;
@@ -285,7 +362,7 @@ async function run() {
   display: grid;
   place-items: center;
   margin-bottom: 0.3rem;
-  font-size: 1.35rem;
+  font-size: 1.15rem;
   color: var(--p-primary-color);
   background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
 }
@@ -296,23 +373,20 @@ async function run() {
   color: var(--p-text-muted-color);
   font-size: 0.8rem;
 }
+/* The chosen backup: an iOS grouped box */
 .rc__file {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
   padding: 0.85rem;
-  border-radius: 14px;
-  background: var(--p-content-hover-background, rgba(127, 127, 127, 0.06));
+  border-radius: 16px;
+  background: var(--bk-fill-soft);
 }
 .rc__file-head {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.75rem;
   min-width: 0;
-}
-.rc__file-head > i {
-  font-size: 1.2rem;
-  color: var(--p-primary-color);
 }
 .rc__file-name {
   display: flex;
@@ -337,73 +411,158 @@ async function run() {
   grid-template-columns: repeat(auto-fill, minmax(7.2rem, 1fr));
   gap: 0.45rem;
 }
-.rc__count {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto;
-  column-gap: 0.5rem;
+.rc__domains {
+  position: relative;
+  display: flex;
   align-items: center;
-  padding: 0.5rem 0.65rem;
-  border-radius: 12px;
+  transition:
+    filter 0.3s ease,
+    opacity 0.3s ease;
+}
+.rc__domains--off {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+.rc__dom-track {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 0.35rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  --fade-l: #000;
+  --fade-r: #000;
+  -webkit-mask-image: linear-gradient(to right, var(--fade-l), #000 2.2rem, #000 calc(100% - 2.2rem), var(--fade-r));
+  mask-image: linear-gradient(to right, var(--fade-l), #000 2.2rem, #000 calc(100% - 2.2rem), var(--fade-r));
+}
+.rc__dom-track::-webkit-scrollbar {
+  display: none;
+}
+/* the edge fades only where there is more */
+.rc__dom-track--left {
+  --fade-l: transparent;
+}
+.rc__dom-track--right {
+  --fade-r: transparent;
+}
+/* the arrows: small frosted circles over the faded edges, in Apple's blue */
+.rc__dom-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  width: 1.55rem;
+  height: 1.55rem;
+  margin-top: -0.775rem;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0.5px solid var(--bk-hairline);
+  border-radius: 50%;
+  font-size: 0.72rem;
+  color: var(--bk-blue);
+  background: color-mix(in srgb, var(--p-content-background) 85%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    background-color 0.15s ease;
+}
+.rc__dom-arrow:hover {
   background: var(--p-content-background);
-  border: 1px solid var(--p-content-border-color);
 }
-.rc__count i {
-  grid-row: span 2;
-  color: var(--p-primary-color);
+.rc__dom-arrow:active {
+  transform: scale(0.9);
 }
-.rc__count b {
-  font-size: 1rem;
-  font-variant-numeric: tabular-nums;
+.rc__dom-arrow--left {
+  left: -0.2rem;
 }
-.rc__count span {
+.rc__dom-arrow--right {
+  right: -0.2rem;
+}
+/* the chevron glyph points down: turned to point the way it slides */
+.rc__dom-arrow--left .bg {
+  transform: rotate(90deg);
+}
+.rc__dom-arrow--right .bg {
+  transform: rotate(-90deg);
+}
+.rc__domain {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.72rem;
   color: var(--p-text-muted-color);
+  background: var(--bk-fill);
 }
-.rc__domains {
-  margin: 0;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.75rem;
-  color: var(--p-text-muted-color);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: start;
+.rc__domain .bg {
+  font-size: 0.66rem;
+  color: #34c759;
 }
+/* What to restore: one iOS inset group, a coloured tile per row (gray when off), hairlines under the text, the
+   system green switch */
 .rc__parts {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  border-radius: 16px;
+  background: var(--bk-fill-soft);
+  overflow: hidden;
 }
 .rc__part {
+  --c: var(--p-primary-color);
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.65rem 0.8rem;
-  border-radius: 13px;
-  border: 1px solid var(--p-content-border-color);
+  gap: 0.8rem;
+  padding: 0.7rem 0.85rem;
   cursor: pointer;
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease;
+  transition: background-color 0.15s ease;
+  --p-toggleswitch-checked-background: var(--bk-green);
+  --p-toggleswitch-checked-hover-background: var(--bk-green);
 }
-.rc__part--on {
-  border-color: color-mix(in srgb, var(--p-primary-color) 45%, var(--p-content-border-color));
-  background: color-mix(in srgb, var(--p-primary-color) 5%, transparent);
+.rc__part:hover {
+  background: var(--bk-fill-soft);
+}
+.rc__parts .rc__part + .rc__part::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline-start: calc(0.85rem + 2.1rem + 0.8rem);
+  inset-inline-end: 0;
+  height: 1px;
+  background: var(--bk-hairline);
+  transform: scaleY(0.6);
+  transform-origin: top;
+}
+.rc__part--single {
+  border-radius: 16px;
+  background: var(--bk-fill-soft);
 }
 .rc__part-icon {
   flex-shrink: 0;
   width: 2.1rem;
   height: 2.1rem;
-  border-radius: 10px;
+  border-radius: 9px;
   display: grid;
   place-items: center;
-  color: var(--p-text-muted-color);
-  background: var(--p-content-hover-background, rgba(127, 127, 127, 0.1));
+  color: #fff;
+  background: #c7c7cc;
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 .rc__part--on .rc__part-icon {
-  color: var(--p-primary-color);
-  background: color-mix(in srgb, var(--p-primary-color) 13%, transparent);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 80%, #fff), var(--c) 70%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 4px 10px -5px var(--c);
 }
 .rc__part-text {
   display: flex;
@@ -414,6 +573,8 @@ async function run() {
 }
 .rc__part-text b {
   font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 .rc__part-text small {
   font-size: 0.76rem;
@@ -438,7 +599,11 @@ async function run() {
   color: var(--p-primary-color);
 }
 .rc__chev {
-  font-size: 0.7rem;
+  font-size: 0.72rem;
+  transition: transform 0.25s ease;
+}
+.rc__chev--up {
+  transform: rotate(180deg);
 }
 .rc__actions {
   display: flex;

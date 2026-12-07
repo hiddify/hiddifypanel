@@ -855,6 +855,8 @@
         "change": "다른 파일 선택",
         "confirmMessage": "이 패널의 다음 항목이 교체됩니다: {parts}. 나중에 필요할 수 있으면 먼저 백업하세요.",
         "confirmTitle": "이 백업을 복원하시겠습니까?",
+        "domainsLeft": "이전 도메인",
+        "domainsRight": "더 많은 도메인",
         "drop": "백업 파일을 여기에 놓으세요",
         "dropHint": "또는 클릭하여 .json 백업 선택",
         "fromFile": "내 기기에서",
