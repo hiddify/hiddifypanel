@@ -96,7 +96,7 @@ watch(domainsEl, (el, old) => {
 onBeforeUnmount(() => domainsResize?.disconnect())
 
 // A new source: check it with the server. Nodes is on again for each backup (an earlier backup's choice must not
-// apply, unseen, to one whose Nodes is not shown; the request sends it on when the backup has no nodes anyway).
+// apply, unseen, to one whose Nodes is not shown; the server also ignores it for a backup without nodes).
 let summaryAsk = 0
 watch(
   source,
@@ -169,7 +169,7 @@ async function run() {
   busy.value = true
   error.value = null
   try {
-    const { token } = await backupApi.prepare(source.value, { ...options.value, nodes: options.value.nodes || !hasNodes.value })
+    const { token } = await backupApi.prepare(source.value, options.value)
     started.value = await backupApi.run(token)
     runOpen.value = true
   } catch (err) {

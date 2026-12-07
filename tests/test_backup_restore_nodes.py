@@ -59,6 +59,25 @@ class WithoutNodes(unittest.TestCase):
         self.assertEqual([r["slug"] for r in out["custom_proxies"]], ["a"])
 
 
+class NodeBackups(unittest.TestCase):
+    def test_a_nodes_parent_row_stays(self):
+        # the backup of a panel that is itself a node: its parent row is not one of its nodes
+        data = {
+            "childs": [{"id": 0, "unique_id": "me"}, {"id": 1, "unique_id": "up", "mode": "parent"}, {"id": 2, "unique_id": "mine", "mode": "remote"}],
+            "domains": [{"domain": "a", "child_unique_id": "me"}, {"domain": "b", "child_unique_id": "up"}, {"domain": "c", "child_unique_id": "mine"}],
+        }
+        out = without_nodes(data)
+        self.assertEqual([c["unique_id"] for c in out["childs"]], ["me", "up"])
+        self.assertEqual([d["domain"] for d in out["domains"]], ["a", "b"])
+
+    def test_the_own_panel_is_found_by_id_and_put_first(self):
+        data = {"childs": [{"id": 3, "unique_id": "n"}, {"id": 0, "unique_id": "me"}], "domains": [{"domain": "a", "child_unique_id": "me"}, {"domain": "b", "child_unique_id": "n"}]}
+        self.assertEqual(hiddify.backup_node_ids(data), {"n"})
+        self.assertEqual([d["domain"] for d in without_nodes(data)["domains"]], ["a"])
+        hiddify.backup_root_first(data)
+        self.assertEqual(data["childs"][0]["unique_id"], "me")
+
+
 class Nodes(unittest.TestCase):
     def test_the_parent_row_of_a_node_is_not_a_node(self):
         data = {"childs": [{"unique_id": "me"}, {"unique_id": "up", "mode": "parent"}, {"unique_id": "n1", "mode": "remote"}]}
@@ -81,13 +100,21 @@ class RunRestore(unittest.TestCase):
 
         with mock.patch.object(backup_api.hiddify, "set_db_from_json", fake_restore), mock.patch("hiddifypanel.models.set_hconfig"), mock.patch.object(backup_api, "db"):
             backup_api.run_restore(payload)
-        self.assertEqual(payload["data"], stashed, "the stashed backup must stay as it was (a retry uses it)")
+        # (a failed restore is stashed again from the untouched compressed bytes, not from this payload)
+        del stashed
         return seen["data"]
 
     def test_nodes_off_restores_only_the_main_panel(self):
         data = self.run_with({"settings": True, "users": True, "domains": True, "nodes": False})
         self.assertEqual(len(data["childs"]), 1)
         self.assertEqual(len(data["domains"]), 3)
+
+    def test_nodes_off_for_a_backup_without_nodes_drops_nothing(self):
+        payload = {"options": {"settings": True, "nodes": False}, "data": {"domains": [{"domain": "x", "child_unique_id": "real-id"}]}}
+        seen = {}
+        with mock.patch.object(backup_api.hiddify, "set_db_from_json", lambda data, **k: seen.setdefault("data", data)), mock.patch("hiddifypanel.models.set_hconfig"), mock.patch.object(backup_api, "db"):
+            backup_api.run_restore(payload)
+        self.assertEqual(len(seen["data"]["domains"]), 1)
 
     def test_nodes_on_or_not_sent_restores_all(self):
         for options in ({"settings": True, "nodes": True}, {"settings": True}):

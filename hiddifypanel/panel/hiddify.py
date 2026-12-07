@@ -122,9 +122,11 @@ def _custom_proxies_for_backup(CustomProxy) -> list[dict]:
     except Exception:
         # Without the catalog the enable state of a built-in is always kept
         defaults = {}
+    # each panel's unique id once (a built-in's entry says its panel)
+    child_uids = {child.id: child.unique_id for child in db.session.query(Child).all()}
     entries = []
     for proxy in db.session.query(CustomProxy).order_by(CustomProxy.id).all():
-        entry = proxy.to_backup_dict(defaults.get((proxy.child_id, proxy.slug)))
+        entry = proxy.to_backup_dict(defaults.get((proxy.child_id, proxy.slug)), child_uids)
         if entry is not None:
             entries.append(entry)
     return entries
@@ -423,20 +425,30 @@ def get_backup_child_unique_id(backupdata: dict) -> str:
     return backupdata["childs"][0]["unique_id"]
 
 
-def backup_row_is_main(backupdata: dict, row: dict) -> bool:
-    """A row of a backup section (domains, settings, proxies...) belongs to the backup's main panel, not to one of its
-    nodes: its child_unique_id is the first of `childs` (or empty, self, default). A backup without `childs` (an
-    older one) has no nodes: all its rows are the main panel's."""
-    childs = [c for c in backupdata.get("childs") or [] if isinstance(c, dict)]
-    if not childs:
-        return True
-    return row.get("child_unique_id") in (childs[0].get("unique_id"), None, "", "self", "default")
+def backup_root_first(backupdata: dict) -> None:
+    """The backup's own panel (the child with id 0) first in `childs`, where a restore looks for it
+    (get_backup_child_unique_id); backups made before `childs` was listed by id may have a node first."""
+    childs = backupdata.get("childs")
+    if isinstance(childs, list):
+        root = next((i for i, c in enumerate(childs) if isinstance(c, dict) and c.get("id") == 0), 0)
+        if root:
+            childs.insert(0, childs.pop(root))
 
 
 def backup_nodes(backupdata: dict) -> list[dict]:
-    """The backup's nodes: its `childs` after the main panel, without the row a node keeps for its own parent."""
+    """The backup's nodes: its `childs` but its own panel (id 0, else the first) and the row a node keeps for its own
+    parent (mode parent: not a node of this panel)."""
     childs = [c for c in backupdata.get("childs") or [] if isinstance(c, dict)]
-    return [c for c in childs[1:] if str(c.get("mode") or "") != "parent"]
+    if not childs:
+        return []
+    root = next((c for c in childs if c.get("id") == 0), childs[0])
+    return [c for c in childs if c is not root and str(c.get("mode") or "") != "parent"]
+
+
+def backup_node_ids(backupdata: dict) -> set[str]:
+    """The unique ids of the backup's nodes: a row of a section (domains, settings, proxies...) whose child_unique_id
+    is one of them is that node's; any other row is the backup's own panel's (also an older backup's rows)."""
+    return {str(c.get("unique_id")) for c in backup_nodes(backupdata) if c.get("unique_id")}
 
 
 def all_configs_for_cli():

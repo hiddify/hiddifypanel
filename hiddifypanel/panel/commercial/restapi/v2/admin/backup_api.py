@@ -6,7 +6,6 @@ under a one-time token; ``POST backup/restore/run/`` then takes the token, resto
 
 from __future__ import annotations
 
-import copy
 import datetime
 import gzip
 import io
@@ -26,7 +25,7 @@ from loguru import logger
 from hiddifypanel import g
 from hiddifypanel.auth import login_required
 from hiddifypanel.database import db
-from hiddifypanel.models import AdminUser, Child, ConfigEnum, CustomProxy, Domain, Role, User, hconfig
+from hiddifypanel.models import AdminUser, Child, ChildMode, ConfigEnum, CustomProxy, Domain, Role, User, hconfig
 from hiddifypanel.panel import hiddify
 
 #: Automatic backups: ``YYYY_MM_DD__HH_MM_SS.json`` (panel/cli.py backup_task).
@@ -46,8 +45,10 @@ def summarize(data: dict) -> dict[str, Any]:
     """What a backup holds (counts per part) and what restoring it would change."""
     # The main panel's rows (the first child in the backup; nodes have their own): the same numbers as the panel shows,
     # and what is restored with the Nodes option off.
+    nodes = hiddify.backup_node_ids(data)
+
     def main(key: str) -> list[dict]:
-        return [r for r in data.get(key) or [] if isinstance(r, dict) and hiddify.backup_row_is_main(data, r)]
+        return [r for r in data.get(key) or [] if isinstance(r, dict) and r.get("child_unique_id") not in nodes]
 
     configs = {c.get("key"): c.get("value") for c in main("hconfigs")}
     admin_path = configs.get("proxy_path_admin")
@@ -62,7 +63,7 @@ def summarize(data: dict) -> dict[str, Any]:
         "custom_proxies": len(main("custom_proxies")),
         "tags": len(data.get("tags") or []),
         "settings": len(configs),
-        "nodes": len(hiddify.backup_nodes(data)),
+        "nodes": len(nodes),
         # The same domains as the count (the main panel's), each once, all of them up to a bound for a huge panel (the
         # Restore card scrolls through them; a "…" follows only when some were left out by the bound)
         "domain_names": names[:200],
@@ -74,13 +75,14 @@ def summarize(data: dict) -> dict[str, Any]:
 
 def current_summary() -> dict[str, Any]:
     return {
-        # The same parts the backup file counts (summarize): users not deleted, this panel's own domains (the nodes'
-        # are counted with the nodes), and the custom proxies the file holds (yours, and built-ins you changed).
+        # The same parts the backup file counts (summarize): users not deleted, this panel's own domains and custom
+        # proxies (yours, and built-ins you changed; the nodes' are counted with the nodes), and the nodes (not the row
+        # a node keeps for its parent).
         "users": User.query.filter(User.deleted.is_(False)).count(),
         "admins": AdminUser.query.count(),
         "domains": Domain.query.filter(Domain.child_id == 0).count(),
-        "custom_proxies": len(hiddify._custom_proxies_for_backup(CustomProxy)),
-        "nodes": max(0, Child.query.count() - 1),
+        "custom_proxies": len([p for p in hiddify._custom_proxies_for_backup(CustomProxy) if p.get("child_unique_id") in (None, "", Child.current().unique_id)]),
+        "nodes": Child.query.filter(Child.id != 0, Child.mode != ChildMode.parent).count(),
     }
 
 
@@ -209,27 +211,34 @@ def _put_restore(token: str, payload: dict) -> None:
     redis_client.set(_restore_key(token), gzip.compress(json.dumps(payload, default=str).encode()), ex=RESTORE_TTL)
 
 
+def _put_restore_raw(token: str, raw: bytes) -> None:
+    from hiddifypanel.cache import redis_client
+
+    redis_client.set(_restore_key(token), raw, ex=RESTORE_TTL)
+
+
 def stash_restore(data: dict, options: dict[str, bool]) -> str:
     token = secrets.token_urlsafe(24)
     _put_restore(token, {"admin": g.account.uuid, "options": options, "data": data})
     return token
 
 
-def take_restore(token: str) -> dict | None:
-    """The stashed restore, once (deleted when read), and only for the admin who prepared it."""
+def take_restore(token: str, raw: bool = False) -> Any:
+    """The stashed restore, once (deleted when read), and only for the admin who prepared it. `raw`: also the stashed
+    bytes, as (payload, raw), to put back untouched if the restore fails."""
     from hiddifypanel.cache import redis_client
 
     if not re.fullmatch(r"[\w-]{20,64}", token or ""):
         return None
     key = _restore_key(token)
-    raw = redis_client.get(key)
+    blob = redis_client.get(key)
     redis_client.delete(key)
-    if not raw:
+    if not blob:
         return None
-    payload = json.loads(gzip.decompress(raw))
+    payload = json.loads(gzip.decompress(blob))
     if payload.get("admin") != g.account.uuid:
         return None
-    return payload
+    return (payload, blob) if raw else payload
 
 
 # ---------------------------------------------------------------------------------------------- views
@@ -305,7 +314,7 @@ class BackupRestoreApi(MethodView):
         options = {k: bool(body.get(k)) for k in ("settings", "users", "domains", "replace_owner_admin")}
         # The nodes: brought back unless asked not to (older clients do not send it, and they always restored them).
         # Not a part on its own: a node comes with its share of the parts above (alone it would come back empty).
-        options["nodes"] = bool(body.get("nodes", True))
+        options["nodes"] = body.get("nodes") is None or bool(body.get("nodes"))
         if not (options["settings"] or options["users"] or options["domains"]):
             abort(400, "Choose at least one part to restore")
         try:
@@ -326,16 +335,18 @@ class BackupRestoreRunApi(MethodView):
         token = str((request.get_json(silent=True) or {}).get("token") or "")
         # Before anything is changed: is a reinstall allowed now?
         apply_api.check_can_start("install")
-        payload = take_restore(token)
-        if not payload:
+        taken = take_restore(token, raw=True)
+        if not taken:
             abort(410, "This restore has expired. Start it again from the Backup page.")
+        payload, raw = taken
         try:
             run_restore(payload)
         except Exception as e:
             db.session.rollback()
             logger.exception(e)
-            # Give the token back: a repeated request (a proxy or the browser retrying) must see this error again, not "expired".
-            _put_restore(token, payload)
+            # Give the token back as it was stashed (the restore changed the payload in place): a repeated request (a
+            # proxy or the browser retrying) must see this error again, not "expired".
+            _put_restore_raw(token, raw)
             abort(500, f"The restore failed: {e!r}")
         # The settings (and the admin path) may have changed: the state below is read after the restore.
         return apply_api.start_action("install")
@@ -344,17 +355,18 @@ class BackupRestoreRunApi(MethodView):
 def without_nodes(data: dict) -> dict:
     """The backup without its nodes: only the main panel (the first of `childs`, as set_db_from_json takes it), and in
     every section whose rows belong to a panel (`child_unique_id`: domains, settings, proxies, server IPs...) only the
-    main panel's rows (hiddify.backup_row_is_main). Leaving the nodes' rows in would bring the nodes back anyway, half
+    main panel's rows (not a node's: hiddify.backup_node_ids). Leaving the nodes' rows in would bring the nodes back anyway, half
     made: restoring a row of an unknown node creates a bare node for it (get_child)."""
-    childs = [c for c in data.get("childs") or [] if isinstance(c, dict)]
+    nodes = hiddify.backup_node_ids(data)
     out = dict(data)
     if "childs" in data:
-        out["childs"] = childs[:1]
+        # its own panel and a node's row for its parent stay: only the nodes go
+        out["childs"] = [c for c in data.get("childs") or [] if not (isinstance(c, dict) and str(c.get("unique_id")) in nodes)]
     for key, rows in data.items():
         if key == "childs" or not isinstance(rows, list):
             continue
         if any(isinstance(r, dict) and "child_unique_id" in r for r in rows):
-            out[key] = [r for r in rows if not isinstance(r, dict) or hiddify.backup_row_is_main(data, r)]
+            out[key] = [r for r in rows if not (isinstance(r, dict) and r.get("child_unique_id") in nodes)]
     return out
 
 
@@ -363,9 +375,9 @@ def run_restore(payload: dict) -> None:
     from hiddifypanel.models import set_hconfig
 
     options = payload["options"]
-    # A copy: the restore rewrites rows in place (replace_backup_child_unique_id), and a failed restore is retried
-    # with the stashed backup as it was
-    data = copy.deepcopy(payload["data"])
+    # (the restore rewrites rows in place; a failed one is stashed again from the untouched compressed copy, see post)
+    data = payload["data"]
+    hiddify.backup_root_first(data)
     if not options.get("nodes", True) and hiddify.backup_nodes(data):
         data = without_nodes(data)
     set_hconfig(ConfigEnum.first_setup, False)
