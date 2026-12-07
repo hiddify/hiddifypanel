@@ -34,27 +34,31 @@ const busy = ref(false)
 const showAdvanced = ref(false)
 const started = ref<StartedRun | null>(null)
 const runOpen = ref(false)
-const options = ref<RestoreOptions>({ settings: true, users: true, domains: true, replace_owner_admin: false })
+const options = ref<RestoreOptions>({ settings: true, users: true, domains: true, nodes: true, replace_owner_admin: false })
 
 // Each part in an iOS Settings-like tile of its own colour: the same glyph and colour as its count (COUNT_LOOK)
-const PARTS = (['settings', 'users', 'domains'] as const).map((key) => ({ key, glyph: COUNT_LOOK[key].glyph, color: COUNT_LOOK[key].color }))
+const PARTS = (['settings', 'users', 'domains', 'nodes'] as const).map((key) => ({ key, glyph: COUNT_LOOK[key].glyph, color: COUNT_LOOK[key].color }))
+/** The backup has nodes: only then is Nodes offered (a backup of a panel without nodes has nothing to choose). */
+const hasNodes = computed(() => (summary.value?.nodes ?? 0) > 0)
+const shownParts = computed(() => PARTS.filter((p) => p.key !== 'nodes' || hasNodes.value))
 
-const anyPart = computed(() => options.value.settings || options.value.users || options.value.domains)
+const anyPart = computed(() => options.value.settings || options.value.users || options.value.domains || (options.value.nodes && hasNodes.value))
 
 const counts = computed(() => {
   const s = summary.value
   return s ? countsOf(s, ['users', 'admins', 'domains', 'custom_proxies', 'nodes', 'settings']) : []
 })
 
-/** Will this part be brought back with the options chosen? As the server does it (set_db_from_json): users with
- *  Users, domains with Domains, the settings with Settings, the custom proxies with Domains or Settings; the admins
- *  and the nodes always. Those that will not turn gray in the summary. */
+/** Will this part be brought back with the options chosen? As the server does it (set_db_from_json, run_restore):
+ *  users with Users, domains with Domains, the settings with Settings, the custom proxies with Domains or Settings, the
+ *  nodes with Nodes; the admins always. Those that will not turn gray in the summary. */
 function restored(key: CountKey): boolean {
   const o = options.value
   if (key === 'users') return o.users
   if (key === 'domains') return o.domains
   if (key === 'settings') return o.settings
   if (key === 'custom_proxies') return o.domains || o.settings
+  if (key === 'nodes') return o.nodes
   return true
 }
 
@@ -148,7 +152,7 @@ function clear() {
 
 function start() {
   if (!source.value || !anyPart.value) return
-  const parts = PARTS.filter((p) => options.value[p.key]).map((p) => t(`backup.restore.part.${p.key}`))
+  const parts = shownParts.value.filter((p) => options.value[p.key]).map((p) => t(`backup.restore.part.${p.key}`))
   dangerConfirm({
     header: t('backup.restore.confirmTitle'),
     message: t('backup.restore.confirmMessage', { parts: parts.join(document.documentElement.dir === 'rtl' ? '، ' : ', ') }),
@@ -247,7 +251,7 @@ async function run() {
     <!-- 3. What to restore -->
     <template v-if="summary">
       <div class="rc__parts">
-        <label v-for="p in PARTS" :key="p.key" class="rc__part" :class="{ 'rc__part--on': options[p.key] }" :style="{ '--c': p.color }">
+        <label v-for="p in shownParts" :key="p.key" class="rc__part" :class="{ 'rc__part--on': options[p.key] }" :style="{ '--c': p.color }">
           <span class="rc__part-icon"><BackupGlyph :name="p.glyph" host=".rc__part" /></span>
           <span class="rc__part-text">
             <b>{{ t(`backup.restore.part.${p.key}`) }}</b>

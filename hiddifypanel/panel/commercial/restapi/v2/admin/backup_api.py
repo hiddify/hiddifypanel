@@ -301,7 +301,9 @@ class BackupRestoreApi(MethodView):
         if body.get("dry_run"):
             return {"summary": summary}
         options = {k: bool(body.get(k)) for k in ("settings", "users", "domains", "replace_owner_admin")}
-        if not (options["settings"] or options["users"] or options["domains"]):
+        # The nodes: brought back unless asked not to (older clients do not send it, and they always restored them)
+        options["nodes"] = bool(body.get("nodes", True))
+        if not (options["settings"] or options["users"] or options["domains"] or (options["nodes"] and summary["nodes"])):
             abort(400, "Choose at least one part to restore")
         try:
             token = stash_restore(data, options)
@@ -336,14 +338,36 @@ class BackupRestoreRunApi(MethodView):
         return apply_api.start_action("install")
 
 
+def without_nodes(data: dict) -> dict:
+    """The backup without its nodes: only the main panel (the first of `childs`, as set_db_from_json takes it), and in
+    every section whose rows belong to a panel (`child_unique_id`: domains, settings, proxies, server IPs...) only the
+    main panel's rows. Leaving the nodes' rows in would bring the nodes back anyway, half made: restoring a row of an
+    unknown node creates a bare node for it (get_child)."""
+    childs = [c for c in data.get("childs") or [] if isinstance(c, dict)]
+    root = childs[0].get("unique_id") if childs else None
+    mine = {root, None, "", "self", "default"}
+    out = dict(data)
+    if "childs" in data:
+        out["childs"] = childs[:1]
+    for key, rows in data.items():
+        if key == "childs" or not isinstance(rows, list):
+            continue
+        if any(isinstance(r, dict) and "child_unique_id" in r for r in rows):
+            out[key] = [r for r in rows if not (isinstance(r, dict) and r.get("child_unique_id") not in mine)]
+    return out
+
+
 def run_restore(payload: dict) -> None:
     """Restore exactly like the classic Backup page."""
     from hiddifypanel.models import set_hconfig
 
     options = payload["options"]
+    data = payload["data"]
+    if not options.get("nodes", True):
+        data = without_nodes(data)
     set_hconfig(ConfigEnum.first_setup, False)
     hiddify.set_db_from_json(
-        payload["data"],
+        data,
         set_users=options.get("users", False),
         set_domains=options.get("domains", False),
         set_settings=options.get("settings", False),

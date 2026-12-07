@@ -865,6 +865,8 @@
         "part": {
           "domains": "Alan adları",
           "domainsHint": "Alan adları, sertifikaları ve özel proxy'ler",
+          "nodes": "Düğümler",
+          "nodesHint": "Alt paneller, kendi alan adları, ayarları ve proxyleriyle",
           "settings": "Ayarlar",
           "settingsHint": "Panel ayarları, proxy'ler ve yapılandırmaları",
           "users": "Kullanıcılar",

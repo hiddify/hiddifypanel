@@ -921,6 +921,8 @@
                 "part": {
                     "domains": "域名",
                     "domainsHint": "域名、其证书和自定义代理",
+                    "nodes": "节点",
+                    "nodesHint": "子面板及其域名、设置和代理",
                     "settings": "设置",
                     "settingsHint": "面板设置、代理及其配置",
                     "users": "用户",

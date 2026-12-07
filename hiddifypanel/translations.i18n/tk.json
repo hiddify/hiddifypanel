@@ -865,6 +865,8 @@
         "part": {
           "domains": "Domenler",
           "domainsHint": "Domenler, olaryň sertifikatlary we ýörite proksiler",
+          "nodes": "Düwünler",
+          "nodesHint": "Çagalyk panelleri, öz domenleri, sazlamalary we proksileri bilen",
           "settings": "Sazlamalar",
           "settingsHint": "Panel sazlamalary, proksiler we olaryň konfigleri",
           "users": "Ulanyjylar",

@@ -865,6 +865,8 @@
         "part": {
           "domains": "Dominios",
           "domainsHint": "Dominios, sus certificados y proxies personalizados",
+          "nodes": "Nodos",
+          "nodesHint": "Los paneles hijos, con sus dominios, ajustes y proxies",
           "settings": "Ajustes",
           "settingsHint": "Ajustes del panel, proxies y sus configuraciones",
           "users": "Usuarios",

@@ -920,6 +920,8 @@
                 "part": {
                     "domains": "Domaines",
                     "domainsHint": "Domaines, leurs certificats et proxys personnalisés",
+                    "nodes": "Nœuds",
+                    "nodesHint": "Les panneaux enfants, avec leurs domaines, réglages et proxys",
                     "settings": "Paramètres",
                     "settingsHint": "Paramètres du panneau, proxys et leurs configurations",
                     "users": "Utilisateurs",

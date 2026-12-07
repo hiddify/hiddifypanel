@@ -865,6 +865,8 @@
         "part": {
           "domains": "Domenlər",
           "domainsHint": "Domenlər, onların sertifikatları və fərdi proksilər",
+          "nodes": "Düyünlər",
+          "nodesHint": "Alt panellər, öz domenləri, ayarları və proksiləri ilə",
           "settings": "Ayarlar",
           "settingsHint": "Panel ayarları, proksilər və onların konfiqurasiyaları",
           "users": "İstifadəçilər",

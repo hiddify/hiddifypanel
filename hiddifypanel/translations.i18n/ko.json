@@ -865,6 +865,8 @@
         "part": {
           "domains": "도메인",
           "domainsHint": "도메인, 인증서, 사용자 지정 프록시",
+          "nodes": "노드",
+          "nodesHint": "자식 패널과 그 도메인, 설정, 프록시",
           "settings": "설정",
           "settingsHint": "패널 설정, 프록시와 그 구성",
           "users": "사용자",
