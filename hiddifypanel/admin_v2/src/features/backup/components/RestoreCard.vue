@@ -42,7 +42,8 @@ const PARTS = (['settings', 'users', 'domains', 'nodes'] as const).map((key) => 
 const hasNodes = computed(() => (summary.value?.nodes ?? 0) > 0)
 const shownParts = computed(() => PARTS.filter((p) => p.key !== 'nodes' || hasNodes.value))
 
-const anyPart = computed(() => options.value.settings || options.value.users || options.value.domains || (options.value.nodes && hasNodes.value))
+// Nodes is not a part on its own: a node comes back with its share of the parts above (alone it would be empty)
+const anyPart = computed(() => options.value.settings || options.value.users || options.value.domains)
 
 const counts = computed(() => {
   const s = summary.value
@@ -94,7 +95,8 @@ watch(domainsEl, (el, old) => {
 })
 onBeforeUnmount(() => domainsResize?.disconnect())
 
-// A new source: check it with the server.
+// A new source: check it with the server. Nodes is on again for each backup (an earlier backup's choice must not
+// apply, unseen, to one whose Nodes is not shown; the request sends it on when the backup has no nodes anyway).
 let summaryAsk = 0
 watch(
   source,
@@ -102,6 +104,7 @@ watch(
     // a later source wins: the answer for an earlier one (still on its way) is dropped, so the card never shows one
     // backup's name with another's counts and warnings
     const asked = ++summaryAsk
+    options.value.nodes = true
     summary.value = null
     error.value = null
     if (!src) {
@@ -166,7 +169,7 @@ async function run() {
   busy.value = true
   error.value = null
   try {
-    const { token } = await backupApi.prepare(source.value, options.value)
+    const { token } = await backupApi.prepare(source.value, { ...options.value, nodes: options.value.nodes || !hasNodes.value })
     started.value = await backupApi.run(token)
     runOpen.value = true
   } catch (err) {

@@ -921,7 +921,7 @@
                     "domains": "Domains",
                     "domainsHint": "Domains, their certificates and custom proxies",
                     "nodes": "Nodes",
-                    "nodesHint": "The child panels, with their own domains, settings and proxies",
+                    "nodesHint": "The child panels, with their share of the parts you restore",
                     "settings": "Settings",
                     "settingsHint": "Panel settings, proxies and their configs",
                     "users": "Users",

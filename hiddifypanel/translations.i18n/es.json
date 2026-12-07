@@ -866,7 +866,7 @@
           "domains": "Dominios",
           "domainsHint": "Dominios, sus certificados y proxies personalizados",
           "nodes": "Nodos",
-          "nodesHint": "Los paneles hijos, con sus dominios, ajustes y proxies",
+          "nodesHint": "Los paneles hijos, con su parte de lo que restauras",
           "settings": "Ajustes",
           "settingsHint": "Ajustes del panel, proxies y sus configuraciones",
           "users": "Usuarios",

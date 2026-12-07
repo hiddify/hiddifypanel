@@ -922,7 +922,7 @@
                     "domains": "Domínios",
                     "domainsHint": "Domínios, seus certificados e proxies personalizados",
                     "nodes": "Nós",
-                    "nodesHint": "Os painéis filhos, com seus domínios, configurações e proxies",
+                    "nodesHint": "Os painéis filhos, com sua parte do que você restaura",
                     "settings": "Configurações",
                     "settingsHint": "Configurações do painel, proxies e suas configs",
                     "users": "Usuários",

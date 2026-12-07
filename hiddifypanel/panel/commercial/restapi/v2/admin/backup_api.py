@@ -6,6 +6,7 @@ under a one-time token; ``POST backup/restore/run/`` then takes the token, resto
 
 from __future__ import annotations
 
+import copy
 import datetime
 import gzip
 import io
@@ -43,24 +44,25 @@ def backup_dir() -> Path:
 
 def summarize(data: dict) -> dict[str, Any]:
     """What a backup holds (counts per part) and what restoring it would change."""
-    # The main panel's settings (the first child in the backup; nodes have their own).
-    childs = data.get("childs") or []
-    root = childs[0].get("unique_id") if childs and isinstance(childs[0], dict) else None
-    configs = {c.get("key"): c.get("value") for c in data.get("hconfigs") or [] if isinstance(c, dict) and (root is None or c.get("child_unique_id") in (root, None))}
+    # The main panel's rows (the first child in the backup; nodes have their own): the same numbers as the panel shows,
+    # and what is restored with the Nodes option off.
+    def main(key: str) -> list[dict]:
+        return [r for r in data.get(key) or [] if isinstance(r, dict) and hiddify.backup_row_is_main(data, r)]
+
+    configs = {c.get("key"): c.get("value") for c in main("hconfigs")}
     admin_path = configs.get("proxy_path_admin")
-    # Deleted users are in the file (their UUIDs stay taken) but are not counted; the nodes' domains neither
-    # (each node has its own): the same numbers as the panel shows.
+    # Deleted users are in the file (their UUIDs stay taken) but are not counted.
     users = [u for u in data.get("users") or [] if isinstance(u, dict) and not u.get("deleted")]
-    domains = [d for d in data.get("domains") or [] if isinstance(d, dict) and (root is None or d.get("child_unique_id") in (root, None, ""))]
+    domains = main("domains")
     names = list(dict.fromkeys(d.get("domain") for d in domains if d.get("domain")))
     return {
         "users": len(users),
         "admins": len(data.get("admin_users") or []),
         "domains": len(domains),
-        "custom_proxies": len(data.get("custom_proxies") or []),
+        "custom_proxies": len(main("custom_proxies")),
         "tags": len(data.get("tags") or []),
-        "settings": len(data.get("hconfigs") or []),
-        "nodes": max(0, len(data.get("childs") or []) - 1),
+        "settings": len(configs),
+        "nodes": len(hiddify.backup_nodes(data)),
         # The same domains as the count (the main panel's), each once, all of them up to a bound for a huge panel (the
         # Restore card scrolls through them; a "…" follows only when some were left out by the bound)
         "domain_names": names[:200],
@@ -301,9 +303,10 @@ class BackupRestoreApi(MethodView):
         if body.get("dry_run"):
             return {"summary": summary}
         options = {k: bool(body.get(k)) for k in ("settings", "users", "domains", "replace_owner_admin")}
-        # The nodes: brought back unless asked not to (older clients do not send it, and they always restored them)
+        # The nodes: brought back unless asked not to (older clients do not send it, and they always restored them).
+        # Not a part on its own: a node comes with its share of the parts above (alone it would come back empty).
         options["nodes"] = bool(body.get("nodes", True))
-        if not (options["settings"] or options["users"] or options["domains"] or (options["nodes"] and summary["nodes"])):
+        if not (options["settings"] or options["users"] or options["domains"]):
             abort(400, "Choose at least one part to restore")
         try:
             token = stash_restore(data, options)
@@ -341,11 +344,9 @@ class BackupRestoreRunApi(MethodView):
 def without_nodes(data: dict) -> dict:
     """The backup without its nodes: only the main panel (the first of `childs`, as set_db_from_json takes it), and in
     every section whose rows belong to a panel (`child_unique_id`: domains, settings, proxies, server IPs...) only the
-    main panel's rows. Leaving the nodes' rows in would bring the nodes back anyway, half made: restoring a row of an
-    unknown node creates a bare node for it (get_child)."""
+    main panel's rows (hiddify.backup_row_is_main). Leaving the nodes' rows in would bring the nodes back anyway, half
+    made: restoring a row of an unknown node creates a bare node for it (get_child)."""
     childs = [c for c in data.get("childs") or [] if isinstance(c, dict)]
-    root = childs[0].get("unique_id") if childs else None
-    mine = {root, None, "", "self", "default"}
     out = dict(data)
     if "childs" in data:
         out["childs"] = childs[:1]
@@ -353,7 +354,7 @@ def without_nodes(data: dict) -> dict:
         if key == "childs" or not isinstance(rows, list):
             continue
         if any(isinstance(r, dict) and "child_unique_id" in r for r in rows):
-            out[key] = [r for r in rows if not (isinstance(r, dict) and r.get("child_unique_id") not in mine)]
+            out[key] = [r for r in rows if not isinstance(r, dict) or hiddify.backup_row_is_main(data, r)]
     return out
 
 
@@ -362,8 +363,10 @@ def run_restore(payload: dict) -> None:
     from hiddifypanel.models import set_hconfig
 
     options = payload["options"]
-    data = payload["data"]
-    if not options.get("nodes", True):
+    # A copy: the restore rewrites rows in place (replace_backup_child_unique_id), and a failed restore is retried
+    # with the stashed backup as it was
+    data = copy.deepcopy(payload["data"])
+    if not options.get("nodes", True) and hiddify.backup_nodes(data):
         data = without_nodes(data)
     set_hconfig(ConfigEnum.first_setup, False)
     hiddify.set_db_from_json(

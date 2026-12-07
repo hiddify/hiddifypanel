@@ -641,7 +641,15 @@ class CustomProxy(db.Model):  # type: ignore
         stored_enable = bool(self._enable)
         if default_enable is None or stored_enable != default_enable:
             entry["enable"] = stored_enable
-        return entry if len(entry) > 2 else None
+        if len(entry) <= 2:
+            return None
+        # Which panel's built-in it is (a node's change must not land on the main panel; a restore without the nodes
+        # leaves it out). Older backups do not say it: their rows go to the main panel, as before.
+        from hiddifypanel.models.child import Child
+
+        child = Child.by_id(self.child_id) if self.child_id is not None else None
+        entry["child_unique_id"] = child.unique_id if child else ""
+        return entry
 
     @staticmethod
     def _legacy_overrides(row: dict[str, Any]) -> dict[str, Any]:

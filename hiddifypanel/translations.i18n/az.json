@@ -866,7 +866,7 @@
           "domains": "Domenlər",
           "domainsHint": "Domenlər, onların sertifikatları və fərdi proksilər",
           "nodes": "Düyünlər",
-          "nodesHint": "Alt panellər, öz domenləri, ayarları və proksiləri ilə",
+          "nodesHint": "Alt panellər, bərpa etdiyiniz hissələrdəki öz payları ilə",
           "settings": "Ayarlar",
           "settingsHint": "Panel ayarları, proksilər və onların konfiqurasiyaları",
           "users": "İstifadəçilər",

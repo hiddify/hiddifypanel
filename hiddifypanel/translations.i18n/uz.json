@@ -866,7 +866,7 @@
           "domains": "Domenlar",
           "domainsHint": "Domenlar, ularning sertifikatlari va maxsus proksilar",
           "nodes": "Tugunlar",
-          "nodesHint": "Bola panellar, o‘z domenlari, sozlamalari va proksilari bilan",
+          "nodesHint": "Bola panellar, tiklanayotgan qismlardagi o‘z ulushi bilan",
           "settings": "Sozlamalar",
           "settingsHint": "Panel sozlamalari, proksilar va ularning konfiguratsiyalari",
           "users": "Foydalanuvchilar",

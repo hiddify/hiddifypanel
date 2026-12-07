@@ -866,7 +866,7 @@
           "domains": "Domains",
           "domainsHint": "Domains, ihre Zertifikate und benutzerdefinierte Proxys",
           "nodes": "Knoten",
-          "nodesHint": "Die Unterpanels mit ihren Domains, Einstellungen und Proxys",
+          "nodesHint": "Die Unterpanels, mit ihrem Anteil an den wiederhergestellten Teilen",
           "settings": "Einstellungen",
           "settingsHint": "Panel-Einstellungen, Proxys und ihre Konfigurationen",
           "users": "Benutzer",

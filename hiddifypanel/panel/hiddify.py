@@ -137,7 +137,8 @@ def dump_db_to_dict():
     from hiddifypanel.models.tls_store import TlsStore
 
     return {
-        "childs": [u.to_dict() for u in db.session.query(Child).all()],
+        # by id: the main panel (id 0) first, as a restore takes the first as the backup's own panel
+        "childs": [u.to_dict() for u in db.session.query(Child).order_by(Child.id).all()],
         "users": [u.to_dict() for u in db.session.query(User).all()],
         "domains": [u.to_dict() for u in db.session.query(Domain).all()],
         "proxies": [u.to_dict() for u in db.session.query(Proxy).all()],
@@ -420,6 +421,22 @@ def get_backup_child_unique_id(backupdata: dict) -> str:
     if len(backupdata.get("childs", [])) == 0:
         return "self"
     return backupdata["childs"][0]["unique_id"]
+
+
+def backup_row_is_main(backupdata: dict, row: dict) -> bool:
+    """A row of a backup section (domains, settings, proxies...) belongs to the backup's main panel, not to one of its
+    nodes: its child_unique_id is the first of `childs` (or empty, self, default). A backup without `childs` (an
+    older one) has no nodes: all its rows are the main panel's."""
+    childs = [c for c in backupdata.get("childs") or [] if isinstance(c, dict)]
+    if not childs:
+        return True
+    return row.get("child_unique_id") in (childs[0].get("unique_id"), None, "", "self", "default")
+
+
+def backup_nodes(backupdata: dict) -> list[dict]:
+    """The backup's nodes: its `childs` after the main panel, without the row a node keeps for its own parent."""
+    childs = [c for c in backupdata.get("childs") or [] if isinstance(c, dict)]
+    return [c for c in childs[1:] if str(c.get("mode") or "") != "parent"]
 
 
 def all_configs_for_cli():
