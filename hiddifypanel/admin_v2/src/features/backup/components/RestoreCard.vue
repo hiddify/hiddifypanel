@@ -220,7 +220,6 @@ async function run() {
         <div class="rc__counts">
           <CountTile v-for="c in counts" :key="c.key" :kind="c.key" :n="c.n" :label="t(`backup.count.${c.key}`)" :off="!restored(c.key)" />
         </div>
-        <!-- The domains as chips on one line, fading out at its end -->
         <!-- The domains as chips on one line that scrolls sideways (swipe, trackpad, or the arrows that show when there
              is more that way); the edge fades where there is more -->
         <div v-if="summary.domain_names.length" class="rc__domains" :class="{ 'rc__domains--off': !restored('domains') }" dir="ltr">
@@ -234,7 +233,7 @@ async function run() {
             @scroll.passive="measureDomains"
           >
             <span v-for="(d, i) in summary.domain_names" :key="`${i}:${d}`" class="rc__domain"><BackupGlyph name="globe" />{{ d }}</span>
-            <span v-if="summary.domains > summary.domain_names.length" class="rc__domain">…</span>
+            <span v-if="summary.domain_names_more" class="rc__domain">…</span>
           </div>
           <button v-show="moreRight" ref="rightArrow" type="button" class="rc__dom-arrow rc__dom-arrow--right" :aria-label="t('backup.restore.domainsRight')" @click="slideDomains(1)">
             <BackupGlyph name="chevron" />

@@ -4,9 +4,9 @@
  *
  * - Each frame sets where the page should be, so it always ends where it should.
  * - Where it starts and where it goes are read in the first frame, once what was just changed is laid out.
- * - The glide keeps its own clock, and a frame moves it at most 100 ms on: one very long frame (a card being built)
- *   pauses it for a moment instead of making it leap, while a page that only draws slowly (Safari on a long list)
- *   still glides in real time. And whatever happens, it lands: after twice its time it is put in place.
+ * - The glide keeps its own clock, and a frame moves it at most `maxStepMs` on (100 ms by default): one very long
+ *   frame (a card being built) pauses it for a moment instead of making it leap, while a page that only draws slowly
+ *   (Safari on a long list) still glides in real time. And whatever happens, it lands: after twice its time it is put in place.
  * - Chrome's scroll anchoring is off while it runs (it would add the growth of a card above to the position the glide
  *   then overwrites: a jump).
  * - Live glyphs do not wake while it runs (`pageGliding` in page-glide.ts, read by useLiveTile): the page moving under a still mouse
@@ -17,7 +17,8 @@
  *   for a second or two after a flick (momentum, sent as wheel events). Pressed right after scrolling down, that
  *   momentum fought the glide (the page went a little up, then back down, and ended away from the top). So with
  *   `holdWheel` (a glide the user asked for) the wheel is held while it glides, and after it lands while the stream
- *   of momentum goes on (events less than 300 ms apart, 2 s at most): the first wheel after a pause is the user's.
+ *   of momentum goes on (events less than 300 ms apart, 2 s at most). Only the momentum already running when it
+ *   started is held: a wheel begun after the press (a mouse wheel, a new swipe) is the user's own and takes over.
  *   Only a stream that scrolls the page is held. Whether it does is decided once, where the stream began (a browser
  *   keeps a momentum on the scroller it started on, whatever comes under the pointer as the page moves): a stream
  *   begun over something that scrolls by itself (the side menu, a dialog, a list), a ctrl+wheel (zoom) and a sideways
@@ -30,7 +31,6 @@ import { setPageGliding } from '@/shared/utils/page-glide'
 import { releaseScrollHold } from '@/shared/utils/scroll-hold'
 
 let cancelRunning: (() => void) | null = null
-
 
 /** The page's scroller: the window, or a layout ancestor of `anchor` that scrolls itself. */
 function scrollerOf(anchor?: Element | null): HTMLElement | null {
@@ -55,20 +55,31 @@ function notThePages(e: WheelEvent): boolean {
   return false
 }
 
-/** The current stream, followed all the time (it may have begun before a glide): decided once at its start, so the
- *  layout is read once per gesture, not on each of the dozens of momentum events a second. */
+/** The current wheel stream, followed all the time (a trackpad's momentum may have begun before a glide): when it
+ *  began and its first event. Whether it scrolls the page is judged only when a glide needs to know, once per stream
+ *  (the layout is read then, not on every wheel of every page). */
 let lastWheel = 0
-let streamNotPages = false
+let streamStart = 0
+let streamFirst: WheelEvent | null = null
+let streamVerdict: boolean | null = null
 if (typeof window !== 'undefined') {
   window.addEventListener(
     'wheel',
     (e) => {
       const now = performance.now()
-      if (now - lastWheel > STREAM_GAP) streamNotPages = notThePages(e)
+      if (now - lastWheel > STREAM_GAP) {
+        streamStart = now
+        streamFirst = e
+        streamVerdict = null
+      }
       lastWheel = now
     },
     { capture: true, passive: true },
   )
+}
+function streamNotPages(): boolean {
+  if (streamVerdict === null) streamVerdict = streamFirst ? notThePages(streamFirst) : false
+  return streamVerdict
 }
 
 export interface GlideOptions {
@@ -80,6 +91,8 @@ export interface GlideOptions {
   to?: () => { el: Element; gap: number } | null
   /** Hold the wheel (the trackpad's momentum) while it glides and just after: for a glide the user asked for. */
   holdWheel?: boolean
+  /** How far one frame may move the glide's clock (ms): a slower frame pauses it instead of making it leap. */
+  maxStepMs?: number
 }
 
 export function glideToTop(anchor?: Element | null, opts: GlideOptions = {}): Promise<void> {
@@ -101,7 +114,8 @@ export function glideToTop(anchor?: Element | null, opts: GlideOptions = {}): Pr
     write(target())
     return Promise.resolve()
   }
-  const { maxMs = 1500, minMs = 450, msPerPx = 0.3, holdWheel = false } = opts
+  const { maxMs = 1500, minMs = 450, msPerPx = 0.3, holdWheel = false, maxStepMs = 100 } = opts
+  const startedAt = performance.now()
   // a throw: quick at first, landing softly
   const ease = (x: number) => 1 - Math.pow(1 - x, 3)
   const root = document.documentElement
@@ -128,8 +142,15 @@ export function glideToTop(anchor?: Element | null, opts: GlideOptions = {}): Pr
       window.removeEventListener('wheel', stopWheel, wheelOpts)
     }
     function stopWheel(e: WheelEvent) {
-      // (the stream's own decision, made by the listener above, which runs first; and a sideways event within it)
-      if (streamNotPages || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
+      // A stream begun since the press is the user's own wheel (a mouse, a new swipe), never held: it takes the page
+      // back at once (during the glide it ends it). Only the momentum that was already running is held.
+      // (the listener above runs first, so streamStart is this event's stream)
+      if (streamStart >= startedAt) {
+        if (landed) freeWheel()
+        else end(false)
+        return
+      }
+      if (streamNotPages() || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
       e.preventDefault()
       if (landed) {
         window.clearTimeout(quiet)
@@ -161,7 +182,7 @@ export function glideToTop(anchor?: Element | null, opts: GlideOptions = {}): Pr
         if (from <= to) return end(false)
         duration = Math.min(maxMs, minMs + (from - to) * msPerPx)
         began = now
-      } else clock += Math.min(now - last, 100)
+      } else clock += Math.min(now - last, maxStepMs)
       last = now
       const p = duration && now - began < duration * 2 ? Math.min(1, clock / duration) : 1
       write(Math.round(from - (from - to) * ease(p)))

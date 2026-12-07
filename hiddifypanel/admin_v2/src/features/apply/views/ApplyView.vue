@@ -286,15 +286,19 @@ function ask(key: ApplyAction) {
 
 /** The glide to the top under way, if any: showRunPanel runs twice when an action starts (the click, then the
  *  running-action check); a second call joins the glide instead of starting a rival one. */
-let gliding = false
+let gliding: 'auto' | 'user' | null = null
 /** Up to the run panel (under the title), so it is on screen after a click far down. `byUser`: the admin pressed
- *  something (the trackpad's momentum is then held, see glideToTop); a run that opens by itself never holds the wheel. */
+ *  something (the trackpad's momentum is then held, see glideToTop); a run that opens by itself never holds the wheel.
+ *  A press while a glide of its own runs takes it over (from where the page is), so the press always holds it. */
 function showRunPanel(byUser = false) {
-  if (gliding) return
-  gliding = true
-  // after the run panel is laid out (the shared glide: its own clock, so a slow frame never makes it leap)
+  if (gliding === 'user' || (gliding === 'auto' && !byUser)) return
+  const mine = (gliding = byUser ? 'user' : 'auto')
+  // after the run panel is laid out (the shared glide: its own clock, at most 20 ms a frame, so the frame that builds
+  // the run panel pauses it instead of making it leap)
   void nextTick(() =>
-    glideToTop(document.querySelector('.ap-page'), { maxMs: 700, minMs: 300, msPerPx: 0.25, holdWheel: byUser }).finally(() => (gliding = false)),
+    glideToTop(document.querySelector('.ap-page'), { maxMs: 700, minMs: 300, msPerPx: 0.25, holdWheel: byUser, maxStepMs: 20 }).finally(() => {
+      if (gliding === mine) gliding = null
+    }),
   )
 }
 

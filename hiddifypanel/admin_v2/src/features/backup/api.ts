@@ -14,6 +14,8 @@ export interface BackupSummary extends PanelCounts {
   settings: number
   /** A few of its domains, to recognise the panel it came from. */
   domain_names: string[]
+  /** More domains than `domain_names` holds (it is bounded): a "…" follows them. */
+  domain_names_more?: boolean
   /** Restoring its settings changes the admin link (it came from another panel). */
   admin_path_changes: boolean
 }

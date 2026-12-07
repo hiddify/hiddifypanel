@@ -52,6 +52,7 @@ def summarize(data: dict) -> dict[str, Any]:
     # (each node has its own): the same numbers as the panel shows.
     users = [u for u in data.get("users") or [] if isinstance(u, dict) and not u.get("deleted")]
     domains = [d for d in data.get("domains") or [] if isinstance(d, dict) and (root is None or d.get("child_unique_id") in (root, None, ""))]
+    names = list(dict.fromkeys(d.get("domain") for d in domains if d.get("domain")))
     return {
         "users": len(users),
         "admins": len(data.get("admin_users") or []),
@@ -61,8 +62,9 @@ def summarize(data: dict) -> dict[str, Any]:
         "settings": len(data.get("hconfigs") or []),
         "nodes": max(0, len(data.get("childs") or []) - 1),
         # The same domains as the count (the main panel's), each once, all of them up to a bound for a huge panel (the
-        # Restore card scrolls through them; a "…" follows when there are more than shown)
-        "domain_names": list(dict.fromkeys(d.get("domain") for d in domains if d.get("domain")))[:200],
+        # Restore card scrolls through them; a "…" follows only when some were left out by the bound)
+        "domain_names": names[:200],
+        "domain_names_more": len(names) > 200,
         # The admin link changes when settings are restored from another panel.
         "admin_path_changes": bool(admin_path) and admin_path != hconfig(ConfigEnum.proxy_path_admin),
     }
