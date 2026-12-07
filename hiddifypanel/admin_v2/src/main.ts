@@ -49,6 +49,10 @@ async function bootstrap() {
   // Toast text from the server can carry a legacy emoji ("⚠️ …"); the toast has its own severity icon
   const toast = app.config.globalProperties.$toast
   const add = toast.add
+  // The keyboard in use (Tab), until the next click or touch: a focus that should show only for it (the toast's
+  // autofocused close button) is styled under .kbd-nav
+  document.addEventListener('keydown', (e) => e.key === 'Tab' && document.documentElement.classList.add('kbd-nav'), true)
+  document.addEventListener('pointerdown', () => document.documentElement.classList.remove('kbd-nav'), true)
   toast.add = (message) =>
     add({
       ...message,

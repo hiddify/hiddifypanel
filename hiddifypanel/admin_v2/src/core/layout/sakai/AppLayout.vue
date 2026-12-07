@@ -31,7 +31,9 @@
     </button>
   </div>
   <!-- top centre, like an iOS banner (styles: _toast.scss) -->
-  <Toast position="top-center" />
+  <Toast position="top-center" :pt="toastPt">
+    <template #closeicon="{ class: cls }"><ToastCloseRing :class="cls" /></template>
+  </Toast>
   <ConfirmDialog />
   <PasskeySuggest />
   <DonationDialog />
@@ -49,6 +51,8 @@ import DonationDialog from '@/shared/components/DonationDialog.vue'
 import LegacyActionDialog from '@/shared/components/LegacyActionDialog.vue'
 import PwaInstallDialog from '@/shared/components/PwaInstallDialog.vue'
 import Toast from 'primevue/toast'
+import ToastCloseRing from '@/shared/components/ToastCloseRing.vue'
+import { toastPt } from '@/shared/utils/toast-pt'
 import AppFooter from './AppFooter.vue'
 import AppSidebar from './AppSidebar.vue'
 const pwaVisible = ref(false)

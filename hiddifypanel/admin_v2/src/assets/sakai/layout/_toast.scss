@@ -80,7 +80,7 @@
     .p-toast-message .p-toast-close-button {
         flex: none;
         align-self: flex-start;
-        position: static;
+        position: relative; /* the time ring is placed in it (ToastCloseRing) */
         width: 1.6rem;
         height: 1.6rem;
         margin: 0;
@@ -91,9 +91,53 @@
     .p-toast-message .p-toast-close-button:hover {
         background: color-mix(in srgb, var(--toast-close-bg), var(--toast-text) 10%);
     }
+    /* PrimeVue autofocuses the close button as a toast comes. Safari counts the first such focus after a page load as
+       a keyboard focus (:focus-visible): the first toast got a focus outline in its colour (a second ring beside the
+       time ring), the next ones not. So no outline; the focus shows as a darker button only while the keyboard is in
+       use (main.ts puts .kbd-nav on <html> on Tab, takes it off on a click or touch). */
+    .p-toast-message .p-toast-close-button:focus-visible {
+        outline: none;
+        box-shadow: none;
+    }
+    .kbd-nav & .p-toast-message .p-toast-close-button:focus-visible {
+        background: color-mix(in srgb, var(--toast-close-bg), var(--toast-text) 18%);
+    }
     .p-toast-message .p-toast-close-icon {
         width: 0.65rem;
         height: 0.65rem;
+    }
+    /* a toast that closes by itself (toast-pt.ts marks it, with its life in --toast-life): a ring around the close button
+       (ToastCloseRing, a real SVG stroke) fills from 12 o'clock clockwise, in the toast's colour on a faint track, and
+       is full as the toast goes */
+    /* the ring is drawn on the round button's own rim, inside it: PrimeVue's ripple sets an inline overflow: hidden
+       on the button, which cut off anything drawn outside it (no ring at all was seen) */
+    .toast-ring {
+        display: none;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+        pointer-events: none;
+        overflow: visible;
+    }
+    .toast-timed .toast-ring {
+        display: block;
+    }
+    .toast-ring circle {
+        fill: none;
+        stroke-width: 2.5;
+    }
+    .toast-ring__track {
+        stroke: var(--toast-close-bg);
+    }
+    .toast-ring__fill {
+        stroke: var(--toast-accent);
+        stroke-linecap: round;
+        /* the circle's length (2π × 16.75): Safari ignores pathLength on a circle, so the real length */
+        stroke-dasharray: 105.25 105.25;
+        stroke-dashoffset: 105.25;
+        animation: hm-toast-life var(--toast-life, 3000ms) linear forwards;
     }
 
     /* in: down from above with the iOS spring; out: up and away, the next one sliding into its place */
@@ -119,6 +163,11 @@
     --toast-grey: #98989d;
 }
 
+@keyframes hm-toast-life {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
 @keyframes hm-toast-in {
     from {
         opacity: 0;

@@ -93,7 +93,9 @@
       <Button v-else :label="t('quickSetup.finish.button')" icon="pi pi-check" :loading="busy" class="qs-nav__finish" @click="finish" />
     </footer>
 
-    <Toast />
+    <Toast :pt="toastPt">
+      <template #closeicon="{ class: cls }"><ToastCloseRing :class="cls" /></template>
+    </Toast>
     <ConfirmDialog />
     <ApplyRunDialog v-model:visible="reinstallVisible" action="install" skip-confirm />
   </div>
@@ -110,6 +112,8 @@ import ConfirmDialog from 'primevue/confirmdialog'
 import Message from 'primevue/message'
 import Skeleton from 'primevue/skeleton'
 import Toast from 'primevue/toast'
+import ToastCloseRing from '@/shared/components/ToastCloseRing.vue'
+import { toastPt } from '@/shared/utils/toast-pt'
 import ApplyRunDialog from '@/features/apply/components/ApplyRunDialog.vue'
 import { apiErrorMessage } from '@/core/api/client'
 import { needsQuickSetup } from '@/core/panelShell'
