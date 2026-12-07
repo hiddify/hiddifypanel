@@ -5,6 +5,7 @@ from hiddifypanel import current_app as app
 from hiddifypanel import g, hutils
 from hiddifypanel.auth import login_required
 from hiddifypanel.drivers import user_driver
+from hiddifypanel.database import db
 from hiddifypanel.models import AdminUser, Role, User
 from hiddifypanel.models.user import ONE_GIG
 
@@ -44,15 +45,15 @@ class UserApi(MethodView):
         wiped = max(0, old_usage - new_usage)
         # Turning it on needs its (new) owner's active-user quota; a move needs the new owner's quotas
         turning_on = bool(payload.get("enable")) and not user.enable
-        if turning_on and not (new_owner or AdminUser.owner_of(user)).can_activate_more_users():
+        if turning_on and not AdminUser.can_turn_on(user, new_owner):
             abort(400, "Active user limit reached: disable another user or raise max active users")
         if new_owner and new_owner.id != old_owner_id:
             active = user.is_active or turning_on
             if problem := AdminUser.move_problem(user, old_owner_id, new_owner.id, active=active and not turning_on):
                 abort(400, problem)
-        require_given_traffic(old_owner_id, new_owner.id if new_owner else old_owner_id, old_limit, new_limit, wiped)
+        require_given_traffic(old_owner_id, new_owner.id if new_owner else old_owner_id, old_limit, new_limit, user.reset_cost(wiped), user.quota_free_traffic or 0)
         # The wiped usage stays given out by the owner it was checked for (the new one on a move)
-        AdminUser.spend_traffic(new_owner.id if new_owner else old_owner_id, wiped)
+        AdminUser.spend_traffic(user, wiped, new_owner.id if new_owner else old_owner_id, regive=True)
         user_driver.remove_client(user)
         dbuser = User.add_or_update(old_uuid=uuid, **payload) or abort(502, "Unknown issue! User is not patched")
         if dbuser.is_active:

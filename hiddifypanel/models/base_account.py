@@ -259,14 +259,20 @@ class BaseAccount(db.Model, FlaskLoginUserMixin):
 
     @classmethod
     def bulk_register(cls, accounts: Iterable[Any] = (), commit: bool = True, remove: bool = False):
+        from hiddifypanel.models.admin import quota_marks_off
+
         rows = cls.external_model().coerce_many(accounts)
-        for row in rows:
-            cls.upsert(row, commit=False)
-        if remove:
-            keep = {str(row.uuid) for row in rows if row.uuid}
-            for d in cls.query.filter(cls.deleted.isnot(True)).all():
-                if d.uuid not in keep:
-                    d.removed_by_sync()
+        # A restore or a sync writes accounts as they were: no gift of the super admin's. Flushed while that holds (the
+        # quota marks are set at a flush), committed here or by the caller.
+        with quota_marks_off():
+            for row in rows:
+                cls.upsert(row, commit=False)
+            if remove:
+                keep = {str(row.uuid) for row in rows if row.uuid}
+                for d in cls.query.filter(cls.deleted.isnot(True)).all():
+                    if d.uuid not in keep:
+                        d.removed_by_sync()
+            db.session.flush()
         if commit:
             db.session.commit()
 

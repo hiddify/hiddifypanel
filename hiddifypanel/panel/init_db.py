@@ -23,7 +23,22 @@ from hiddifypanel.proxy_v3.template_catalog.custom_proxy_presets import (
 )
 from hiddifypanel.proxy_v3.tls_store_sync import import_legacy_certificates, migrate_certs_to_data_cert
 
-MAX_DB_VERSION = 216
+MAX_DB_VERSION = 217
+
+
+def _v217(child_id):
+    """The super admin has no limits: what it gives counts against nobody's quota. An agent's quotas it raised are its
+    gift (AdminUser.gift_users, gift_active_users, gift_traffic); what it gives a user, and what an admin's reset of the
+    user's owner freed, is marked on the user (User.quota_free_traffic, quota_free_user, quota_free_active). From 0 here."""
+    if child_id != 0:
+        return
+    from hiddifypanel.models.admin import AdminUser
+    from hiddifypanel.models.user import User
+
+    for column in (AdminUser.gift_users, AdminUser.gift_active_users, AdminUser.gift_traffic, AdminUser.gift_unlimited_traffic, AdminUser.unlimited_share_traffic, User.quota_free_traffic, User.quota_free_user, User.quota_free_active):
+        add_column(column)
+    db.session.query(AdminUser).update({AdminUser.gift_users: 0, AdminUser.gift_active_users: 0, AdminUser.gift_traffic: 0, AdminUser.gift_unlimited_traffic: False, AdminUser.unlimited_share_traffic: 0})
+    db.session.query(User).update({User.quota_free_traffic: 0, User.quota_free_user: False, User.quota_free_active: False})
 
 
 def _v216(child_id):

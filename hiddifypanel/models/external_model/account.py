@@ -75,6 +75,10 @@ class UserModel(AccountModel):
     mode: UserMode | None = None
     enable: bool | None = None
     deleted: bool | None = None
+    #: The quota marks (User.quota_free_*): what of this user counts against nobody's quota
+    quota_free_traffic: int | None = None
+    quota_free_user: bool | None = None
+    quota_free_active: bool | None = None
     ed25519_private_key: str | None = None
     ed25519_public_key: str | None = None
     wg_pk: str | None = None
@@ -152,6 +156,14 @@ class AdminModel(AccountModel):
     start_date: datetime.date | None = None
     """Start of the reset periods (the first traffic)."""
     last_reset_time: datetime.date | None = None
+    #: What its quotas count beyond its users (bytes, AdminUser.spent_traffic) and what of its quotas the super admin
+    #: gave it (AdminUser.gift_*; traffic in bytes)
+    spent_traffic: int | None = None
+    gift_users: int | None = None
+    gift_active_users: int | None = None
+    gift_traffic: int | None = None
+    gift_unlimited_traffic: bool | None = None
+    unlimited_share_traffic: int | None = None
 
     @field_validator("start_date", "last_reset_time", mode="before")
     @classmethod
