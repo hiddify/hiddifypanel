@@ -7,7 +7,7 @@
  * the number under the finger), and TB only when the amount is exact there (1500 GB stays 1500 GB, so an edit in TB
  * never shifts it). The switch gives the number shown that unit (2, then TB: 2 TB), and the unit stays until the
  * number changes again. A value that comes from outside (another admin opened) is shown in its best unit at once.
- * Under it, the amount in the unit it reads best in when that is another one: 0.5 GB is 512 MB, 2048 TB is 2 PB.
+ * Under it, always, the amount in the unit it reads best in: 1 GB, 0.5 GB is 512 MB, 2048 TB is 2 PB.
  */
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -108,11 +108,11 @@ watch(gb, (value) => {
 
 onBeforeUnmount(() => window.clearTimeout(settle))
 
-/** The amount in another unit when it reads better there (0.5 GB: 512 MB; 2048 TB: 2 PB; 1500 GB: about 1.46 TB). */
+/** The amount, always, in the unit it reads best in (1 GB; 0.5 GB: 512 MB; 2048 TB: 2 PB; 1500 GB: about 1.46 TB). */
 const readout = computed(() => {
   if (gb.value === null || gb.value <= 0) return null
   const r = trafficReadout(gb.value, locale.value)
-  return r.unit === unit.value ? null : `${r.exact ? '=' : '≈'} ${r.text}`
+  return `${r.exact ? '=' : '≈'} ${r.text}`
 })
 </script>
 

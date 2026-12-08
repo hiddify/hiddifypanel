@@ -101,6 +101,13 @@ function stepBy(dir: 1 | -1) {
   set(clamp(round((model.value ?? 0) + props.step * dir)))
 }
 
+const inputEl = ref<HTMLInputElement | null>(null)
+function selectAll() {
+  if (props.disabled || !inputEl.value) return
+  inputEl.value.focus()
+  inputEl.value.select()
+}
+
 /** Show the model's value now, also while the admin is typing (the parent changed it on its own, e.g. a new unit). */
 function sync() {
   text.value = show(model.value)
@@ -122,9 +129,11 @@ defineExpose({ sync })
     >
       <span class="pi pi-minus" aria-hidden="true" />
     </button>
-    <label class="nstep__box">
+    <!-- a double click anywhere in the box selects the whole number (the input is only as wide as its text) -->
+    <label class="nstep__box" @dblclick="selectAll">
       <input
         :id="inputId"
+        ref="inputEl"
         class="nstep__input"
         type="text"
         :inputmode="fractionDigits > 0 ? 'decimal' : 'numeric'"

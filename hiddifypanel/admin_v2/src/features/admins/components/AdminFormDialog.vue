@@ -276,14 +276,14 @@ async function submit() {
     :closable="!busy"
     :style="{ width: 'min(40rem, calc(100vw - 2rem))' }"
     :breakpoints="{ '640px': 'calc(100vw - 1rem)' }"
-    :pt="{ content: { class: 'admin-form__content' } }"
+    :pt="{ root: { class: 'ios-sheet' }, header: { class: 'ios-sheet__header' }, content: { class: 'admin-form__content ios-sheet__content' } }"
   >
     <template #header>
       <div class="admin-form__title">
         <span class="admin-form__title-icon"><i class="pi" :class="editing ? 'pi-user-edit' : 'pi-user-plus'" /></span>
         <div class="min-w-0">
-          <div class="font-semibold text-lg">{{ editing ? t('admins.form.editTitle', { name: admin?.name }) : t('admins.form.createTitle') }}</div>
-          <div class="text-muted-color text-sm">{{ editing ? t('admins.form.editSubtitle') : t('admins.form.createSubtitle') }}</div>
+          <div class="admin-form__title-text">{{ editing ? t('admins.form.editTitle', { name: admin?.name }) : t('admins.form.createTitle') }}</div>
+          <div class="admin-form__subtitle">{{ editing ? t('admins.form.editSubtitle') : t('admins.form.createSubtitle') }}</div>
         </div>
       </div>
     </template>
@@ -291,6 +291,7 @@ async function submit() {
     <form class="admin-form" @submit.prevent="submit">
       <!-- Who -->
       <section class="admin-form__section">
+        <div class="ios-card">
         <div class="admin-form__field">
           <label for="admin-name" class="font-medium">{{ t('admins.form.name') }}</label>
           <InputText id="admin-name" v-model="name" autofocus maxlength="512" :invalid="nameError" :disabled="busy" :placeholder="t('admins.form.namePlaceholder')" />
@@ -321,6 +322,7 @@ async function submit() {
           </label>
           <Textarea id="admin-note" v-model="comment" rows="2" auto-resize maxlength="512" :disabled="busy" :placeholder="t('admins.form.notePlaceholder')" />
         </div>
+        </div>
       </section>
 
       <!-- Permissions: collapsed summary; expand to edit (only what the signed-in admin may grant) -->
@@ -349,6 +351,7 @@ async function submit() {
               <i class="pi pi-angle-down admin-caps__caret" :class="{ 'admin-caps__caret--open': showCapabilities }" />
             </span>
           </button>
+          <Transition name="ios-fold">
           <div v-if="showCapabilities" class="admin-caps__panel">
             <p class="admin-caps__hint">{{ t('admins.form.capabilitiesHint') }}</p>
             <label
@@ -376,6 +379,7 @@ async function submit() {
               @click="showCapabilities = false"
             />
           </div>
+          </Transition>
         </div>
       </section>
 
@@ -385,6 +389,7 @@ async function submit() {
         <Message v-if="targetIsSuper" severity="info" :closable="false" size="small">{{ t('admins.form.superNoLimits') }}</Message>
         <template v-else>
           <p class="admin-form__hint">{{ t('admins.form.limitsHint') }}</p>
+          <div class="ios-card">
           <div class="admin-form__limits">
             <div v-for="field in limitFields" :key="field.key" class="admin-form__field" :class="{ 'admin-form__field--wide': field.key === 'max_total_usage_GB' }">
               <label :for="`admin-${field.key}`" class="admin-form__limit-label"><i :class="field.icon" />{{ t(`admins.limit.${field.key}`) }}</label>
@@ -443,11 +448,13 @@ async function submit() {
             :disabled="busy"
             :after="nextReset !== null ? t('users.form.nextReset', { when: relativeDays(nextReset, locale) }) : null"
           />
+          </div>
         </template>
       </section>
 
       <!-- Advanced: where the admin sits in the tree, and its UUID -->
       <section class="admin-form__section">
+        <div class="ios-card ios-card--flush">
         <button type="button" class="admin-form__toggle" :aria-expanded="showAdvanced" @click="showAdvanced = !showAdvanced">
           <i class="pi pi-sliders-h" />
           <span class="flex-1">{{ t('admins.form.advanced') }}</span>
@@ -456,7 +463,9 @@ async function submit() {
           </span>
           <i class="pi pi-angle-down admin-form__caret" :class="{ 'admin-form__caret--open': showAdvanced }" />
         </button>
-        <div v-if="showAdvanced" class="admin-form__field">
+        <Transition name="ios-fold">
+        <div v-if="showAdvanced" class="admin-form__advanced">
+        <div class="admin-form__field">
           <label for="admin-parent" class="font-medium">{{ t('admins.form.parent') }}</label>
           <TreeSelect
             v-model="parent"
@@ -471,7 +480,7 @@ async function submit() {
           />
           <small class="text-muted-color">{{ t('admins.form.parentHint') }}</small>
         </div>
-        <div v-if="showAdvanced && !editing" class="admin-form__field">
+        <div v-if="!editing" class="admin-form__field">
           <label for="admin-uuid" class="font-medium">UUID</label>
           <div class="flex gap-2">
             <InputText id="admin-uuid" v-model="uuid" dir="ltr" class="flex-1 min-w-0 font-mono text-sm" :invalid="uuidError" :disabled="busy" spellcheck="false" />
@@ -480,20 +489,23 @@ async function submit() {
           <small :class="uuidError ? 'admin-form__error' : 'text-muted-color'">{{ uuidError ? t('admins.form.uuidInvalid') : t('admins.form.uuidHint') }}</small>
         </div>
         <!-- Where this admin's users (and its sub-admins' users) leave through, unless they choose -->
-        <div v-if="showAdvanced && canSetOutbound && (tree?.outbounds.length ?? 0) > 0" class="admin-form__field">
+        <div v-if="canSetOutbound && (tree?.outbounds.length ?? 0) > 0" class="admin-form__field">
           <label for="admin-outbound" class="admin-form__limit-label"><i class="pi pi-directions" />{{ t('admins.form.outbound') }}</label>
           <DefaultOutboundSelect v-model="defaultOutbound" :outbounds="tree?.outbounds ?? []" :inherited="admin?.inherited_outbound ?? null" :disabled="busy" input-id="admin-outbound" />
           <small class="text-muted-color">{{ t('admins.form.outboundHint') }}</small>
         </div>
         <!-- Configs every user of this admin (and of its sub-admins) gets -->
-        <div v-if="showAdvanced && canSetConfigs" class="admin-form__field">
+        <div v-if="canSetConfigs" class="admin-form__field">
           <span class="admin-form__limit-label"><i class="pi pi-paperclip" />{{ t('admins.form.configs') }}<span v-if="configs.length" class="admin-form__count">{{ configs.length }}</span></span>
           <small class="text-muted-color">{{ t('admins.form.configsHint') }}</small>
           <AdditionalConfigsEditor v-model="configs" :disabled="busy" :show-errors="touched" />
         </div>
-        <div v-if="showAdvanced" class="admin-form__field">
+        <div class="admin-form__field">
           <label for="admin-tg" class="font-medium">{{ t('users.form.telegram') }} <span class="text-muted-color font-normal">({{ t('users.form.optional') }})</span></label>
           <InputNumber v-model="telegramId" input-id="admin-tg" :use-grouping="false" :min="0" :disabled="busy" fluid />
+        </div>
+        </div>
+        </Transition>
         </div>
       </section>
 
@@ -522,55 +534,92 @@ async function submit() {
 </template>
 
 <style scoped>
+/* An iOS 27 sheet: the grouped background, white (dark: elevated) rounded cards, section headers and footnotes outside
+   the cards, filled fields without borders, green switches, Apple's blue, a frosted bar for the buttons. The colours
+   are the iOS system ones (--ios-*, set on the sheet below, light and dark). */
 .admin-form__title {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.85rem;
   min-width: 0;
 }
+/* like an app icon: a gradient tile, a white glyph */
 .admin-form__title-icon {
   flex-shrink: 0;
-  width: 2.6rem;
-  height: 2.6rem;
-  border-radius: 12px;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 13px;
   display: grid;
   place-items: center;
-  font-size: 1.1rem;
-  color: var(--p-primary-color);
-  background: color-mix(in srgb, var(--p-primary-color) 14%, transparent);
+  font-size: 1.15rem;
+  color: #fff;
+  background: linear-gradient(160deg, #5ac8fa, var(--ios-blue) 70%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 6px 16px -8px color-mix(in srgb, var(--ios-blue) 80%, transparent);
+}
+.admin-form__title-text {
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.admin-form__subtitle {
+  margin-top: 0.1rem;
+  font-size: 0.82rem;
+  color: var(--ios-label-2);
 }
 .admin-form {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1.35rem;
 }
 .admin-form__section {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 0.45rem;
 }
-.admin-form__section + .admin-form__section {
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--p-content-border-color);
-}
+/* section header, outside its card: small, uppercase, grey */
 .admin-form__heading {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
   margin: 0;
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  padding-inline: 0.95rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--p-text-muted-color);
+  color: var(--ios-label-2);
 }
 .admin-form__heading i {
-  color: var(--p-primary-color);
+  font-size: 0.78rem;
+  color: var(--ios-blue);
 }
+/* footnote under a section header */
 .admin-form__hint {
-  margin: -0.4rem 0 0;
-  font-size: 0.85rem;
-  color: var(--p-text-muted-color);
+  margin: 0 0 0.2rem;
+  padding-inline: 0.95rem;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--ios-label-2);
+}
+.ios-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+  border-radius: 18px;
+  background: var(--ios-card);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.ios-card--flush {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
 }
 .admin-form__field {
   display: flex;
@@ -578,8 +627,68 @@ async function submit() {
   gap: 0.4rem;
   min-width: 0;
 }
-.admin-form__error {
-  color: var(--p-red-500, #ef4444);
+.admin-form__field > label,
+.admin-form__field > .admin-form__limit-label {
+  padding-inline: 0.2rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.admin-form__field > small {
+  padding-inline: 0.2rem;
+  font-size: 0.76rem;
+  color: var(--ios-label-2);
+}
+.admin-form__error,
+.admin-form__field > small.admin-form__error {
+  color: var(--ios-red);
+}
+/* filled fields, no borders; a soft blue ring when focused */
+.admin-form :deep(.p-inputtext),
+.admin-form :deep(.p-textarea),
+.admin-form :deep(.p-treeselect),
+.admin-form :deep(.nstep) {
+  border-color: transparent;
+  border-radius: 12px;
+  background: var(--ios-fill);
+  box-shadow: none;
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.admin-form :deep(.p-inputtext:enabled:focus),
+.admin-form :deep(.p-textarea:enabled:focus),
+.admin-form :deep(.p-treeselect.p-focus),
+.admin-form :deep(.nstep:focus-within) {
+  border-color: transparent;
+  background: var(--ios-card);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ios-blue) 55%, transparent), 0 0 0 6px color-mix(in srgb, var(--ios-blue) 14%, transparent);
+}
+.admin-form :deep(.p-inputtext.p-invalid),
+.admin-form :deep(.nstep--invalid) {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ios-red) 60%, transparent);
+}
+.admin-form :deep(.nstep) {
+  min-height: 2.9rem;
+  border-radius: 14px;
+}
+.admin-form :deep(.nstep__btn) {
+  color: var(--ios-blue);
+  border-color: transparent;
+  background: transparent;
+  transition:
+    background-color 0.15s ease,
+    transform 0.12s ease;
+}
+.admin-form :deep(.nstep__btn:not(:disabled):hover) {
+  background: color-mix(in srgb, var(--ios-blue) 8%, transparent);
+}
+.admin-form :deep(.nstep__btn:not(:disabled):active) {
+  transform: scale(0.92);
+}
+.admin-form :deep(.nstep__input) {
+  font-size: 1.05rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .admin-form__limits {
   display: grid;
@@ -593,54 +702,51 @@ async function submit() {
 .admin-form__limit-label {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  font-weight: 500;
-  font-size: 0.9rem;
+  gap: 0.45rem;
 }
 .admin-form__limit-label i {
   font-size: 0.8rem;
-  color: var(--p-primary-color);
+  color: var(--ios-blue);
 }
+
+/* Permissions: a card that folds open into an iOS list */
 .admin-caps {
-  border-radius: 16px;
-  border: 1px solid var(--p-content-border-color);
-  background: color-mix(in srgb, var(--p-primary-color) 4%, var(--p-content-background, #fff));
+  border-radius: 18px;
+  background: var(--ios-card);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   overflow: hidden;
-}
-.admin-caps--open {
-  border-color: color-mix(in srgb, var(--p-primary-color) 35%, var(--p-content-border-color));
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--p-primary-color) 12%, transparent);
 }
 .admin-caps__summary {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.8rem;
   width: 100%;
-  padding: 0.85rem 0.95rem;
+  padding: 0.9rem 1rem;
   border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
   text-align: start;
   cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.admin-caps__summary:hover:not(:disabled) {
+  background: var(--ios-fill-soft);
 }
 .admin-caps__summary:disabled {
-  opacity: 0.65;
+  opacity: 0.6;
   cursor: not-allowed;
-}
-.admin-caps__summary:hover:not(:disabled) .admin-caps__badge {
-  transform: scale(1.04);
 }
 .admin-caps__badge {
   flex-shrink: 0;
-  width: 2.4rem;
-  height: 2.4rem;
-  border-radius: 12px;
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 11px;
   display: grid;
   place-items: center;
-  color: var(--p-primary-color);
-  background: color-mix(in srgb, var(--p-primary-color) 14%, transparent);
-  transition: transform 0.2s ease;
+  color: #fff;
+  background: linear-gradient(160deg, #a78bfa, #7c3aed 75%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 .admin-caps__summary-body {
   flex: 1;
@@ -650,13 +756,14 @@ async function submit() {
   gap: 0.35rem;
 }
 .admin-caps__title {
-  font-weight: 650;
+  font-weight: 600;
   font-size: 0.95rem;
+  letter-spacing: -0.01em;
   line-height: 1.2;
 }
 .admin-caps__empty {
-  font-size: 0.82rem;
-  color: var(--p-text-muted-color);
+  font-size: 0.8rem;
+  color: var(--ios-label-2);
 }
 .admin-caps__chips {
   display: flex;
@@ -672,8 +779,8 @@ async function submit() {
   border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 600;
-  color: var(--cap, var(--p-primary-color));
-  background: color-mix(in srgb, var(--cap, var(--p-primary-color)) 12%, transparent);
+  color: var(--cap, var(--ios-blue));
+  background: color-mix(in srgb, var(--cap, var(--ios-blue)) 12%, transparent);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -686,61 +793,75 @@ async function submit() {
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  color: var(--p-text-muted-color);
+  color: var(--ios-label-2);
 }
 .admin-caps__count {
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: 0.78rem;
+  font-weight: 500;
   white-space: nowrap;
 }
-.admin-caps__caret {
-  transition: transform 0.25s ease;
+.admin-caps__caret,
+.admin-form__caret {
+  font-size: 0.8rem;
+  color: var(--ios-label-3);
+  transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
 }
-.admin-caps__caret--open {
+.admin-caps__caret--open,
+.admin-form__caret--open {
   transform: rotate(180deg);
 }
 .admin-caps__panel {
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
-  padding: 0 0.75rem 0.85rem;
-  border-top: 1px solid var(--p-content-border-color);
+  padding: 0 0 0.75rem;
+  border-top: 0.5px solid var(--ios-sep);
 }
 .admin-caps__hint {
-  margin: 0.65rem 0.15rem 0.15rem;
-  font-size: 0.8rem;
-  color: var(--p-text-muted-color);
+  margin: 0.7rem 1rem 0.3rem;
+  font-size: 0.78rem;
   line-height: 1.4;
+  color: var(--ios-label-2);
 }
+/* each permission: a list row, a coloured tile (gray when off), a hairline under the text, a green switch */
 .admin-caps__row {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 0.7rem;
-  padding: 0.7rem 0.75rem;
-  border-radius: 12px;
-  border: 1px solid transparent;
-  background: var(--p-content-background, #fff);
+  gap: 0.8rem;
+  padding: 0.7rem 1rem;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: background-color 0.15s ease;
+  --p-toggleswitch-checked-background: var(--ios-green);
+  --p-toggleswitch-checked-hover-background: var(--ios-green);
 }
-.admin-caps__row--on {
-  border-color: color-mix(in srgb, var(--cap, var(--p-primary-color)) 28%, transparent);
-  background: color-mix(in srgb, var(--cap, var(--p-primary-color)) 6%, var(--p-content-background, #fff));
+.admin-caps__row:hover {
+  background: var(--ios-fill-soft);
+}
+.admin-caps__row + .admin-caps__row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline-start: calc(1rem + 2rem + 0.8rem);
+  inset-inline-end: 0;
+  height: 1px;
+  background: var(--ios-sep);
+  transform: scaleY(0.5);
+  transform-origin: top;
 }
 .admin-caps__row-icon {
   flex-shrink: 0;
   width: 2rem;
   height: 2rem;
-  border-radius: 10px;
+  border-radius: 9px;
   display: grid;
   place-items: center;
   font-size: 0.85rem;
-  color: var(--p-text-muted-color);
-  background: var(--p-content-hover-background, rgba(127, 127, 127, 0.08));
+  color: #fff;
+  background: var(--ios-gray-tile);
+  transition: background-color 0.25s ease;
 }
 .admin-caps__row--on .admin-caps__row-icon {
-  color: var(--cap, var(--p-primary-color));
-  background: color-mix(in srgb, var(--cap, var(--p-primary-color)) 14%, transparent);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--cap, var(--ios-blue)) 78%, #fff), var(--cap, var(--ios-blue)) 72%);
 }
 .admin-caps__row-text {
   flex: 1;
@@ -752,69 +873,213 @@ async function submit() {
 .admin-caps__row-label {
   font-weight: 600;
   font-size: 0.9rem;
+  letter-spacing: -0.01em;
   line-height: 1.25;
 }
 .admin-caps__row-text small {
-  color: var(--p-text-muted-color);
+  color: var(--ios-label-2);
   font-size: 0.75rem;
   line-height: 1.35;
 }
 .admin-caps__done {
   align-self: flex-end;
-  margin-top: 0.15rem;
+  margin: 0.5rem 1rem 0;
 }
+
+/* Advanced: a disclosure row; its fields fold open under it */
 .admin-form__toggle {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.75rem;
   width: 100%;
-  padding: 0.5rem 0.65rem;
+  padding: 0.85rem 1rem;
   border: 0;
-  border-radius: 10px;
-  background: var(--p-content-hover-background, rgba(127, 127, 127, 0.07));
-  color: var(--p-text-muted-color);
+  background: transparent;
+  color: inherit;
   font: inherit;
-  font-size: 0.88rem;
+  font-size: 0.95rem;
+  font-weight: 500;
   text-align: start;
   cursor: pointer;
+  transition: background-color 0.15s ease;
 }
-.admin-form__count {
-  padding: 0 0.45rem;
-  border-radius: 999px;
-  font-size: 0.7rem;
-  color: var(--p-primary-color);
-  background: color-mix(in srgb, var(--p-primary-color) 12%, transparent);
+.admin-form__toggle:hover {
+  background: var(--ios-fill-soft);
+}
+.admin-form__toggle > .pi-sliders-h {
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+  color: #fff;
+  background: linear-gradient(160deg, #a1a1aa, #71717a 75%);
 }
 .admin-form__toggle-hint {
   max-width: 45%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: var(--ios-label-2);
+}
+.admin-form__advanced {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+  border-top: 0.5px solid var(--ios-sep);
+}
+.admin-form__count {
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  color: var(--ios-blue);
+  background: color-mix(in srgb, var(--ios-blue) 12%, transparent);
+}
+
+/* folding open and shut: softly, on the iOS curve */
+.ios-fold-enter-active,
+.ios-fold-leave-active {
+  transition:
+    opacity 0.26s ease,
+    transform 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.ios-fold-enter-from,
+.ios-fold-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+/* the used traffic: a soft filled row, a tinted Reset capsule */
+.admin-used {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 0.4rem;
+  padding: 0.55rem 0.55rem 0.55rem 0.9rem;
+  min-height: 2.9rem;
+  border-radius: 14px;
+  background: var(--ios-fill-soft);
+}
+.admin-used__label {
+  grid-column: 1;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ios-label-2);
+}
+.admin-used__value {
+  grid-column: 1;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: start;
+}
+.admin-used--reset .admin-used__value {
+  text-decoration: line-through;
+  color: var(--ios-label-2);
+}
+.admin-used__reset {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 2rem;
+  padding: 0 0.8rem;
+  border: 0;
+  border-radius: 999px;
+  color: var(--ios-orange);
+  background: color-mix(in srgb, var(--ios-orange) 14%, transparent);
+  font: inherit;
   font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    transform 0.12s ease;
 }
-.admin-form__toggle:hover {
-  color: var(--p-primary-color);
+.admin-used__reset:not(:disabled):hover {
+  background: color-mix(in srgb, var(--ios-orange) 22%, transparent);
 }
-.admin-form__caret {
-  transition: transform 0.25s ease;
+.admin-used__reset:not(:disabled):active {
+  transform: scale(0.95);
 }
-.admin-form__caret--open {
-  transform: rotate(180deg);
+.admin-used__reset i {
+  font-size: 0.75rem;
 }
-/* Always at the bottom of the dialog, also with Advanced open (as in the user form): the form scrolls under it */
+.admin-used--reset .admin-used__reset {
+  color: var(--ios-label-2);
+  background: var(--ios-card);
+}
+.admin-used__reset:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.admin-used__pending {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding-inline: 0.2rem;
+  font-weight: 600;
+  color: var(--ios-orange);
+}
+
+/* Reset password: a tinted capsule, not an everyday action */
+.admin-form__reset-row {
+  display: flex;
+}
+.admin-form__reset.p-button {
+  border: 0;
+  border-radius: 999px;
+  color: var(--ios-orange);
+  background: color-mix(in srgb, var(--ios-orange) 12%, transparent);
+}
+.admin-form__reset.p-button:not(:disabled):hover {
+  color: var(--ios-orange);
+  background: color-mix(in srgb, var(--ios-orange) 20%, transparent);
+}
+
+/* the buttons: always at the bottom, on a frosted bar the form scrolls under; Save in Apple's blue */
 .admin-form__actions {
   position: sticky;
-  bottom: -1px;
-  z-index: 1;
+  bottom: 0;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
+  align-items: center;
   gap: 0.5rem;
-  padding: 0.75rem 0 0.1rem;
-  background: var(--p-dialog-background, var(--p-content-background));
+  margin: 0 -1.1rem;
+  padding: 0.75rem 1.1rem calc(0.9rem + env(safe-area-inset-bottom, 0px));
+  border-top: 0.5px solid var(--ios-sep);
+  background: color-mix(in srgb, var(--ios-bg) 78%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  backdrop-filter: blur(20px) saturate(1.8);
 }
-.admin-form__reset-row {
-  display: flex;
+.admin-form__actions :deep(.p-button-text) {
+  color: var(--ios-blue);
+  font-weight: 500;
+}
+.admin-form__actions :deep(.p-button:not(.p-button-text)) {
+  --p-button-primary-background: var(--ios-blue);
+  --p-button-primary-border-color: var(--ios-blue);
+  --p-button-primary-hover-background: color-mix(in srgb, var(--ios-blue) 88%, #000);
+  --p-button-primary-hover-border-color: color-mix(in srgb, var(--ios-blue) 88%, #000);
+  --p-button-primary-active-background: color-mix(in srgb, var(--ios-blue) 78%, #000);
+  --p-button-primary-active-border-color: color-mix(in srgb, var(--ios-blue) 78%, #000);
+  --p-button-primary-color: #fff;
+  --p-button-primary-hover-color: #fff;
+  --p-button-primary-active-color: #fff;
+  --p-primary-color: var(--ios-blue);
+  min-width: 6.5rem;
+  border-radius: 999px;
+  font-weight: 600;
+  box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--ios-blue) 75%, transparent);
 }
 :global(.admin-form__node--muted .p-tree-node-label) {
   opacity: 0.55;
@@ -835,9 +1100,6 @@ async function submit() {
     gap: 0.25rem;
     padding-top: 0.15rem;
   }
-  .admin-caps__count {
-    font-size: 0.7rem;
-  }
   .admin-caps__row {
     align-items: flex-start;
   }
@@ -845,72 +1107,87 @@ async function submit() {
     margin-top: 0.15rem;
   }
   .admin-caps__done {
-    width: 100%;
+    width: calc(100% - 2rem);
   }
 }
-.admin-used {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-rows: auto auto;
-  align-items: center;
-  column-gap: 0.4rem;
-  padding: 0.35rem 0.4rem 0.35rem 0.75rem;
-  min-height: 2.6rem;
-  border-radius: 10px;
-  background: var(--p-content-hover-background, rgba(127, 127, 127, 0.07));
+@media (prefers-reduced-motion: reduce) {
+  .ios-fold-enter-active,
+  .ios-fold-leave-active {
+    transition: none;
+  }
 }
-.admin-used__label {
-  grid-column: 1;
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: var(--p-text-muted-color);
+</style>
+
+<style>
+/* The sheet itself (the Dialog is teleported to <body>, so not scoped): the iOS system colours for the form inside,
+   the grouped background, a large radius, and the iOS spring as it opens */
+.ios-sheet {
+  --ios-bg: #f2f2f7;
+  --ios-card: #ffffff;
+  --ios-fill: rgba(118, 118, 128, 0.12);
+  --ios-fill-soft: rgba(118, 118, 128, 0.07);
+  --ios-sep: rgba(60, 60, 67, 0.29);
+  --ios-label-2: rgba(60, 60, 67, 0.6);
+  --ios-label-3: rgba(60, 60, 67, 0.3);
+  --ios-gray-tile: #c7c7cc;
+  --ios-blue: #007aff;
+  --ios-green: #34c759;
+  --ios-orange: #ff9500;
+  --ios-red: #ff3b30;
 }
-.admin-used__value {
-  grid-column: 1;
-  font-size: 0.95rem;
-  white-space: nowrap;
-  text-align: start;
+.app-dark .ios-sheet {
+  --ios-bg: #1c1c1e;
+  --ios-card: #2c2c2e;
+  --ios-fill: rgba(118, 118, 128, 0.24);
+  --ios-fill-soft: rgba(118, 118, 128, 0.14);
+  --ios-sep: rgba(84, 84, 88, 0.65);
+  --ios-label-2: rgba(235, 235, 245, 0.6);
+  --ios-label-3: rgba(235, 235, 245, 0.3);
+  --ios-gray-tile: #48484a;
+  --ios-blue: #0a84ff;
+  --ios-green: #30d158;
+  --ios-orange: #ff9f0a;
+  --ios-red: #ff453a;
 }
-.admin-used--reset .admin-used__value {
-  text-decoration: line-through;
-  color: var(--p-text-muted-color);
+/* (doubled: above the glass themes' own dialog look) */
+html .ios-sheet.ios-sheet.p-dialog {
+  overflow: hidden;
+  border: 0.5px solid var(--ios-sep);
+  border-radius: 26px;
+  background: var(--ios-bg);
+  box-shadow:
+    0 30px 80px -20px rgba(0, 0, 0, 0.35),
+    0 10px 30px -15px rgba(0, 0, 0, 0.2);
+  animation: ios-sheet-in 0.5s cubic-bezier(0.32, 0.72, 0, 1);
 }
-.admin-used__reset {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
+.ios-sheet .ios-sheet__header {
+  padding: 1.25rem 1.1rem 0.85rem;
+  background: transparent;
+}
+.ios-sheet .ios-sheet__content {
+  padding: 0.35rem 1.1rem 0;
+  background: transparent;
+}
+.ios-sheet .p-dialog-header-actions .p-button {
+  width: 1.9rem;
   height: 1.9rem;
-  padding: 0 0.7rem;
-  border: 0;
   border-radius: 999px;
-  color: var(--p-amber-700, #b45309);
-  background: color-mix(in srgb, var(--p-amber-500, #f59e0b) 14%, transparent);
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 600;
-  cursor: pointer;
+  color: var(--ios-label-2);
+  background: var(--ios-fill);
 }
-.admin-used__reset:not(:disabled):hover {
-  background: color-mix(in srgb, var(--p-amber-500, #f59e0b) 24%, transparent);
+@keyframes ios-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
-.admin-used__reset i {
-  font-size: 0.75rem;
-}
-.admin-used--reset .admin-used__reset {
-  color: var(--p-text-muted-color);
-  background: var(--p-content-background);
-}
-.admin-used__reset:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.admin-used__pending {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-weight: 600;
-  color: var(--p-amber-700, #b45309);
+@media (prefers-reduced-motion: reduce) {
+  html .ios-sheet.ios-sheet.p-dialog {
+    animation: none;
+  }
 }
 </style>
