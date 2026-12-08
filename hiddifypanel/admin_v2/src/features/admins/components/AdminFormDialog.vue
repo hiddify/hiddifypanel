@@ -1172,7 +1172,15 @@ html .ios-sheet.ios-sheet.p-dialog {
   box-shadow:
     0 30px 80px -20px rgba(0, 0, 0, 0.35),
     0 10px 30px -15px rgba(0, 0, 0, 0.2);
+}
+/* In with the iOS spring, out softly and quickly, together with the dimmed page behind it. PrimeVue animates the
+   dialog with these two classes; an animation on the sheet itself also replaced its way out (it played the way in
+   again, the sheet stayed while the page behind it brightened). */
+html .ios-sheet.ios-sheet.p-dialog-enter-active {
   animation: ios-sheet-in 0.5s cubic-bezier(0.32, 0.72, 0, 1);
+}
+html .ios-sheet.ios-sheet.p-dialog-leave-active {
+  animation: ios-sheet-out 0.2s cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 .ios-sheet .ios-sheet__header {
   padding: 1.25rem 1.1rem 0.85rem;
@@ -1192,6 +1200,12 @@ html .ios-sheet.ios-sheet.p-dialog {
 .ios-sheet .p-dialog-header-actions .p-button:hover {
   background: rgba(120, 130, 160, 0.2);
 }
+@keyframes ios-sheet-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
 @keyframes ios-sheet-in {
   from {
     opacity: 0;
@@ -1203,8 +1217,9 @@ html .ios-sheet.ios-sheet.p-dialog {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  html .ios-sheet.ios-sheet.p-dialog {
-    animation: none;
+  html .ios-sheet.ios-sheet.p-dialog-enter-active,
+  html .ios-sheet.ios-sheet.p-dialog-leave-active {
+    animation-duration: 0.01s;
   }
 }
 </style>
