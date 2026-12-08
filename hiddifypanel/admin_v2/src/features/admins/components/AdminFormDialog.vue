@@ -276,7 +276,7 @@ async function submit() {
     :closable="!busy"
     :style="{ width: 'min(40rem, calc(100vw - 2rem))' }"
     :breakpoints="{ '640px': 'calc(100vw - 1rem)' }"
-    :pt="{ root: { class: 'ios-sheet' }, header: { class: 'ios-sheet__header' }, content: { class: 'admin-form__content ios-sheet__content' } }"
+    :pt="{ root: { class: 'ios-sheet' }, mask: { class: 'ios-sheet-mask' }, header: { class: 'ios-sheet__header' }, content: { class: 'admin-form__content ios-sheet__content' } }"
   >
     <template #header>
       <div class="admin-form__title">
@@ -1180,7 +1180,11 @@ html .ios-sheet.ios-sheet.p-dialog-enter-active {
   animation: ios-sheet-in 0.5s cubic-bezier(0.32, 0.72, 0, 1);
 }
 html .ios-sheet.ios-sheet.p-dialog-leave-active {
-  animation: ios-sheet-out 0.2s cubic-bezier(0.4, 0, 1, 1) forwards;
+  animation: ios-sheet-out 0.18s cubic-bezier(0, 0, 0.2, 1) forwards;
+}
+/* the dimmed page behind it fades a little longer than the sheet, so it never brightens around a sheet still there */
+html .ios-sheet-mask.ios-sheet-mask.p-overlay-mask-leave-active {
+  animation-duration: 0.26s;
 }
 .ios-sheet .ios-sheet__header {
   padding: 1.25rem 1.1rem 0.85rem;
