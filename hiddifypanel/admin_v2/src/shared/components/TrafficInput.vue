@@ -2,16 +2,18 @@
 /**
  * A traffic amount: a NumberStepper with a GB / TB switch in it. The value (v-model) is always in GB.
  *
- * Smart: after the number is changed (typed, or stepped with − / +), it moves to the unit it reads best in, once the
- * admin pauses: 1024 GB becomes 1 TB, 1536 GB 1.5 TB, 0.5 TB 512 GB. A unit picked by hand is kept until the number
- * changes again. A value that comes from outside (another admin opened) is shown in its best unit at once.
+ * Smart: once the number is changed and the field is left (or − / + pressed), it is shown in the unit it reads best
+ * in: 1024 GB becomes 1 TB, 1536 GB 1.5 TB, 0.5 TB 512 GB. Never while typing (a pause between digits must not change
+ * the number under the finger), and TB only when the amount is exact there (1500 GB stays 1500 GB, so an edit in TB
+ * never shifts it). The switch gives the number shown that unit (2, then TB: 2 TB), and the unit stays until the
+ * number changes again. A value that comes from outside (another admin opened) is shown in its best unit at once.
  * Under it, the amount in the unit it reads best in when that is another one: 0.5 GB is 512 MB, 2048 TB is 2 PB.
  */
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import NumberStepper from '@/shared/components/NumberStepper.vue'
 import { unitLabel } from '@/shared/utils/format-metrics'
-import { bestTrafficUnit, GB_PER_TB, trafficReadout, type TrafficUnit } from '@/shared/utils/traffic-unit'
+import { bestTrafficUnit, GB_PER_TB, TB_DIGITS, trafficReadout, type TrafficUnit } from '@/shared/utils/traffic-unit'
 
 const props = defineProps<{
   /** In GB. */
@@ -26,45 +28,71 @@ const props = defineProps<{
   clampOnBlur?: boolean
 }>()
 const gb = defineModel<number | null>({ default: null })
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const UNITS: TrafficUnit[] = ['GB', 'TB']
-/** How long after the last change the unit follows the number (so it never switches under a finger still typing). */
+/** After − / +, how long the unit waits for another press before it follows the number. */
 const SETTLE_MS = 800
 
 const unit = ref<TrafficUnit>(bestTrafficUnit(gb.value))
 const stepper = ref<InstanceType<typeof NumberStepper> | null>(null)
 const factor = computed(() => (unit.value === 'TB' ? GB_PER_TB : 1))
-const round = (value: number, digits: number) => Math.round(value * 10 ** digits) / 10 ** digits
+const digits = computed(() => (unit.value === 'TB' ? TB_DIGITS : 2))
+const round = (value: number, places: number) => Math.round(value * 10 ** places) / 10 ** places
 
 /** The value this field last set (to tell its own changes from one that comes from outside). */
 let mine: number | null | undefined
+/** The number changed since the unit last followed it. */
+let changed = false
+/** The admin is typing in it. */
+const typing = ref(false)
 let settle = 0
+
+function setGb(value: number | null) {
+  mine = value
+  gb.value = value
+}
 
 /** What the stepper shows and edits: the GB value in the chosen unit. */
 const shown = computed<number | null>({
-  get: () => (gb.value === null ? null : round(gb.value / factor.value, unit.value === 'TB' ? 3 : 2)),
+  get: () => (gb.value === null ? null : round(gb.value / factor.value, digits.value)),
   set: (value) => {
-    mine = value === null ? null : round(value * factor.value, 2)
-    gb.value = mine
+    // 0 is no limit, as the server reads it: the field is empty then (its placeholder says so), not "0 GB"
+    setGb(value === null || value === 0 ? null : round(value * factor.value, 2))
+    changed = true
     window.clearTimeout(settle)
-    settle = window.setTimeout(follow, SETTLE_MS)
+    // typed: when the field is left; stepped with − / + (the field not focused): after a moment
+    if (!typing.value) settle = window.setTimeout(follow, SETTLE_MS)
   },
 })
 
-/** The unit follows the number (after a change of the number only). */
+/** The unit follows a changed number. */
 function follow() {
+  window.clearTimeout(settle)
+  if (!changed) return
+  changed = false
   const best = bestTrafficUnit(gb.value)
   if (gb.value === null || best === unit.value) return
   unit.value = best
   void nextTick(() => stepper.value?.sync())
 }
 
-/** A unit picked by hand: the same amount, shown in it (no smart switch back until the number changes). */
+function onFocusIn() {
+  typing.value = true
+}
+function onFocusOut() {
+  typing.value = false
+  follow()
+}
+
+/** The switch: the number shown, in that unit (2 typed, then TB: 2 TB). */
 function choose(next: TrafficUnit) {
   if (props.disabled || next === unit.value) return
   window.clearTimeout(settle)
+  changed = false
+  const number = shown.value
   unit.value = next
+  if (number !== null) setGb(round(number * factor.value, 2))
   void nextTick(() => stepper.value?.sync())
 }
 
@@ -72,6 +100,7 @@ function choose(next: TrafficUnit) {
 watch(gb, (value) => {
   if (value === mine) return
   mine = undefined
+  changed = false
   window.clearTimeout(settle)
   unit.value = bestTrafficUnit(value)
   void nextTick(() => stepper.value?.sync())
@@ -79,16 +108,16 @@ watch(gb, (value) => {
 
 onBeforeUnmount(() => window.clearTimeout(settle))
 
-/** The amount in another unit when it reads better there (0.5 GB: 512 MB; 2048 TB: 2 PB); nothing when it is the same. */
+/** The amount in another unit when it reads better there (0.5 GB: 512 MB; 2048 TB: 2 PB; 1500 GB: about 1.46 TB). */
 const readout = computed(() => {
   if (gb.value === null || gb.value <= 0) return null
-  const r = trafficReadout(gb.value)
-  return r.unit === unit.value ? null : r.text
+  const r = trafficReadout(gb.value, locale.value)
+  return r.unit === unit.value ? null : `${r.exact ? '=' : '≈'} ${r.text}`
 })
 </script>
 
 <template>
-  <div class="ti">
+  <div class="ti" @focusin="onFocusIn" @focusout="onFocusOut">
   <NumberStepper
     ref="stepper"
     v-model="shown"
@@ -96,7 +125,7 @@ const readout = computed(() => {
     :min="min === undefined ? undefined : min / factor"
     :max="max === undefined ? undefined : max / factor"
     :step="unit === 'TB' ? 0.1 : 1"
-    :fraction-digits="unit === 'TB' ? 3 : 2"
+    :fraction-digits="digits"
     :placeholder="placeholder"
     :invalid="invalid"
     :disabled="disabled"
@@ -124,7 +153,7 @@ const readout = computed(() => {
     </template>
   </NumberStepper>
   <!-- what the number means in the unit it reads best in, e.g. "= 512 MB" -->
-  <small v-if="readout" class="ti__readout" dir="ltr">= {{ readout }}</small>
+  <small v-if="readout" class="ti__readout">{{ readout }}</small>
   </div>
 </template>
 

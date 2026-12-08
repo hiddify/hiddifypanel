@@ -386,7 +386,7 @@ async function submit() {
         <template v-else>
           <p class="admin-form__hint">{{ t('admins.form.limitsHint') }}</p>
           <div class="admin-form__limits">
-            <div v-for="field in limitFields" :key="field.key" class="admin-form__field">
+            <div v-for="field in limitFields" :key="field.key" class="admin-form__field" :class="{ 'admin-form__field--wide': field.key === 'max_total_usage_GB' }">
               <label :for="`admin-${field.key}`" class="admin-form__limit-label"><i :class="field.icon" />{{ t(`admins.limit.${field.key}`) }}</label>
               <!-- the traffic: GB or TB, the unit following the number (TrafficInput); the value stays in GB -->
               <TrafficInput
@@ -414,9 +414,9 @@ async function submit() {
               />
               <!-- below what its users already use: shown, not silently raised (typing 1 used to become 203 on leaving) -->
               <small v-if="field.tooLow" class="admin-form__error">{{
-                t('admins.form.atLeast', { min: field.key === 'max_total_usage_GB' ? trafficText(field.least) : field.least })
+                t('admins.form.atLeast', { min: field.key === 'max_total_usage_GB' ? trafficText(field.least, locale, 'ceil') : field.least })
               }}</small>
-              <small v-else-if="field.mine !== null" class="text-muted-color" :class="{ 'admin-form__error': field.invalid }">{{ t('admins.form.upTo', { max: field.key === 'max_total_usage_GB' ? trafficText(field.mine) : field.mine }) }}</small>
+              <small v-else-if="field.mine !== null" class="text-muted-color" :class="{ 'admin-form__error': field.invalid }">{{ t('admins.form.upTo', { max: field.key === 'max_total_usage_GB' ? trafficText(field.mine, locale, 'floor') : field.mine }) }}</small>
               <small v-else-if="field.optional" class="text-muted-color">{{ t('admins.form.emptyNoLimit') }}</small>
             </div>
           </div>
@@ -585,6 +585,10 @@ async function submit() {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
+}
+/* the traffic, with its unit switch and readout: a row of its own under the two user limits */
+.admin-form__field--wide {
+  grid-column: 1 / -1;
 }
 .admin-form__limit-label {
   display: flex;
