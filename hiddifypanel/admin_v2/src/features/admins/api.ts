@@ -56,6 +56,9 @@ export interface AdminLimits {
   max_online_users: number | null
   /** Traffic all these users may use together. */
   max_total_usage_GB: number | null
+  /** No traffic limit of its own as the super admin's gift: its parent pays only its share (GB). */
+  unlimited_gift?: boolean
+  unlimited_share_GB?: number | null
 }
 
 /** Users of an admin and its sub-admins. Online = seen in the last 24 hours. */

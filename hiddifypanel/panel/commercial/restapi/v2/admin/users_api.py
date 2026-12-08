@@ -46,6 +46,8 @@ class UsersApi(MethodView):
         payload["added_by_uuid"] = resolve_added_by_uuid(payload.get("added_by_uuid"))
         # Its data is given out by its owner and the admins above (max_total_usage_GB)
         owner = AdminUser.by_uuid(payload["added_by_uuid"]) if payload.get("added_by_uuid") else g.account
+        if problem := AdminUser.placing_problem(owner):
+            abort(400, problem)
         if not owner.can_have_more_users():
             abort(400, "User limit reached: you have no users, active users or traffic left")
         # (no usage_limit_GB sent: the user gets the column default, which is given out too)

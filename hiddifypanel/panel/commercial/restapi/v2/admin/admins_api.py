@@ -19,7 +19,7 @@ from hiddifypanel.database import db
 from hiddifypanel import admin_overrides
 from hiddifypanel.models.quota_notice import QuotaNotice, quota_snapshot, record_quota_changes
 from hiddifypanel.models import AdminUser, ConfigEnum, Domain, DomainType, User, hconfig
-from hiddifypanel.models.admin import AdminMode
+from hiddifypanel.models.admin import AdminMode, acting_super
 from hiddifypanel.models.config_enum import Lang
 from hiddifypanel.models.reset_mode import UserMode
 from hiddifypanel.models.role import Role
@@ -154,6 +154,9 @@ def _limits(admin: AdminUser) -> dict | None:
         "max_active_users": admin.max_active_users,
         "max_online_users": admin.max_online_users,
         "max_total_usage_GB": admin.max_total_usage_GB,
+        # no traffic limit of its own as the super admin's gift (its parent pays only its share)
+        "unlimited_gift": admin.unlimited_gift("max_total_usage_GB"),
+        "unlimited_share_GB": round(admin.charge_limit("max_total_usage_GB") or 0, 3) if admin.unlimited_gift("max_total_usage_GB") else None,
     }
 
 
@@ -167,7 +170,9 @@ def _tree_stats(admins: list[AdminUser]) -> dict[int, dict]:
     limits plus what was used before its resets and deletes: what max_total_usage_GB limits)."""
     ids = [a.id for a in admins]
     since = datetime.datetime.now() - ONLINE_WINDOW
-    direct = {a.id: {"total": 0, "active": 0, "online": 0, "given": a.spent_traffic or 0} for a in admins}
+    # "total"/"active"/"online": all its users; "q_users"/"q_active"/"given": what counts against its quotas (not what
+    # the super admin gave or a reset freed: User.quota_free_*)
+    direct = {a.id: {"total": 0, "active": 0, "online": 0, "q_users": 0, "q_active": 0, "given": a.spent_traffic or 0} for a in admins}
     for user in User.query.filter(User.added_by.in_(ids), User.deleted.is_(False)).all():
         row = direct.get(user.added_by)
         if row is None:
@@ -175,7 +180,10 @@ def _tree_stats(admins: list[AdminUser]) -> dict[int, dict]:
         row["total"] += 1
         row["active"] += 1 if user.is_active else 0
         row["online"] += 1 if user.last_online and user.last_online >= since else 0
-        row["given"] += user.usage_limit or 0
+        if not user.quota_free_user:
+            row["q_users"] += 1
+            row["q_active"] += 1 if user.is_active and not user.quota_free_active else 0
+        row["given"] += user.counted_limit()
 
     children: dict[int, list[int]] = {}
     for a in admins:
@@ -211,13 +219,13 @@ def _tree_stats(admins: list[AdminUser]) -> dict[int, dict]:
             return used[admin_id]
         seen.add(admin_id)
         own = direct[admin_id]
-        out = {"max_users": own["total"], "max_active_users": own["active"], "max_total_usage_GB": own["given"] / 1024**3}
+        out = {"max_users": own["q_users"], "max_active_users": own["q_active"], "max_total_usage_GB": own["given"] / 1024**3}
         for child in children.get(admin_id, []):
             if child in seen:
                 continue
             child_used = quota_used(child, seen)
             for key in out:
-                limit = by_id[child].quota_limit(key)
+                limit = by_id[child].charge_limit(key)  # less what the super admin gave it
                 out[key] += limit if limit is not None else child_used[key]
         used[admin_id] = out
         return out
@@ -226,6 +234,8 @@ def _tree_stats(admins: list[AdminUser]) -> dict[int, dict]:
         quota_used(admin.id, set())
     for admin in admins:
         totals[admin.id]["usage_GB"] = round(totals[admin.id].pop("given") / 1024**3, 3)
+        totals[admin.id].pop("q_users", None)
+        totals[admin.id].pop("q_active", None)
         q = used[admin.id]
         totals[admin.id]["quota_used"] = {k: round(v, 3) for k, v in q.items()}
         totals[admin.id]["quota_left"] = {
@@ -384,22 +394,29 @@ def _clean_payload(body: dict, *, target: AdminUser | None) -> dict:
             abort(400, "An admin can not be moved under itself or its sub-admins")
         if not caps.has(parent, caps.ADD_SUB_ADMINS) and parent.id != actor.id:
             abort(400, "The parent admin is not allowed to have sub-admins")
+        if (creating or target.parent_admin_id != parent.id) and (problem := AdminUser.placing_problem(parent)):
+            abort(400, problem)
         out["parent_admin_uuid"] = parent.uuid
     else:
         parent = target.parent_admin if target is not None else None
 
     # Quotas (users, active users, traffic) leave the parent's at once: they must fit what it has left, and an existing
     # sub-admin's can not go below what it already uses. Checked for what changes, and for all of them on a move.
+    # The super admin has no limits: what it raises is its gift (AdminUser.note_quota_change), out of nobody's quota.
     if parent is not None and not (target is not None and _is_super(target)):
         moved = target is not None and target.parent_admin_id != parent.id
         for key in AdminUser.QUOTA_KEYS:
             if creating and key in REQUIRED_LIMITS and out.get(key) is None:
-                left = parent.quota_left(key)
+                left = None if _is_super(actor) else parent.quota_left(key)
                 out[key] = 100 if left is None else max(0, min(100, int(left)))
             if not (creating or moved or key in out):
                 continue
             value = out[key] if key in out else getattr(target, key)
-            problem = parent.sub_quota_problem(key, value or None if key == "max_total_usage_GB" else value, child=target)
+            value = value or None if key == "max_total_usage_GB" else value
+            # What the super admin raises is its gift (it has no limits): only the rest must fit what the parent has left
+            by_super = acting_super()
+            gift = AdminUser.gift_if(target, key, value, by_super=by_super, moved=moved)
+            problem = parent.sub_quota_problem(key, value, child=target, gift=gift, by_super=by_super)
             if problem:
                 abort(400, problem)
     return out
@@ -489,6 +506,7 @@ class AdminsTreeApi(MethodView):
         if body.get("alias"):
             db.session.flush()
             _apply_alias(admin, body.get("alias"))
+        admin.note_quota_change(None, by_super=acting_super())
         db.session.flush()
         # The new agent sees what it was given
         record_quota_changes(admin, None, actor)
@@ -528,18 +546,19 @@ class AdminTreeItemApi(MethodView):
             admin.comment = payload.pop("comment")  # upsert skips empty text
         if "telegram_id" in payload:
             admin.telegram_id = payload.pop("telegram_id")  # upsert skips None: set it here so it can be cleared
-        if body.get("reset_usage") and not _is_super(admin):
-            # Its spent traffic is given again, out of its parent's quota (with a raise of its traffic quota in the same
-            # save, both). Without a traffic limit of its own it already spends its parent's: moving it up changes nothing.
-            parent = admin.parent_admin
-            own_limit = admin.quota_limit("max_total_usage_GB")
-            if parent is not None and own_limit is not None:
-                new_limit = payload.get("max_total_usage_GB", own_limit) or 0
-                need = (admin.spent_traffic or 0) / 1024**3 + max(0.0, new_limit - own_limit)
-                if need > 1e-9 and not AdminUser.traffic_fits({parent.id: need}):
-                    abort(400, "Traffic limit reached: the admin above has not enough traffic left for this reset")
-            admin.reset_usage(by_parent=True)
+        parent_before = admin.parent_admin_id
         AdminUser.add_or_update(commit=False, old_uuid=admin.uuid, uuid=admin.uuid, **payload)
+        by_super = acting_super()
+        # moved by the super admin under another parent: all of its quotas are the super admin's gift there
+        admin.note_quota_change(quota_before, by_super=by_super, whole=by_super and admin.parent_admin_id != parent_before)
+        if body.get("reset_usage") and not _is_super(admin):
+            # After the rest of the save (a new parent, a new traffic quota): what it gave out (its spent traffic and its
+            # users' limits) is given again, out of its (new) parent's quota. Without a traffic limit of its own it
+            # already spends its parent's: moving it up changes nothing. The super admin has no limits: nothing moves up.
+            try:
+                admin.reset_by_admin(by_super=by_super)
+            except ValueError as e:
+                abort(400, str(e))
         # The agent sees what was raised or lowered (only that agent: not its sub-agents)
         record_quota_changes(admin, quota_before, g.account)
         db.session.commit()

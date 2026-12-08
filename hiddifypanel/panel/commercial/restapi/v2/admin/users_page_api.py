@@ -23,6 +23,7 @@ from hiddifypanel.auth import login_required
 from hiddifypanel.database import db
 from hiddifypanel.drivers import user_driver
 from hiddifypanel.models import AdminUser, ConfigEnum, User, UserMode, hconfig, set_hconfig
+from hiddifypanel.models.admin import marking_gifts
 from hiddifypanel.models.outbound import Outbound
 from hiddifypanel.models.role import Role
 from hiddifypanel.models.tag import Tag, TagLink, tags_of
@@ -163,9 +164,9 @@ def _require_traffic(need: dict[int, float]) -> None:
         abort(400, TRAFFIC_LIMIT_MESSAGE)
 
 
-def require_given_traffic(old_owner_id: int | None, new_owner_id: int | None, old_limit: int, new_limit: int, wiped: int) -> None:
-    """An edit gives out more traffic when it raises a user's limit (bytes), wipes some of its usage (a reset, ``wiped``
-    bytes), or moves it to an agent whose traffic quota did not count it yet. A change counts against one quota: the
+def require_given_traffic(old_owner_id: int | None, new_owner_id: int | None, old_limit: int, new_limit: int, wiped: int, free: int = 0) -> None:
+    """An edit gives out more traffic when it raises a user's limit (bytes), wipes some of its usage (a reset: ``wiped``
+    is what that adds to the count, User.reset_cost), or moves it to an agent whose traffic quota did not count it yet. A change counts against one quota: the
     owner's (or the first agent above it with a traffic limit)."""
     old_owner = db.session.get(AdminUser, old_owner_id) if old_owner_id else None
     new_owner = db.session.get(AdminUser, new_owner_id) if new_owner_id else None
@@ -174,8 +175,8 @@ def require_given_traffic(old_owner_id: int | None, new_owner_id: int | None, ol
     if old_owner is None or (old_holder and new_holder and old_holder.id == new_holder.id) or old_holder is new_holder:
         _require_traffic({new_owner_id: (new_limit - old_limit + wiped) / ONE_GIG})
         return
-    # Another quota: it takes all of it there
-    _require_traffic({new_owner_id: (new_limit + wiped) / ONE_GIG})
+    # Another quota: it takes all of it there, but the free part of its limit (``free``, User.quota_free_traffic)
+    _require_traffic({new_owner_id: (max(0, new_limit - free) + wiped) / ONE_GIG})
 
 
 def _apply_fields(user: User, body: dict[str, Any], *, creating: bool) -> None:
@@ -207,7 +208,7 @@ def _apply_fields_now(user: User, body: dict[str, Any], *, creating: bool) -> No
         if want and not user.enable:
             # The active-user quota of the agent the user belongs to (the new one when it moves too)
             moving_to = AdminUser.by_uuid(str(body["owner_uuid"])) if body.get("owner_uuid") else None
-            if not creating and not (moving_to or AdminUser.owner_of(user)).can_activate_more_users():
+            if not creating and not AdminUser.can_turn_on(user, moving_to):
                 abort(400, "Active user limit reached: disable another user or raise max active users")
         user.enable = want
     if "mode" in body:
@@ -228,10 +229,11 @@ def _apply_fields_now(user: User, body: dict[str, Any], *, creating: bool) -> No
         user.added_by = owner.id
 
     if not creating:
-        wiped = (user.current_usage or 0) if body.get("reset_usage") else 0
-        require_given_traffic(old_owner_id, user.added_by, old_limit, user.usage_limit or 0, wiped)
+        wiped = user.reset_cost() if body.get("reset_usage") else 0  # what the reset adds to the count
+        require_given_traffic(old_owner_id, user.added_by, old_limit, user.usage_limit or 0, wiped, user.quota_free_traffic or 0)
 
-    # Quick actions (classic "reset package days" / "reset usage" switches).
+    # Quick actions (classic "reset package days" / "reset usage" switches). The reset after the owner change: what it
+    # wipes stays given out by the owner it was checked for (the new one on a move).
     if body.get("reset_days"):
         user.start_date = None
     if body.get("reset_usage"):
@@ -328,6 +330,8 @@ class UsersPageApi(MethodView):
         _apply_fields(user, body, creating=True)
         # Its owner's quotas (an owner picked in the form may be a sub-admin): users, active users, its data
         with db.session.no_autoflush:
+            if problem := AdminUser.placing_problem(db.session.get(AdminUser, user.added_by)):
+                abort(400, problem)
             if not db.session.get(AdminUser, user.added_by).can_have_more_users():
                 abort(400, "User limit reached: you have no users, active users or traffic left")
             _require_traffic({user.added_by: (user.usage_limit or 0) / ONE_GIG})
@@ -394,11 +398,14 @@ def _capped_add(column, amount, cap):
     return case((current >= cap, current), (current + amount >= cap, cap), else_=current + amount)
 
 
-def _bulk_values(action: str, days: int, add_gb: float) -> dict:
-    """The columns a bulk action sets, as SQL (the same results the per-user code gave)."""
+def _bulk_values(action: str, days: int, add_gb: float) -> list[tuple]:
+    """The columns a bulk action sets, as SQL (the same results the per-user code gave), in the order to set them."""
     values: dict = {User.last_modified_time: datetime.datetime.now()}  # what the before_update listener would set
+    gift = marking_gifts()  # the super admin: what it gives counts against nobody's quota (User.quota_free_*)
     if action in ("enable", "disable"):
         values[User.enable] = action == "enable"
+        if action == "disable":  # off: on again counts (who turns it on and whether it is back on: set after the UPDATE)
+            values[User.quota_free_active] = False
     elif action == "reset_usage":
         values[User.current_usage] = 0
         values[User.last_reset_time] = datetime.date.today()
@@ -409,9 +416,13 @@ def _bulk_values(action: str, days: int, add_gb: float) -> dict:
     elif action == "add_limits":
         if add_gb:
             values[User.usage_limit] = _capped_add(User.usage_limit, int(add_gb * ONE_GIG), MAX_USAGE_GB * ONE_GIG)
+            if gift:  # what it really added (a user at the cap gets nothing) is the super admin's gift, as User.free_after_limit
+                values[User.quota_free_traffic] = User.free_after_limit_sql(values[User.usage_limit], gift=True)
         if days:
             values[User.package_days] = _capped_add(User.package_days, days, MAX_PACKAGE_DAYS)
-    return values
+    # In this order: MySQL / MariaDB give a later SET the values the earlier ones wrote, and the gift reads the old limit
+    first = [User.quota_free_traffic]
+    return [(c, values[c]) for c in first if c in values] + [(c, v) for c, v in values.items() if c not in first]
 
 
 class UsersBulkApi(MethodView):
@@ -458,10 +469,10 @@ class UsersBulkApi(MethodView):
         if action == "reset_usage":
             need = {}
             for user in users:
-                need[user.added_by] = need.get(user.added_by, 0.0) + (user.current_usage or 0) / ONE_GIG
+                need[user.added_by] = need.get(user.added_by, 0.0) + user.reset_cost() / ONE_GIG
             _require_traffic(need)
             for user in users:
-                AdminUser.spend_traffic(user.added_by, user.current_usage or 0)
+                AdminUser.spend_traffic(user, user.current_usage or 0, regive=True)
         if action == "enable":
             # The active ceiling once for all of them (per user it counted every user again: minutes for thousands)
             turning_on = [user for user in users if not user.enable]
@@ -471,9 +482,19 @@ class UsersBulkApi(MethodView):
         # commit one SELECT each (20 000 queries for 10 000 users).
         values = _bulk_values(action, days, add_gb)
         ids = [user.id for user in users]
+        # Not on now (ended, or off and being turned on): whether the change brings it back on is read after the UPDATE
+        was_off = {user.id for user in users if not user.is_active and (user.enable or action == "enable")}
         for part in _chunks(ids):
-            User.query.filter(User.id.in_(part)).update(values, synchronize_session=False)
+            User.query.filter(User.id.in_(part)).update(values, synchronize_session=False, update_args={"preserve_parameter_order": True})
+        back = [user for part in _chunks(list(was_off)) for user in User.query.filter(User.id.in_(part)).populate_existing().all()]
+        # Users its days, data or reset brought back on: the super admin's gift, or counted again (the bulk UPDATE skips
+        # the ORM, so as models.user._quota_marks does)
+        gift = marking_gifts()
+        for user in back:
+            if user.is_active:
+                user.quota_free_active = gift
         db.session.commit()
+        # read back once more after the commit (it expires them): one query per chunk, not one per user
         users = [user for part in _chunks(ids) for user in User.query.filter(User.id.in_(part)).populate_existing().all()]
         background = _after_change(users)
         return {"count": len(users), "activating": background}
@@ -542,6 +563,8 @@ class UsersBulkCreateApi(MethodView):
             gb_each = max(0.0, float(template.get("usage_limit_GB") or 0))
         except (TypeError, ValueError):
             abort(400, "usage_limit_GB must be a number")
+        if problem := AdminUser.placing_problem(owner):
+            abort(400, problem)
         room = owner.room_for_users(count, gb_each)
         if room < count:
             abort(
