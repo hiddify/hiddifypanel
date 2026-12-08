@@ -215,7 +215,8 @@ const limitFields = computed(() =>
   ).map((field) => {
     const quota = (QUOTA_KEYS as readonly string[]).includes(field.key)
     const mine = quota ? room(field.key as QuotaField) : (myLimits.value?.[field.key] ?? null)
-    const least = quota ? quotaFloor(field.key as QuotaField) : 0
+    // the super admin may set a quota below what is in use (its gift): no floor for it, in every field and button
+    const least = quota && !isSuperAdmin.value ? quotaFloor(field.key as QuotaField) : 0
     const value = limits.value[field.key]
     // The super admin has no limits (what it gives is its gift); an agent unlimited as its gift stays saveable as it is
     const keptUnlimited =
@@ -396,7 +397,7 @@ async function submit() {
               <NumberStepper
                 v-model="limits[field.key]"
                 :input-id="`admin-${field.key}`"
-                :min="isSuperAdmin ? 0 : field.least || 0"
+                :min="field.least || 0"
                 :max="field.mine ?? undefined"
                 :fraction-digits="field.key === 'max_total_usage_GB' ? 2 : 0"
                 :suffix="field.suffix"
