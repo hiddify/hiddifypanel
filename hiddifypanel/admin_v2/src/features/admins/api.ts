@@ -59,6 +59,8 @@ export interface AdminLimits {
   /** No traffic limit of its own as the super admin's gift: its parent pays only its share (GB). */
   unlimited_gift?: boolean
   unlimited_share_GB?: number | null
+  /** Of each limit, what the super admin gave it (not out of its parent's quota). */
+  gifts?: Record<QuotaKey, number>
 }
 
 /** Users of an admin and its sub-admins. Online = seen in the last 24 hours. */
@@ -72,6 +74,19 @@ export interface AdminStats {
   quota_used?: Record<QuotaKey, number>
   /** What it has left of each quota (null: no limit of its own). */
   quota_left?: Record<QuotaKey, number | null>
+  /** quota_used in two parts: its own (its users, what it spent) and what it gave its sub-admins. */
+  quota_own?: Record<QuotaKey, number>
+  quota_given?: Record<QuotaKey, number>
+  /** With no limit of its own: the agent above whose quota it spends (quota_left is what is left there). */
+  quota_shared_from?: Partial<Record<QuotaKey, string>>
+  /** quota_given, by sub-admin: what each took (its limit; its use where it has none: by_use). */
+  quota_given_to?: (Record<QuotaKey, number | null> & { name: string; by_use: Record<QuotaKey, boolean>; gift?: boolean })[]
+  /** The super admin's: an agent right under it was given no limit (its given amount is the rest, `+ ∞`). */
+  quota_given_unlimited?: Record<QuotaKey, boolean>
+  /** A quota it shares (no limit of its own): whose it is, its limit and use, and all who spend it (what each used). */
+  quota_shared?: Partial<Record<QuotaKey, { holder: string; unlimited?: boolean; limit: number; used: number; sharers: { name: string; used: number; self: boolean }[] }>>
+  /** Its own users online (online: also its sub-admins' users). */
+  online_own?: number
 }
 
 /** Quotas: a sub-admin's leave its parent's at once. */

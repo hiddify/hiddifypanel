@@ -157,7 +157,17 @@ def _limits(admin: AdminUser) -> dict | None:
         # no traffic limit of its own as the super admin's gift (its parent pays only its share)
         "unlimited_gift": admin.unlimited_gift("max_total_usage_GB"),
         "unlimited_share_GB": round(admin.charge_limit("max_total_usage_GB") or 0, 3) if admin.unlimited_gift("max_total_usage_GB") else None,
+        # of each limit, what the super admin gave it (not out of its parent's quota)
+        "gifts": {key: _gift_of(admin, key) for key in ("max_users", "max_active_users", "max_total_usage_GB")},
     }
+
+
+def _gift_of(admin: AdminUser, key: str) -> float:
+    """The part of its ``key`` limit the super admin gave it (0 with no limit, or no limit as its gift: shown apart)."""
+    limit = admin.quota_limit(key)
+    if limit is None or admin.unlimited_gift(key):
+        return 0
+    return round(min(float(limit), admin.quota_gift(key)), 3)
 
 
 def _usage(admin: AdminUser) -> dict:
@@ -213,6 +223,10 @@ def _tree_stats(admins: list[AdminUser]) -> dict[int, dict]:
     # sub-admins; a sub-admin without a limit of its own passes its use up) and what it has left.
     by_id = {a.id: a for a in admins}
     used: dict[int, dict[str, float]] = {}
+    # the same, in two parts: its own (its users and what it spent) and what it gave its sub-admins
+    own_part: dict[int, dict[str, float]] = {}
+    # and what each sub-admin took of it (its limit, or its use where it has none)
+    given_to: dict[int, list[dict]] = {}
 
     def quota_used(admin_id: int, seen: set[int]) -> dict[str, float]:
         if admin_id in used:
@@ -220,13 +234,20 @@ def _tree_stats(admins: list[AdminUser]) -> dict[int, dict]:
         seen.add(admin_id)
         own = direct[admin_id]
         out = {"max_users": own["q_users"], "max_active_users": own["q_active"], "max_total_usage_GB": own["given"] / 1024**3}
+        own_part[admin_id] = dict(out)
+        given_to[admin_id] = []
         for child in children.get(admin_id, []):
             if child in seen:
                 continue
             child_used = quota_used(child, seen)
+            share: dict = {"name": by_id[child].name, "by_use": {}}
             for key in out:
                 limit = by_id[child].charge_limit(key)  # less what the super admin gave it
-                out[key] += limit if limit is not None else child_used[key]
+                part = limit if limit is not None else child_used[key]
+                out[key] += part
+                share[key] = round(part, 3)
+                share["by_use"][key] = limit is None
+            given_to[admin_id].append(share)
         used[admin_id] = out
         return out
 
@@ -238,17 +259,105 @@ def _tree_stats(admins: list[AdminUser]) -> dict[int, dict]:
         totals[admin.id].pop("q_active", None)
         q = used[admin.id]
         totals[admin.id]["quota_used"] = {k: round(v, 3) for k, v in q.items()}
+        # what is its own and what it gave its sub-admins (the list shows them apart), and its own users online
+        totals[admin.id]["quota_own"] = {k: round(v, 3) for k, v in own_part[admin.id].items()}
+        totals[admin.id]["quota_given"] = {k: round(q[k] - own_part[admin.id][k], 3) for k in q}
+        totals[admin.id]["online_own"] = direct[admin.id]["online"]
+        totals[admin.id]["quota_given_to"] = given_to.get(admin.id, [])
         totals[admin.id]["quota_left"] = {
             k: (None if (limit := admin.quota_limit(k)) is None else round(limit - q[k], 3)) for k in q
         }
+    # The super admin has no quota, but it hands them out: to each agent right under it, its whole limit (none: no
+    # limit, `null`); to each agent further down, what it gave it on top as a gift
+    for admin in admins:
+        if not _is_super(admin):
+            continue
+        keys = list(used[admin.id])
+        given = {k: 0.0 for k in keys}
+        unlimited = {k: False for k in keys}
+        handed: list[dict] = []
+        # its branch: the agents under it, not those under another super admin below it
+        branch: set[int] = set()
+        stack = [admin.id]
+        while stack:
+            for child in children.get(stack.pop(), []):
+                if child not in branch and not _is_super(by_id[child]):
+                    branch.add(child)
+                    stack.append(child)
+        for other in admins:
+            if other.id not in branch:
+                continue
+            direct_child = other.parent_admin_id == admin.id
+            share: dict = {"name": other.name, "by_use": {k: False for k in keys}, "gift": not direct_child}
+            for k in keys:
+                if direct_child:
+                    limit = None if other.unlimited_gift(k) else other.quota_limit(k)
+                    share[k] = None if limit is None else round(float(limit), 3)
+                    if limit is None:
+                        unlimited[k] = True
+                    else:
+                        given[k] += float(limit)
+                else:
+                    part = _gift_of(other, k)
+                    share[k] = part
+                    given[k] += part
+            if direct_child or any(share[k] for k in keys):
+                handed.append(share)
+        totals[admin.id]["quota_given"] = {k: round(v, 3) for k, v in given.items()}
+        totals[admin.id]["quota_given_unlimited"] = unlimited
+        totals[admin.id]["quota_given_to"] = handed
     # An admin without a limit of its own spends the quota of the first one above it that has it: that is what it has
     # left (as the server checks it)
+    sharing: dict[tuple[int, str], list[AdminUser]] = {}
+    holders: dict[int, AdminUser] = {}
     for admin in admins:
         left = totals[admin.id]["quota_left"]
         for k in [k for k, v in left.items() if v is None and admin.quota_limit(k) is None]:
+            if admin.unlimited_gift(k):
+                continue  # no limit as the super admin's gift: beyond its share it spends nobody's quota
             holder = admin.quota_holder(k)
             if holder is not None:
                 left[k] = totals[holder.id]["quota_left"][k] if holder.id in totals else round(holder.quota_limit(k) - holder.quota_used(k), 3)
+                # whose quota it spends: shown as its limit, not as no limit
+                totals[admin.id].setdefault("quota_shared_from", {})[k] = holder.name
+                sharing.setdefault((holder.id, k), []).append(admin)
+                holders[holder.id] = holder
+            else:
+                # no limit up to the super admin: it still spends the (unlimited) quota of the agents above it, the
+                # topmost one under the super admin holding it (none above it: the super admin gave it no limit)
+                root = None
+                above = admin.parent_admin
+                seen: set[int] = set()
+                while above is not None and above.id not in seen and not _is_super(above):
+                    seen.add(above.id)
+                    root = above
+                    if above.unlimited_gift(k):
+                        break
+                    above = above.parent_admin
+                if root is not None:
+                    totals[admin.id].setdefault("quota_shared_from", {})[k] = root.name
+                    sharing.setdefault((root.id, k), []).append(admin)
+                    holders[root.id] = root
+    def own_share(a: AdminUser, sharers: list[AdminUser], k: str) -> float:
+        """What a sharer itself spends of the shared quota: its use, less that of its sub-agents that share it too (they
+        are listed on their own)."""
+        return max(0.0, used[a.id][k] - sum(used[c.id][k] for c in sharers if c.parent_admin_id == a.id and c.id != a.id))
+
+    # Who spends each shared quota together: its holder (its limit and what is used of it) and every one without a limit
+    # of its own that spends it (what each used)
+    for (holder_id, k), sharers in sharing.items():
+        holder = holders[holder_id]
+        unlimited = holder.quota_limit(k) is None
+        limit = 0 if unlimited else holder.quota_limit(k)
+        holder_used = used[holder_id][k] if holder_id in used else holder.quota_used(k)
+        for admin in sharers:
+            totals[admin.id].setdefault("quota_shared", {})[k] = {
+                "holder": holder.name,
+                "unlimited": unlimited,
+                "limit": round(float(limit), 3),
+                "used": round(float(holder_used), 3),
+                "sharers": [{"name": a.name, "used": round(own_share(a, sharers, k), 3), "self": a.id == admin.id} for a in sharers],
+            }
     return totals
 
 
