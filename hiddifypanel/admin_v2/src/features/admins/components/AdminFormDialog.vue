@@ -614,7 +614,8 @@ async function submit() {
   padding: 1rem;
   border-radius: 18px;
   background: var(--ios-card);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  border: 0.5px solid var(--ios-card-edge);
+  box-shadow: var(--ios-card-shadow);
 }
 .ios-card--flush {
   gap: 0;
@@ -714,7 +715,8 @@ async function submit() {
 .admin-caps {
   border-radius: 18px;
   background: var(--ios-card);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  border: 0.5px solid var(--ios-card-edge);
+  box-shadow: var(--ios-card-shadow);
   overflow: hidden;
 }
 .admin-caps__summary {
@@ -732,7 +734,7 @@ async function submit() {
   transition: background-color 0.15s ease;
 }
 .admin-caps__summary:hover:not(:disabled) {
-  background: var(--ios-fill-soft);
+  background: var(--ios-hover);
 }
 .admin-caps__summary:disabled {
   opacity: 0.6;
@@ -836,7 +838,7 @@ async function submit() {
   --p-toggleswitch-checked-hover-background: var(--ios-green);
 }
 .admin-caps__row:hover {
-  background: var(--ios-fill-soft);
+  background: var(--ios-hover);
 }
 .admin-caps__row + .admin-caps__row::before {
   content: '';
@@ -905,7 +907,7 @@ async function submit() {
   transition: background-color 0.15s ease;
 }
 .admin-form__toggle:hover {
-  background: var(--ios-fill-soft);
+  background: var(--ios-hover);
 }
 .admin-form__toggle > .pi-sliders-h {
   flex-shrink: 0;
@@ -1130,6 +1132,10 @@ async function submit() {
   --ios-fill: #f4f6fa;
   --ios-fill-soft: rgba(120, 130, 160, 0.06);
   --ios-field-edge: rgba(60, 70, 100, 0.1);
+  --ios-card-edge: rgba(60, 70, 100, 0.08);
+  --ios-card-shadow: 0 1px 2px rgba(30, 40, 80, 0.04), 0 4px 14px -8px rgba(30, 40, 80, 0.12);
+  /* a row under the mouse: a faint blue tint on the white card (a grey matched the sheet and the card faded into it) */
+  --ios-hover: color-mix(in srgb, #007aff 5%, #ffffff);
   --ios-sep: rgba(60, 60, 67, 0.29);
   --ios-label-2: rgba(60, 60, 67, 0.6);
   --ios-label-3: rgba(60, 60, 67, 0.3);
@@ -1145,6 +1151,9 @@ async function submit() {
   --ios-fill: rgba(118, 118, 128, 0.24);
   --ios-fill-soft: rgba(118, 118, 128, 0.14);
   --ios-field-edge: transparent;
+  --ios-card-edge: rgba(84, 84, 88, 0.35);
+  --ios-card-shadow: none;
+  --ios-hover: rgba(118, 118, 128, 0.16);
   --ios-sep: rgba(84, 84, 88, 0.65);
   --ios-label-2: rgba(235, 235, 245, 0.6);
   --ios-label-3: rgba(235, 235, 245, 0.3);
