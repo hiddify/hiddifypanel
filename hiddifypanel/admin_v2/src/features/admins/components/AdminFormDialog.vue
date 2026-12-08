@@ -1178,7 +1178,10 @@ html .ios-sheet.ios-sheet.p-dialog {
   height: 1.9rem;
   border-radius: 999px;
   color: var(--ios-label-2);
-  background: var(--ios-fill);
+  background: rgba(120, 130, 160, 0.12);
+}
+.ios-sheet .p-dialog-header-actions .p-button:hover {
+  background: rgba(120, 130, 160, 0.2);
 }
 @keyframes ios-sheet-in {
   from {
