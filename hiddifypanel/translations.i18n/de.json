@@ -624,6 +624,7 @@
         "passwordInfo": "Ein sicheres Passwort wird automatisch erstellt. Sie können es direkt nach dem Speichern mit dem Anmelde-Link kopieren.",
         "placement": "Im Team einordnen",
         "superNoLimits": "Super-Admins haben keine Limits.",
+        "trafficUnit": "Traffic-Einheit",
         "upTo": "Bis zu {max} (Ihr Limit)",
         "used": "Verbrauchter Datenverkehr",
         "uuidHint": "Wird automatisch erzeugt. Ändern Sie sie nur, um eine bekannte ID wiederzuverwenden.",

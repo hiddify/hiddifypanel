@@ -624,6 +624,7 @@
                 "passwordInfo": "A secure password is created automatically. You can copy it with the login link right after saving.",
                 "placement": "Place in the Team",
                 "superNoLimits": "Super admins have no limits.",
+                "trafficUnit": "Traffic unit",
                 "upTo": "Up to {max} (your limit)",
                 "used": "Used Traffic",
                 "uuidHint": "Generated automatically. Change it only to reuse a known ID.",

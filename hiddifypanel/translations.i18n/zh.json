@@ -601,6 +601,7 @@
                 "passwordInfo": "安全密码会自动创建。保存后您可以将其与登录链接一起复制。",
                 "placement": "在团队中的位置",
                 "superNoLimits": "超级管理员没有限制。",
+                "trafficUnit": "流量单位",
                 "upTo": "最多 {max}（您的限制）",
                 "used": "已用流量",
                 "uuidHint": "自动生成。仅在需要重用已知 ID 时才修改。",

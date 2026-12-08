@@ -624,6 +624,7 @@
         "passwordInfo": "Er wordt automatisch een veilig wachtwoord aangemaakt. U kunt het direct na het opslaan samen met de inloglink kopiëren.",
         "placement": "Plaats in het team",
         "superNoLimits": "Superbeheerders hebben geen limieten.",
+        "trafficUnit": "Verkeerseenheid",
         "upTo": "Tot {max} (uw limiet)",
         "used": "Gebruikt verkeer",
         "uuidHint": "Automatisch gegenereerd. Wijzig het alleen om een bekende ID opnieuw te gebruiken.",

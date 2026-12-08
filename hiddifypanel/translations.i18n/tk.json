@@ -624,6 +624,7 @@
         "passwordInfo": "Toparda ýerleşdir",
         "placement": "Howpsuz parol awtomatiki döredilýär. Ýatda saklanyndan soň ony giriş salgysy bilen göçürip bilersiňiz.",
         "superNoLimits": "Baş adminleriň çägi ýok.",
+        "trafficUnit": "Trafik birligi",
         "upTo": "Iň köp {max} (siziň çägiňiz)",
         "used": "Ulanylan trafik",
         "uuidHint": "Awtomatiki döredilýär. Diňe belli bir ID-ni täzeden ulanmak üçin üýtgediň.",

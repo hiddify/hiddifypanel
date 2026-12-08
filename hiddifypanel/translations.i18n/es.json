@@ -624,6 +624,7 @@
         "passwordInfo": "Se crea una contraseña segura de forma automática. Puede copiarla junto con el enlace de acceso justo después de guardar.",
         "placement": "Ubicar en el equipo",
         "superNoLimits": "Los superadministradores no tienen límites.",
+        "trafficUnit": "Unidad de tráfico",
         "upTo": "Hasta {max} (su límite)",
         "used": "Tráfico usado",
         "uuidHint": "Se genera automáticamente. Cámbielo solo para reutilizar un ID conocido.",

@@ -601,6 +601,7 @@
                 "passwordInfo": "Uma senha segura é criada automaticamente. Você pode copiá-la com o link de login logo após salvar.",
                 "placement": "Posicionar na equipe",
                 "superNoLimits": "Super administradores não têm limites.",
+                "trafficUnit": "Unidade de tráfego",
                 "upTo": "Até {max} (seu limite)",
                 "used": "Tráfego usado",
                 "uuidHint": "Gerado automaticamente. Altere somente para reutilizar um ID conhecido.",

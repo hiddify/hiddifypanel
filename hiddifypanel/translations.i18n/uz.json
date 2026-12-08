@@ -624,6 +624,7 @@
         "passwordInfo": "Xavfsiz parol avtomatik yaratiladi. Uni saqlagandan soʻng, kirish havolasi bilan birga nusxalashingiz mumkin.",
         "placement": "Jamoadagi oʻrni",
         "superNoLimits": "Super adminlarda limit yoʻq.",
+        "trafficUnit": "Trafik birligi",
         "upTo": "{max} gacha (sizning limitingiz)",
         "used": "Ishlatilgan trafik",
         "uuidHint": "Avtomatik yaratiladi. Faqat maʼlum ID dan qayta foydalanish uchun oʻzgartiring.",

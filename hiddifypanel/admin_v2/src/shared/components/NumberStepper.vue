@@ -96,6 +96,12 @@ function stepBy(dir: 1 | -1) {
   // also while the field is being typed in: the step replaces what was typed
   set(clamp(round((model.value ?? 0) + props.step * dir)))
 }
+
+/** Show the model's value now, also while the admin is typing (the parent changed it on its own, e.g. a new unit). */
+function sync() {
+  text.value = show(model.value)
+}
+defineExpose({ sync })
 </script>
 
 <template>
@@ -138,6 +144,8 @@ function stepBy(dir: 1 | -1) {
       />
       <span v-if="suffix && text" class="nstep__suffix">{{ suffix }}</span>
     </label>
+    <!-- something of the field's own after the number (e.g. a unit switch), outside the label so its clicks stay its own -->
+    <slot name="end" />
     <button
       type="button"
       class="nstep__btn"

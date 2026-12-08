@@ -624,6 +624,7 @@
                 "passwordInfo": "Un mot de passe sécurisé est créé automatiquement. Vous pourrez le copier avec le lien de connexion juste après l'enregistrement.",
                 "placement": "Place dans l'équipe",
                 "superNoLimits": "Les super administrateurs n'ont aucune limite.",
+                "trafficUnit": "Unité de trafic",
                 "upTo": "Jusqu'à {max} (votre limite)",
                 "used": "Trafic utilisé",
                 "uuidHint": "Généré automatiquement. Ne le modifiez que pour réutiliser un identifiant connu.",

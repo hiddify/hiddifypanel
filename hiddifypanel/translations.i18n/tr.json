@@ -624,6 +624,7 @@
         "passwordInfo": "Güvenli bir parola otomatik olarak oluşturulur. Kaydettikten hemen sonra giriş bağlantısıyla birlikte kopyalayabilirsiniz.",
         "placement": "Ekipteki yeri",
         "superNoLimits": "Süper yöneticilerin sınırı yoktur.",
+        "trafficUnit": "Trafik birimi",
         "upTo": "En çok {max} (sınırınız)",
         "used": "Kullanılan trafik",
         "uuidHint": "Otomatik oluşturulur. Yalnızca bilinen bir kimliği yeniden kullanmak için değiştirin.",

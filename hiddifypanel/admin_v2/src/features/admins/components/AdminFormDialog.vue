@@ -12,10 +12,11 @@ import TreeSelect from 'primevue/treeselect'
 import type { TreeNode } from 'primevue/treenode'
 import { apiErrorMessage } from '@/core/api/client'
 import NumberStepper from '@/shared/components/NumberStepper.vue'
+import TrafficInput from '@/shared/components/TrafficInput.vue'
+import { trafficText } from '@/shared/utils/traffic-unit'
 import AdditionalConfigsEditor from '@/shared/components/AdditionalConfigsEditor.vue'
 import DefaultOutboundSelect from '@/features/admins/components/DefaultOutboundSelect.vue'
 import { cleanConfigRows, configRowProblem, type AdditionalConfig } from '@/shared/utils/additional-configs'
-import { unitLabel } from '@/shared/utils/format-metrics'
 import ResetModePicker from '@/features/users/components/package/ResetModePicker.vue'
 import { relativeDays, sizeText } from '@/features/users/format'
 import type { UserMode } from '@/features/users/api'
@@ -206,7 +207,7 @@ const limitFields = computed(() =>
       { key: 'max_online_users', icon: 'pi pi-wifi', optional: true, suffix: '' },
       { key: 'max_active_users', icon: 'pi pi-bolt', optional: false, suffix: '' },
       { key: 'max_users', icon: 'pi pi-users', optional: false, suffix: '' },
-      { key: 'max_total_usage_GB', icon: 'pi pi-arrow-right-arrow-left', optional: true, suffix: unitLabel('GB') },
+      { key: 'max_total_usage_GB', icon: 'pi pi-arrow-right-arrow-left', optional: true, suffix: '' },
     ] as const
   ).map((field) => {
     const quota = (QUOTA_KEYS as readonly string[]).includes(field.key)
@@ -386,18 +387,29 @@ async function submit() {
           <div class="admin-form__limits">
             <div v-for="field in limitFields" :key="field.key" class="admin-form__field">
               <label :for="`admin-${field.key}`" class="admin-form__limit-label"><i :class="field.icon" />{{ t(`admins.limit.${field.key}`) }}</label>
-              <NumberStepper
+              <!-- the traffic: GB or TB, the unit following the number (TrafficInput); the value stays in GB -->
+              <TrafficInput
+                v-if="field.key === 'max_total_usage_GB'"
                 v-model="limits[field.key]"
                 :input-id="`admin-${field.key}`"
                 :min="field.least || 0"
                 :max="field.mine ?? undefined"
-                :fraction-digits="field.key === 'max_total_usage_GB' ? 2 : 0"
+                :placeholder="t('admins.form.noLimit')"
+                :invalid="field.invalid"
+                :disabled="busy"
+              />
+              <NumberStepper
+                v-else
+                v-model="limits[field.key]"
+                :input-id="`admin-${field.key}`"
+                :min="field.least || 0"
+                :max="field.mine ?? undefined"
                 :suffix="field.suffix"
                 :placeholder="field.optional ? t('admins.form.noLimit') : ''"
                 :invalid="field.invalid"
                 :disabled="busy"
               />
-              <small v-if="field.mine !== null" class="text-muted-color" :class="{ 'admin-form__error': field.invalid }">{{ t('admins.form.upTo', { max: field.mine }) }}</small>
+              <small v-if="field.mine !== null" class="text-muted-color" :class="{ 'admin-form__error': field.invalid }">{{ t('admins.form.upTo', { max: field.key === 'max_total_usage_GB' ? trafficText(field.mine) : field.mine }) }}</small>
               <small v-else-if="field.optional" class="text-muted-color">{{ t('admins.form.emptyNoLimit') }}</small>
             </div>
           </div>

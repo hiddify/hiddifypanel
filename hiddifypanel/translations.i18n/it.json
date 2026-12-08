@@ -624,6 +624,7 @@
         "passwordInfo": "Una password sicura viene creata automaticamente. È possibile copiarla insieme al link di accesso subito dopo il salvataggio.",
         "placement": "Posizione nel team",
         "superNoLimits": "I super amministratori non hanno limiti.",
+        "trafficUnit": "Unità di traffico",
         "upTo": "Fino a {max} (il tuo limite)",
         "used": "Traffico utilizzato",
         "uuidHint": "Generato automaticamente. Modificarlo solo per riutilizzare un ID noto.",
