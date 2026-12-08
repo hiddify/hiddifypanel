@@ -140,10 +140,11 @@ onMounted(() => open(target.value))
   opacity: 0;
 }
 @media (max-width: 991px) {
-  /* Edge to edge under the topbar: no border, radius, margin or padding. */
+  /* Edge to edge under the topbar: no border, radius, margin or padding. In the installed app the topbar is taller by
+     the status bar (--safe-top): the frame starts below it and is that much shorter. */
   .legacy-frame {
-    height: calc(100vh - 4rem);
-    height: calc(100dvh - 4rem);
+    height: calc(100vh - 4rem - var(--safe-top, 0px));
+    height: calc(100dvh - 4rem - var(--safe-top, 0px));
     min-height: 0;
     margin: 0;
     border: 0;
@@ -156,7 +157,7 @@ onMounted(() => open(target.value))
 /* While a classic page is framed on mobile, the shell drops its padding and footer around it. */
 @media (max-width: 991px) {
   .layout-wrapper .layout-main-container:has(.legacy-frame) {
-    padding: 4rem 0 0 0;
+    padding: calc(4rem + var(--safe-top, 0px)) 0 0 0;
   }
   .layout-main-container:has(.legacy-frame) .layout-main {
     padding: 0;
