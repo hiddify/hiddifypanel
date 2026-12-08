@@ -15,6 +15,10 @@ from hiddifypanel.proxy_v3 import outbounds as ob
 from .schema import PanelHostSchema, RegisterInputSchema, RegisterOutputSchema, RegisterUsersInputSchema
 
 
+#: A node's copy of a user: not its quota marks (this panel's, User.quota_free_*), nor its outbound choice
+USER_EXCLUDE = {"preferred_outbound_slug", "quota_free_traffic", "quota_free_user", "quota_free_active"}
+
+
 class RegisterApi(MethodView):
     decorators = [login_required(roles={Role.super_admin}, node_auth=True)]
 
@@ -64,9 +68,10 @@ class RegisterApi(MethodView):
             with steplog.step(reg, "parent", "store the node's admins, users and domains", admins=len(panel_data.admin_users), users=len(panel_data.users), domains=len(panel_data.domains)):
                 # The admins' traffic counters are this panel's (it adds the nodes' usage to them): a node's copy would set them back.
                 # Roles and permissions are this panel's too: a node's account 1 is a super admin there, an agent here.
-                admin_exclude = {"default_outbound_slug", "usage_mode", "current_usage_GB", "start_date", "last_reset_time", "mode", "capabilities", "can_add_admin"}
+                # The quota counts and the super admin's gifts (spent traffic, gift_*, a user's quota_free_*) are this panel's too.
+                admin_exclude = {"default_outbound_slug", "usage_mode", "current_usage_GB", "start_date", "last_reset_time", "mode", "capabilities", "can_add_admin", "spent_traffic", "gift_users", "gift_active_users", "gift_traffic", "gift_unlimited_traffic", "unlimited_share_traffic"}
                 AdminUser.bulk_register([a.model_dump(exclude=admin_exclude) for a in panel_data.admin_users], commit=False)
-                User.bulk_register([u.model_dump(exclude={"preferred_outbound_slug"}) for u in panel_data.users], commit=False)
+                User.bulk_register([u.model_dump(exclude=USER_EXCLUDE) for u in panel_data.users], commit=False)
                 Domain.bulk_register(panel_data.domains, remove=True, commit=False, force_child_unique_id=child.unique_id)
                 db.session.commit()
         except Exception as err:  # noqa: BLE001
@@ -149,7 +154,7 @@ class RegisterUsersApi(MethodView):
             abort(403, "Unauthorized")
         with steplog.step(reg, "parent", "store users of the node that were missing here", users=len(data.users)):
             try:
-                User.bulk_register([u.model_dump(exclude={"preferred_outbound_slug"}) for u in data.users], commit=True)
+                User.bulk_register([u.model_dump(exclude=USER_EXCLUDE) for u in data.users], commit=True)
             except Exception as err:  # noqa: BLE001
                 db.session.rollback()
                 logger.exception(f"[register {reg or '-'} parent] storing the node's missing users failed")

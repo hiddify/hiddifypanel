@@ -5,11 +5,11 @@ import json
 from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import BigInteger, Date, DateTime, Enum, ForeignKey, String, Text, event
-from sqlalchemy.orm import DynamicMapped, Mapped, mapped_column, relationship, validates
+from sqlalchemy import BigInteger, Date, DateTime, Enum, ForeignKey, String, Text, case, event, func
+from sqlalchemy.orm import DynamicMapped, Mapped, Session, mapped_column, relationship, validates
 
 from hiddifypanel.database import db
-from hiddifypanel.models.admin import AdminUser
+from hiddifypanel.models.admin import AdminMode, AdminUser, marking_gifts, quota_marks_restoring
 from hiddifypanel.models.base_account import BaseAccount
 from hiddifypanel.models.reset_mode import UserMode, days_to_reset, package_mode_dic, should_reset  # noqa: F401 (re-exported)
 from hiddifypanel.models.role import Role
@@ -61,6 +61,12 @@ class User(BaseAccount):
     last_reset_time: Mapped[datetime.date | None] = mapped_column(Date, default=datetime.date.today())
     added_by: Mapped[int | None] = mapped_column(ForeignKey("admin_user.id"), default=1)
     max_ips: Mapped[int] = mapped_column(default=100)
+    #: What of this user counts against nobody's quota: the bytes of its limit the super admin gave (it has no limits)
+    #: or an admin's reset of its owner freed (``quota_free_traffic``, used first: a reset or a delete uses it up), and
+    #: the user itself / it being on (the super admin created, moved or turned it on). See AdminUser._quota_used_map.
+    quota_free_traffic: Mapped[int | None] = mapped_column(BigInteger, default=0, nullable=True)
+    quota_free_user: Mapped[bool | None] = mapped_column(default=False, nullable=True)
+    quota_free_active: Mapped[bool | None] = mapped_column(default=False, nullable=True)
     details: DynamicMapped[UserDetail] = relationship(
         "UserDetail",
         cascade="all,delete",
@@ -151,12 +157,50 @@ class User(BaseAccount):
     def user_should_reset(self) -> bool:
         return should_reset(self.mode, self.start_date, self.last_reset_time)
 
+    @staticmethod
+    def free_after_limit(free: int, old_limit: int, new_limit: int, usage: int, *, gift: bool) -> int:
+        """The free part of a limit (quota_free_traffic) once it goes from ``old_limit`` to ``new_limit``: the super
+        admin's raise (``gift``) is its gift and its lowering comes off its gift first; anyone else's lowering comes off
+        their own share first; and what the user already used of the free part stays free. (free_after_limit_sql: the
+        same in SQL, for a bulk change.)"""
+        new_free = free + (new_limit - old_limit if gift else 0)
+        return max(0, min(new_free, new_limit), min(free, usage))
+
+    @classmethod
+    def free_after_limit_sql(cls, new_limit, *, gift: bool):
+        """free_after_limit as SQL for an UPDATE that sets usage_limit to ``new_limit`` (an expression of the old row:
+        put this assignment before usage_limit's, MySQL gives a later SET the values the earlier ones wrote)."""
+        free = func.coalesce(cls.quota_free_traffic, 0)
+        usage = func.coalesce(cls.current_usage, 0)
+        new_free = free + (new_limit - func.coalesce(cls.usage_limit, 0)) if gift else free
+        capped = case((new_free > new_limit, new_limit), else_=new_free)
+        used_free = case((free < usage, free), else_=usage)
+        return case((capped > used_free, capped), else_=used_free)
+
+    def reset_cost(self, used: int | None = None) -> int:
+        """How much more its owner's traffic quota counts once ``used`` bytes of its usage (all of it by default) are
+        wiped by an admin's reset or renew (spend_traffic): the free part of its limit is used first."""
+        used = int(self.current_usage or 0) if used is None else int(used)
+        limit, free = int(self.usage_limit or 0), int(getattr(self, "quota_free_traffic", 0) or 0)
+        free_after = free - min(free, used)
+        return max(0, limit - free_after) + max(0, used - free) - max(0, limit - free)
+
+    def counted_limit(self) -> int:
+        """The bytes of its limit that count against its owner's traffic quota (not the free part)."""
+        return max(0, (self.usage_limit or 0) - (self.quota_free_traffic or 0))
+
+    @classmethod
+    def counted_limit_sql(cls):
+        """counted_limit as SQL."""
+        free = func.coalesce(cls.quota_free_traffic, 0)
+        return case((cls.usage_limit > free, cls.usage_limit - free), else_=0)
+
     def reset_usage_by_admin(self) -> None:
         """An admin resets this user's usage (a reset or a renew): what it used stays given out by its admin
         (max_total_usage_GB), so the admin gives that traffic again. The periodic resets do not come here."""
         from .admin import AdminUser
 
-        AdminUser.spend_traffic(self.added_by, self.current_usage or 0)
+        AdminUser.spend_traffic(self, self.current_usage or 0, regive=True)
         self.reset_usage()
 
     def reset_usage(self, commit: bool = False):
@@ -203,7 +247,7 @@ class User(BaseAccount):
         if not self.deleted and not hutils.node.is_child():
             from .admin import AdminUser
 
-            AdminUser.spend_traffic(self.added_by, self.current_usage or 0)
+            AdminUser.spend_traffic(self, self.current_usage or 0, regive=False)
         if drivers:
             user_driver.remove_client(self)
         super().remove(commit=commit)
@@ -308,6 +352,13 @@ class User(BaseAccount):
 
             _set_preferred_outbound(dbuser, Outbound.id_by_slug(row.preferred_outbound_slug))
 
+        # The quota marks as they were, after the fields above: only from a restore or a node sync (bulk_register), never
+        # from an API call (a client sending back what it read would undo the bookkeeping)
+        if quota_marks_restoring():
+            for mark in ("quota_free_traffic", "quota_free_user", "quota_free_active"):
+                if getattr(row, mark) is not None:
+                    setattr(dbuser, mark, getattr(row, mark))
+
         if row.last_online is not None:
             dbuser.last_online = row.last_online
         if row.last_modified_time is not None:
@@ -354,6 +405,9 @@ class User(BaseAccount):
             is_active=self.is_active,
             enable=self.enable,
             deleted=bool(self.deleted),
+            quota_free_traffic=self.quota_free_traffic or 0,
+            quota_free_user=bool(self.quota_free_user),
+            quota_free_active=bool(self.quota_free_active),
             **({"preferred_outbound_slug": slug} if (slug := _preferred_outbound_slug(self)) else {}),
         )
 
@@ -424,3 +478,101 @@ def on_user_insert(mapper, connection, target):
 def on_user_update(mapper, connection, target):
     """Bump last_modified_time on any ORM attribute change (admin edits, usage via ORM, etc.)."""
     target.last_modified_time = datetime.datetime.now()
+
+
+# ---------------------------------------------------------------- the quota marks (User.quota_free_*)
+# Set once per flush, from each user's final state (owner, limit, usage, on or not) against the last flushed one: what
+# the super admin gives an agent's user (it has no limits) counts against nobody's quota, and taking it back (a lower
+# limit, a delete, turning it off, ending) takes the mark back. Not while accounts are written as they were (a restore,
+# a node sync, a deleted agent's users moving up: AdminUser.quota_marks_off): their marks come with them.
+
+_STATE = ("enable", "usage_limit", "current_usage", "package_days", "start_date", "mode", "deleted", "added_by")
+
+
+def _keep_old_value(_target, value, _oldvalue, _initiator):
+    return value
+
+
+# The old value of each field the marks compare is loaded when it changes (also on a row read before a commit)
+for _name in _STATE:
+    event.listen(getattr(User, _name), "set", _keep_old_value, active_history=True, retval=True)
+
+
+class _Before:
+    """A user as it was at the last flush (the changed fields' old values), for its properties (is_active)."""
+
+    def __init__(self, user: User, old: dict):
+        self._user, self._old = user, old
+
+    def __getattr__(self, name):
+        if name in self._old:
+            return self._old[name]
+        attr = getattr(type(self._user), name, None)
+        if isinstance(attr, property):
+            return attr.fget(self)
+        return getattr(self._user, name)
+
+
+def _is_super(admin_id: int | None) -> bool:
+    owner = db.session.get(AdminUser, admin_id or 1)
+    return owner is not None and owner.mode == AdminMode.super_admin
+
+
+def _mark_new(user: User) -> None:
+    """The super admin creates it for an agent: none of it counts there."""
+    if _is_super(user.added_by):
+        return  # its own users: no quota counts them
+    user.quota_free_user = True
+    limit = user.usage_limit if user.usage_limit is not None else User.__table__.c.usage_limit.default.arg
+    user.quota_free_traffic = int(limit or 0)
+
+
+def _mark_changed(user: User, gift: bool) -> None:
+    from sqlalchemy import inspect as sa_inspect
+
+    attrs = sa_inspect(user).attrs
+    old = {}
+    for name in _STATE:
+        hist = attrs[name].history
+        if hist.deleted:
+            old[name] = hist.deleted[0]
+    if not old:
+        return
+    if old.get("deleted") and not user.deleted:
+        # back from deleted (an upsert of its uuid): as a new user, the super admin's gift or counted again
+        if gift:
+            _mark_new(user)
+        else:
+            user.quota_free_user, user.quota_free_traffic, user.quota_free_active = False, 0, False
+        return
+    before = _Before(user, old)
+    if "added_by" in old and old["added_by"] != user.added_by and gift and not _is_super(user.added_by):
+        user.quota_free_user = True  # the super admin gives the new owner this user: none of it counts there
+        user.quota_free_traffic = max(user.usage_limit or 0, user.quota_free_traffic or 0)
+        user.quota_free_active = False
+        return
+    if "usage_limit" in old and old["usage_limit"] is not None and user.usage_limit is not None:
+        # the free part is already less what a reset in this change used (spend_traffic)
+        user.quota_free_traffic = User.free_after_limit(user.quota_free_traffic or 0, int(old["usage_limit"]), int(user.usage_limit), user.current_usage or 0, gift=gift)
+    was_on, is_on = before.is_active, user.is_active
+    if not user.enable:
+        user.quota_free_active = False  # off: on again counts (unless the super admin does it)
+    elif is_on and not was_on:
+        user.quota_free_active = gift  # back on (turned on, days, data, a reset): the super admin's gift, or it counts
+
+
+@event.listens_for(Session, "before_flush")
+def _quota_marks(session, _flush_context, _instances) -> None:
+    users_new = [o for o in session.new if isinstance(o, User)]
+    users_dirty = [o for o in session.dirty if isinstance(o, User)]
+    if not (users_new or users_dirty) or quota_marks_restoring():
+        return
+    gift = marking_gifts()
+    with session.no_autoflush:
+        if gift:
+            for user in users_new:
+                if not user.deleted:
+                    _mark_new(user)
+        for user in users_dirty:
+            if not user.deleted and session.is_modified(user, include_collections=False):
+                _mark_changed(user, gift)
