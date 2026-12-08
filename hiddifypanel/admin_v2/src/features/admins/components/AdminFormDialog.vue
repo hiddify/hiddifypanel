@@ -647,7 +647,7 @@ async function submit() {
 .admin-form :deep(.p-textarea),
 .admin-form :deep(.p-treeselect),
 .admin-form :deep(.nstep) {
-  border-color: transparent;
+  border-color: var(--ios-field-edge);
   border-radius: 12px;
   background: var(--ios-fill);
   box-shadow: none;
@@ -674,6 +674,7 @@ async function submit() {
 .admin-form :deep(.nstep__btn) {
   color: var(--ios-blue);
   border-color: transparent;
+  border-inline-color: transparent;
   background: transparent;
   transition:
     background-color 0.15s ease,
@@ -1122,10 +1123,13 @@ async function submit() {
 /* The sheet itself (the Dialog is teleported to <body>, so not scoped): the iOS system colours for the form inside,
    the grouped background, a large radius, and the iOS spring as it opens */
 .ios-sheet {
-  --ios-bg: #f2f2f7;
+  /* light: a very light, slightly cool white (iOS's own #f2f2f7 grey read dark next to the panel's light blue), and
+     fields barely filled, their edge kept by a faint hairline (--ios-field-edge) */
+  --ios-bg: #f7f8fc;
   --ios-card: #ffffff;
-  --ios-fill: rgba(118, 118, 128, 0.12);
-  --ios-fill-soft: rgba(118, 118, 128, 0.07);
+  --ios-fill: #f4f6fa;
+  --ios-fill-soft: rgba(120, 130, 160, 0.06);
+  --ios-field-edge: rgba(60, 70, 100, 0.1);
   --ios-sep: rgba(60, 60, 67, 0.29);
   --ios-label-2: rgba(60, 60, 67, 0.6);
   --ios-label-3: rgba(60, 60, 67, 0.3);
@@ -1140,6 +1144,7 @@ async function submit() {
   --ios-card: #2c2c2e;
   --ios-fill: rgba(118, 118, 128, 0.24);
   --ios-fill-soft: rgba(118, 118, 128, 0.14);
+  --ios-field-edge: transparent;
   --ios-sep: rgba(84, 84, 88, 0.65);
   --ios-label-2: rgba(235, 235, 245, 0.6);
   --ios-label-3: rgba(235, 235, 245, 0.3);
