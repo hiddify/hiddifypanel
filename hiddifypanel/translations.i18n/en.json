@@ -590,6 +590,7 @@
                 "advancedHint": "Under {name}",
                 "alias": "Sign-in Username",
                 "aliasHint": "With a username they sign in with username + password, and shared links carry no ID.",
+                "atLeast": "At least {min} (already in use)",
                 "canAddAdmin": "Can Add Sub-admins",
                 "canAddAdminHint": "Lets this admin create agents of its own, within its limits.",
                 "capabilities": "Permissions",

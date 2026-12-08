@@ -3,14 +3,15 @@
  * A traffic amount: a NumberStepper with a GB / TB switch in it. The value (v-model) is always in GB.
  *
  * Smart: after the number is changed (typed, or stepped with − / +), it moves to the unit it reads best in, once the
- * admin pauses: 1000 GB becomes 1 TB, 1500 GB 1.5 TB, 0.5 TB 500 GB. A unit picked by hand is kept until the number
+ * admin pauses: 1024 GB becomes 1 TB, 1536 GB 1.5 TB, 0.5 TB 512 GB. A unit picked by hand is kept until the number
  * changes again. A value that comes from outside (another admin opened) is shown in its best unit at once.
+ * Under it, the amount in the unit it reads best in when that is another one: 0.5 GB is 512 MB, 2048 TB is 2 PB.
  */
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import NumberStepper from '@/shared/components/NumberStepper.vue'
 import { unitLabel } from '@/shared/utils/format-metrics'
-import { bestTrafficUnit, GB_PER_TB, type TrafficUnit } from '@/shared/utils/traffic-unit'
+import { bestTrafficUnit, GB_PER_TB, trafficReadout, type TrafficUnit } from '@/shared/utils/traffic-unit'
 
 const props = defineProps<{
   /** In GB. */
@@ -21,6 +22,8 @@ const props = defineProps<{
   invalid?: boolean
   disabled?: boolean
   inputId?: string
+  /** As NumberStepper's (off: a typed value outside min / max stays, and the form says why). */
+  clampOnBlur?: boolean
 }>()
 const gb = defineModel<number | null>({ default: null })
 const { t } = useI18n()
@@ -75,9 +78,17 @@ watch(gb, (value) => {
 })
 
 onBeforeUnmount(() => window.clearTimeout(settle))
+
+/** The amount in another unit when it reads better there (0.5 GB: 512 MB; 2048 TB: 2 PB); nothing when it is the same. */
+const readout = computed(() => {
+  if (gb.value === null || gb.value <= 0) return null
+  const r = trafficReadout(gb.value)
+  return r.unit === unit.value ? null : r.text
+})
 </script>
 
 <template>
+  <div class="ti">
   <NumberStepper
     ref="stepper"
     v-model="shown"
@@ -89,6 +100,7 @@ onBeforeUnmount(() => window.clearTimeout(settle))
     :placeholder="placeholder"
     :invalid="invalid"
     :disabled="disabled"
+    :clamp-on-blur="clampOnBlur"
   >
     <template #end>
       <!-- the unit: an iOS segmented control, its thumb sliding to the chosen one -->
@@ -111,9 +123,28 @@ onBeforeUnmount(() => window.clearTimeout(settle))
       </div>
     </template>
   </NumberStepper>
+  <!-- what the number means in the unit it reads best in, e.g. "= 512 MB" -->
+  <small v-if="readout" class="ti__readout" dir="ltr">= {{ readout }}</small>
+  </div>
 </template>
 
 <style scoped>
+.ti {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+/* at the end of the field, where its unit switch is (flex-end follows the reading direction) */
+.ti__readout {
+  align-self: flex-end;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-primary-color);
+  background: color-mix(in srgb, var(--p-primary-color) 10%, transparent);
+}
 .tu {
   position: relative;
   flex: none;

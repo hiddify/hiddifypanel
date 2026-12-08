@@ -590,6 +590,7 @@
         "advancedHint": "Bajo {name}",
         "alias": "Nombre de usuario para iniciar sesión",
         "aliasHint": "Con un nombre de usuario, inicia sesión con nombre de usuario y contraseña, y los enlaces compartidos no llevan el ID.",
+        "atLeast": "Al menos {min} (ya en uso)",
         "canAddAdmin": "Puede agregar subadministradores",
         "canAddAdminHint": "Permite que este administrador cree sus propios agentes, dentro de sus límites.",
         "capabilities": "Permisos",

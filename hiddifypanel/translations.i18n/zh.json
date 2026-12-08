@@ -573,6 +573,7 @@
                 "advancedHint": "在 {name} 之下",
                 "alias": "登录用户名",
                 "aliasHint": "设置用户名后，他们使用用户名 + 密码登录，分享的链接中不包含 ID。",
+                "atLeast": "至少 {min}（已在使用）",
                 "canAddAdmin": "可添加子管理员",
                 "canAddAdminHint": "允许该管理员在其限制范围内创建自己的代理。",
                 "configs": "该管理员用户的配置",

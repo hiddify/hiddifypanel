@@ -590,6 +590,7 @@
         "advancedHint": "Sotto {name}",
         "alias": "Nome utente di accesso",
         "aliasHint": "Con un nome utente si accede con nome utente + password e i link condivisi non contengono l'ID.",
+        "atLeast": "Almeno {min} (già in uso)",
         "canAddAdmin": "Può aggiungere sub-amministratori",
         "canAddAdminHint": "Consente a questo amministratore di creare propri agenti, entro i suoi limiti.",
         "capabilities": "Permessi",

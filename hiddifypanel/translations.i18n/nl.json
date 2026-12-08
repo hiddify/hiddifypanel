@@ -590,6 +590,7 @@
         "advancedHint": "Onder {name}",
         "alias": "Gebruikersnaam voor aanmelden",
         "aliasHint": "Met een gebruikersnaam melden ze zich aan met gebruikersnaam + wachtwoord en bevatten gedeelde links geen ID.",
+        "atLeast": "Minstens {min} (al in gebruik)",
         "canAddAdmin": "Kan subbeheerders toevoegen",
         "canAddAdminHint": "Laat deze beheerder eigen agenten aanmaken, binnen zijn limieten.",
         "capabilities": "Machtigingen",

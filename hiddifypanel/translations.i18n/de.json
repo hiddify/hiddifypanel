@@ -590,6 +590,7 @@
         "advancedHint": "Unter {name}",
         "alias": "Benutzername für die Anmeldung",
         "aliasHint": "Mit einem Benutzernamen melden sie sich mit Benutzername und Passwort an, und geteilte Links enthalten keine ID.",
+        "atLeast": "Mindestens {min} (bereits in Verwendung)",
         "canAddAdmin": "Darf Unteradmins hinzufügen",
         "canAddAdminHint": "Erlaubt diesem Admin, im Rahmen seiner Limits eigene Agenten zu erstellen.",
         "capabilities": "Berechtigungen",

@@ -590,6 +590,7 @@
         "advancedHint": "{name} astynda",
         "alias": "Giriş ulanyjy ady",
         "aliasHint": "Ulanyjy ady bilen olar ulanyjy ady + parol bilen girýär we paýlaşylan salgylarda ID bolmaýar.",
+        "atLeast": "Iň az {min} (eýýäm ulanylýar)",
         "canAddAdmin": "Kömekçi adminleri goşup biler",
         "canAddAdminHint": "Bu admine çäkleriniň içinde öz agentlerini döretmäge rugsat berýär.",
         "capabilities": "Rugsatlar",

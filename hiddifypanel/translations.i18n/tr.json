@@ -590,6 +590,7 @@
         "advancedHint": "{name} altında",
         "alias": "Giriş kullanıcı adı",
         "aliasHint": "Kullanıcı adıyla kullanıcı adı + parola ile giriş yaparlar ve paylaşılan bağlantılarda kimlik bulunmaz.",
+        "atLeast": "En az {min} (zaten kullanımda)",
         "canAddAdmin": "Alt yönetici ekleyebilir",
         "canAddAdminHint": "Bu yöneticinin, sınırları dahilinde kendi temsilcilerini oluşturmasına izin verir.",
         "capabilities": "İzinler",

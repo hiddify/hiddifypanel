@@ -590,6 +590,7 @@
         "advancedHint": "{name} ostida",
         "alias": "Kirish uchun foydalanuvchi nomi",
         "aliasHint": "Foydalanuvchi nomi bilan ular foydalanuvchi nomi + parol orqali kiradi, ulashilgan havolalarda esa ID boʻlmaydi.",
+        "atLeast": "Kamida {min} (allaqachon ishlatilmoqda)",
         "canAddAdmin": "Quyi admin qoʻsha oladi",
         "canAddAdminHint": "Bu adminga oʻz limitlari doirasida oʻz agentlarini yaratishga ruxsat beradi.",
         "capabilities": "Ruxsatlar",

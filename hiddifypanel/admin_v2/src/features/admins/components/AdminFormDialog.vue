@@ -204,7 +204,6 @@ const uuidError = computed(() => !editing.value && !UUID_RE.test(uuid.value.trim
 const limitFields = computed(() =>
   (
     [
-      { key: 'max_online_users', icon: 'pi pi-wifi', optional: true, suffix: '' },
       { key: 'max_active_users', icon: 'pi pi-bolt', optional: false, suffix: '' },
       { key: 'max_users', icon: 'pi pi-users', optional: false, suffix: '' },
       { key: 'max_total_usage_GB', icon: 'pi pi-arrow-right-arrow-left', optional: true, suffix: '' },
@@ -217,7 +216,7 @@ const limitFields = computed(() =>
     const tooHigh = mine !== null && (value === null ? field.optional : value > mine + 1e-9)
     const tooLow = value !== null && least > 0 && value + 1e-9 < least
     const missing = !field.optional && value === null
-    return { ...field, mine, least, invalid: tooHigh || tooLow || missing }
+    return { ...field, mine, least, tooLow, invalid: tooHigh || tooLow || missing }
   }),
 )
 const configs = ref<AdditionalConfig[]>([])
@@ -246,7 +245,9 @@ async function submit() {
   if (!targetIsSuper.value) {
     payload.max_users = limits.value.max_users ?? DEFAULT_LIMIT
     payload.max_active_users = limits.value.max_active_users ?? DEFAULT_LIMIT
-    payload.max_online_users = limits.value.max_online_users ?? 0
+    // Max Online Users is no longer in the form (never enforced): an edit leaves it as it is; a new admin gets what
+    // it always got, the creator's own (the server refuses no limit under a creator that has one)
+    if (!props.admin) payload.max_online_users = limits.value.max_online_users ?? 0
     payload.max_total_usage_GB = limits.value.max_total_usage_GB ?? 0
     payload.usage_mode = usageMode.value
     if (resetUsage.value) payload.reset_usage = true
@@ -397,6 +398,7 @@ async function submit() {
                 :placeholder="t('admins.form.noLimit')"
                 :invalid="field.invalid"
                 :disabled="busy"
+                :clamp-on-blur="false"
               />
               <NumberStepper
                 v-else
@@ -406,10 +408,15 @@ async function submit() {
                 :max="field.mine ?? undefined"
                 :suffix="field.suffix"
                 :placeholder="field.optional ? t('admins.form.noLimit') : ''"
+                :clamp-on-blur="false"
                 :invalid="field.invalid"
                 :disabled="busy"
               />
-              <small v-if="field.mine !== null" class="text-muted-color" :class="{ 'admin-form__error': field.invalid }">{{ t('admins.form.upTo', { max: field.key === 'max_total_usage_GB' ? trafficText(field.mine) : field.mine }) }}</small>
+              <!-- below what its users already use: shown, not silently raised (typing 1 used to become 203 on leaving) -->
+              <small v-if="field.tooLow" class="admin-form__error">{{
+                t('admins.form.atLeast', { min: field.key === 'max_total_usage_GB' ? trafficText(field.least) : field.least })
+              }}</small>
+              <small v-else-if="field.mine !== null" class="text-muted-color" :class="{ 'admin-form__error': field.invalid }">{{ t('admins.form.upTo', { max: field.key === 'max_total_usage_GB' ? trafficText(field.mine) : field.mine }) }}</small>
               <small v-else-if="field.optional" class="text-muted-color">{{ t('admins.form.emptyNoLimit') }}</small>
             </div>
           </div>

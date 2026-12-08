@@ -590,6 +590,7 @@
         "advancedHint": "{name} altında",
         "alias": "Giriş istifadəçi adı",
         "aliasHint": "İstifadəçi adı olduqda istifadəçi adı + parolla daxil olurlar və paylaşılan keçidlərdə ID olmur.",
+        "atLeast": "Ən azı {min} (artıq istifadədədir)",
         "canAddAdmin": "Alt admin əlavə edə bilər",
         "canAddAdminHint": "Bu adminə öz limitləri daxilində öz agentlərini yaratmağa imkan verir.",
         "capabilities": "İcazələr",

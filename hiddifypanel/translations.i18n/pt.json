@@ -573,6 +573,7 @@
                 "advancedHint": "Sob {name}",
                 "alias": "Nome de usuário de login",
                 "aliasHint": "Com um nome de usuário, entram com usuário + senha, e os links compartilhados não terão o ID.",
+                "atLeast": "Pelo menos {min} (já em uso)",
                 "canAddAdmin": "Pode adicionar subadministradores",
                 "canAddAdminHint": "Permite que este administrador crie seus próprios agentes, dentro dos seus limites.",
                 "configs": "Configs para os usuários deste administrador",

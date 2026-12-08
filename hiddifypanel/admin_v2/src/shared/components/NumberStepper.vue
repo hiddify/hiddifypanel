@@ -23,8 +23,12 @@ const props = withDefaults(
     invalid?: boolean
     disabled?: boolean
     inputId?: string
+    /** Bring a typed value outside min / max back into them when the field is left (on by default). Off: the typed
+     *  value stays as it is and the form shows why it is not allowed (a silent change read as a bug: 1 typed became
+     *  203). The − / + buttons keep within min / max either way. */
+    clampOnBlur?: boolean
   }>(),
-  { min: undefined, max: undefined, step: 1, fractionDigits: 0, suffix: '', placeholder: '', inputId: undefined },
+  { min: undefined, max: undefined, step: 1, fractionDigits: 0, suffix: '', placeholder: '', inputId: undefined, clampOnBlur: true },
 )
 const model = defineModel<number | null>({ default: null })
 
@@ -85,7 +89,7 @@ function set(value: number | null) {
 
 function onBlur() {
   editing.value = false
-  set(model.value === null ? null : clamp(round(model.value)))
+  set(model.value === null ? null : props.clampOnBlur ? clamp(round(model.value)) : round(model.value))
 }
 
 const atMin = computed(() => props.min !== undefined && model.value !== null && model.value <= props.min)
