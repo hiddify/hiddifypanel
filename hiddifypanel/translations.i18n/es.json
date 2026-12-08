@@ -663,6 +663,7 @@
         "sharedLeft": "Quedan {left}",
         "sharedNote": "Sin límite propio: gasta la cuota de {name} junto con los demás que la comparten.",
         "sharedUnlimitedNote": "Sin límite propio: comparte con los demás la cuota de {name}, que tampoco tiene límite.",
+        "sharedNoteAbove": "Sin límite propio: gasta, junto con los demás, la cuota de un agente por encima de usted.",
         "givenNote": "Lo que este agente dio a sus subadministradores de su propia cuota: sus límites, o su uso si no tienen. Su medidor de arriba cuenta solo lo que queda. Los regalos del superadministrador no se incluyen.",
         "superGivenNote": "Lo que repartió el superadministrador: los límites completos de los agentes justo debajo (∞: sin límite) y sus regalos a agentes más abajo.",
         "giftTag": "Regalo",

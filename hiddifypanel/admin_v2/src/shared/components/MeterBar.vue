@@ -15,10 +15,28 @@
     <span class="mbar__text"><span ref="measure" class="mbar__text-in">{{ text }}</span></span>
     <!-- Same text, clipped to the filled part, in the fill's contrast color -->
     <span class="mbar__fill" :style="{ width: `${percent}%` }">
-      <span class="mbar__text mbar__text--on-fill">{{ text }}</span>
+      <span class="mbar__text mbar__text--on-fill"><span class="mbar__text-in">{{ text }}</span></span>
     </span>
   </div>
 </template>
+
+<script lang="ts">
+/** One observer for every bar that fits its text (not one each: a long list has hundreds of bars). */
+const fitters = new WeakMap<Element, () => void>()
+let sizes: ResizeObserver | null = null
+function watchSize(el: Element, refit: () => void) {
+  sizes ??= new ResizeObserver((entries) => {
+    for (const entry of entries) fitters.get(entry.target)?.()
+  })
+  fitters.set(el, refit)
+  sizes.observe(el)
+}
+function unwatchSize(el: Element | null) {
+  if (!el) return
+  fitters.delete(el)
+  sizes?.unobserve(el)
+}
+</script>
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -58,7 +76,11 @@ function refit() {
   const box = root.value
   const text = measure.value
   if (!box || !text) return
-  const pad = parseFloat(getComputedStyle(text.parentElement!).paddingLeft) + parseFloat(getComputedStyle(text.parentElement!).paddingRight)
+  // (its padding, read once: it changes only with the badge room)
+  if (pad < 0) {
+    const style = getComputedStyle(text.parentElement!)
+    pad = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
+  }
   const room = box.clientWidth - pad
   // its whole width at full size (it is drawn at the current fit; scrollWidth: also what is cut off)
   const natural = text.scrollWidth / scale.value
@@ -66,23 +88,26 @@ function refit() {
   const next = Math.max(MIN_FIT, Math.min(1, Math.floor((room / natural) * 100) / 100))
   if (next !== scale.value) scale.value = next
 }
-let observer: ResizeObserver | null = null
+let pad = -1
 onMounted(() => {
   if (!props.fit) return
   refit()
-  observer = new ResizeObserver(() => refit())
-  if (root.value) observer.observe(root.value)
+  if (root.value) watchSize(root.value, refit)
   // (its own size changes too when the font arrives)
-  if (measure.value) observer.observe(measure.value)
+  if (measure.value) watchSize(measure.value, refit)
 })
 watch(
   () => [props.text, props.reserveEnd],
   () => {
     scale.value = 1
+    pad = -1
     void nextTick(refit)
   },
 )
-onBeforeUnmount(() => observer?.disconnect())
+onBeforeUnmount(() => {
+  unwatchSize(root.value)
+  unwatchSize(measure.value)
+})
 
 const tone = computed(() => {
   if (props.zeroLimit && props.max === 0) return 'danger'

@@ -663,6 +663,7 @@
         "sharedLeft": "{left} over",
         "sharedNote": "Geen eigen limiet: verbruikt samen met de anderen het quotum van {name}.",
         "sharedUnlimitedNote": "Geen eigen limiet: deelt met de anderen het quotum van {name}, dat ook geen limiet heeft.",
+        "sharedNoteAbove": "Geen eigen limiet: verbruikt samen met de anderen het quotum van een agent boven u.",
         "givenNote": "Wat deze agent zijn subbeheerders uit het eigen quotum gaf: hun limieten, of hun verbruik als ze er geen hebben. De eigen meter hierboven telt alleen de rest. Cadeaus van de superbeheerder tellen niet mee.",
         "superGivenNote": "Wat de superbeheerder uitdeelde: de volledige limieten van de agenten direct eronder (∞: geen limiet) en cadeaus aan agenten verder omlaag.",
         "giftTag": "Cadeau",

@@ -663,6 +663,7 @@
                 "sharedLeft": "{left} left",
                 "sharedNote": "No limit of its own: it spends {name}'s quota, together with the others that share it.",
                 "sharedUnlimitedNote": "No limit of its own: it shares {name}'s traffic, which has no limit either, with the others under it.",
+                "sharedNoteAbove": "No limit of its own: it spends the quota of an agent above you, together with the others that share it.",
                 "givenNote": "What this agent gave its sub-agents out of its own quota: their limits, or their use where they have none. Its own meter above counts only what is left. Gifts from the super admin are not in it.",
                 "superGivenNote": "What the super admin handed out: the whole limits of the agents right under it (∞: no limit), and its gifts to agents further down.",
                 "giftTag": "Gift",

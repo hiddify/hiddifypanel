@@ -6,10 +6,10 @@
       <div class="meter__bar">
         <!-- its card: what it counts, the number, and what is used, the limit and what is left -->
         <MeterTip class="meter__tip" :tone="row.key" :title="row.label" :value="row.text" :note="row.note" :facts="row.facts">
-          <MeterBar :used="row.used" :max="row.max" :text="row.text" :label="row.label" :size="large ? 'lg' : 'md'" :zero-limit="split" :variant="row.key === 'online' ? 'count' : undefined" :reserve-end="!!row.gift || !!row.shared" fit />
+          <MeterBar :used="row.used" :max="row.max" :text="row.text" :label="row.label" :size="large ? 'lg' : 'md'" :zero-limit="split || (row.key !== 'traffic' && !!limits)" :variant="row.key === 'online' ? 'count' : undefined" :reserve-end="!!row.gift || !!row.shared" fit />
         </MeterTip>
         <!-- No limit of its own: it spends the quota of an agent above it (its limit shown is what is left there) -->
-        <MeterTip v-if="row.shared" class="meter__badge meter__badge--shared" tone="shared" :title="t('admins.meter.sharedTitle')" :label="row.label" :label-tone="row.key" :value="row.shared.value" :note="row.shared.note" :items="row.shared.items" keep-order>
+        <MeterTip v-if="row.shared" class="meter__badge meter__badge--shared" tone="shared" :title="t('admins.meter.sharedTitle')" :label="row.label" :label-tone="row.key" :value="row.shared.value" :note="row.shared.note" :items="row.shared.items" :extra="row.shared.more" :more-text="(n: number) => t('admins.meter.more', { n })" :close-label="t('common.close')" keep-order>
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <path d="M8 2.2 11.6 6H9.2v3.4a2.6 2.6 0 0 1-2.6 2.6H4v-1.9h2.6a.7.7 0 0 0 .7-.7V6H4.4Z" />
           </svg>
@@ -76,8 +76,8 @@ function trafficText(used: number, max: number | null | undefined): string {
 }
 
 function countText(used: number, max: number | null | undefined): string {
-  // (apart, 0 left for itself is 0, not no limit)
-  return `${formatCount(used)} / ${max ? formatCount(max) : max === 0 && split.value ? '0' : '∞'}`
+  // (a count limit of 0 is a limit of nothing, not no limit; only traffic 0 means no limit)
+  return `${formatCount(used)} / ${max ? formatCount(max) : max === 0 && !!props.limits ? '0' : '∞'}`
 }
 
 /** Apart, its own meter is against what is left for itself: its limit less what it gave its sub-admins (500 GB, 250
@@ -174,7 +174,8 @@ const FIELD: Partial<Record<'online' | 'active' | 'total' | 'traffic', QuotaKey>
 function sharedFrom(key: QuotaKey): string | null {
   const from = props.stats.quota_shared_from?.[key]
   const reach = props.stats.quota_left?.[key] != null || !!props.stats.quota_shared?.[key]?.unlimited
-  return from && props.limits && !props.limits[key] && reach ? from : null
+  // ('': an agent above the viewer, not named)
+  return from != null && props.limits && !props.limits[key] && reach ? from : null
 }
 
 /** It shares a quota that has no limit (no agent above it has one): its meter stays "no limit". */
@@ -194,7 +195,7 @@ function limitOf(key: QuotaKey, fallback: number): number | null | undefined {
 function factsOf(key: 'online' | 'active' | 'total' | 'traffic', used: number, max: number | null | undefined): MeterTipFact[] {
   if (key === 'online') return []
   const fmt = (v: number) => (key === 'traffic' ? gb(v) : formatCount(v))
-  const limited = !!max || (max === 0 && split.value)
+  const limited = !!max || (max === 0 && (split.value || (key !== 'traffic' && !!props.limits)))
   const field = FIELD[key]!
   // apart: its whole limit, what of it went to its sub-agents, and what is left for itself (its meter's limit)
   const given = split.value && limited ? (props.stats.quota_given?.[field] ?? 0) : 0
@@ -210,25 +211,34 @@ function factsOf(key: 'online' | 'active' | 'total' | 'traffic', used: number, m
 }
 
 /** Its card: `980 GB left`, `No limit of its own: it spends Full's quota` (null with a limit of its own). */
-function sharedText(key: 'online' | 'active' | 'total' | 'traffic'): { value: string; note: string; items: MeterTipItem[] } | null {
+function sharedText(key: 'online' | 'active' | 'total' | 'traffic'): { value: string; note: string; items: MeterTipItem[]; more: number } | null {
   const field = FIELD[key]
   const from = field && sharedFrom(field)
-  if (!field || !from) return null
+  if (!field || from == null) return null
   const fmt = (v: number) => (field === 'max_total_usage_GB' ? gb(v) : formatCount(v))
   const left = Math.max(0, props.stats.quota_left?.[field] ?? 0)
   // who it is shared with: first the one whose quota it is (what is used of its limit), then each one that spends it
   const shared = props.stats.quota_shared?.[field]
   const unlimited = !!shared?.unlimited
   // (no limit: the bars show each one's part of what is used there)
-  const whole = shared ? (unlimited ? shared.used : shared.limit) : 0
+  // (the holder above the viewer: not named, its limit and use not known; the bars: each one's part of all theirs)
+  const seen = !!shared?.holder
+  const theirs = shared ? shared.sharers.reduce((sum, sub) => sum + sub.used, 0) : 0
+  const whole = shared ? (!seen ? theirs : unlimited ? (shared.used ?? 0) : (shared.limit ?? 0)) : 0
+  const holderRow: MeterTipItem[] =
+    shared && seen
+      ? [
+          {
+            name: shared.holder!,
+            value: field === 'max_total_usage_GB' ? trafficText(shared.used ?? 0, unlimited ? null : shared.limit) : countText(shared.used ?? 0, unlimited ? null : shared.limit),
+            ratio: unlimited ? 0 : (shared.limit ?? 0) > 0 ? Math.min(1, (shared.used ?? 0) / shared.limit!) : 0,
+            tag: t('admins.meter.quotaOwner'),
+          },
+        ]
+      : []
   const items: MeterTipItem[] = shared
     ? [
-        {
-          name: shared.holder,
-          value: field === 'max_total_usage_GB' ? trafficText(shared.used, unlimited ? null : shared.limit) : countText(shared.used, unlimited ? null : shared.limit),
-          ratio: unlimited ? 0 : shared.limit > 0 ? Math.min(1, shared.used / shared.limit) : 0,
-          tag: t('admins.meter.quotaOwner'),
-        },
+        ...holderRow,
         ...shared.sharers.map((sub) => ({
           name: sub.name,
           value: fmt(sub.used),
@@ -237,8 +247,8 @@ function sharedText(key: 'online' | 'active' | 'total' | 'traffic'): { value: st
         })),
       ]
     : []
-  if (unlimited) return { value: t('admins.form.noLimit'), note: t('admins.meter.sharedUnlimitedNote', { name: from }), items }
-  return { value: t('admins.meter.sharedLeft', { left: fmt(left) }), note: t('admins.meter.sharedNote', { name: from }), items }
+  const note = !from ? t('admins.meter.sharedNoteAbove') : t(unlimited ? 'admins.meter.sharedUnlimitedNote' : 'admins.meter.sharedNote', { name: from })
+  return { value: unlimited ? t('admins.form.noLimit') : t('admins.meter.sharedLeft', { left: fmt(left) }), note, items, more: shared?.more ?? 0 }
 }
 
 /** Its card: `1 of 100`, the part of its limit the super admin gave it (null with none). */

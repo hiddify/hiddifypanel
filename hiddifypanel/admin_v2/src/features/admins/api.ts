@@ -84,7 +84,7 @@ export interface AdminStats {
   /** The super admin's: an agent right under it was given no limit (its given amount is the rest, `+ ∞`). */
   quota_given_unlimited?: Record<QuotaKey, boolean>
   /** A quota it shares (no limit of its own): whose it is, its limit and use, and all who spend it (what each used). */
-  quota_shared?: Partial<Record<QuotaKey, { holder: string; unlimited?: boolean; limit: number; used: number; sharers: { name: string; used: number; self: boolean }[] }>>
+  quota_shared?: Partial<Record<QuotaKey, { holder: string | null; unlimited?: boolean; limit: number | null; used: number | null; sharers: { name: string; used: number; self: boolean }[]; more?: number }>>
   /** Its own users online (online: also its sub-admins' users). */
   online_own?: number
 }

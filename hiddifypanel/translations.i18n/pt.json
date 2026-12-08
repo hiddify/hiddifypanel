@@ -646,6 +646,7 @@
                 "sharedLeft": "Restam {left}",
                 "sharedNote": "Sem limite próprio: gasta a cota de {name} junto com os outros que a compartilham.",
                 "sharedUnlimitedNote": "Sem limite próprio: divide com os outros a cota de {name}, que também não tem limite.",
+                "sharedNoteAbove": "Sem limite próprio: gasta, junto com os outros, a cota de um agente acima de você.",
                 "givenNote": "O que este agente deu aos seus sub-admins da própria cota: os limites deles, ou o uso se não tiverem. O medidor acima conta só o que resta. Presentes do super admin não entram aqui.",
                 "superGivenNote": "O que o super admin distribuiu: os limites inteiros dos agentes logo abaixo (∞: sem limite) e seus presentes a agentes mais abaixo.",
                 "giftTag": "Presente",

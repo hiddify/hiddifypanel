@@ -663,6 +663,7 @@
         "sharedLeft": "{left} übrig",
         "sharedNote": "Kein eigenes Limit: verbraucht zusammen mit den anderen das Kontingent von {name}.",
         "sharedUnlimitedNote": "Kein eigenes Limit: teilt sich mit den anderen das Kontingent von {name}, das ebenfalls kein Limit hat.",
+        "sharedNoteAbove": "Kein eigenes Limit: verbraucht zusammen mit den anderen das Kontingent eines Agenten über Ihnen.",
         "givenNote": "Was dieser Agent seinen Sub-Admins aus dem eigenen Kontingent gegeben hat: ihre Limits, oder ihren Verbrauch, wenn sie keins haben. Die eigene Anzeige oben zählt nur den Rest. Geschenke des Super-Admins sind nicht enthalten.",
         "superGivenNote": "Was der Super-Admin vergeben hat: die ganzen Limits der Agenten direkt unter ihm (∞: kein Limit) und seine Geschenke an Agenten weiter unten.",
         "giftTag": "Geschenk",

@@ -663,6 +663,7 @@
         "sharedLeft": "{left} qalıb",
         "sharedNote": "Öz limiti yoxdur: digərləri ilə birlikdə {name} kvotasından istifadə edir.",
         "sharedUnlimitedNote": "Öz limiti yoxdur: digərləri ilə birlikdə {name} kvotasını bölüşür, onun da limiti yoxdur.",
+        "sharedNoteAbove": "Öz limiti yoxdur: digərləri ilə birlikdə sizdən yuxarıdakı agentin kvotasından istifadə edir.",
         "givenNote": "Bu agentin öz kvotasından alt adminlərinə verdiyi: onların limitləri, limit yoxdursa istifadələri. Yuxarıdakı göstərici yalnız qalanı sayır. Super adminin hədiyyələri daxil deyil.",
         "superGivenNote": "Super adminin verdikləri: birbaşa altındakı agentlərin tam limitləri (∞: limitsiz) və daha aşağıdakı agentlərə hədiyyələri.",
         "giftTag": "Hədiyyə",

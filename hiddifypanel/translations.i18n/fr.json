@@ -663,6 +663,7 @@
                 "sharedLeft": "{left} restant",
                 "sharedNote": "Pas de limite propre : il consomme le quota de {name}, avec ceux qui le partagent.",
                 "sharedUnlimitedNote": "Pas de limite propre : il partage avec les autres le quota de {name}, qui n'a pas de limite non plus.",
+                "sharedNoteAbove": "Pas de limite propre : il consomme, avec les autres, le quota d'un agent au-dessus de vous.",
                 "givenNote": "Ce que cet agent a donné à ses sous-admins sur son propre quota : leurs limites, ou leur usage s'ils n'en ont pas. Sa jauge ci-dessus ne compte que le reste. Les cadeaux du super admin n'y sont pas.",
                 "superGivenNote": "Ce que le super admin a distribué : les limites entières des agents juste en dessous (∞ : sans limite) et ses cadeaux aux agents plus bas.",
                 "giftTag": "Cadeau",

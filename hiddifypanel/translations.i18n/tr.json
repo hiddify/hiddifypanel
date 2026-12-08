@@ -663,6 +663,7 @@
         "sharedLeft": "{left} kaldı",
         "sharedNote": "Kendi limiti yok: paylaşan diğerleriyle birlikte {name} kotasını harcar.",
         "sharedUnlimitedNote": "Kendi limiti yok: diğerleriyle birlikte {name} kotasını paylaşır, onun da limiti yok.",
+        "sharedNoteAbove": "Kendi limiti yok: diğerleriyle birlikte sizin üstünüzdeki bir ajanın kotasını harcar.",
         "givenNote": "Bu ajanın kendi kotasından alt yöneticilerine verdiği: limitleri, limitleri yoksa kullanımları. Yukarıdaki göstergesi yalnızca kalanı sayar. Süper yöneticinin hediyeleri dahil değildir.",
         "superGivenNote": "Süper yöneticinin dağıttıkları: hemen altındaki ajanların tüm limitleri (∞: limitsiz) ve daha alttaki ajanlara hediyeleri.",
         "giftTag": "Hediye",

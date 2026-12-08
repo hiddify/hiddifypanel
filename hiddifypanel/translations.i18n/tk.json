@@ -663,6 +663,7 @@
         "sharedLeft": "{left} galdy",
         "sharedNote": "Öz çägi ýok: beýlekiler bilen bilelikde {name} kwotasyny harçlaýar.",
         "sharedUnlimitedNote": "Öz çägi ýok: beýlekiler bilen {name} kwotasyny paýlaşýar, onuň hem çägi ýok.",
+        "sharedNoteAbove": "Öz çägi ýok: beýlekiler bilen bilelikde sizden ýokarky agentiň kwotasyny harçlaýar.",
         "givenNote": "Bu agentiň öz kwotasyndan kiçi adminlerine berenleri: olaryň çäkleri, çägi ýok bolsa ulanyşy. Ýokarky ölçeg diňe galanyny sanaýar. Super adminiň sowgatlary girmeýär.",
         "superGivenNote": "Super adminiň berenleri: göni aşagyndaky agentleriň doly çäkleri (∞: çäksiz) we has aşakdaky agentlere sowgatlary.",
         "giftTag": "Sowgat",

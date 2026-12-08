@@ -11,7 +11,7 @@
     :aria-expanded="open"
     @pointerenter="onEnter"
     @pointerleave="onLeave"
-    @pointerdown="byPointer = true"
+    @pointerdown="onPress"
     @click.stop="onClick"
     @focus="onFocus"
     @blur="onBlur"
@@ -133,6 +133,7 @@
               <span class="mtip__amount">{{ item.value }}</span>
               <span class="mtip__track" aria-hidden="true"><span class="mtip__track-fill" :style="{ width: `${Math.round(item.ratio * 100)}%` }" /></span>
             </li>
+            <li v-if="extra" class="mtip__more-row mtip__more-note">{{ moreText?.(extra) }}</li>
           </ul>
           <p class="mtip__note">{{ note }}</p>
         </div>
@@ -196,6 +197,8 @@ const props = defineProps<{
   facts?: MeterTipFact[]
   /** The sheet's close button, for screen readers. */
   closeLabel?: string
+  /** Lines the server left out of the list (counted in "+N more"). */
+  extra?: number
   /** Keep the items in the order given (else the most first). */
   keepOrder?: boolean
 }>()
@@ -203,7 +206,7 @@ const props = defineProps<{
 const MAX_ITEMS = 6
 const sorted = computed(() => (props.keepOrder ? [...(props.items ?? [])] : [...(props.items ?? [])].sort((a, b) => b.ratio - a.ratio)))
 const shown = computed(() => sorted.value.slice(0, sorted.value.length > MAX_ITEMS ? MAX_ITEMS - 1 : MAX_ITEMS))
-const hidden = computed(() => sorted.value.length - shown.value.length)
+const hidden = computed(() => sorted.value.length - shown.value.length + (props.extra ?? 0))
 
 /** The whole list in a sheet (the card closes; Esc, a tap outside or the close button closes the sheet). */
 const sheet = ref(false)
@@ -303,6 +306,12 @@ function onLeave(e: PointerEvent) {
   window.clearTimeout(leaveTimer)
   leaveTimer = window.setTimeout(hide, 120)
 }
+/** What pressed it last (mouse, touch, pen). */
+let lastPress = ''
+function onPress(e: PointerEvent) {
+  byPointer = true
+  lastPress = e.pointerType
+}
 /** Focus leaving the anchor closes the card, unless it went into the card (its "+N more" button). */
 function onBlur(e: FocusEvent) {
   const to = e.relatedTarget as Node | null
@@ -315,7 +324,8 @@ function onFocus() {
 /** A tap (touch, pen) opens and closes it; a mouse already opened it on hover. */
 function onClick(e: MouseEvent) {
   byPointer = false
-  if ((e as PointerEvent).pointerType === 'mouse') return show()
+  // (older Safari sends a click without pointerType: the press before it tells)
+  if (((e as PointerEvent).pointerType || lastPress) === 'mouse') return show()
   if (open.value) hide()
   else show()
 }
@@ -650,6 +660,10 @@ onBeforeUnmount(() => {
 }
 .mtip__more-row {
   padding-inline-start: 2.05rem;
+}
+.mtip__more-note {
+  font-size: 0.72rem;
+  color: var(--mtip-muted);
 }
 /* "+3 more": a small tinted button that opens the whole list */
 .mtip__more {
