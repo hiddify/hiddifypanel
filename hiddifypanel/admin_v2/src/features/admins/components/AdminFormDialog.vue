@@ -396,7 +396,7 @@ async function submit() {
               <NumberStepper
                 v-model="limits[field.key]"
                 :input-id="`admin-${field.key}`"
-                :min="field.least || 0"
+                :min="isSuperAdmin ? 0 : field.least || 0"
                 :max="field.mine ?? undefined"
                 :fraction-digits="field.key === 'max_total_usage_GB' ? 2 : 0"
                 :suffix="field.suffix"
