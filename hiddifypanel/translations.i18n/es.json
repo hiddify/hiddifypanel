@@ -3116,7 +3116,7 @@
       "enabled": "Activada",
       "everythingElse": "Todo lo demás va aquí",
       "followsDefaults": "Usa las listas integradas, que se actualizan con las actualizaciones",
-      "howto": "Las salidas se revisan de arriba abajo: el tráfico sale por la primera que incluye su sitio. La última salida activada es la predeterminada y recibe todo lo demás. Arrastre o use las flechas para cambiar el orden.",
+      "howto": "Las salidas se revisan de arriba abajo: el tráfico sale por la primera que incluye su sitio. La última salida activada es la predeterminada y recibe todo lo demás. Arrastre para cambiar el orden.",
       "idle": "Sin uso",
       "idleHint": "No tiene sitios, geosites ni rule-sets, por lo que nada pasa por ella. Edítela para agregar algunos, o muévala al final para que sea la predeterminada.",
       "list": {
@@ -3155,8 +3155,6 @@
         "xray_outbound": "Su propio outbound de xray (JSON); hiddify-core llega a él a través de un puente Socks local"
       },
       "more": "Más acciones",
-      "moveDown": "Mover hacia abajo",
-      "moveUp": "Mover hacia arriba",
       "notChanged": "Sin cambios",
       "nowDefault": "{name} es ahora la predeterminada",
       "off": "Desactivada",

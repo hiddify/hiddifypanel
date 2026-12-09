@@ -3116,7 +3116,7 @@
       "enabled": "Attivato",
       "everythingElse": "Tutto il resto passa da qui",
       "followsDefaults": "Usa gli elenchi integrati, aggiornati con gli aggiornamenti",
-      "howto": "Gli outbound vengono controllati dall'alto in basso: il traffico esce dal primo che elenca il suo sito. L'ultimo outbound attivato è quello predefinito e riceve tutto il resto. Trascinare o usare le frecce per cambiare l'ordine.",
+      "howto": "Gli outbound vengono controllati dall'alto in basso: il traffico esce dal primo che elenca il suo sito. L'ultimo outbound attivato è quello predefinito e riceve tutto il resto. Trascinare per cambiare l'ordine.",
       "idle": "Non utilizzato",
       "idleHint": "Non ha siti, geosite né rule-set, quindi nulla passa da qui. Modificarlo per aggiungerne, oppure spostarlo in fondo per renderlo quello predefinito.",
       "list": {
@@ -3155,8 +3155,6 @@
         "xray_outbound": "Un proprio outbound xray (JSON); hiddify-core lo raggiunge tramite un bridge Socks locale"
       },
       "more": "Altre azioni",
-      "moveDown": "Sposta giù",
-      "moveUp": "Sposta su",
       "notChanged": "Non modificato",
       "nowDefault": "{name} è ora quello predefinito",
       "off": "Disattivato",

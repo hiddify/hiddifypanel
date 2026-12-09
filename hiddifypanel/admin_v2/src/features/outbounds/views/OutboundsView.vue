@@ -67,9 +67,14 @@
           <div class="ob-row__order">
             <span
               class="ob-row__handle"
+              role="button"
+              tabindex="0"
               :aria-label="t('outbounds.drag')"
+              aria-keyshortcuts="ArrowUp ArrowDown"
               v-tooltip.top="rowDrag.lifted.value === null ? t('outbounds.drag') : ''"
               @pointerdown="!busy && rowDrag.start($event, o.id, rows.map((r) => r.id))"
+              @keydown.up.prevent="!busy && i > 0 && move(o, -1)"
+              @keydown.down.prevent="!busy && i < rows.length - 1 && move(o, 1)"
             ><i class="pi pi-bars" /></span>
             <span class="ob-row__n">{{ i + 1 }}</span>
             <!-- (there for the whole drag; shown, and which way, by data-dir: set on the element as the place changes) -->
@@ -121,8 +126,6 @@
               @update:model-value="(v: boolean) => toggleEnabled(o, v)"
             />
             <div class="ob-row__actions">
-              <Button icon="pi pi-arrow-up" class="ob-row__step" text rounded size="small" severity="secondary" :disabled="busy || i === 0" :aria-label="t('outbounds.moveUp')" v-tooltip.top="t('outbounds.moveUp')" @click="move(o, -1)" />
-              <Button icon="pi pi-arrow-down" class="ob-row__step" text rounded size="small" severity="secondary" :disabled="busy || i === rows.length - 1" :aria-label="t('outbounds.moveDown')" v-tooltip.top="t('outbounds.moveDown')" @click="move(o, 1)" />
               <Button icon="pi pi-pencil" text rounded size="small" :aria-label="t('common.edit')" v-tooltip.top="t('common.edit')" @click="openEdit(o)" />
               <Button icon="pi pi-ellipsis-v" text rounded size="small" severity="secondary" :aria-label="t('outbounds.more')" aria-haspopup="true" @click="openMenu($event, o)" />
             </div>
@@ -581,6 +584,11 @@ html[dir='rtl'] .ob-row--default {
 .ob-row__handle {
   touch-action: none; /* a drag on the handle moves the row, not the page */
 }
+/* (the keyboard moves a row with the arrow keys on its handle) */
+.ob-row__handle:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 1px;
+}
 .ob-row__handle:active {
   cursor: grabbing;
 }
@@ -768,7 +776,7 @@ html[dir='rtl'] .ob-row__body {
     padding-inline: 0.4rem 0.75rem;
     border-radius: 14px;
   }
-  /* Phones: the handle is dragged with a finger (the same smooth drag); the ↑/↓ buttons go */
+  /* Phones: the handle is dragged with a finger (the same smooth drag) */
   .ob-row__handle {
     width: 2rem;
     height: 2.75rem;
@@ -778,9 +786,6 @@ html[dir='rtl'] .ob-row__body {
   .ob-row__order {
     flex-direction: column;
     gap: 0.2rem;
-  }
-  .ob-row__step {
-    display: none;
   }
   .ob-row__dir {
     inset-inline-start: 1.85rem;

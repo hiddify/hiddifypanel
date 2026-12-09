@@ -2486,7 +2486,7 @@
             "enabled": "已启用",
             "everythingElse": "其余所有流量走这里",
             "followsDefaults": "使用内置列表，升级时更新",
-            "howto": "出站按从上到下的顺序检查：流量从第一个列出其站点的出站发出。最后一个已启用的出站是默认出站，接收其余所有流量。拖动或使用箭头更改顺序。",
+            "howto": "出站按从上到下的顺序检查：流量从第一个列出其站点的出站发出。最后一个已启用的出站是默认出站，接收其余所有流量。拖动以更改顺序。",
             "idle": "未使用",
             "idleHint": "它没有站点、geosite 或 rule-set，因此没有流量经过它。请编辑添加，或将其移到末尾使其成为默认出站。",
             "list": {
@@ -2525,8 +2525,6 @@
                 "xray_outbound": "您自己的 xray outbound (JSON)；hiddify-core 通过本地 Socks 桥接访问它"
             },
             "more": "更多操作",
-            "moveDown": "下移",
-            "moveUp": "上移",
             "notChanged": "未更改",
             "nowDefault": "{name} 现在是默认出站",
             "off": "关闭",

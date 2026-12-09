@@ -3116,7 +3116,7 @@
       "enabled": "Etkin",
       "everythingElse": "Geri kalan her şey buraya gider",
       "followsDefaults": "Yükseltmede güncellenen yerleşik listeleri kullanır",
-      "howto": "Çıkışlar yukarıdan aşağıya denetlenir: trafik, sitesini listeleyen ilk çıkıştan çıkar. Etkin olan son çıkış varsayılandır ve geri kalan her şeyi alır. Sırayı değiştirmek için sürükleyin veya okları kullanın.",
+      "howto": "Çıkışlar yukarıdan aşağıya denetlenir: trafik, sitesini listeleyen ilk çıkıştan çıkar. Etkin olan son çıkış varsayılandır ve geri kalan her şeyi alır. Sırayı değiştirmek için sürükleyin.",
       "idle": "Kullanılmıyor",
       "idleHint": "Hiç sitesi, geosite'ı veya kural kümesi yok, bu yüzden hiçbir şey ondan geçmiyor. Eklemek için düzenleyin veya varsayılan yapmak için sona taşıyın.",
       "list": {
@@ -3155,8 +3155,6 @@
         "xray_outbound": "Kendi xray çıkışınız (JSON); hiddify-core ona yerel bir Socks köprüsüyle ulaşır"
       },
       "more": "Diğer işlemler",
-      "moveDown": "Aşağı taşı",
-      "moveUp": "Yukarı taşı",
       "notChanged": "Değişmedi",
       "nowDefault": "{name} artık varsayılan",
       "off": "Kapalı",

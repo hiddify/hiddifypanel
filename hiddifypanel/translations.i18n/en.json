@@ -3177,7 +3177,7 @@
             "enabled": "Enabled",
             "everythingElse": "Everything else goes here",
             "followsDefaults": "Uses the built-in lists, updated on upgrade",
-            "howto": "Outbounds are checked from top to bottom: traffic goes out through the first one that lists its site. The last enabled outbound is the default and gets everything else. Drag or use the arrows to change the order.",
+            "howto": "Outbounds are checked from top to bottom: traffic goes out through the first one that lists its site. The last enabled outbound is the default and gets everything else. Drag to change the order.",
             "idle": "Not Used",
             "idleHint": "It has no sites, geosites or rule-sets, so nothing goes through it. Edit it to add some, or move it to the end to make it the default.",
             "list": {
@@ -3216,8 +3216,6 @@
                 "xray_outbound": "Your own xray outbound (JSON); hiddify-core reaches it through a local Socks bridge"
             },
             "more": "More Actions",
-            "moveDown": "Move Down",
-            "moveUp": "Move Up",
             "notChanged": "Not Changed",
             "nowDefault": "{name} is now the default",
             "off": "Off",

@@ -3116,7 +3116,7 @@
       "enabled": "Ingeschakeld",
       "everythingElse": "Al het andere gaat hierheen",
       "followsDefaults": "Gebruikt de ingebouwde lijsten, bijgewerkt bij upgrades",
-      "howto": "Uitgaande verbindingen worden van boven naar beneden gecontroleerd: het verkeer gaat uit via de eerste die zijn site vermeldt. De laatste ingeschakelde uitgaande verbinding is de standaard en krijgt al het andere. Sleep of gebruik de pijlen om de volgorde te wijzigen.",
+      "howto": "Uitgaande verbindingen worden van boven naar beneden gecontroleerd: het verkeer gaat uit via de eerste die zijn site vermeldt. De laatste ingeschakelde uitgaande verbinding is de standaard en krijgt al het andere. Sleep om de volgorde te wijzigen.",
       "idle": "Niet gebruikt",
       "idleHint": "Hij heeft geen sites, geosites of rule-sets, dus er gaat niets doorheen. Bewerk hem om er toe te voegen, of verplaats hem naar het einde om hem de standaard te maken.",
       "list": {
@@ -3155,8 +3155,6 @@
         "xray_outbound": "Uw eigen xray-outbound (JSON); hiddify-core bereikt het via een lokale Socks-brug"
       },
       "more": "Meer acties",
-      "moveDown": "Omlaag verplaatsen",
-      "moveUp": "Omhoog verplaatsen",
       "notChanged": "Niet gewijzigd",
       "nowDefault": "{name} is nu de standaard",
       "off": "Uit",

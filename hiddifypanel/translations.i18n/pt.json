@@ -2441,7 +2441,7 @@
             "enabled": "Ativado",
             "everythingElse": "Todo o resto vai para cá",
             "followsDefaults": "Usa as listas integradas, atualizadas a cada upgrade",
-            "howto": "Os outbounds são verificados de cima para baixo: o tráfego sai pelo primeiro que listar o site. O último outbound ativado é o padrão e recebe todo o resto. Arraste ou use as setas para alterar a ordem.",
+            "howto": "Os outbounds são verificados de cima para baixo: o tráfego sai pelo primeiro que listar o site. O último outbound ativado é o padrão e recebe todo o resto. Arraste para alterar a ordem.",
             "idle": "Não utilizado",
             "idleHint": "Não tem sites, geosites nem rule-sets, então nada passa por ele. Edite-o para adicionar alguns ou mova-o para o final para torná-lo o padrão.",
             "list": {
@@ -2480,8 +2480,6 @@
                 "xray_outbound": "Seu próprio outbound do xray (JSON); o hiddify-core o acessa por uma ponte Socks local"
             },
             "more": "Mais ações",
-            "moveDown": "Mover para baixo",
-            "moveUp": "Mover para cima",
             "notChanged": "Não alterado",
             "nowDefault": "{name} agora é o padrão",
             "off": "Desativado",
