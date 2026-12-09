@@ -3,17 +3,19 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Popover from 'primevue/popover'
 import { useToast } from 'primevue/usetoast'
-import { tagsApi, type TagKind } from '../api'
-import { useTags } from '../useTags'
+import type { TagKind } from '../api'
+import { pendingTags, saveTags, useTags } from '../useTags'
 import TagPicker from './TagPicker.vue'
 
 /** `pinned` (users page): shown first, before the tags, and a "Pin" entry heads the menu; leave it out elsewhere. */
-const props = defineProps<{ kind: TagKind; uuid: string; ids: number[]; pinned?: boolean }>()
-const emit = defineEmits<{ changed: [ids: number[]]; pin: [on: boolean] }>()
+/** `@changed` (a prop here, not an emit: the save may end after a filter unmounted these dots, and its result must still
+ *  reach the page) puts a tag list on the account. */
+const props = defineProps<{ kind: TagKind; uuid: string; ids: number[]; pinned?: boolean; onChanged?: (ids: number[]) => void }>()
+const emit = defineEmits<{ pin: [on: boolean] }>()
 
 const { t } = useI18n()
 const toast = useToast()
-const { byId, label, color, bump } = useTags()
+const { byId, label, color } = useTags()
 const pop = ref<InstanceType<typeof Popover> | null>(null)
 
 const MAX_SHOWN = 3
@@ -21,20 +23,12 @@ const mine = computed(() => props.ids.map((id) => byId.value.get(id)).filter((ta
 const shown = computed(() => mine.value.slice(0, MAX_SHOWN))
 const names = computed(() => mine.value.map((tag) => label(tag!)).join(', '))
 
-async function save(next: number[], added: number[], removed: number[]) {
-  const before = props.ids
-  emit('changed', next)
-  bump(added, removed)
-  try {
-    emit('changed', await tagsApi.assign(props.kind, props.uuid, next))
-  } catch {
-    emit('changed', before)
-    bump(removed, added)
-    toast.add({ severity: 'error', summary: t('tags.saveFailed'), life: 4000 })
-  }
-}
+/** One tag on or off: from the list wanted now (a save may be on the way), saved in order (useTags saveTags). */
 function toggle(id: number, on: boolean) {
-  void save(on ? [...props.ids, id] : props.ids.filter((x) => x !== id), on ? [id] : [], on ? [] : [id])
+  const now = pendingTags(props.uuid) ?? props.ids
+  const next = on ? (now.includes(id) ? now : [...now, id]) : now.filter((x) => x !== id)
+  const show = props.onChanged ?? (() => undefined)
+  saveTags(props.kind, props.uuid, now, next, show, () => toast.add({ severity: 'error', summary: t('tags.saveFailed'), life: 4000 }))
 }
 /** A tag just created for this account is put on it right away. */
 function created(id: number) {
