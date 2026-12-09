@@ -216,10 +216,14 @@ onBeforeUnmount(() => listen(false))
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.ipmap-pin svg,
-svg.ipmap-pin {
+.ipmap-pin svg {
   width: 100%;
   height: 100%;
+  overflow: visible;
+}
+/* the still pin (no coordinates, e.g. an IPv6 without a location) is the svg itself: it keeps the pin's size above
+   (a 100% here outweighed it and filled the whole line) */
+svg.ipmap-pin {
   overflow: visible;
 }
 .ipmap-pin__body path {
