@@ -7,8 +7,8 @@
  *   as smooth as before.
  * - The sound, once opened, stays open (an open AudioContext with nothing playing costs little; closing it after a while
  *   made a long drag silent, Safari reopening it only from a gesture).
- * - Sound starts only from a full user activation in Safari (a click, a key, a press let go), not from the press that
- *   picks an item up, and Safari stops it when the page is left: every such activation in the panel opens or wakes it,
+ * - Sound starts only from a user activation in Safari (a press, a click, a key), and Safari stops it when the page is
+ *   left: every such activation in the panel opens or wakes it (the press that picks an item up too),
  *   only where it is played (a mouse, or a phone that cannot buzz). A click asked for while it wakes up waits for it
  *   (only the last one, and only briefly): clicks never pile up and play together.
  */
@@ -28,8 +28,8 @@ const playsSound = typeof window !== 'undefined' && typeof AudioContext !== 'und
 /*
  * The sound (one AudioContext). Safari's rules, which the code must keep to (a headless browser does not enforce them,
  * so its tests passed while Safari stayed silent, twice; .cache/ob-rtl/fx-safari-rules.mjs plays them):
- * - a context starts (or resumes) only from a full user activation: a click, a key, a press let go; not from the press
- *   that picks an item up (pointerdown). And it turns "running" a moment later, not at once (async).
+ * - a context starts (or resumes) only from a user activation: a press (pointerdown counts: seen in Safari 18 on a Mac,
+ *   2026-12-10), a click, a key. And it turns "running" a moment later (about 0.25 s), not at once (async).
  * - leaving the page (another tab or app, the Mac asleep) leaves it "suspended" or "interrupted".
  * So: it is opened, woken or made anew only in such an activation (unlock), never closed during a drag, and a click
  * asked for while it is not running waits for it (the last one only) and plays when it runs.
@@ -50,10 +50,10 @@ function context(): AudioContext | null {
   }
 }
 
-/* Every click, key or press let go anywhere in the panel opens or wakes the sound (only where it is played), so it
+/* Every press, click or key anywhere in the panel opens or wakes the sound (only where it is played), so it
    runs when a drag comes. A context left "interrupted" that will not resume is made anew there, in the activation.
    Cheap: nothing is done while it runs. */
-const UNLOCK = ['pointerup', 'click', 'keydown', 'touchend'] as const
+const UNLOCK = ['pointerdown', 'pointerup', 'click', 'keydown', 'touchend'] as const
 function unlock() {
   if (audio?.state === 'running') return
   if (audio && audio.state !== 'suspended' && audio.state !== 'closed') {
