@@ -2067,6 +2067,8 @@ onBeforeUnmount(() => {
   position: relative;
   z-index: 5;
   cursor: grabbing;
+  /* its own layer while it follows the pointer: the table is not repainted each frame */
+  will-change: translate;
   box-shadow: 0 14px 30px -12px rgb(15 23 42 / 40%);
 }
 .users-table--moving :deep(tr.u-row--lifted > td) {
@@ -2119,6 +2121,7 @@ onBeforeUnmount(() => {
 .u-cards--moving .u-card--lifted {
   z-index: 5;
   cursor: grabbing;
+  will-change: translate;
   box-shadow: 0 18px 36px -14px rgb(15 23 42 / 45%);
 }
 .u-cards--moving .u-card--lifted .u-card__drag {
