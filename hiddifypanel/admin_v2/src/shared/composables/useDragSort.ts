@@ -78,8 +78,8 @@ export function useDragSort(opts: {
   const settling = ref(false)
   /** The locked item a moved one is pushed against (it stays; it can shake) */
   const bumped = ref<Key | null>(null)
-  /** The landing offset of the moved item after a taken drop (the only offset kept in the state). */
-  const offsets = ref<Map<Key, number>>(new Map())
+  /** The moved item's landing offset after a taken drop (the only offset kept in the state). */
+  const landed = ref<{ key: Key; y: number } | null>(null)
   let drag: Drag | null = null
   let landing = 0
 
@@ -119,10 +119,12 @@ export function useDragSort(opts: {
     handle.addEventListener('pointermove', move)
     handle.addEventListener('pointerup', drop)
     handle.addEventListener('pointercancel', cancel)
-    // the handle lost the pointer (it left the page: a live refresh removed its row): the drag is over, put back
-    handle.addEventListener('lostpointercapture', cancel)
+    // the handle lost the pointer (the browser took it back): the drag is over, put back. A row removed by a live
+    // refresh is caught in frame() (isConnected)
+    handle.addEventListener('lostpointercapture', onLost)
     window.addEventListener('keydown', onKey, true)
-    window.addEventListener('wheel', holdWheel, { capture: true, passive: false })
+    // only when the items sit in a scroller inside the page (a non-passive wheel listener slows every page scroll)
+    if (drag.scroller) window.addEventListener('wheel', holdWheel, { capture: true, passive: false })
     settling.value = false
     lifted.value = key
     held.value = key
@@ -139,6 +141,10 @@ export function useDragSort(opts: {
     e.preventDefault()
     e.stopPropagation()
     cancel()
+  }
+  /** The handle lost this drag's pointer: the drag is over, put back. */
+  function onLost(e: PointerEvent) {
+    if (drag && e.pointerId === drag.pointerId) cancel()
   }
   /** The inner scroller's own wheel is held while an item moves (its rows would come and go); the page's is not. */
   function holdWheel(e: WheelEvent) {
@@ -215,9 +221,9 @@ export function useDragSort(opts: {
     d.handle.removeEventListener('pointermove', move)
     d.handle.removeEventListener('pointerup', drop)
     d.handle.removeEventListener('pointercancel', cancel)
-    d.handle.removeEventListener('lostpointercapture', cancel)
+    d.handle.removeEventListener('lostpointercapture', onLost)
     window.removeEventListener('keydown', onKey, true)
-    window.removeEventListener('wheel', holdWheel, true)
+    if (d.scroller) window.removeEventListener('wheel', holdWheel, true)
     if (d.handle.hasPointerCapture(d.pointerId)) d.handle.releasePointerCapture(d.pointerId)
     const key = d.keys[d.from]!
     const dy = dyOf(d)
@@ -237,13 +243,13 @@ export function useDragSort(opts: {
       const { tops, heights, from, to } = d
       const slot = to > from ? tops[to]! + heights[to]! - heights[from]! : tops[to]!
       settling.value = true
-      offsets.value = new Map([[key, tops[from]! + dy - slot]])
+      landed.value = { key, y: tops[from]! + dy - slot }
       // Two frames: the browser has to draw it at the drop point once, or there is nothing to glide from.
       void nextTick(() =>
         requestAnimationFrame(() =>
           requestAnimationFrame(() => {
             settling.value = false
-            offsets.value = new Map()
+            landed.value = null
           }),
         ),
       )
@@ -268,8 +274,8 @@ export function useDragSort(opts: {
   /** The moved item's landing offset after a drop: `translate`, so an entry animation that holds `transform` can't
    *  undo it. */
   function styleOf(key: Key): Record<string, string> | undefined {
-    const y = offsets.value.get(key)
-    return y ? { translate: `0 ${y}px` } : undefined
+    const l = landed.value
+    return l && l.key === key && l.y ? { translate: `0 ${l.y}px` } : undefined
   }
 
   return { lifted, held, moving, settling, bumped, start, styleOf }

@@ -941,7 +941,10 @@ const userDrag = useDragSort({
     const b = moved.findIndex((u) => u.uuid === keys[to])
     if (a < 0 || b < 0) return false
     moved.splice(b, 0, ...moved.splice(a, 1))
-    return applyReorder(moved, b)
+    const taken = applyReorder(moved, b)
+    // users that came live during the drag carry the old order: the next push brings the new one
+    if (taken) held = null
+    return taken
   },
 })
 const cardKeys = computed(() => cardItems.value.map((item) => item.key))
@@ -989,12 +992,15 @@ function cardDragKeys(user: Row): string[] {
 function startRowDrag(e: PointerEvent, u: Row) {
   const owner = new Map(rows.value.map((r) => [r.uuid, r.owner_key]))
   // only the rows on screen (the virtual table also mounts some above and below its box, out of sight)
-  const box = (e.currentTarget as HTMLElement).closest<HTMLElement>('.p-virtualscroller')?.getBoundingClientRect()
+  // (and not those under its sticky header)
+  const scroller = (e.currentTarget as HTMLElement).closest<HTMLElement>('.p-virtualscroller')
+  const box = scroller?.getBoundingClientRect()
+  const top = Math.max(box?.top ?? 0, scroller?.querySelector('thead')?.getBoundingClientRect().bottom ?? 0)
   const keys = [...document.querySelectorAll<HTMLElement>('.users-table [data-drag-key]')]
     .filter((el) => {
       if (!box) return true
       const r = el.getBoundingClientRect()
-      return r.bottom > box.top && r.top < box.bottom
+      return r.bottom > top && r.top < box.bottom
     })
     .map((el) => el.dataset.dragKey!)
     .filter((k) => !groupByOwner.value || owner.get(k) === u.owner_key)
@@ -1352,12 +1358,12 @@ function bulk(action: BulkAction) {
 }
 
 /** Users from the live channel: pushed when users or admins change (usage too), at least every `autoRefresh` seconds. While a user is
- * being edited the latest is kept aside and shown when the editing ends. */
+ * being edited, or one is dragged (its rows measured at the pick-up), the latest is kept aside and shown afterwards. */
 let feed: Subscription | null = null
 let held: UsersState | null = null
 
 function takeLive(next: UsersState) {
-  if (formVisible.value || bulkCreateVisible.value || inlineEdit.value) {
+  if (formVisible.value || bulkCreateVisible.value || inlineEdit.value || userDrag.lifted.value !== null) {
     held = next
     return
   }
@@ -1369,7 +1375,7 @@ function takeLive(next: UsersState) {
 }
 
 watch(
-  () => !formVisible.value && !bulkCreateVisible.value && !inlineEdit.value,
+  () => !formVisible.value && !bulkCreateVisible.value && !inlineEdit.value && userDrag.lifted.value === null,
   (free) => {
     if (free && held) takeLive(held)
   },

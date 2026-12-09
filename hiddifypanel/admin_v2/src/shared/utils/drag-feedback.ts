@@ -205,11 +205,8 @@ function play(c: AudioContext, kind: Kind) {
 export function dragFeedback(kind: Kind, pointerType: string) {
   try {
     if (pointerType === 'mouse') click(kind)
-    else if (canBuzz) {
-      const pattern = BUZZ[kind]
-      if (Array.isArray(pattern)) navigator.vibrate(pattern)
-      else buzz(pattern)
-    } else click(kind)
+    else if (canBuzz) buzz(BUZZ[kind])
+    else click(kind)
   } catch {
     /* no feedback here */
   }

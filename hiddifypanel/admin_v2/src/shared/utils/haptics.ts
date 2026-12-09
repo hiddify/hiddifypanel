@@ -25,8 +25,11 @@ export const canBuzz =
 /** iPhone or iPad (the same check as the install guide's). */
 export const isIos = isIosDevice()
 
-/** A light buzz where the browser can (Android); nothing elsewhere. */
-export function buzz(ms = TAP_MS): void {
+/** A button's tap (Apply): a little more than a switch's. */
+const BUTTON_MS = 12
+
+/** A light buzz (ms, or a pattern) where the browser can (Android); nothing elsewhere. */
+export function buzz(ms: number | number[] = TAP_MS): void {
   if (!canBuzz) return
   try {
     navigator.vibrate(ms)
@@ -68,11 +71,14 @@ function installTapStyle() {
  * tap flips the switch: iOS's tap; the click goes on to the button), on Android a buzz on its click. Returns the undo.
  */
 export function attachTapHaptic(el: HTMLElement): () => void {
+  // a desktop: nothing to feel
+  if (!canBuzz && !isIos) return () => undefined
   const onClick = () => {
-    if (!(el as HTMLButtonElement).disabled) buzz(12)
+    if (!(el as HTMLButtonElement).disabled) buzz(BUTTON_MS)
   }
   el.addEventListener('click', onClick)
-  if (!isIos) return () => el.removeEventListener('click', onClick)
+  // a label over a submit button would take its activation (the form would not be sent): no iOS tap there
+  if (!isIos || (el instanceof HTMLButtonElement && el.type === 'submit')) return () => el.removeEventListener('click', onClick)
 
   installTapStyle()
   const label = document.createElement('label')

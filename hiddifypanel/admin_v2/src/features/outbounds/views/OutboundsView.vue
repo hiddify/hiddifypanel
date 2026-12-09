@@ -73,8 +73,8 @@
               aria-keyshortcuts="ArrowUp ArrowDown"
               v-tooltip.top="rowDrag.lifted.value === null ? t('outbounds.drag') : ''"
               @pointerdown="!busy && rowDrag.start($event, o.id, rows.map((r) => r.id))"
-              @keydown.up.prevent="!busy && i > 0 && move(o, -1)"
-              @keydown.down.prevent="!busy && i < rows.length - 1 && move(o, 1)"
+              @keydown.up.prevent="!busy && rowDrag.lifted.value === null && i > 0 && move(o, -1)"
+              @keydown.down.prevent="!busy && rowDrag.lifted.value === null && i < rows.length - 1 && move(o, 1)"
             ><i class="pi pi-bars" /></span>
             <span class="ob-row__n">{{ i + 1 }}</span>
             <!-- (there for the whole drag; shown, and which way, by data-dir: set on the element as the place changes) -->
@@ -142,7 +142,7 @@
 
 <script setup lang="ts">
 import { useDragSort } from '@/shared/composables/useDragSort'
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
@@ -283,11 +283,13 @@ function move(o: Outbound, delta: number) {
   ids.splice(from, 1)
   ids.splice(to, 0, o.id)
   void reorder(ids, o.id)
+  // the row moved in the page (taken out and put back): the browser lost the focus on its handle
+  void nextTick(() => document.querySelector<HTMLElement>(`.ob-row[data-ob-id="${o.id}"] .ob-row__handle`)?.focus({ preventScroll: true }))
 }
 
 /*
  * Reordering by dragging the handle (shared/composables/useDragSort, as domains and users do): the row follows the
- * pointer straight on its element (`direct`: nothing renders while it moves; the list is a TransitionGroup, which
+ * pointer straight on its element (nothing renders while it moves; the list is a TransitionGroup, which
  * measures every row on each render), the rows it passes slide out of its way, its number shows the place it will take
  * and an arrow which way it goes (set on the elements as the place changes). On release it glides into that place and
  * the new order is saved; Escape puts it back. The buzz or the clicks come with it.
