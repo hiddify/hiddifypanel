@@ -48,6 +48,9 @@ export function useDragSort(opts: {
    * A virtual list only if it holds its items still while one moves (the elements must stay the same).
    */
   direct?: boolean
+  /** direct: the place changed (`to`; `from` again when it is over), for what the view shows on the elements while the
+   *  state does not follow (a number, an arrow). */
+  onPlace?: (from: number, to: number, els: HTMLElement[]) => void
 }) {
   /** The key of the item being moved (and while it lands). */
   const lifted = ref<Key | null>(null)
@@ -121,6 +124,13 @@ export function useDragSort(opts: {
     const y = drag.clientY
     const speed = y < EDGE ? -(EDGE - y) / 4 : y > window.innerHeight - EDGE ? (y - (window.innerHeight - EDGE)) / 4 : 0
     if (speed) window.scrollBy(0, speed)
+    place(drag)
+    drag.raf = requestAnimationFrame(frame)
+  }
+
+  /** Where the moved item is under the pointer now, and the others around it (each frame, and once more at the drop:
+   *  a pointer let go in the frame of its last move still lands where it was). */
+  function place(drag: Drag) {
     const { from, tops, heights, keys } = drag
     const dy = dyOf(drag)
     const center = tops[from]! + heights[from]! / 2 + dy
@@ -137,12 +147,16 @@ export function useDragSort(opts: {
     } else if (lockedCount && opts.locked!(keys[from]!) && to > lockedCount - 1) {
       to = lockedCount - 1
     }
+    let knocked = false
     if (bump !== bumped.value) {
-      if (bump !== null) dragFeedback('bump', drag.pointerType)
+      if (bump !== null) {
+        dragFeedback('bump', drag.pointerType)
+        knocked = true
+      }
       bumped.value = bump
     }
-    // each row passed: a lighter buzz, or a quiet tick
-    if (to !== drag.to) dragFeedback('pass', drag.pointerType)
+    // each row passed: a lighter buzz, or a quiet tick (not over the locked knock of the same moment)
+    if (to !== drag.to && !knocked) dragFeedback('pass', drag.pointerType)
     const room = heights[from]! + drag.gap
     if (opts.direct) {
       // straight on the elements: the moved one each frame, the others only when the place changes (they slide)
@@ -155,9 +169,9 @@ export function useDragSort(opts: {
           if (shift) el.style.translate = `0 ${shift}px`
           else el.style.removeProperty('translate')
         })
+        opts.onPlace?.(from, to, drag.els)
       }
       drag.to = to
-      drag.raf = requestAnimationFrame(frame)
       return
     }
     const next = new Map<Key, number>([[keys[from]!, dy]])
@@ -167,14 +181,15 @@ export function useDragSort(opts: {
     })
     offsets.value = next
     drag.to = to
-    drag.raf = requestAnimationFrame(frame)
   }
 
   function end(commit: boolean) {
     const d = drag
     if (!d) return
-    drag = null
     cancelAnimationFrame(d.raf)
+    // the last move may not have had its frame yet
+    if (commit) place(d)
+    drag = null
     d.handle.removeEventListener('pointermove', move)
     d.handle.removeEventListener('pointerup', drop)
     d.handle.removeEventListener('pointercancel', cancel)
@@ -188,7 +203,10 @@ export function useDragSort(opts: {
     if (taken) dragFeedback('drop', d.pointerType)
     // direct: what was set on the elements goes. Taken: in the same frame as the new order (no slide: settling); the
     // moved one gets its landing offset from the state below. Not taken: the others slide back, the moved one glides.
-    if (opts.direct) for (const el of d.els) el.style.removeProperty('translate')
+    if (opts.direct) {
+      for (const el of d.els) el.style.removeProperty('translate')
+      opts.onPlace?.(d.from, d.from, d.els)
+    }
     if (taken) {
       // The list is in its new order now: every item jumps to its place at once (the others are there already),
       // the moved one stays where it was let go, then glides into its slot.

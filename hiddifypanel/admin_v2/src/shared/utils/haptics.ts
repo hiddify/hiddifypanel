@@ -45,6 +45,18 @@ export function installSwitchHaptics(): void {
   )
 }
 
+/** Once: a disabled or loading button's label takes no tap (the tap falls on the disabled button: nothing happens,
+ *  nothing is felt), whatever the browser does with clicks inside a disabled control. */
+let tapStyled = false
+function installTapStyle() {
+  if (tapStyled) return
+  tapStyled = true
+  const style = document.createElement('style')
+  style.textContent =
+    ':disabled > label.haptic-tap, [aria-disabled="true"] > label.haptic-tap, .p-disabled > label.haptic-tap { pointer-events: none !important; }'
+  document.head.append(style)
+}
+
 /**
  * A button felt when tapped (v-haptic): on iPhone a see-through label over it, wired to a hidden switch (the finger's
  * tap flips the switch: iOS's tap; the click goes on to the button), on Android a buzz on its click. Returns the undo.
@@ -56,6 +68,7 @@ export function attachTapHaptic(el: HTMLElement): () => void {
   el.addEventListener('click', onClick)
   if (!isIos) return () => el.removeEventListener('click', onClick)
 
+  installTapStyle()
   const label = document.createElement('label')
   label.className = 'haptic-tap'
   label.setAttribute('aria-hidden', 'true')
