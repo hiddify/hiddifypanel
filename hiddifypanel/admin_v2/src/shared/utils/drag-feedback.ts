@@ -5,8 +5,8 @@
  *
  * - Only on a pick-up, a change of place, the drop and a knock against a pinned item: never per frame, so the drag stays
  *   as smooth as before.
- * - The sound, once opened, stays open (an open AudioContext with nothing playing costs little; closing it after a while
- *   made a long drag silent, Safari reopening it only from a gesture).
+ * - The sound is opened once and never closed in a drag; after 30 s without a press, a key or a drag click it is
+ *   suspended (an open context keeps the audio hardware awake), and the next press wakes it.
  * - Sound starts only from a user activation (a press, a click, a key), and Safari stops it when the page is left: every
  *   such activation in the panel opens, wakes or remakes it, only where it is played (a mouse, or a phone that cannot
  *   buzz). A click asked for while it wakes up waits for it (only the last one, and only briefly).
@@ -51,8 +51,26 @@ let seen = { time: -1, at: 0 }
 /** A resume asked in an activation that has not taken after this long (ms): the context is stuck, it is remade. */
 const STUCK_MS = 800
 
+/** After this long without a press, a key or a drag click (ms) the sound is suspended (not closed: the next press
+ *  wakes it): an open context keeps the audio hardware awake, and costs battery. */
+const IDLE_MS = 30_000
+let idle = 0
+
+/** Not used for a while: suspend it, until the next activation. */
+function rest() {
+  window.clearTimeout(idle)
+  idle = window.setTimeout(() => {
+    if (audio?.state !== 'running' || pending) return
+    wokeAt = 0
+    audio.suspend().catch(() => undefined)
+  }, IDLE_MS)
+}
+
 function make(): AudioContext | null {
   if (!AC) return null
+  // iPhone: an ambient sound, mixed with the music playing (never pausing it) and silent with the phone on silent
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession
+  if (session && session.type === 'auto') session.type = 'ambient'
   if (audio) {
     const old = audio
     old.removeEventListener('statechange', onState)
@@ -92,7 +110,9 @@ const UNLOCK = ['pointerdown', 'pointerup', 'click', 'keydown', 'touchend'] as c
 function unlock() {
   const now = performance.now()
   const c = !audio || stuck(audio, now) ? make() : audio
-  if (!c || c.state === 'running') return
+  if (!c) return
+  rest()
+  if (c.state === 'running') return
   if (!wokeAt) wokeAt = now
   c.resume().catch(() => undefined)
 }
@@ -182,6 +202,7 @@ function onState() {
 function click(kind: Kind) {
   const c = audio ?? make()
   if (!c) return
+  rest()
   if (c.state === 'running') {
     pending = null
     return play(c, kind)
