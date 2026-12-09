@@ -137,6 +137,7 @@
 </template>
 
 <script setup lang="ts">
+import { dragFeedback } from '@/shared/utils/drag-feedback'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from 'primevue/usetoast'
@@ -296,6 +297,8 @@ let scrollFrame = 0
 /** The dragged row, moved straight on the element while it follows the pointer: no render of the list per move (the
  *  list is a TransitionGroup, which measures every row on each render). The list renders only when the place changes. */
 let liftedEl: HTMLElement | null = null
+/** What pressed the handle (mouse, touch, pen): the feedback follows it (shared/utils/drag-feedback). */
+let pointerKind = 'mouse'
 /** At most one move per frame (a pointer can send several events per frame). */
 let moveFrame = 0
 
@@ -312,6 +315,8 @@ function onDragStart(e: PointerEvent, o: Outbound, index: number) {
   const els = measureRows()
   if (els.length < 2) return
   liftedEl = els[index] ?? null
+  pointerKind = e.pointerType || 'mouse'
+  dragFeedback('grab', pointerKind)
   rowEls = els
   place = index
   const gap = els.length > 1 ? tops[1] - (tops[0] + heights[0]) : 0
@@ -382,9 +387,10 @@ function finish(save: boolean) {
   if (drag.id === null || drag.settling) return
   const id = drag.id
   // the place, into the state (a render that matches what is on screen); put back: the rows return to theirs first
-  if (!save) applyPlace(drag.from)
+  if (!save) applyPlace(drag.from, false)
   drag.to = place
   const moved = save && drag.to !== drag.from
+  if (moved) dragFeedback('drop', pointerKind)
   drag.settling = true
   drag.dy = moved ? settledOffset() : 0
   window.setTimeout(async () => {
@@ -451,8 +457,10 @@ function dragNumber(i: number): number {
  */
 let rowEls: HTMLElement[] = []
 let place = -1
-function applyPlace(to: number) {
+function applyPlace(to: number, felt = true) {
   if (to === place) return
+  // a row passed (not when the rows are put back at the end: `felt` false)
+  if (felt) dragFeedback('pass', pointerKind)
   place = to
   rowEls.forEach((el, i) => {
     if (i !== drag.from) {

@@ -1,4 +1,5 @@
 import { nextTick, onBeforeUnmount, ref } from 'vue'
+import { dragFeedback } from '@/shared/utils/drag-feedback'
 
 /** How close (px) to the screen's top or bottom edge the page starts scrolling under a dragged item. */
 const EDGE = 72
@@ -96,7 +97,8 @@ export function useDragSort(opts: {
     lifted.value = key
     held.value = key
     moving.value = true
-    if (e.pointerType !== 'mouse') navigator.vibrate?.(8)
+    // felt: a buzz on a phone, a soft click with a mouse (shared/utils/drag-feedback)
+    dragFeedback('grab', e.pointerType)
     drag.raf = requestAnimationFrame(frame)
   }
 
@@ -136,9 +138,11 @@ export function useDragSort(opts: {
       to = lockedCount - 1
     }
     if (bump !== bumped.value) {
-      if (bump !== null && drag.pointerType !== 'mouse') navigator.vibrate?.(12)
+      if (bump !== null) dragFeedback('bump', drag.pointerType)
       bumped.value = bump
     }
+    // each row passed: a lighter buzz, or a quiet tick
+    if (to !== drag.to) dragFeedback('pass', drag.pointerType)
     const room = heights[from]! + drag.gap
     if (opts.direct) {
       // straight on the elements: the moved one each frame, the others only when the place changes (they slide)
@@ -181,6 +185,7 @@ export function useDragSort(opts: {
     held.value = null
     bumped.value = null
     const taken = commit && d.from !== d.to && opts.onDrop(d.keys, d.from, d.to)
+    if (taken) dragFeedback('drop', d.pointerType)
     // direct: what was set on the elements goes. Taken: in the same frame as the new order (no slide: settling); the
     // moved one gets its landing offset from the state below. Not taken: the others slide back, the moved one glides.
     if (opts.direct) for (const el of d.els) el.style.removeProperty('translate')
