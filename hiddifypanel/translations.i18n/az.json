@@ -1835,6 +1835,7 @@
         "location": "Yerləşmə",
         "map": {
           "approximate": "Təxmini yer, IP ünvanına görə.",
+          "countryOnly": "Bu ünvanın dəqiq yeri məlum deyil, yalnız ölkəsi göstərilir.",
           "openInMaps": "Xəritədə aç",
           "show": "Xəritədə göstər",
           "title": "Serverin yeri"

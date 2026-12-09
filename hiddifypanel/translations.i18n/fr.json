@@ -1890,6 +1890,7 @@
                 "location": "Emplacement",
                 "map": {
                     "approximate": "Emplacement approximatif, d'après l'adresse IP.",
+                    "countryOnly": "L'emplacement exact de cette adresse est inconnu : seul son pays est affiché.",
                     "openInMaps": "Ouvrir dans Maps",
                     "show": "Afficher sur la carte",
                     "title": "Emplacement du serveur"

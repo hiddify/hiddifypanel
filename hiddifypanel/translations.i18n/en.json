@@ -1801,6 +1801,7 @@
                 "location": "Location",
                 "map": {
                     "approximate": "Approximate location, from the IP address.",
+                    "countryOnly": "The exact location of this address is unknown, so only its country is shown.",
                     "openInMaps": "Open in Maps",
                     "show": "Show on Map",
                     "title": "Server Location"

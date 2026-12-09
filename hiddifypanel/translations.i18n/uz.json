@@ -1835,6 +1835,7 @@
         "location": "Joylashuv",
         "map": {
           "approximate": "Taxminiy joylashuv, IP manzil boʻyicha.",
+          "countryOnly": "Bu manzilning aniq joyi nomaʼlum, faqat davlati koʻrsatilgan.",
           "openInMaps": "Xaritada ochish",
           "show": "Xaritada koʻrsatish",
           "title": "Server joylashuvi"
