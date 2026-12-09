@@ -45,7 +45,7 @@ let audio: AudioContext | null = null
 let clips: Record<Kind, AudioBuffer> | null = null
 /** When an activation asked the sound to run and it does not yet (0: it runs, or nobody asked). */
 let wokeAt = 0
-/** The clock as last seen in an activation, to tell a stopped one. */
+/** The clock as last seen (it ran, or in an activation), to tell a stopped one. */
 let seen = { time: -1, at: 0 }
 
 /** A resume asked in an activation that has not taken after this long (ms): the context is stuck, it is remade. */
@@ -75,8 +75,9 @@ function make(): AudioContext | null {
 function stuck(c: AudioContext, now: number): boolean {
   if (c.state === 'closed') return true
   if (c.state === 'running') {
-    // its clock stands still (the Mac slept, the output changed): "running", silent
-    const still = seen.at > 0 && now - seen.at > 300 && c.currentTime === seen.time
+    // its clock stands still, or nearly (the Mac slept, the output changed): "running", silent
+    const wall = (now - seen.at) / 1000
+    const still = seen.at > 0 && wall > 0.3 && c.currentTime - seen.time < wall / 2
     seen = { time: c.currentTime, at: now }
     return still
   }
@@ -171,6 +172,7 @@ function onState() {
   const c = audio
   if (!c || c.state !== 'running') return
   wokeAt = 0
+  seen = { time: c.currentTime, at: performance.now() }
   if (!pending) return
   const p = pending
   pending = null
