@@ -729,6 +729,10 @@ html[dir='rtl'] .ob-row--default {
   font-weight: 600;
   color: var(--ob-color);
 }
+/* the arrow points down to the start side: mirrored in RTL */
+html[dir='rtl'] .ob-row__everything .pi-arrow-down-right {
+  transform: scaleX(-1);
+}
 .ob-row__endpoint {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.75rem;
