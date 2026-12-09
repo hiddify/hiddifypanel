@@ -1,6 +1,7 @@
 import { createApp } from 'vue'
 import { isIos, installSwitchHaptics } from '@/shared/utils/haptics'
 import { vHaptic } from '@/shared/directives/haptic'
+import { installDragSound } from '@/shared/utils/drag-feedback'
 import { createPinia } from 'pinia'
 import PrimeVue from 'primevue/config'
 import { HiddifyPreset } from '@/core/theme/preset'
@@ -51,6 +52,7 @@ async function bootstrap() {
   app.directive('tooltip', Tooltip)
   app.directive('haptic', vHaptic)
   installSwitchHaptics()
+  installDragSound()
   app.use(ConfirmationService)
   app.use(ToastService)
   // Toast text from the server can carry a legacy emoji ("⚠️ …"); the toast has its own severity icon

@@ -65,7 +65,17 @@ function unlock() {
   }
   context()
 }
-if (playsSound) for (const type of UNLOCK) window.addEventListener(type, unlock, { capture: true, passive: true })
+let unlocking = false
+/**
+ * From the panel's start (main.ts), not when a list page loads: the click that opens the page (the menu) then readies
+ * the sound already. Otherwise Safari wakes it only at the pick-up, and the first click of a drag came a quarter of a
+ * second late (measured in Safari 18 on a Mac).
+ */
+export function installDragSound(): void {
+  if (!playsSound || unlocking) return
+  unlocking = true
+  for (const type of UNLOCK) window.addEventListener(type, unlock, { capture: true, passive: true })
+}
 
 /** One click: a short tone that falls in pitch, a fast attack and an exponential fade (`gain` 0..1). */
 function tone(c: AudioContext, at: number, freq: number, length: number, gain: number, type: OscillatorType = 'sine') {
