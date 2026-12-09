@@ -44,7 +44,7 @@
         </div>
       </Message>
 
-      <TransitionGroup ref="listEl" name="ob-row" tag="ol" class="ob-list" :class="{ 'ob-list--dragging': drag.id !== null, 'ob-list--still': drag.still }">
+      <TransitionGroup name="ob-row" tag="ol" class="ob-list" :class="{ 'ob-list--dragging': rowDrag.moving.value, 'ob-list--still': rowDrag.settling.value }">
         <li
           v-for="(o, i) in rows"
           :key="o.id"
@@ -56,23 +56,31 @@
               'ob-row--off': !o.enabled,
               'ob-row--idle': o.enabled && !o.active,
               'ob-row--new': o.id === justChanged,
-              'ob-row--lifted': o.id === drag.id,
-              'ob-row--settling': o.id === drag.id && drag.settling,
+              'ob-row--lifted': o.id === rowDrag.lifted.value,
+              'ob-row--held': o.id === rowDrag.held.value,
             },
           ]"
-          :style="dragStyle(o, i)"
+          :data-ob-id="o.id"
+          :style="rowDrag.styleOf(o.id)"
         >
           <!-- Order: drag handle and number (while dragging: the place it will take, and which way it goes) -->
           <div class="ob-row__order">
             <span
               class="ob-row__handle"
+              role="button"
+              tabindex="0"
               :aria-label="t('outbounds.drag')"
-              v-tooltip.top="drag.id === null ? t('outbounds.drag') : ''"
-              @pointerdown="onDragStart($event, o, i)"
+              aria-keyshortcuts="ArrowUp ArrowDown"
+              v-tooltip.top="rowDrag.lifted.value === null ? t('outbounds.drag') : ''"
+              @pointerdown="!busy && rowDrag.start($event, o.id, rows.map((r) => r.id))"
+              @keydown.up.prevent="!busy && rowDrag.lifted.value === null && i > 0 && move(o, -1)"
+              @keydown.down.prevent="!busy && rowDrag.lifted.value === null && i < rows.length - 1 && move(o, 1)"
             ><i class="pi pi-bars" /></span>
-            <span class="ob-row__n">{{ dragNumber(i) }}</span>
-            <span v-if="o.id === drag.id && drag.to !== drag.from" class="ob-row__dir" aria-hidden="true">
-              <i :class="drag.to < drag.from ? 'pi pi-arrow-up' : 'pi pi-arrow-down'" />
+            <span class="ob-row__n">{{ i + 1 }}</span>
+            <!-- (there for the whole drag; shown, and which way, by data-dir: set on the element as the place changes) -->
+            <span v-if="o.id === rowDrag.lifted.value" class="ob-row__dir" aria-hidden="true">
+              <i class="pi pi-arrow-up" />
+              <i class="pi pi-arrow-down" />
             </span>
           </div>
 
@@ -118,8 +126,6 @@
               @update:model-value="(v: boolean) => toggleEnabled(o, v)"
             />
             <div class="ob-row__actions">
-              <Button icon="pi pi-arrow-up" class="ob-row__step" text rounded size="small" severity="secondary" :disabled="busy || i === 0" :aria-label="t('outbounds.moveUp')" v-tooltip.top="t('outbounds.moveUp')" @click="move(o, -1)" />
-              <Button icon="pi pi-arrow-down" class="ob-row__step" text rounded size="small" severity="secondary" :disabled="busy || i === rows.length - 1" :aria-label="t('outbounds.moveDown')" v-tooltip.top="t('outbounds.moveDown')" @click="move(o, 1)" />
               <Button icon="pi pi-pencil" text rounded size="small" :aria-label="t('common.edit')" v-tooltip.top="t('common.edit')" @click="openEdit(o)" />
               <Button icon="pi pi-ellipsis-v" text rounded size="small" severity="secondary" :aria-label="t('outbounds.more')" aria-haspopup="true" @click="openMenu($event, o)" />
             </div>
@@ -135,7 +141,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { useDragSort } from '@/shared/composables/useDragSort'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
@@ -276,138 +283,49 @@ function move(o: Outbound, delta: number) {
   ids.splice(from, 1)
   ids.splice(to, 0, o.id)
   void reorder(ids, o.id)
+  // the row moved in the page (taken out and put back): the browser lost the focus on its handle
+  void nextTick(() => document.querySelector<HTMLElement>(`.ob-row[data-ob-id="${o.id}"] .ob-row__handle`)?.focus({ preventScroll: true }))
 }
 
 /*
- * Reordering by dragging the handle (mouse, pen or touch): the row lifts and follows the pointer, the rows it passes
- * slide out of its way, its number shows the place it will take and an arrow which way it goes. On release it settles
- * into that place and the new order is saved; Escape puts it back. Rows only move by transform while dragging; the
- * real order changes once, at the end, with transitions off (the positions already match, so nothing jumps).
+ * Reordering by dragging the handle (shared/composables/useDragSort, as domains and users do): the row follows the
+ * pointer straight on its element (nothing renders while it moves; the list is a TransitionGroup, which
+ * measures every row on each render), the rows it passes slide out of its way, its number shows the place it will take
+ * and an arrow which way it goes (set on the elements as the place changes). On release it glides into that place and
+ * the new order is saved; Escape puts it back. The buzz or the clicks come with it.
  */
-const listEl = ref<{ $el: HTMLElement } | null>(null)
-const drag = reactive({ id: null as number | null, from: -1, to: -1, dy: 0, step: 0, settling: false, still: false })
-let tops: number[] = [] // each row's top and height in page coordinates, measured at the start
-let heights: number[] = []
-let startY = 0
-let lastClientY = 0
-let scrollFrame = 0
+const rowDrag = useDragSort({
+  item: (id) => document.querySelector<HTMLElement>(`.ob-row[data-ob-id="${id}"]`),
+  onPlace: showPlace,
+  onDrop: (ids, from, to) => {
+    const id = ids[from] as number
+    const next = (ids as number[]).filter((x) => x !== id)
+    next.splice(to, 0, id)
+    void reorder(next, id)
+    return true
+  },
+})
 
-function measureRows(): HTMLElement[] {
-  const els = Array.from(listEl.value?.$el.querySelectorAll<HTMLElement>(':scope > .ob-row') ?? [])
-  tops = els.map((el) => el.getBoundingClientRect().top + window.scrollY)
-  heights = els.map((el) => el.getBoundingClientRect().height)
-  return els
-}
-
-function onDragStart(e: PointerEvent, o: Outbound, index: number) {
-  if (e.button !== 0 || drag.id !== null || busy.value) return
-  e.preventDefault()
-  const els = measureRows()
-  if (els.length < 2) return
-  const gap = els.length > 1 ? tops[1] - (tops[0] + heights[0]) : 0
-  Object.assign(drag, { id: o.id, from: index, to: index, dy: 0, step: heights[index] + gap, settling: false, still: false })
-  startY = e.clientY + window.scrollY
-  lastClientY = e.clientY
-  window.addEventListener('pointermove', onDragMove)
-  window.addEventListener('pointerup', onDragEnd)
-  window.addEventListener('pointercancel', onDragCancel)
-  window.addEventListener('keydown', onDragKey)
-  scrollFrame = requestAnimationFrame(autoScroll)
-}
-
-function follow() {
-  drag.dy = lastClientY + window.scrollY - startY
-  // the place: how many of the other rows have their middle above the dragged row's middle
-  const middle = tops[drag.from] + drag.dy + heights[drag.from] / 2
-  let to = 0
-  tops.forEach((top, j) => {
-    if (j !== drag.from && top + heights[j] / 2 < middle) to++
-  })
-  drag.to = to
-}
-
-function onDragMove(e: PointerEvent) {
-  lastClientY = e.clientY
-  follow()
-}
-
-/** Near the top or bottom of the window the page scrolls, so a row can go past what is on screen. */
-function autoScroll() {
-  const edge = 72
-  const speed = lastClientY < edge ? -(edge - lastClientY) / 4 : lastClientY > window.innerHeight - edge ? (lastClientY - window.innerHeight + edge) / 4 : 0
-  if (speed) {
-    window.scrollBy(0, speed)
-    follow()
-  }
-  scrollFrame = requestAnimationFrame(autoScroll)
-}
-
-function stopListening() {
-  window.removeEventListener('pointermove', onDragMove)
-  window.removeEventListener('pointerup', onDragEnd)
-  window.removeEventListener('pointercancel', onDragCancel)
-  window.removeEventListener('keydown', onDragKey)
-  cancelAnimationFrame(scrollFrame)
-}
-
-/** Where the dragged row ends: the heights of the rows it passed (and the gaps), up or down. */
-function settledOffset(): number {
-  const gap = drag.step - heights[drag.from]
-  let offset = 0
-  if (drag.to > drag.from) for (let j = drag.from + 1; j <= drag.to; j++) offset += heights[j] + gap
-  else for (let j = drag.to; j < drag.from; j++) offset -= heights[j] + gap
-  return offset
-}
-
-function finish(save: boolean) {
-  stopListening()
-  if (drag.id === null || drag.settling) return
-  const id = drag.id
-  const moved = save && drag.to !== drag.from
-  drag.settling = true
-  drag.dy = moved ? settledOffset() : 0
-  window.setTimeout(async () => {
-    // The rows stand where the new order puts them: switch the real order with transitions off
-    drag.still = true
-    if (moved) {
-      const ids = rows.value.map((r) => r.id).filter((x) => x !== id)
-      ids.splice(drag.to, 0, id)
-      void reorder(ids, id)
-    }
-    Object.assign(drag, { id: null, from: -1, to: -1, dy: 0, settling: false })
-    await nextTick()
-    requestAnimationFrame(() => (drag.still = false))
-  }, 220)
-}
-
-function onDragEnd() {
-  finish(true)
-}
-function onDragCancel() {
-  finish(false)
-}
-function onDragKey(e: KeyboardEvent) {
-  if (e.key === 'Escape') finish(false)
-}
-
-function dragStyle(o: Outbound, i: number): Record<string, string> | undefined {
-  if (drag.id === null) return undefined
-  if (o.id === drag.id) return { transform: `translateY(${drag.dy}px)` }
-  if (drag.from < drag.to && i > drag.from && i <= drag.to) return { transform: `translateY(${-drag.step}px)` }
-  if (drag.to < drag.from && i >= drag.to && i < drag.from) return { transform: `translateY(${drag.step}px)` }
-  return undefined
-}
-
-/** The number a row will have when dropped here */
-function dragNumber(i: number): number {
-  if (drag.id === null || drag.to === drag.from) return i + 1
-  if (i === drag.from) return drag.to + 1
-  if (drag.from < drag.to && i > drag.from && i <= drag.to) return i
-  if (drag.to < drag.from && i >= drag.to && i < drag.from) return i + 2
+/** The number row i shows while the dragged one (at `from`) would take place `to`. */
+function numberAt(i: number, from: number, to: number): number {
+  if (i === from) return to + 1
+  if (from < to && i > from && i <= to) return i
+  if (to < from && i >= to && i < from) return i + 2
   return i + 1
 }
-
-onBeforeUnmount(stopListening)
+/** While a row is dragged the list does not render: the numbers and the arrow are set on the elements (`to === from`:
+ *  as they were, at the end). */
+function showPlace(from: number, to: number, els: HTMLElement[]) {
+  els.forEach((el, i) => {
+    const n = el.querySelector<HTMLElement>('.ob-row__n')
+    if (n) n.textContent = String(numberAt(i, from, to))
+  })
+  const dir = els[from]?.querySelector<HTMLElement>('.ob-row__dir')
+  if (dir) {
+    if (to === from) delete dir.dataset.dir
+    else dir.dataset.dir = to < from ? 'up' : 'down'
+  }
+}
 
 function openMenu(e: Event, o: Outbound) {
   menuRow.value = o
@@ -587,23 +505,21 @@ html[dir='rtl'] .ob-row--default {
   transition:
     opacity 0.2s ease,
     box-shadow 0.2s ease,
-    transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
+    translate 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
     border-color 0.2s ease;
 }
 .ob-list--dragging .ob-row--lifted {
-  /* follows the pointer exactly; lifted above the others */
+  /* lifted above the others, on its own layer while it moves; it glides into its place on release */
   z-index: 2;
   cursor: grabbing;
-  transition: box-shadow 0.2s ease;
+  will-change: translate;
   box-shadow:
     0 18px 40px -14px color-mix(in srgb, var(--ob-color) 45%, rgba(0, 0, 0, 0.35)),
     0 0 0 2px color-mix(in srgb, var(--ob-color) 55%, transparent);
 }
-.ob-list--dragging .ob-row--lifted.ob-row--settling {
-  transition:
-    transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 0.22s ease;
-  box-shadow: 0 0 0 0 transparent;
+/* under the pointer: it follows it exactly (no slide) */
+.ob-list--dragging .ob-row--held {
+  transition: box-shadow 0.2s ease;
 }
 .ob-list--still .ob-row,
 .ob-list--still .ob-row-move {
@@ -623,6 +539,11 @@ html[dir='rtl'] .ob-row--default {
   background: var(--p-primary-color);
   box-shadow: 0 2px 6px -2px rgba(0, 0, 0, 0.35);
   animation: ob-dir 0.9s ease-in-out infinite;
+}
+.ob-row__dir:not([data-dir]),
+.ob-row__dir[data-dir='up'] .pi-arrow-down,
+.ob-row__dir[data-dir='down'] .pi-arrow-up {
+  display: none;
 }
 .ob-row__dir .pi-arrow-up {
   animation: ob-dir-up 0.9s ease-in-out infinite;
@@ -664,6 +585,11 @@ html[dir='rtl'] .ob-row--default {
 }
 .ob-row__handle {
   touch-action: none; /* a drag on the handle moves the row, not the page */
+}
+/* (the keyboard moves a row with the arrow keys on its handle) */
+.ob-row__handle:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 1px;
 }
 .ob-row__handle:active {
   cursor: grabbing;
@@ -852,7 +778,7 @@ html[dir='rtl'] .ob-row__body {
     padding-inline: 0.4rem 0.75rem;
     border-radius: 14px;
   }
-  /* Phones: the handle is dragged with a finger (the same smooth drag); the ↑/↓ buttons go */
+  /* Phones: the handle is dragged with a finger (the same smooth drag) */
   .ob-row__handle {
     width: 2rem;
     height: 2.75rem;
@@ -862,9 +788,6 @@ html[dir='rtl'] .ob-row__body {
   .ob-row__order {
     flex-direction: column;
     gap: 0.2rem;
-  }
-  .ob-row__step {
-    display: none;
   }
   .ob-row__dir {
     inset-inline-start: 1.85rem;
@@ -882,8 +805,7 @@ html[dir='rtl'] .ob-row__body {
     animation: none;
   }
   .ob-row-move,
-  .ob-list--dragging .ob-row:not(.ob-row--lifted),
-  .ob-list--dragging .ob-row--lifted.ob-row--settling {
+  .ob-list--dragging .ob-row {
     transition: none;
   }
   .ob-row__dir,

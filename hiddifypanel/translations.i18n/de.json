@@ -2156,8 +2156,6 @@
         }
       },
       "more": "Mehr",
-      "moveDown": "Nach unten",
-      "moveUp": "Nach oben",
       "noMatch": "Keine Domain entspricht den Filtern",
       "noName": "(kein Name)",
       "notChanged": "Nicht geändert",
@@ -3116,7 +3114,7 @@
       "enabled": "Aktiviert",
       "everythingElse": "Alles andere geht hierhin",
       "followsDefaults": "Verwendet die eingebauten Listen, die bei Upgrades aktualisiert werden",
-      "howto": "Outbounds werden von oben nach unten geprüft: Der Datenverkehr geht über den ersten hinaus, der seine Website auflistet. Der zuletzt aktivierte Outbound ist der Standard und erhält alles andere. Ziehen Sie oder nutzen Sie die Pfeile, um die Reihenfolge zu ändern.",
+      "howto": "Outbounds werden von oben nach unten geprüft: Der Datenverkehr geht über den ersten hinaus, der seine Website auflistet. Der zuletzt aktivierte Outbound ist der Standard und erhält alles andere. Zum Ändern der Reihenfolge ziehen.",
       "idle": "Nicht verwendet",
       "idleHint": "Er hat keine Websites, Geosites oder Regelsätze, daher läuft nichts darüber. Bearbeiten Sie ihn, um welche hinzuzufügen, oder verschieben Sie ihn ans Ende, um ihn zum Standard zu machen.",
       "list": {
@@ -3155,8 +3153,6 @@
         "xray_outbound": "Ihr eigener xray-Outbound (JSON); hiddify-core erreicht ihn über eine lokale Socks-Brücke"
       },
       "more": "Weitere Aktionen",
-      "moveDown": "Nach unten",
-      "moveUp": "Nach oben",
       "notChanged": "Nicht geändert",
       "nowDefault": "{name} ist jetzt der Standard",
       "off": "Aus",
@@ -4469,7 +4465,6 @@
       "layout": {
         "crossGroups": "Angeheftete Benutzer bleiben über den anderen: Heften Sie einen Benutzer an oder lösen Sie ihn, um ihn dazwischen zu verschieben.",
         "crossOwners": "Nach Admin gruppiert: Ein Benutzer wird nur unter den Benutzern dieses Admins verschoben.",
-        "drag": "Ziehen, um diesen Benutzer zu verschieben",
         "dragHandle": "Ziehen, um diesen Benutzer zu verschieben",
         "dragOff": "Heben Sie die Spaltensortierung auf, um Benutzer zu verschieben",
         "pin": "Oben anheften",

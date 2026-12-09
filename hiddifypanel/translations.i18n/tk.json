@@ -2156,8 +2156,6 @@
         }
       },
       "more": "Has köp",
-      "moveDown": "Aşak süýşür",
-      "moveUp": "Ýokary süýşür",
       "noMatch": "Süzgüçlere hiç bir domen laýyk gelmeýär",
       "noName": "(ady ýok)",
       "notChanged": "Üýtgemedi",
@@ -3116,7 +3114,7 @@
       "enabled": "Açyk",
       "everythingElse": "Galan hemme zat şu ýere gidýär",
       "followsDefaults": "Ýerleşdirilen sanawlary ulanýar, täzelemede täzelenýär",
-      "howto": "Çykyşlar ýokardan aşak barlanýar: trafik saýtyny sanawlaýan ilkinji çykyşdan çykýar. Soňky açyk çykyş deslapky bolup, galan hemme zady alýar. Tertibi üýtgetmek üçin süýräň ýa-da peýkamlary ulanyň.",
+      "howto": "Çykyşlar ýokardan aşak barlanýar: trafik saýtyny sanawlaýan ilkinji çykyşdan çykýar. Soňky açyk çykyş deslapky bolup, galan hemme zady alýar. Tertibi üýtgetmek üçin süýräň.",
       "idle": "Ulanylmaýar",
       "idleHint": "Onda saýt, geosite ýa-da rule-set ýok, şonuň üçin ol arkaly hiç zat geçmeýär. Bularyň käbirini goşmak üçin üýtgediň ýa-da ony deslapky etmek üçin soňuna süýşüriň.",
       "list": {
@@ -3155,8 +3153,6 @@
         "xray_outbound": "Öz xray outbound-yňyz (JSON); hiddify-core oňa ýerli Socks köprüsi arkaly ýetýär"
       },
       "more": "Başga amallar",
-      "moveDown": "Aşak süýşür",
-      "moveUp": "Ýokary süýşür",
       "notChanged": "Üýtgemedi",
       "nowDefault": "{name} indi deslapky",
       "off": "Öçük",
@@ -4469,7 +4465,6 @@
       "layout": {
         "crossGroups": "Berkidilen ulanyjylar beýlekileriň ýokarsynda galýar: olaryň arasynda süýşürmek üçin ulanyjyny berkitmegi ýa-da aýyrmagy ulanyň.",
         "crossOwners": "Admin boýunça toparlandy: ulanyjy diňe şol adminiň ulanyjylarynyň arasynda süýşýär.",
-        "drag": "Bu ulanyjyny süýşürmek üçin süýräň",
         "dragHandle": "Bu ulanyjyny süýşürmek üçin süýräň",
         "dragOff": "Ulanyjylary süýşürmek üçin sütün tertibini arassalaň",
         "pin": "Ýokarda berkit",

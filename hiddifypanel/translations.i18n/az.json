@@ -2156,8 +2156,6 @@
         }
       },
       "more": "Daha çox",
-      "moveDown": "Aşağı apar",
-      "moveUp": "Yuxarı apar",
       "noMatch": "Filtrlərə uyğun domen yoxdur",
       "noName": "(adsız)",
       "notChanged": "Dəyişdirilməyib",
@@ -3116,7 +3114,7 @@
       "enabled": "Aktiv",
       "everythingElse": "Qalan hər şey bura gedir",
       "followsDefaults": "Quraşdırılmış siyahılardan istifadə edir, yeniləmədə yenilənir",
-      "howto": "Çıxışlar yuxarıdan aşağıya yoxlanılır: trafik saytını sadalayan ilk çıxışdan keçir. Sonuncu aktiv çıxış standartdır və qalan hər şeyi alır. Sıranı dəyişmək üçün sürükləyin və ya oxlardan istifadə edin.",
+      "howto": "Çıxışlar yuxarıdan aşağıya yoxlanılır: trafik saytını sadalayan ilk çıxışdan keçir. Sonuncu aktiv çıxış standartdır və qalan hər şeyi alır. Sıranı dəyişmək üçün sürükləyin.",
       "idle": "İstifadə edilmir",
       "idleHint": "Onun saytı, geosite-i və ya rule-set-i yoxdur, ona görə ondan heç nə keçmir. Əlavə etmək üçün onu redaktə edin və ya standart etmək üçün sona aparın.",
       "list": {
@@ -3155,8 +3153,6 @@
         "xray_outbound": "Öz xray outbound-unuz (JSON); hiddify-core ona yerli Socks körpüsü vasitəsilə çatır"
       },
       "more": "Daha çox əməliyyat",
-      "moveDown": "Aşağı apar",
-      "moveUp": "Yuxarı apar",
       "notChanged": "Dəyişdirilməyib",
       "nowDefault": "{name} indi standartdır",
       "off": "Söndürülü",
@@ -4469,7 +4465,6 @@
       "layout": {
         "crossGroups": "Sancaqlanmış istifadəçilər digərlərinin üstündə qalır: aralarında köçürmək üçün istifadəçini sancaqlayın və ya sancağını götürün.",
         "crossOwners": "Admin üzrə qruplaşdırılıb: istifadəçi yalnız o adminin istifadəçiləri arasında köçürülür.",
-        "drag": "Bu istifadəçini köçürmək üçün sürükləyin",
         "dragHandle": "Bu istifadəçini köçürmək üçün sürükləyin",
         "dragOff": "İstifadəçiləri köçürmək üçün sütun sıralamasını təmizləyin",
         "pin": "Yuxarıya sancaqla",

@@ -2211,8 +2211,6 @@
                 }
             },
             "more": "Plus",
-            "moveDown": "Descendre",
-            "moveUp": "Monter",
             "noMatch": "Aucun domaine ne correspond aux filtres",
             "noName": "(sans nom)",
             "notChanged": "Non modifié",
@@ -3177,7 +3175,7 @@
             "enabled": "Activé",
             "everythingElse": "Tout le reste passe par ici",
             "followsDefaults": "Utilise les listes intégrées, mises à jour lors des mises à niveau",
-            "howto": "Les sorties sont vérifiées de haut en bas : le trafic sort par la première qui liste son site. La dernière sortie activée est celle par défaut et reçoit tout le reste. Glissez ou utilisez les flèches pour changer l'ordre.",
+            "howto": "Les sorties sont vérifiées de haut en bas : le trafic sort par la première qui liste son site. La dernière sortie activée est celle par défaut et reçoit tout le reste. Glissez pour changer l'ordre.",
             "idle": "Inutilisée",
             "idleHint": "Elle n'a ni sites, ni geosites, ni rule-sets, donc rien ne passe par elle. Modifiez-la pour en ajouter, ou déplacez-la à la fin pour en faire la sortie par défaut.",
             "list": {
@@ -3216,8 +3214,6 @@
                 "xray_outbound": "Votre propre outbound xray (JSON) ; hiddify-core l'atteint via un pont Socks local"
             },
             "more": "Plus d'actions",
-            "moveDown": "Descendre",
-            "moveUp": "Monter",
             "notChanged": "Non modifié",
             "nowDefault": "{name} est maintenant la sortie par défaut",
             "off": "Désactivé",
@@ -4530,7 +4526,6 @@
             "layout": {
                 "crossGroups": "Les utilisateurs épinglés restent au-dessus des autres : désépinglez ou épinglez un utilisateur pour le déplacer entre eux.",
                 "crossOwners": "Groupés par administrateur : un utilisateur ne se déplace qu'entre les utilisateurs de cet administrateur.",
-                "drag": "Faites glisser pour déplacer cet utilisateur",
                 "dragHandle": "Faites glisser pour déplacer cet utilisateur",
                 "dragOff": "Effacez le tri de la colonne pour déplacer les utilisateurs",
                 "pin": "Épingler en haut",

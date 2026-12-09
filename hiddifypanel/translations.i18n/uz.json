@@ -2156,8 +2156,6 @@
         }
       },
       "more": "Koʻproq",
-      "moveDown": "Pastga siljitish",
-      "moveUp": "Yuqoriga siljitish",
       "noMatch": "Filtrlarga mos domen yoʻq",
       "noName": "(nomsiz)",
       "notChanged": "Oʻzgarmagan",
@@ -3116,7 +3114,7 @@
       "enabled": "Yoqilgan",
       "everythingElse": "Qolgan hamma narsa shu yerga boradi",
       "followsDefaults": "Oʻrnatilgan roʻyxatlardan foydalanadi, yangilanishda yangilanadi",
-      "howto": "Chiquvchi kanallar yuqoridan pastga tekshiriladi: trafik saytini roʻyxatiga olgan birinchi kanal orqali chiqadi. Oxirgi yoqilgan chiquvchi kanal standart boʻlib, qolgan hamma narsani oladi. Tartibini oʻzgartirish uchun torting yoki strelkalardan foydalaning.",
+      "howto": "Chiquvchi kanallar yuqoridan pastga tekshiriladi: trafik saytini roʻyxatiga olgan birinchi kanal orqali chiqadi. Oxirgi yoqilgan chiquvchi kanal standart boʻlib, qolgan hamma narsani oladi. Tartibini oʻzgartirish uchun torting.",
       "idle": "Ishlatilmaydi",
       "idleHint": "Unda saytlar, geositelar yoki rule-set lar yoʻq, shuning uchun u orqali hech narsa oʻtmaydi. Qoʻshish uchun uni tahrirlang yoki standart qilish uchun oxiriga siljiting.",
       "list": {
@@ -3155,8 +3153,6 @@
         "xray_outbound": "Oʻzingizning xray outbound ingiz (JSON); hiddify-core unga lokal Socks koʻprigi orqali ulanadi"
       },
       "more": "Boshqa amallar",
-      "moveDown": "Pastga siljitish",
-      "moveUp": "Yuqoriga siljitish",
       "notChanged": "Oʻzgarmagan",
       "nowDefault": "{name} endi standart",
       "off": "Oʻchiq",
@@ -4469,7 +4465,6 @@
       "layout": {
         "crossGroups": "Mahkamlangan foydalanuvchilar boshqalardan yuqorida qoladi: ular orasida koʻchirish uchun foydalanuvchini mahkamlang yoki mahkamlashdan chiqaring.",
         "crossOwners": "Admin boʻyicha guruhlangan: foydalanuvchi faqat shu adminning foydalanuvchilari orasida koʻchadi.",
-        "drag": "Bu foydalanuvchini koʻchirish uchun torting",
         "dragHandle": "Bu foydalanuvchini koʻchirish uchun torting",
         "dragOff": "Foydalanuvchilarni koʻchirish uchun ustun saralashni tozalang",
         "pin": "Tepaga mahkamlash",
