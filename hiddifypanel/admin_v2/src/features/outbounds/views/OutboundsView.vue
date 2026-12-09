@@ -71,8 +71,10 @@
               @pointerdown="onDragStart($event, o, i)"
             ><i class="pi pi-bars" /></span>
             <span class="ob-row__n">{{ dragNumber(i) }}</span>
-            <span v-if="o.id === drag.id && drag.to !== drag.from" class="ob-row__dir" aria-hidden="true">
-              <i :class="drag.to < drag.from ? 'pi pi-arrow-up' : 'pi pi-arrow-down'" />
+            <!-- (there for the whole drag; shown, and which way, by data-dir: set on the element as the place changes) -->
+            <span v-if="o.id === drag.id" class="ob-row__dir" :data-dir="drag.to < drag.from ? 'up' : drag.to > drag.from ? 'down' : undefined" aria-hidden="true">
+              <i class="pi pi-arrow-up" />
+              <i class="pi pi-arrow-down" />
             </span>
           </div>
 
@@ -291,6 +293,11 @@ let heights: number[] = []
 let startY = 0
 let lastClientY = 0
 let scrollFrame = 0
+/** The dragged row, moved straight on the element while it follows the pointer: no render of the list per move (the
+ *  list is a TransitionGroup, which measures every row on each render). The list renders only when the place changes. */
+let liftedEl: HTMLElement | null = null
+/** At most one move per frame (a pointer can send several events per frame). */
+let moveFrame = 0
 
 function measureRows(): HTMLElement[] {
   const els = Array.from(listEl.value?.$el.querySelectorAll<HTMLElement>(':scope > .ob-row') ?? [])
@@ -304,6 +311,9 @@ function onDragStart(e: PointerEvent, o: Outbound, index: number) {
   e.preventDefault()
   const els = measureRows()
   if (els.length < 2) return
+  liftedEl = els[index] ?? null
+  rowEls = els
+  place = index
   const gap = els.length > 1 ? tops[1] - (tops[0] + heights[0]) : 0
   Object.assign(drag, { id: o.id, from: index, to: index, dy: 0, step: heights[index] + gap, settling: false, still: false })
   startY = e.clientY + window.scrollY
@@ -316,19 +326,25 @@ function onDragStart(e: PointerEvent, o: Outbound, index: number) {
 }
 
 function follow() {
-  drag.dy = lastClientY + window.scrollY - startY
+  if (drag.settling) return
+  const dy = lastClientY + window.scrollY - startY
+  if (liftedEl) liftedEl.style.transform = `translateY(${dy}px)`
   // the place: how many of the other rows have their middle above the dragged row's middle
-  const middle = tops[drag.from] + drag.dy + heights[drag.from] / 2
+  const middle = tops[drag.from] + dy + heights[drag.from] / 2
   let to = 0
   tops.forEach((top, j) => {
     if (j !== drag.from && top + heights[j] / 2 < middle) to++
   })
-  drag.to = to
+  applyPlace(to)
 }
 
 function onDragMove(e: PointerEvent) {
   lastClientY = e.clientY
-  follow()
+  if (!moveFrame)
+    moveFrame = requestAnimationFrame(() => {
+      moveFrame = 0
+      follow()
+    })
 }
 
 /** Near the top or bottom of the window the page scrolls, so a row can go past what is on screen. */
@@ -348,6 +364,8 @@ function stopListening() {
   window.removeEventListener('pointercancel', onDragCancel)
   window.removeEventListener('keydown', onDragKey)
   cancelAnimationFrame(scrollFrame)
+  cancelAnimationFrame(moveFrame)
+  moveFrame = 0
 }
 
 /** Where the dragged row ends: the heights of the rows it passed (and the gaps), up or down. */
@@ -363,6 +381,9 @@ function finish(save: boolean) {
   stopListening()
   if (drag.id === null || drag.settling) return
   const id = drag.id
+  // the place, into the state (a render that matches what is on screen); put back: the rows return to theirs first
+  if (!save) applyPlace(drag.from)
+  drag.to = place
   const moved = save && drag.to !== drag.from
   drag.settling = true
   drag.dy = moved ? settledOffset() : 0
@@ -375,7 +396,10 @@ function finish(save: boolean) {
       void reorder(ids, id)
     }
     Object.assign(drag, { id: null, from: -1, to: -1, dy: 0, settling: false })
+    if (liftedEl) liftedEl.style.removeProperty('transform')
+    liftedEl = null
     await nextTick()
+    clearPlace()
     requestAnimationFrame(() => (drag.still = false))
   }, 220)
 }
@@ -390,21 +414,71 @@ function onDragKey(e: KeyboardEvent) {
   if (e.key === 'Escape') finish(false)
 }
 
+/** How far row i stands aside when the dragged row would take place `to` (0: in its own place). */
+function shiftAt(i: number, to: number): number {
+  if (drag.from < to && i > drag.from && i <= to) return -drag.step
+  if (to < drag.from && i >= to && i < drag.from) return drag.step
+  return 0
+}
+/** The number row i shows when the dragged row would take place `to`. */
+function numberAt(i: number, to: number): number {
+  if (to === drag.from) return i + 1
+  if (i === drag.from) return to + 1
+  if (drag.from < to && i > drag.from && i <= to) return i
+  if (to < drag.from && i >= to && i < drag.from) return i + 2
+  return i + 1
+}
+
+/* The bindings: the same as what applyPlace() put on the elements, so the render at the drop changes nothing on screen */
 function dragStyle(o: Outbound, i: number): Record<string, string> | undefined {
   if (drag.id === null) return undefined
-  if (o.id === drag.id) return { transform: `translateY(${drag.dy}px)` }
-  if (drag.from < drag.to && i > drag.from && i <= drag.to) return { transform: `translateY(${-drag.step}px)` }
-  if (drag.to < drag.from && i >= drag.to && i < drag.from) return { transform: `translateY(${drag.step}px)` }
-  return undefined
+  // the dragged row: moved by follow() while it follows; by its binding once it settles (a transition to its place)
+  if (o.id === drag.id) return drag.settling ? { transform: `translateY(${drag.dy}px)` } : undefined
+  const shift = shiftAt(i, drag.to)
+  return shift ? { transform: `translateY(${shift}px)` } : undefined
 }
 
 /** The number a row will have when dropped here */
 function dragNumber(i: number): number {
-  if (drag.id === null || drag.to === drag.from) return i + 1
-  if (i === drag.from) return drag.to + 1
-  if (drag.from < drag.to && i > drag.from && i <= drag.to) return i
-  if (drag.to < drag.from && i >= drag.to && i < drag.from) return i + 2
-  return i + 1
+  return drag.id === null ? i + 1 : numberAt(i, drag.to)
+}
+
+/**
+ * While the row is dragged nothing renders: a render of this TransitionGroup measures every row and runs its own move
+ * animation over the rows sliding aside (a hitch each time the place changed). The place is applied straight on the
+ * elements instead: the rows that stand aside (their CSS transition slides them), the numbers and the arrow. The state
+ * takes it once, at the drop, with the same values.
+ */
+let rowEls: HTMLElement[] = []
+let place = -1
+function applyPlace(to: number) {
+  if (to === place) return
+  place = to
+  rowEls.forEach((el, i) => {
+    if (i !== drag.from) {
+      const shift = shiftAt(i, to)
+      if (shift) el.style.transform = `translateY(${shift}px)`
+      else el.style.removeProperty('transform')
+    }
+    const n = el.querySelector<HTMLElement>('.ob-row__n')
+    if (n) n.textContent = String(numberAt(i, to))
+  })
+  const dir = rowEls[drag.from]?.querySelector<HTMLElement>('.ob-row__dir')
+  if (dir) {
+    if (to === drag.from) delete dir.dataset.dir
+    else dir.dataset.dir = to < drag.from ? 'up' : 'down'
+  }
+}
+/** After the drop: what applyPlace() put on the elements goes (the bindings hold the same, or nothing, now). */
+function clearPlace() {
+  const els = Array.from(listEl.value?.$el.querySelectorAll<HTMLElement>(':scope > .ob-row') ?? [])
+  els.forEach((el, i) => {
+    el.style.removeProperty('transform')
+    const n = el.querySelector<HTMLElement>('.ob-row__n')
+    if (n) n.textContent = String(i + 1)
+  })
+  rowEls = []
+  place = -1
 }
 
 onBeforeUnmount(stopListening)
@@ -623,6 +697,11 @@ html[dir='rtl'] .ob-row--default {
   background: var(--p-primary-color);
   box-shadow: 0 2px 6px -2px rgba(0, 0, 0, 0.35);
   animation: ob-dir 0.9s ease-in-out infinite;
+}
+.ob-row__dir:not([data-dir]),
+.ob-row__dir[data-dir='up'] .pi-arrow-down,
+.ob-row__dir[data-dir='down'] .pi-arrow-up {
+  display: none;
 }
 .ob-row__dir .pi-arrow-up {
   animation: ob-dir-up 0.9s ease-in-out infinite;
