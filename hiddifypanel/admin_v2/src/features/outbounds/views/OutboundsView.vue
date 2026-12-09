@@ -291,6 +291,11 @@ let heights: number[] = []
 let startY = 0
 let lastClientY = 0
 let scrollFrame = 0
+/** The dragged row, moved straight on the element while it follows the pointer: no render of the list per move (the
+ *  list is a TransitionGroup, which measures every row on each render). The list renders only when the place changes. */
+let liftedEl: HTMLElement | null = null
+/** At most one move per frame (a pointer can send several events per frame). */
+let moveFrame = 0
 
 function measureRows(): HTMLElement[] {
   const els = Array.from(listEl.value?.$el.querySelectorAll<HTMLElement>(':scope > .ob-row') ?? [])
@@ -304,6 +309,7 @@ function onDragStart(e: PointerEvent, o: Outbound, index: number) {
   e.preventDefault()
   const els = measureRows()
   if (els.length < 2) return
+  liftedEl = els[index] ?? null
   const gap = els.length > 1 ? tops[1] - (tops[0] + heights[0]) : 0
   Object.assign(drag, { id: o.id, from: index, to: index, dy: 0, step: heights[index] + gap, settling: false, still: false })
   startY = e.clientY + window.scrollY
@@ -316,19 +322,26 @@ function onDragStart(e: PointerEvent, o: Outbound, index: number) {
 }
 
 function follow() {
-  drag.dy = lastClientY + window.scrollY - startY
+  if (drag.settling) return
+  const dy = lastClientY + window.scrollY - startY
+  if (liftedEl) liftedEl.style.transform = `translateY(${dy}px)`
   // the place: how many of the other rows have their middle above the dragged row's middle
-  const middle = tops[drag.from] + drag.dy + heights[drag.from] / 2
+  const middle = tops[drag.from] + dy + heights[drag.from] / 2
   let to = 0
   tops.forEach((top, j) => {
     if (j !== drag.from && top + heights[j] / 2 < middle) to++
   })
-  drag.to = to
+  // (reactive only when it changes: the other rows slide, the number and arrow update)
+  if (to !== drag.to) drag.to = to
 }
 
 function onDragMove(e: PointerEvent) {
   lastClientY = e.clientY
-  follow()
+  if (!moveFrame)
+    moveFrame = requestAnimationFrame(() => {
+      moveFrame = 0
+      follow()
+    })
 }
 
 /** Near the top or bottom of the window the page scrolls, so a row can go past what is on screen. */
@@ -348,6 +361,8 @@ function stopListening() {
   window.removeEventListener('pointercancel', onDragCancel)
   window.removeEventListener('keydown', onDragKey)
   cancelAnimationFrame(scrollFrame)
+  cancelAnimationFrame(moveFrame)
+  moveFrame = 0
 }
 
 /** Where the dragged row ends: the heights of the rows it passed (and the gaps), up or down. */
@@ -375,6 +390,8 @@ function finish(save: boolean) {
       void reorder(ids, id)
     }
     Object.assign(drag, { id: null, from: -1, to: -1, dy: 0, settling: false })
+    if (liftedEl) liftedEl.style.removeProperty('transform')
+    liftedEl = null
     await nextTick()
     requestAnimationFrame(() => (drag.still = false))
   }, 220)
@@ -392,7 +409,8 @@ function onDragKey(e: KeyboardEvent) {
 
 function dragStyle(o: Outbound, i: number): Record<string, string> | undefined {
   if (drag.id === null) return undefined
-  if (o.id === drag.id) return { transform: `translateY(${drag.dy}px)` }
+  // the dragged row: moved by follow() while it follows; by its binding once it settles (a transition to its place)
+  if (o.id === drag.id) return drag.settling ? { transform: `translateY(${drag.dy}px)` } : undefined
   if (drag.from < drag.to && i > drag.from && i <= drag.to) return { transform: `translateY(${-drag.step}px)` }
   if (drag.to < drag.from && i >= drag.to && i < drag.from) return { transform: `translateY(${drag.step}px)` }
   return undefined
