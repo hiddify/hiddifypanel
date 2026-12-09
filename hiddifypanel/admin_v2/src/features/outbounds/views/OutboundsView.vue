@@ -535,8 +535,9 @@ onMounted(load)
   list-style: none;
 }
 .ob-row {
-  /* Same as domains: keep accent/number on the left in RTL; body text can flip. */
-  direction: ltr;
+  /* Follows the page's direction: in RTL the handle, number and accent are on the right (where a row starts), the
+     switch and actions on the left. Every side here is logical (inline-start/end), and the drag only moves rows up and
+     down. */
   position: relative;
   display: grid;
   grid-template-columns: auto auto minmax(0, 1fr) auto;
@@ -698,10 +699,6 @@ html[dir='rtl'] .ob-row--default {
   flex-direction: column;
   gap: 0.35rem;
   min-width: 0;
-}
-html[dir='rtl'] .ob-row__body {
-  direction: rtl;
-  text-align: start;
 }
 .ob-row__name {
   display: flex;
