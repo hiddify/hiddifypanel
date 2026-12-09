@@ -87,8 +87,17 @@ function tone(c: AudioContext, at: number, freq: number, length: number, gain: n
 }
 
 function click(kind: Kind) {
-  const c = context()
+  let c = context()
   if (!c) return
+  // Safari can leave a context stopped for good (suspended or "interrupted": another tab, the Mac asleep) and resume it
+  // only from a gesture. The pick-up and the drop are presses: a stopped context is replaced there by a new one, made in
+  // the gesture (Safari lets that one play at once).
+  if (c.state !== 'running' && (kind === 'grab' || kind === 'drop')) {
+    void c.close().catch(() => undefined)
+    audio = null
+    c = context()
+    if (!c) return
+  }
   // not running yet (Safari, before any click): played as soon as it is, not dropped
   if (c.state !== 'running') {
     void c.resume().then(() => c.state === 'running' && play(c, kind))
