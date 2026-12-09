@@ -8,9 +8,9 @@
  * - The sound, once opened, stays open (an open AudioContext with nothing playing costs little; closing it after a while
  *   made a long drag silent, Safari reopening it only from a gesture).
  * - Sound starts only from a full user activation in Safari (a click, a key, a press let go), not from the press that
- *   picks an item up: the sound is opened on the first such one in the panel, and only where it is played (a mouse, or
- *   a phone that cannot buzz). A click asked for while the sound is not running is dropped (at most a pick-up or a drop
- *   is played if it starts at once): late clicks never pile up and play together.
+ *   picks an item up, and Safari stops it when the page is left: every such activation in the panel opens or wakes it,
+ *   only where it is played (a mouse, or a phone that cannot buzz). A click asked for while it wakes up waits for it
+ *   (only the last one, and only briefly): clicks never pile up and play together.
  */
 import { buzz, canBuzz } from '@/shared/utils/haptics'
 
@@ -36,12 +36,12 @@ function context(): AudioContext | null {
   }
 }
 
-/* Safari lets sound start only from a full user activation: opened on the first one anywhere in the panel, so it is
-   running before a drag (only where the clicks are played). */
+/* Safari lets sound start only from a full user activation, and stops it again when the page is left (another tab or
+   app, the Mac asleep): every click, key or press let go anywhere in the panel opens or wakes it, so it is running when
+   a drag comes (only where the clicks are played). Cheap: nothing is done while it runs. */
 const UNLOCK = ['pointerup', 'click', 'keydown', 'touchend'] as const
 function unlock() {
-  const c = context()
-  if (c && c.state === 'running') for (const type of UNLOCK) window.removeEventListener(type, unlock, true)
+  if (audio?.state !== 'running') context()
 }
 if (playsSound) for (const type of UNLOCK) window.addEventListener(type, unlock, { capture: true, passive: true })
 
@@ -60,18 +60,18 @@ function tone(c: AudioContext, at: number, freq: number, length: number, gain: n
   osc.stop(at + length + 0.02)
 }
 
-/** A click only counts now: one that would come later than this (ms) is dropped. */
-const LATE_MS = 250
-
-let waking = false
+/** A click asked for while the sound wakes up is played once it runs, if that is soon enough (ms); else dropped. */
+const LATE_MS = 600
+/** The click waiting for the sound to wake up: only the last one (they never pile up and play together). */
+let pending: { kind: Kind; at: number } | null = null
 
 function click(kind: Kind, touch: boolean) {
   let c = context()
   if (!c) return
   if (c.state === 'running') return play(c, kind)
-  // Safari can leave a context stopped for good (another tab, the Mac asleep) and resume it only from a gesture. With
-  // a mouse the pick-up and the drop are presses: a stopped context is replaced there by a new one, made in the gesture.
-  // (On a phone a context made in a touch press may not play there: resumed only.)
+  // Safari can leave a context stopped for good and resume it only from a gesture. With a mouse the pick-up and the
+  // drop are presses: a stopped context is replaced there by a new one, made in the gesture. (On a phone a context made
+  // in a touch press may not play there: resumed only.)
   if (!touch && (kind === 'grab' || kind === 'drop')) {
     c.close().catch(() => undefined)
     audio = null
@@ -79,18 +79,19 @@ function click(kind: Kind, touch: boolean) {
     if (!c) return
     if (c.state === 'running') return play(c, kind)
   }
-  // not running: only a pick-up or a drop, and only if it starts at once; never a queue of clicks
-  if (waking || (kind !== 'grab' && kind !== 'drop')) return
-  waking = true
-  const asked = performance.now()
+  // not running yet: this click waits for it (the last one only), then plays if it is still timely
+  const waiting = pending !== null
+  pending = { kind, at: performance.now() }
+  if (waiting) return
   const ctx = c
   ctx
     .resume()
-    .then(() => {
-      if (ctx.state === 'running' && performance.now() - asked < LATE_MS) play(ctx, kind)
-    })
     .catch(() => undefined)
-    .finally(() => (waking = false))
+    .finally(() => {
+      const p = pending
+      pending = null
+      if (p && ctx.state === 'running' && performance.now() - p.at < LATE_MS) play(ctx, p.kind)
+    })
 }
 
 function play(c: AudioContext, kind: Kind) {
