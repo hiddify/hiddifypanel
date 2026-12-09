@@ -2,9 +2,9 @@
  * What a reorder handle gives back as an item is moved, so the move is felt: on a phone a buzz when the item is picked
  * up and a lighter one each time it passes another; with a mouse, soft clicks made in the browser (no sound file).
  *
- * - Touch or pen: `navigator.vibrate` (Android). Safari on iPhone has no vibrate; iOS 18 gives the system's light tap
- *   when a switch (`<input type="checkbox" switch>`) is toggled, also through its label, so a hidden one is toggled.
- *   Older iPhones simply stay still.
+ * - Touch or pen: `navigator.vibrate` (Android). Safari on iPhone has no vibrate, and the iOS switch haptic (a hidden
+ *   `<input type="checkbox" switch>` toggled through its label) answers only a real tap since iOS 26.5, never a drag:
+ *   an iPhone gets the mouse's clicks instead (silent when the phone is on silent).
  * - Mouse: a short synthesized click (Web Audio), started on the press that picks the item up (a user gesture, so the
  *   browser lets the sound play). The pass tick is very quiet.
  * - Only on a pick-up, a change of place and the drop: never per frame, so the drag stays as smooth as before.
@@ -43,8 +43,12 @@ function iosTap() {
   if (focused && focused !== document.activeElement) focused.focus({ preventScroll: true })
 }
 
+/** Whether this phone can buzz from a web page (Android: yes; iPhone: no vibrate, and the switch trick below only
+ *  answers a real tap on iOS 26.5 and later, never a drag). */
+const canBuzz = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
+
 function haptic(kind: Kind) {
-  if (typeof navigator.vibrate === 'function') navigator.vibrate(BUZZ[kind])
+  if (canBuzz) navigator.vibrate(BUZZ[kind])
   else if (isIos && kind !== 'drop') iosTap()
 }
 
@@ -86,9 +90,14 @@ function tone(c: AudioContext, at: number, freq: number, length: number, gain: n
   osc.stop(at + length + 0.02)
 }
 
-function click(kind: Kind) {
+function click(kind: Kind, touch = false) {
   let c = context()
   if (!c) return
+  // a phone: resume only (a new context made in a touch press may not be allowed to play there)
+  if (touch && c.state !== 'running') {
+    void c.resume().then(() => c!.state === 'running' && play(c!, kind))
+    return
+  }
   // Safari can leave a context stopped for good (suspended or "interrupted": another tab, the Mac asleep) and resume it
   // only from a gesture. The pick-up and the drop are presses: a stopped context is replaced there by a new one, made in
   // the gesture (Safari lets that one play at once).
@@ -134,7 +143,13 @@ function play(c: AudioContext, kind: Kind) {
 export function dragFeedback(kind: Kind, pointerType: string) {
   try {
     if (pointerType === 'mouse') click(kind)
-    else haptic(kind)
+    else if (canBuzz) haptic(kind)
+    else {
+      // iPhone: no buzz from the web while dragging, so the same clicks as with a mouse (silent with the ring switch
+      // off, as iOS mutes page sound then); the old iOS switch tap is still tried for the pick-up, where it may work
+      click(kind, true)
+      if (isIos && kind === 'grab') iosTap()
+    }
   } catch {
     /* no feedback here */
   }
