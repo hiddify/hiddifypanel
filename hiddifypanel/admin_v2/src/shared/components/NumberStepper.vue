@@ -23,8 +23,12 @@ const props = withDefaults(
     invalid?: boolean
     disabled?: boolean
     inputId?: string
+    /** Bring a typed value outside min / max back into them when the field is left (on by default). Off: the typed
+     *  value stays as it is and the form shows why it is not allowed (a silent change read as a bug: 1 typed became
+     *  203). The − / + buttons keep within min / max either way. */
+    clampOnBlur?: boolean
   }>(),
-  { min: undefined, max: undefined, step: 1, fractionDigits: 0, suffix: '', placeholder: '', inputId: undefined },
+  { min: undefined, max: undefined, step: 1, fractionDigits: 0, suffix: '', placeholder: '', inputId: undefined, clampOnBlur: true },
 )
 const model = defineModel<number | null>({ default: null })
 
@@ -85,7 +89,7 @@ function set(value: number | null) {
 
 function onBlur() {
   editing.value = false
-  set(model.value === null ? null : clamp(round(model.value)))
+  set(model.value === null ? null : props.clampOnBlur ? clamp(round(model.value)) : round(model.value))
 }
 
 const atMin = computed(() => props.min !== undefined && model.value !== null && model.value <= props.min)
@@ -96,6 +100,19 @@ function stepBy(dir: 1 | -1) {
   // also while the field is being typed in: the step replaces what was typed
   set(clamp(round((model.value ?? 0) + props.step * dir)))
 }
+
+const inputEl = ref<HTMLInputElement | null>(null)
+function selectAll() {
+  if (props.disabled || !inputEl.value) return
+  inputEl.value.focus()
+  inputEl.value.select()
+}
+
+/** Show the model's value now, also while the admin is typing (the parent changed it on its own, e.g. a new unit). */
+function sync() {
+  text.value = show(model.value)
+}
+defineExpose({ sync })
 </script>
 
 <template>
@@ -112,9 +129,11 @@ function stepBy(dir: 1 | -1) {
     >
       <span class="pi pi-minus" aria-hidden="true" />
     </button>
-    <label class="nstep__box">
+    <!-- a double click anywhere in the box selects the whole number (the input is only as wide as its text) -->
+    <label class="nstep__box" @dblclick="selectAll">
       <input
         :id="inputId"
+        ref="inputEl"
         class="nstep__input"
         type="text"
         :inputmode="fractionDigits > 0 ? 'decimal' : 'numeric'"
@@ -138,6 +157,8 @@ function stepBy(dir: 1 | -1) {
       />
       <span v-if="suffix && text" class="nstep__suffix">{{ suffix }}</span>
     </label>
+    <!-- something of the field's own after the number (e.g. a unit switch), outside the label so its clicks stay its own -->
+    <slot name="end" />
     <button
       type="button"
       class="nstep__btn"
