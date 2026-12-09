@@ -1,3 +1,5 @@
+import { isIos as isIosDevice } from '@/shared/composables/usePwaInstall'
+
 /**
  * A light tap felt on a phone, like the one iOS gives when a switch is flipped: for the on/off switches and the Apply
  * button only (a buzz on every button would be tiring).
@@ -15,9 +17,8 @@ const TAP_MS = 8
 
 export const canBuzz = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
 
-export const isIos =
-  typeof navigator !== 'undefined' &&
-  (/iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1))
+/** iPhone or iPad (the same check as the install guide's). */
+export const isIos = isIosDevice()
 
 /** A light buzz where the browser can (Android); nothing elsewhere. */
 export function buzz(ms = TAP_MS): void {

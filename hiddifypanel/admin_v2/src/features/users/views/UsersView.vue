@@ -928,9 +928,8 @@ function setPinned(u: Row, on: boolean) {
  * page, or one admin's group), to the place of `keys[to]`.
  */
 const userDrag = useDragSort({
-  // Moved straight on the rows/cards (no render of the table per frame). Safe here: the card window holds still while
-  // an item moves (useWindowSlice `hold`), and the moved keys are only rows/cards on screen.
-  direct: true,
+  // (moved straight on the rows/cards: the card window holds still while an item moves, useWindowSlice `hold`; the
+  // virtual table's own wheel is held meanwhile; only the rows/cards on screen take part)
   // A card carries the key; in the table the handle does, and the row moves.
   item: (key) => {
     const el = document.querySelector<HTMLElement>(`[data-drag-key="${key}"]`)

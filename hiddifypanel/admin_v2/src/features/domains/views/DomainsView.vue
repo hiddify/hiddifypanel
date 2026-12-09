@@ -613,8 +613,6 @@ function move(d: DomainRow, delta: number) {
  */
 const rowDrag = useDragSort({
   item: (id) => document.querySelector<HTMLElement>(`[data-domain-id="${id}"]`),
-  // (the list is a TransitionGroup of rich rows: a render per frame made the drag lag)
-  direct: true,
   // Pinned domains stay on top: one dragged above them stops under them, and they shake (locked)
   locked: (id) => {
     const row = state.value?.domains.find((r) => r.id === id)

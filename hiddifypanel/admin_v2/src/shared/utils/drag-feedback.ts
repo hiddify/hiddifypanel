@@ -59,10 +59,24 @@ function tone(c: AudioContext, at: number, freq: number, length: number, gain: n
 }
 
 /** A click only counts now: one that would come later than this (ms) is dropped. */
-const LATE_MS = 120
+const LATE_MS = 250
+
+/* With a mouse the sound is closed after a while without a drag (an open AudioContext keeps the audio device awake):
+   the next pick-up, a press, opens a new one. (Not on a phone: there a context made in a touch press may not play.) */
+const IDLE_MS = 4000
+let idle = 0
+function closeLater() {
+  window.clearTimeout(idle)
+  idle = window.setTimeout(() => {
+    const c = audio
+    audio = null
+    c?.close().catch(() => undefined)
+  }, IDLE_MS)
+}
 let waking = false
 
 function click(kind: Kind, touch: boolean) {
+  window.clearTimeout(idle)
   let c = context()
   if (!c) return
   if (c.state === 'running') return play(c, kind)
@@ -117,7 +131,10 @@ function play(c: AudioContext, kind: Kind) {
  */
 export function dragFeedback(kind: Kind, pointerType: string) {
   try {
-    if (pointerType === 'mouse') click(kind, false)
+    if (pointerType === 'mouse') {
+      click(kind, false)
+      closeLater()
+    }
     else if (canBuzz) {
       const pattern = BUZZ[kind]
       if (Array.isArray(pattern)) navigator.vibrate(pattern)

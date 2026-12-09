@@ -291,7 +291,6 @@ function move(o: Outbound, delta: number) {
  */
 const rowDrag = useDragSort({
   item: (id) => document.querySelector<HTMLElement>(`.ob-row[data-ob-id="${id}"]`),
-  direct: true,
   onPlace: showPlace,
   onDrop: (ids, from, to) => {
     const id = ids[from] as number

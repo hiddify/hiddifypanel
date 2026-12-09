@@ -3,8 +3,10 @@ import { dragFeedback } from '@/shared/utils/drag-feedback'
 
 /** How close (px) to the screen's top or bottom edge the page starts scrolling under a dragged item. */
 const EDGE = 72
-/** The landing glide after a drop (ms); the CSS transition of the items is the same length. */
+/** The landing glide after a drop (ms); the CSS transition of the items is about as long (0.2 s to 0.22 s). */
 export const DRAG_SETTLE_MS = 200
+/** Until the landing is over: the glide starts two frames after the drop and lasts up to 0.22 s, plus a margin. */
+const LANDING_MS = 320
 
 type Key = string | number
 
@@ -13,43 +15,58 @@ interface Drag {
   pointerId: number
   pointerType: string
   keys: Key[]
+  /** The items' elements: moved straight on them while the item is dragged (nothing renders). */
+  els: HTMLElement[]
   tops: number[]
   heights: number[]
   gap: number
   from: number
+  /** The place the moved item would take (the one set on the elements). */
   to: number
+  /** How many locked items lead the list (they keep their places); fixed for the drag. */
+  lockedCount: number
   startY: number
   clientY: number
   raf: number
-  /** direct: the items' elements, and the place last set on them */
-  els: HTMLElement[]
-  placed: number
+  /** A scroller inside the page that holds the items (a virtual table): its wheel is held while the item moves. */
+  scroller: HTMLElement | null
+}
+
+/** The nearest scrolling box around `el` inside the page (not the page itself), if any. */
+function innerScroller(el: HTMLElement): HTMLElement | null {
+  for (let box = el.parentElement; box && box !== document.body && box !== document.documentElement; box = box.parentElement) {
+    const oy = getComputedStyle(box).overflowY
+    if ((oy === 'auto' || oy === 'scroll') && box.scrollHeight > box.clientHeight + 1) return box
+  }
+  return null
 }
 
 /**
  * A list reordered by dragging an item's handle, live: the item follows the pointer (mouse, finger or pen alike),
  * the items it passes slide aside to make room, near the screen's top or bottom edge the page scrolls, and on
- * release it glides into its new place. Escape (or a cancelled touch) puts it back.
+ * release it glides into its new place. Escape (or a cancelled touch) puts it back, gliding too.
+ *
+ * While the item moves nothing renders: the moved item and the ones that make room are moved straight on their
+ * elements (`translate`), the moved one each frame, the others when the place changes (a list re-rendered each frame
+ * lags; a TransitionGroup measures every item on each render). The state takes the result once, at the drop. So the
+ * elements must stay the same during a drag: a windowed list holds its window still meanwhile, and the wheel of a
+ * scroller inside the page that holds the items is held too (its rows would come and go).
  *
  * `item(key)` finds an item's element. `onDrop(keys, from, to)` gets the items' order before the move and returns
  * whether the move was taken (false: the item glides back). `locked(key)`: items pinned to the top of the list (they
  * come first in it): they never make room, another item stops right under them, and the one it pushes against is
- * `bumped` (for a small shake: it is locked). Bind `styleOf(key)` and the `lifted` / `held` /
- * `moving` flags: the items need `transition: translate DRAG_SETTLE_MS` while `moving` is set, none on the `held`
- * one and none at all while `settling`.
+ * `bumped` (for a small shake: it is locked). `onPlace(from, to, els)`: the place changed (`from` again when it is
+ * over), for what the view shows on the elements meanwhile (a number, an arrow). Bind `styleOf(key)` and the
+ * `lifted` / `held` / `moving` flags: the items need `transition: translate` (about DRAG_SETTLE_MS) while `moving` is
+ * set, none on the `held` one and none at all while `settling`.
+ *
+ * Feedback comes with it (shared/utils/drag-feedback): a buzz or a click on the pick-up, a lighter one per item
+ * passed, one on the drop, a knock against a locked item.
  */
 export function useDragSort(opts: {
   item: (key: Key) => HTMLElement | null | undefined
   onDrop: (keys: Key[], from: number, to: number) => boolean
   locked?: (key: Key) => boolean
-  /**
-   * Move the items straight on their elements while one is dragged (no render per frame); the state takes the result
-   * once, at the drop. For a list that is costly to render (a TransitionGroup measures every item on each render).
-   * A virtual list only if it holds its items still while one moves (the elements must stay the same).
-   */
-  direct?: boolean
-  /** direct: the place changed (`to`; `from` again when it is over), for what the view shows on the elements while the
-   *  state does not follow (a number, an arrow). */
   onPlace?: (from: number, to: number, els: HTMLElement[]) => void
 }) {
   /** The key of the item being moved (and while it lands). */
@@ -62,45 +79,48 @@ export function useDragSort(opts: {
   const settling = ref(false)
   /** The locked item a moved one is pushed against (it stays; it can shake) */
   const bumped = ref<Key | null>(null)
+  /** The landing offset of the moved item after a taken drop (the only offset kept in the state). */
   const offsets = ref<Map<Key, number>>(new Map())
   let drag: Drag | null = null
   let landing = 0
 
   function start(e: PointerEvent, key: Key, keys: Key[]) {
-    if (drag || e.button !== 0) return
-    const els = keys.map((k) => opts.item(k))
-    if (els.some((el) => !el)) return
+    // (not while the last one lands: the items are still gliding, their places can't be measured)
+    if (drag || lifted.value !== null || e.button !== 0) return
+    const found = keys.map((k) => opts.item(k))
+    if (found.some((el) => !el)) return
+    const els = found as HTMLElement[]
     e.preventDefault()
-    window.clearTimeout(landing)
     const handle = e.currentTarget as HTMLElement
     handle.setPointerCapture(e.pointerId)
-    const rects = els.map((el) => el!.getBoundingClientRect())
+    const rects = els.map((el) => el.getBoundingClientRect())
     const from = keys.indexOf(key)
     drag = {
       handle,
       pointerId: e.pointerId,
       pointerType: e.pointerType,
       keys,
+      els,
       tops: rects.map((r) => r.top + window.scrollY),
       heights: rects.map((r) => r.height),
       gap: rects.length > 1 ? rects[1]!.top - rects[0]!.bottom : 0,
       from,
       to: from,
+      lockedCount: opts.locked ? keys.filter((k) => opts.locked!(k)).length : 0,
       startY: e.clientY + window.scrollY,
       clientY: e.clientY,
       raf: 0,
-      els: els as HTMLElement[],
-      placed: from,
+      scroller: innerScroller(els[from]!),
     }
     handle.addEventListener('pointermove', move)
     handle.addEventListener('pointerup', drop)
     handle.addEventListener('pointercancel', cancel)
     window.addEventListener('keydown', onKey, true)
+    window.addEventListener('wheel', holdWheel, { capture: true, passive: false })
     settling.value = false
     lifted.value = key
     held.value = key
     moving.value = true
-    // felt: a buzz on a phone, a soft click with a mouse (shared/utils/drag-feedback)
     dragFeedback('grab', e.pointerType)
     drag.raf = requestAnimationFrame(frame)
   }
@@ -114,6 +134,10 @@ export function useDragSort(opts: {
     e.stopPropagation()
     cancel()
   }
+  /** The inner scroller's own wheel is held while an item moves (its rows would come and go); the page's is not. */
+  function holdWheel(e: WheelEvent) {
+    if (drag?.scroller && e.target instanceof Node && drag.scroller.contains(e.target)) e.preventDefault()
+  }
 
   /** The moved item's offset from where it started. */
   const dyOf = (d: Drag) => d.clientY + window.scrollY - d.startY
@@ -124,22 +148,24 @@ export function useDragSort(opts: {
     const y = drag.clientY
     const speed = y < EDGE ? -(EDGE - y) / 4 : y > window.innerHeight - EDGE ? (y - (window.innerHeight - EDGE)) / 4 : 0
     if (speed) window.scrollBy(0, speed)
-    place(drag)
+    place(drag, true)
     drag.raf = requestAnimationFrame(frame)
   }
 
-  /** Where the moved item is under the pointer now, and the others around it (each frame, and once more at the drop:
-   *  a pointer let go in the frame of its last move still lands where it was). */
-  function place(drag: Drag) {
-    const { from, tops, heights, keys } = drag
-    const dy = dyOf(drag)
+  /**
+   * Where the moved item is under the pointer now, and the others around it: each frame, and once more at the drop (a
+   * pointer let go in the frame of its last move still lands where it was; `felt` false: the drop gives its own
+   * feedback, not a pass or a knock on top of it).
+   */
+  function place(d: Drag, felt: boolean) {
+    const { from, tops, heights, keys, lockedCount } = d
+    const dy = dyOf(d)
     const center = tops[from]! + heights[from]! / 2 + dy
     let to = 0
     keys.forEach((_, i) => {
       if (i !== from && tops[i]! + heights[i]! / 2 < center) to++
     })
     // Locked items (the first ones) keep their places: a free item stops right under the last of them
-    const lockedCount = opts.locked ? keys.filter((k) => opts.locked!(k)).length : 0
     let bump: Key | null = null
     if (lockedCount && !opts.locked!(keys[from]!) && to < lockedCount) {
       bump = keys[lockedCount - 1]!
@@ -149,38 +175,26 @@ export function useDragSort(opts: {
     }
     let knocked = false
     if (bump !== bumped.value) {
-      if (bump !== null) {
-        dragFeedback('bump', drag.pointerType)
+      if (bump !== null && felt) {
+        dragFeedback('bump', d.pointerType)
         knocked = true
       }
       bumped.value = bump
     }
-    // each row passed: a lighter buzz, or a quiet tick (not over the locked knock of the same moment)
-    if (to !== drag.to && !knocked) dragFeedback('pass', drag.pointerType)
-    const room = heights[from]! + drag.gap
-    if (opts.direct) {
-      // straight on the elements: the moved one each frame, the others only when the place changes (they slide)
-      drag.els[from]!.style.translate = `0 ${dy}px`
-      if (to !== drag.placed) {
-        drag.placed = to
-        drag.els.forEach((el, i) => {
-          if (i === from) return
-          const shift = from < to && i > from && i <= to ? -room : from > to && i >= to && i < from ? room : 0
-          if (shift) el.style.translate = `0 ${shift}px`
-          else el.style.removeProperty('translate')
-        })
-        opts.onPlace?.(from, to, drag.els)
-      }
-      drag.to = to
-      return
-    }
-    const next = new Map<Key, number>([[keys[from]!, dy]])
-    keys.forEach((k, i) => {
-      if (from < to && i > from && i <= to) next.set(k, -room)
-      else if (from > to && i >= to && i < from) next.set(k, room)
+    // the moved one each frame; the others only when the place changes (their transition slides them)
+    d.els[from]!.style.translate = `0 ${dy}px`
+    if (to === d.to) return
+    // each item passed: a lighter buzz, or a quiet tick (not over the knock of the same moment)
+    if (felt && !knocked) dragFeedback('pass', d.pointerType)
+    d.to = to
+    const room = heights[from]! + d.gap
+    d.els.forEach((el, i) => {
+      if (i === from) return
+      const shift = from < to && i > from && i <= to ? -room : from > to && i >= to && i < from ? room : 0
+      if (shift) el.style.translate = `0 ${shift}px`
+      else el.style.removeProperty('translate')
     })
-    offsets.value = next
-    drag.to = to
+    opts.onPlace?.(from, to, d.els)
   }
 
   function end(commit: boolean) {
@@ -188,28 +202,29 @@ export function useDragSort(opts: {
     if (!d) return
     cancelAnimationFrame(d.raf)
     // the last move may not have had its frame yet
-    if (commit) place(d)
+    if (commit) place(d, false)
     drag = null
     d.handle.removeEventListener('pointermove', move)
     d.handle.removeEventListener('pointerup', drop)
     d.handle.removeEventListener('pointercancel', cancel)
     window.removeEventListener('keydown', onKey, true)
+    window.removeEventListener('wheel', holdWheel, true)
     if (d.handle.hasPointerCapture(d.pointerId)) d.handle.releasePointerCapture(d.pointerId)
     const key = d.keys[d.from]!
     const dy = dyOf(d)
+    const moved = d.els[d.from]!
     held.value = null
     bumped.value = null
     const taken = commit && d.from !== d.to && opts.onDrop(d.keys, d.from, d.to)
     if (taken) dragFeedback('drop', d.pointerType)
-    // direct: what was set on the elements goes. Taken: in the same frame as the new order (no slide: settling); the
-    // moved one gets its landing offset from the state below. Not taken: the others slide back, the moved one glides.
-    if (opts.direct) {
-      for (const el of d.els) el.style.removeProperty('translate')
-      opts.onPlace?.(d.from, d.from, d.els)
-    }
+    // what was set on the elements goes (the view's own marks too)
+    for (const el of d.els) if (el !== moved) el.style.removeProperty('translate')
+    opts.onPlace?.(d.from, d.from, d.els)
     if (taken) {
       // The list is in its new order now: every item jumps to its place at once (the others are there already),
-      // the moved one stays where it was let go, then glides into its slot.
+      // the moved one stays where it was let go (its offset from the state replaces the one on the element in the
+      // same render), then glides into its slot.
+      moved.style.removeProperty('translate')
       const { tops, heights, from, to } = d
       const slot = to > from ? tops[to]! + heights[to]! - heights[from]! : tops[to]!
       settling.value = true
@@ -224,13 +239,15 @@ export function useDragSort(opts: {
         ),
       )
     } else {
-      // Back to where it was: the others slide back too.
-      offsets.value = new Map()
+      // Back to where it was, gliding: the others slide back now; the moved one once it is no longer `held` on screen
+      // (held has no transition: let go in the same frame, it would jump).
+      void nextTick(() => moved.style.removeProperty('translate'))
     }
+    window.clearTimeout(landing)
     landing = window.setTimeout(() => {
       lifted.value = null
       moving.value = false
-    }, DRAG_SETTLE_MS + 40)
+    }, LANDING_MS)
   }
   const drop = () => end(true)
   const cancel = () => end(false)
@@ -239,7 +256,8 @@ export function useDragSort(opts: {
     window.clearTimeout(landing)
   })
 
-  /** The item's shift while an item is moved: `translate`, so an entry animation that holds `transform` can't undo it. */
+  /** The moved item's landing offset after a drop: `translate`, so an entry animation that holds `transform` can't
+   *  undo it. */
   function styleOf(key: Key): Record<string, string> | undefined {
     const y = offsets.value.get(key)
     return y ? { translate: `0 ${y}px` } : undefined
