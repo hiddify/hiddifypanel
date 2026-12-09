@@ -1,4 +1,6 @@
 import { createApp } from 'vue'
+import { isIos, installSwitchHaptics } from '@/shared/utils/haptics'
+import { vHaptic } from '@/shared/directives/haptic'
 import { createPinia } from 'pinia'
 import PrimeVue from 'primevue/config'
 import { HiddifyPreset } from '@/core/theme/preset'
@@ -34,6 +36,9 @@ async function bootstrap() {
   app.use(i18n)
   app.use(PrimeVue, {
     ripple: true,
+    // On iPhone the switches' hidden input is a system switch: iOS gives its light tap when the user flips one
+    // (shared/utils/haptics). Elsewhere nothing changes.
+    pt: isIos ? { toggleswitch: { input: { switch: '' } } } : undefined,
     locale: primeVueLocale(),
     theme: {
       preset: HiddifyPreset,
@@ -44,6 +49,8 @@ async function bootstrap() {
   })
   app.directive('ripple', Ripple)
   app.directive('tooltip', Tooltip)
+  app.directive('haptic', vHaptic)
+  installSwitchHaptics()
   app.use(ConfirmationService)
   app.use(ToastService)
   // Toast text from the server can carry a legacy emoji ("⚠️ …"); the toast has its own severity icon
