@@ -33,7 +33,8 @@ function iosTap() {
     const label = document.createElement('label')
     label.htmlFor = input.id
     label.setAttribute('aria-hidden', 'true')
-    for (const el of [input, label]) el.style.cssText = 'position:fixed;top:0;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none'
+    // (on screen, but unseen and untouchable: iOS may skip a switch placed outside the viewport)
+    for (const el of [input, label]) el.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;clip-path:inset(50%);z-index:-1'
     document.body.append(input, label)
     iosSwitch = label
   }
@@ -60,6 +61,16 @@ function context(): AudioContext | null {
   }
 }
 
+/* Safari lets sound start only from a full user activation (a click, a key, a press let go), not from the press that
+   picks an item up: the context is opened on the first one anywhere in the panel, so it is running before a drag. */
+const UNLOCK = ['pointerup', 'click', 'keydown', 'touchend'] as const
+function unlock() {
+  const c = context()
+  if (c && c.state === 'running') for (const type of UNLOCK) window.removeEventListener(type, unlock, true)
+}
+if (typeof window !== 'undefined' && typeof AudioContext !== 'undefined')
+  for (const type of UNLOCK) window.addEventListener(type, unlock, { capture: true, passive: true })
+
 /** One click: a short tone that falls in pitch, a fast attack and an exponential fade (`gain` 0..1). */
 function tone(c: AudioContext, at: number, freq: number, length: number, gain: number, type: OscillatorType = 'sine') {
   const osc = c.createOscillator()
@@ -77,15 +88,25 @@ function tone(c: AudioContext, at: number, freq: number, length: number, gain: n
 
 function click(kind: Kind) {
   const c = context()
-  if (!c || c.state !== 'running') return
+  if (!c) return
+  // not running yet (Safari, before any click): played as soon as it is, not dropped
+  if (c.state !== 'running') {
+    void c.resume().then(() => c.state === 'running' && play(c, kind))
+    return
+  }
+  play(c, kind)
+}
+
+function play(c: AudioContext, kind: Kind) {
   const t = c.currentTime + 0.005
   if (kind === 'grab') {
     // picked up: a crisp click over a soft low knock
     tone(c, t, 2100, 0.04, 0.09)
     tone(c, t, 160, 0.07, 0.16)
   } else if (kind === 'pass') {
-    // a row passed: a tiny, quiet tick
-    tone(c, t, 3400, 0.016, 0.03)
+    // a row passed: a small, quiet tick (a light click with a little body, heard on laptop speakers too)
+    tone(c, t, 1900, 0.022, 0.06)
+    tone(c, t, 420, 0.03, 0.05)
   } else if (kind === 'drop') {
     // put down: a lower, rounder click
     tone(c, t, 1300, 0.05, 0.07)
