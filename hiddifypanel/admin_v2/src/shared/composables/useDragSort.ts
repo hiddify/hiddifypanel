@@ -44,7 +44,7 @@ export function useDragSort(opts: {
   /**
    * Move the items straight on their elements while one is dragged (no render per frame); the state takes the result
    * once, at the drop. For a list that is costly to render (a TransitionGroup measures every item on each render).
-   * Not for a virtual list: its elements are reused for other items while it scrolls.
+   * A virtual list only if it holds its items still while one moves (the elements must stay the same).
    */
   direct?: boolean
 }) {
