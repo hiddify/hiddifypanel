@@ -5,6 +5,8 @@
  *
  * - Only on a pick-up, a change of place, the drop and a knock against a pinned item: never per frame, so the drag stays
  *   as smooth as before.
+ * - The sound, once opened, stays open (an open AudioContext with nothing playing costs little; closing it after a while
+ *   made a long drag silent, Safari reopening it only from a gesture).
  * - Sound starts only from a full user activation in Safari (a click, a key, a press let go), not from the press that
  *   picks an item up: the sound is opened on the first such one in the panel, and only where it is played (a mouse, or
  *   a phone that cannot buzz). A click asked for while the sound is not running is dropped (at most a pick-up or a drop
@@ -61,22 +63,9 @@ function tone(c: AudioContext, at: number, freq: number, length: number, gain: n
 /** A click only counts now: one that would come later than this (ms) is dropped. */
 const LATE_MS = 250
 
-/* With a mouse the sound is closed after a while without a drag (an open AudioContext keeps the audio device awake):
-   the next pick-up, a press, opens a new one. (Not on a phone: there a context made in a touch press may not play.) */
-const IDLE_MS = 4000
-let idle = 0
-function closeLater() {
-  window.clearTimeout(idle)
-  idle = window.setTimeout(() => {
-    const c = audio
-    audio = null
-    c?.close().catch(() => undefined)
-  }, IDLE_MS)
-}
 let waking = false
 
 function click(kind: Kind, touch: boolean) {
-  window.clearTimeout(idle)
   let c = context()
   if (!c) return
   if (c.state === 'running') return play(c, kind)
@@ -131,10 +120,7 @@ function play(c: AudioContext, kind: Kind) {
  */
 export function dragFeedback(kind: Kind, pointerType: string) {
   try {
-    if (pointerType === 'mouse') {
-      click(kind, false)
-      closeLater()
-    }
+    if (pointerType === 'mouse') click(kind, false)
     else if (canBuzz) {
       const pattern = BUZZ[kind]
       if (Array.isArray(pattern)) navigator.vibrate(pattern)

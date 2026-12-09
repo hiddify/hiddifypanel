@@ -15,7 +15,12 @@ import { isIos as isIosDevice } from '@/shared/composables/usePwaInstall'
 /** A very short buzz (ms): about what an iOS switch gives. */
 const TAP_MS = 8
 
-export const canBuzz = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
+/** A phone or tablet that buzzes: `navigator.vibrate` on a mobile browser (desktop Chrome has it too, doing nothing:
+ *  a touchscreen laptop gets the clicks instead). */
+export const canBuzz =
+  typeof navigator !== 'undefined' &&
+  typeof navigator.vibrate === 'function' &&
+  ((navigator as Navigator & { userAgentData?: { mobile?: boolean } }).userAgentData?.mobile === true || /Android|Mobi/i.test(navigator.userAgent))
 
 /** iPhone or iPad (the same check as the install guide's). */
 export const isIos = isIosDevice()

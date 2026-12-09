@@ -3,9 +3,8 @@ import { dragFeedback } from '@/shared/utils/drag-feedback'
 
 /** How close (px) to the screen's top or bottom edge the page starts scrolling under a dragged item. */
 const EDGE = 72
-/** The landing glide after a drop (ms); the CSS transition of the items is about as long (0.2 s to 0.22 s). */
-export const DRAG_SETTLE_MS = 200
-/** Until the landing is over: the glide starts two frames after the drop and lasts up to 0.22 s, plus a margin. */
+/** Until the landing is over: the glide starts two frames after the drop and lasts as the views' CSS transition of
+ *  translate (0.2 s to 0.22 s), plus a margin. */
 const LANDING_MS = 320
 
 type Key = string | number
@@ -57,7 +56,7 @@ function innerScroller(el: HTMLElement): HTMLElement | null {
  * come first in it): they never make room, another item stops right under them, and the one it pushes against is
  * `bumped` (for a small shake: it is locked). `onPlace(from, to, els)`: the place changed (`from` again when it is
  * over), for what the view shows on the elements meanwhile (a number, an arrow). Bind `styleOf(key)` and the
- * `lifted` / `held` / `moving` flags: the items need `transition: translate` (about DRAG_SETTLE_MS) while `moving` is
+ * `lifted` / `held` / `moving` flags: the items need `transition: translate` (0.2 s or so) while `moving` is
  * set, none on the `held` one and none at all while `settling`.
  *
  * Feedback comes with it (shared/utils/drag-feedback): a buzz or a click on the pick-up, a lighter one per item
@@ -85,8 +84,13 @@ export function useDragSort(opts: {
   let landing = 0
 
   function start(e: PointerEvent, key: Key, keys: Key[]) {
-    // (not while the last one lands: the items are still gliding, their places can't be measured)
-    if (drag || lifted.value !== null || e.button !== 0) return
+    if (drag || e.button !== 0) return
+    // not while the last one lands (the items are still gliding, their places can't be measured): the press stays a
+    // handle's press (no text selection, no page scroll), only nothing moves
+    if (lifted.value !== null) {
+      e.preventDefault()
+      return
+    }
     const found = keys.map((k) => opts.item(k))
     if (found.some((el) => !el)) return
     const els = found as HTMLElement[]
@@ -115,6 +119,8 @@ export function useDragSort(opts: {
     handle.addEventListener('pointermove', move)
     handle.addEventListener('pointerup', drop)
     handle.addEventListener('pointercancel', cancel)
+    // the handle lost the pointer (it left the page: a live refresh removed its row): the drag is over, put back
+    handle.addEventListener('lostpointercapture', cancel)
     window.addEventListener('keydown', onKey, true)
     window.addEventListener('wheel', holdWheel, { capture: true, passive: false })
     settling.value = false
@@ -145,6 +151,8 @@ export function useDragSort(opts: {
   /** Each frame: scroll near an edge, then place the moved item under the pointer and the others around it. */
   function frame() {
     if (!drag) return
+    // an item left the page under the drag (a live refresh): its places are gone, the drag ends
+    if (drag.els.some((el) => !el.isConnected)) return cancel()
     const y = drag.clientY
     const speed = y < EDGE ? -(EDGE - y) / 4 : y > window.innerHeight - EDGE ? (y - (window.innerHeight - EDGE)) / 4 : 0
     if (speed) window.scrollBy(0, speed)
@@ -207,6 +215,7 @@ export function useDragSort(opts: {
     d.handle.removeEventListener('pointermove', move)
     d.handle.removeEventListener('pointerup', drop)
     d.handle.removeEventListener('pointercancel', cancel)
+    d.handle.removeEventListener('lostpointercapture', cancel)
     window.removeEventListener('keydown', onKey, true)
     window.removeEventListener('wheel', holdWheel, true)
     if (d.handle.hasPointerCapture(d.pointerId)) d.handle.releasePointerCapture(d.pointerId)

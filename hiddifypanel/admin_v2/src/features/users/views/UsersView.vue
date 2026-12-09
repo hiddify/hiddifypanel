@@ -988,7 +988,14 @@ function cardDragKeys(user: Row): string[] {
 /** A table row's handle: the rows of this page (of the same admin, when grouped), in their order on screen. */
 function startRowDrag(e: PointerEvent, u: Row) {
   const owner = new Map(rows.value.map((r) => [r.uuid, r.owner_key]))
+  // only the rows on screen (the virtual table also mounts some above and below its box, out of sight)
+  const box = (e.currentTarget as HTMLElement).closest<HTMLElement>('.p-virtualscroller')?.getBoundingClientRect()
   const keys = [...document.querySelectorAll<HTMLElement>('.users-table [data-drag-key]')]
+    .filter((el) => {
+      if (!box) return true
+      const r = el.getBoundingClientRect()
+      return r.bottom > box.top && r.top < box.bottom
+    })
     .map((el) => el.dataset.dragKey!)
     .filter((k) => !groupByOwner.value || owner.get(k) === u.owner_key)
   userDrag.start(e, u.uuid, keys)
