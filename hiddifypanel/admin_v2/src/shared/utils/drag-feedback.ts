@@ -25,23 +25,45 @@ const BUZZ: Record<Kind, number | number[]> = { grab: 14, pass: 6, drop: 8, bump
 /** Where the clicks are played: a precise pointer (a mouse or a trackpad), or a phone that cannot buzz (iPhone). */
 const playsSound = typeof window !== 'undefined' && typeof AudioContext !== 'undefined' && (!canBuzz || window.matchMedia('(any-pointer: fine)').matches)
 
+/*
+ * The sound (one AudioContext). Safari's rules, which the code must keep to (a headless browser does not enforce them,
+ * so its tests passed while Safari stayed silent, twice; .cache/ob-rtl/fx-safari-rules.mjs plays them):
+ * - a context starts (or resumes) only from a full user activation: a click, a key, a press let go; not from the press
+ *   that picks an item up (pointerdown). And it turns "running" a moment later, not at once (async).
+ * - leaving the page (another tab or app, the Mac asleep) leaves it "suspended" or "interrupted".
+ * So: it is opened, woken or made anew only in such an activation (unlock), never closed during a drag, and a click
+ * asked for while it is not running waits for it (the last one only) and plays when it runs.
+ */
 let audio: AudioContext | null = null
+
+/** The sound, made if there is none; asked to resume if it is not running (it may wait for the next activation). */
 function context(): AudioContext | null {
   try {
-    audio ??= new AudioContext()
-    if (audio.state === 'suspended') audio.resume().catch(() => undefined)
+    if (!audio || audio.state === 'closed') {
+      audio = new AudioContext()
+      audio.addEventListener('statechange', onState)
+    }
+    if (audio.state !== 'running') audio.resume().catch(() => undefined)
     return audio
   } catch {
     return null
   }
 }
 
-/* Safari lets sound start only from a full user activation, and stops it again when the page is left (another tab or
-   app, the Mac asleep): every click, key or press let go anywhere in the panel opens or wakes it, so it is running when
-   a drag comes (only where the clicks are played). Cheap: nothing is done while it runs. */
+/* Every click, key or press let go anywhere in the panel opens or wakes the sound (only where it is played), so it
+   runs when a drag comes. A context left "interrupted" that will not resume is made anew there, in the activation.
+   Cheap: nothing is done while it runs. */
 const UNLOCK = ['pointerup', 'click', 'keydown', 'touchend'] as const
 function unlock() {
-  if (audio?.state !== 'running') context()
+  if (audio?.state === 'running') return
+  if (audio && audio.state !== 'suspended' && audio.state !== 'closed') {
+    // "interrupted" (Safari): a fresh one, made here where Safari lets it start
+    const old = audio
+    audio = null
+    old.removeEventListener('statechange', onState)
+    old.close().catch(() => undefined)
+  }
+  context()
 }
 if (playsSound) for (const type of UNLOCK) window.addEventListener(type, unlock, { capture: true, passive: true })
 
@@ -60,38 +82,30 @@ function tone(c: AudioContext, at: number, freq: number, length: number, gain: n
   osc.stop(at + length + 0.02)
 }
 
-/** A click asked for while the sound wakes up is played once it runs, if that is soon enough (ms); else dropped. */
-const LATE_MS = 600
-/** The click waiting for the sound to wake up: only the last one (they never pile up and play together). */
+/** A click asked for while the sound is not running waits for it this long at most (ms): one asked long before is
+ *  not played on some later click. */
+const WAIT_MS = 3000
+/** The click waiting for the sound to run: only the last one (they never pile up and play together). */
 let pending: { kind: Kind; at: number } | null = null
 
-function click(kind: Kind, touch: boolean) {
-  let c = context()
+/** The sound runs now: the click waiting for it plays (if it is still timely). */
+function onState() {
+  const c = audio
+  if (!c || c.state !== 'running' || !pending) return
+  const p = pending
+  pending = null
+  if (performance.now() - p.at < WAIT_MS) play(c, p.kind)
+}
+
+function click(kind: Kind) {
+  const c = context()
   if (!c) return
-  if (c.state === 'running') return play(c, kind)
-  // Safari can leave a context stopped for good and resume it only from a gesture. With a mouse the pick-up and the
-  // drop are presses: a stopped context is replaced there by a new one, made in the gesture. (On a phone a context made
-  // in a touch press may not play there: resumed only.)
-  if (!touch && (kind === 'grab' || kind === 'drop')) {
-    c.close().catch(() => undefined)
-    audio = null
-    c = context()
-    if (!c) return
-    if (c.state === 'running') return play(c, kind)
+  if (c.state === 'running') {
+    pending = null
+    return play(c, kind)
   }
-  // not running yet: this click waits for it (the last one only), then plays if it is still timely
-  const waiting = pending !== null
+  // not running yet (it may only start at the next activation: the drop): this click waits for it, the last one only
   pending = { kind, at: performance.now() }
-  if (waiting) return
-  const ctx = c
-  ctx
-    .resume()
-    .catch(() => undefined)
-    .finally(() => {
-      const p = pending
-      pending = null
-      if (p && ctx.state === 'running' && performance.now() - p.at < LATE_MS) play(ctx, p.kind)
-    })
 }
 
 function play(c: AudioContext, kind: Kind) {
@@ -121,12 +135,12 @@ function play(c: AudioContext, kind: Kind) {
  */
 export function dragFeedback(kind: Kind, pointerType: string) {
   try {
-    if (pointerType === 'mouse') click(kind, false)
+    if (pointerType === 'mouse') click(kind)
     else if (canBuzz) {
       const pattern = BUZZ[kind]
       if (Array.isArray(pattern)) navigator.vibrate(pattern)
       else buzz(pattern)
-    } else click(kind, true)
+    } else click(kind)
   } catch {
     /* no feedback here */
   }
