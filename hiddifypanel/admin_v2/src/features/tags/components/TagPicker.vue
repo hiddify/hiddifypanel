@@ -134,8 +134,8 @@ async function add() {
           @click="emit('toggle', tag.id, !selected.includes(tag.id))"
         >
           <span class="picker__dot" :class="{ 'picker__dot--on': selected.includes(tag.id), 'picker__dot--part': partial?.includes(tag.id) }" :style="{ '--c': color(tag) }">
-            <i v-if="selected.includes(tag.id)" class="pi pi-check" />
-            <i v-else-if="partial?.includes(tag.id)" class="pi pi-minus" />
+            <!-- chosen: the dot filled in its colour is enough (no tick); some of the users: a dash -->
+            <i v-if="!selected.includes(tag.id) && partial?.includes(tag.id)" class="pi pi-minus" />
           </span>
           <span class="picker__name">{{ label(tag) }}</span>
           <span v-if="tag.count" class="picker__count">{{ tag.count }}</span>
