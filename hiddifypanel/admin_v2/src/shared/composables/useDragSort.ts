@@ -20,6 +20,9 @@ interface Drag {
   startY: number
   clientY: number
   raf: number
+  /** direct: the items' elements, and the place last set on them */
+  els: HTMLElement[]
+  placed: number
 }
 
 /**
@@ -38,6 +41,12 @@ export function useDragSort(opts: {
   item: (key: Key) => HTMLElement | null | undefined
   onDrop: (keys: Key[], from: number, to: number) => boolean
   locked?: (key: Key) => boolean
+  /**
+   * Move the items straight on their elements while one is dragged (no render per frame); the state takes the result
+   * once, at the drop. For a list that is costly to render (a TransitionGroup measures every item on each render).
+   * Not for a virtual list: its elements are reused for other items while it scrolls.
+   */
+  direct?: boolean
 }) {
   /** The key of the item being moved (and while it lands). */
   const lifted = ref<Key | null>(null)
@@ -76,6 +85,8 @@ export function useDragSort(opts: {
       startY: e.clientY + window.scrollY,
       clientY: e.clientY,
       raf: 0,
+      els: els as HTMLElement[],
+      placed: from,
     }
     handle.addEventListener('pointermove', move)
     handle.addEventListener('pointerup', drop)
@@ -129,6 +140,22 @@ export function useDragSort(opts: {
       bumped.value = bump
     }
     const room = heights[from]! + drag.gap
+    if (opts.direct) {
+      // straight on the elements: the moved one each frame, the others only when the place changes (they slide)
+      drag.els[from]!.style.translate = `0 ${dy}px`
+      if (to !== drag.placed) {
+        drag.placed = to
+        drag.els.forEach((el, i) => {
+          if (i === from) return
+          const shift = from < to && i > from && i <= to ? -room : from > to && i >= to && i < from ? room : 0
+          if (shift) el.style.translate = `0 ${shift}px`
+          else el.style.removeProperty('translate')
+        })
+      }
+      drag.to = to
+      drag.raf = requestAnimationFrame(frame)
+      return
+    }
     const next = new Map<Key, number>([[keys[from]!, dy]])
     keys.forEach((k, i) => {
       if (from < to && i > from && i <= to) next.set(k, -room)
@@ -154,6 +181,9 @@ export function useDragSort(opts: {
     held.value = null
     bumped.value = null
     const taken = commit && d.from !== d.to && opts.onDrop(d.keys, d.from, d.to)
+    // direct: what was set on the elements goes. Taken: in the same frame as the new order (no slide: settling); the
+    // moved one gets its landing offset from the state below. Not taken: the others slide back, the moved one glides.
+    if (opts.direct) for (const el of d.els) el.style.removeProperty('translate')
     if (taken) {
       // The list is in its new order now: every item jumps to its place at once (the others are there already),
       // the moved one stays where it was let go, then glides into its slot.
