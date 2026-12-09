@@ -2211,8 +2211,6 @@
                 }
             },
             "more": "More",
-            "moveDown": "Move Down",
-            "moveUp": "Move Up",
             "noMatch": "No domain matches the filters",
             "noName": "(no name)",
             "notChanged": "Not Changed",
@@ -4529,7 +4527,6 @@
             "layout": {
                 "crossGroups": "Pinned users stay above the others: unpin or pin a user to move it between them.",
                 "crossOwners": "Grouped by admin: a user moves only among that admin's users.",
-                "drag": "Drag to move this user",
                 "dragHandle": "Drag to move this user",
                 "dragOff": "Clear the column sort to move users",
                 "pin": "Pin to the Top",

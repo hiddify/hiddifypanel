@@ -2156,8 +2156,6 @@
         }
       },
       "more": "Koʻproq",
-      "moveDown": "Pastga siljitish",
-      "moveUp": "Yuqoriga siljitish",
       "noMatch": "Filtrlarga mos domen yoʻq",
       "noName": "(nomsiz)",
       "notChanged": "Oʻzgarmagan",
@@ -4467,7 +4465,6 @@
       "layout": {
         "crossGroups": "Mahkamlangan foydalanuvchilar boshqalardan yuqorida qoladi: ular orasida koʻchirish uchun foydalanuvchini mahkamlang yoki mahkamlashdan chiqaring.",
         "crossOwners": "Admin boʻyicha guruhlangan: foydalanuvchi faqat shu adminning foydalanuvchilari orasida koʻchadi.",
-        "drag": "Bu foydalanuvchini koʻchirish uchun torting",
         "dragHandle": "Bu foydalanuvchini koʻchirish uchun torting",
         "dragOff": "Foydalanuvchilarni koʻchirish uchun ustun saralashni tozalang",
         "pin": "Tepaga mahkamlash",

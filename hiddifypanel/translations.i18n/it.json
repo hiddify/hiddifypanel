@@ -2156,8 +2156,6 @@
         }
       },
       "more": "Altro",
-      "moveDown": "Sposta giù",
-      "moveUp": "Sposta su",
       "noMatch": "Nessun dominio corrisponde ai filtri",
       "noName": "(senza nome)",
       "notChanged": "Non modificato",
@@ -4467,7 +4465,6 @@
       "layout": {
         "crossGroups": "Gli utenti fissati restano sopra gli altri: togliere o aggiungere il fissaggio a un utente per spostarlo tra i due gruppi.",
         "crossOwners": "Raggruppati per amministratore: un utente si sposta solo tra gli utenti di quell'amministratore.",
-        "drag": "Trascinare per spostare questo utente",
         "dragHandle": "Trascinare per spostare questo utente",
         "dragOff": "Annullare l'ordinamento della colonna per spostare gli utenti",
         "pin": "Fissa in alto",

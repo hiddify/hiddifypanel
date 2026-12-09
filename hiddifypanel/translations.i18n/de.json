@@ -2156,8 +2156,6 @@
         }
       },
       "more": "Mehr",
-      "moveDown": "Nach unten",
-      "moveUp": "Nach oben",
       "noMatch": "Keine Domain entspricht den Filtern",
       "noName": "(kein Name)",
       "notChanged": "Nicht geändert",
@@ -4467,7 +4465,6 @@
       "layout": {
         "crossGroups": "Angeheftete Benutzer bleiben über den anderen: Heften Sie einen Benutzer an oder lösen Sie ihn, um ihn dazwischen zu verschieben.",
         "crossOwners": "Nach Admin gruppiert: Ein Benutzer wird nur unter den Benutzern dieses Admins verschoben.",
-        "drag": "Ziehen, um diesen Benutzer zu verschieben",
         "dragHandle": "Ziehen, um diesen Benutzer zu verschieben",
         "dragOff": "Heben Sie die Spaltensortierung auf, um Benutzer zu verschieben",
         "pin": "Oben anheften",

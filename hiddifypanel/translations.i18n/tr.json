@@ -2156,8 +2156,6 @@
         }
       },
       "more": "Daha fazla",
-      "moveDown": "Aşağı taşı",
-      "moveUp": "Yukarı taşı",
       "noMatch": "Hiçbir alan adı filtrelerle eşleşmiyor",
       "noName": "(ad yok)",
       "notChanged": "Değişmedi",
@@ -4467,7 +4465,6 @@
       "layout": {
         "crossGroups": "Sabitlenen kullanıcılar diğerlerinin üstünde kalır: aralarında taşımak için bir kullanıcının sabitlemesini kaldırın veya sabitleyin.",
         "crossOwners": "Yöneticiye göre gruplandı: bir kullanıcı yalnızca o yöneticinin kullanıcıları arasında taşınır.",
-        "drag": "Bu kullanıcıyı taşımak için sürükleyin",
         "dragHandle": "Bu kullanıcıyı taşımak için sürükleyin",
         "dragOff": "Kullanıcıları taşımak için sütun sıralamasını temizleyin",
         "pin": "En üste sabitle",

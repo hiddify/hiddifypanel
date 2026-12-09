@@ -1755,8 +1755,6 @@
                 }
             },
             "more": "Mais",
-            "moveDown": "Mover para baixo",
-            "moveUp": "Mover para cima",
             "noMatch": "Nenhum domínio corresponde aos filtros",
             "noName": "(sem nome)",
             "notChanged": "Não alterado",
@@ -3579,7 +3577,6 @@
             "layout": {
                 "crossGroups": "Usuários fixados ficam acima dos outros: fixe ou desafixe para mover entre os grupos.",
                 "crossOwners": "Agrupado por admin: um usuário só se move entre os usuários desse admin.",
-                "drag": "Arraste para mover este usuário",
                 "dragHandle": "Arraste para mover este usuário",
                 "dragOff": "Remova a ordenação da coluna para mover usuários",
                 "pin": "Fixar no topo",

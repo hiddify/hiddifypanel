@@ -2156,8 +2156,6 @@
         }
       },
       "more": "Has köp",
-      "moveDown": "Aşak süýşür",
-      "moveUp": "Ýokary süýşür",
       "noMatch": "Süzgüçlere hiç bir domen laýyk gelmeýär",
       "noName": "(ady ýok)",
       "notChanged": "Üýtgemedi",
@@ -4467,7 +4465,6 @@
       "layout": {
         "crossGroups": "Berkidilen ulanyjylar beýlekileriň ýokarsynda galýar: olaryň arasynda süýşürmek üçin ulanyjyny berkitmegi ýa-da aýyrmagy ulanyň.",
         "crossOwners": "Admin boýunça toparlandy: ulanyjy diňe şol adminiň ulanyjylarynyň arasynda süýşýär.",
-        "drag": "Bu ulanyjyny süýşürmek üçin süýräň",
         "dragHandle": "Bu ulanyjyny süýşürmek üçin süýräň",
         "dragOff": "Ulanyjylary süýşürmek üçin sütün tertibini arassalaň",
         "pin": "Ýokarda berkit",

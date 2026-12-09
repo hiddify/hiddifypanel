@@ -2156,8 +2156,6 @@
         }
       },
       "more": "Daha çox",
-      "moveDown": "Aşağı apar",
-      "moveUp": "Yuxarı apar",
       "noMatch": "Filtrlərə uyğun domen yoxdur",
       "noName": "(adsız)",
       "notChanged": "Dəyişdirilməyib",
@@ -4467,7 +4465,6 @@
       "layout": {
         "crossGroups": "Sancaqlanmış istifadəçilər digərlərinin üstündə qalır: aralarında köçürmək üçün istifadəçini sancaqlayın və ya sancağını götürün.",
         "crossOwners": "Admin üzrə qruplaşdırılıb: istifadəçi yalnız o adminin istifadəçiləri arasında köçürülür.",
-        "drag": "Bu istifadəçini köçürmək üçün sürükləyin",
         "dragHandle": "Bu istifadəçini köçürmək üçün sürükləyin",
         "dragOff": "İstifadəçiləri köçürmək üçün sütun sıralamasını təmizləyin",
         "pin": "Yuxarıya sancaqla",

@@ -2211,8 +2211,6 @@
                 }
             },
             "more": "Plus",
-            "moveDown": "Descendre",
-            "moveUp": "Monter",
             "noMatch": "Aucun domaine ne correspond aux filtres",
             "noName": "(sans nom)",
             "notChanged": "Non modifié",
@@ -4528,7 +4526,6 @@
             "layout": {
                 "crossGroups": "Les utilisateurs épinglés restent au-dessus des autres : désépinglez ou épinglez un utilisateur pour le déplacer entre eux.",
                 "crossOwners": "Groupés par administrateur : un utilisateur ne se déplace qu'entre les utilisateurs de cet administrateur.",
-                "drag": "Faites glisser pour déplacer cet utilisateur",
                 "dragHandle": "Faites glisser pour déplacer cet utilisateur",
                 "dragOff": "Effacez le tri de la colonne pour déplacer les utilisateurs",
                 "pin": "Épingler en haut",
