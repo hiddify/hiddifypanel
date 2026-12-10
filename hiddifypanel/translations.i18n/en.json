@@ -4219,6 +4219,18 @@
             "stepUsers": "See your users and their usage"
         },
         "template": {
+            "allCategories": "All",
+            "allCores": "All Cores",
+            "clearSearch": "Clear Search",
+            "duplicateFailed": "Could not duplicate the template",
+            "refresh": "Reload",
+            "searchPlaceholder": "Search description, slug or core",
+            "subtitle": "Config templates of every core. Tap one to edit it; built-in ones can be duplicated and customized.",
+            "categories": {
+                "base_config": "Base Config",
+                "client_outbound": "Client Outbound",
+                "server_inbound": "Server Inbound"
+            },
             "builtin": "Built-in",
             "builtinCustomized": "Customized built-in",
             "builtinDefault": "Using Catalog Default",

@@ -4221,6 +4221,18 @@
             "stepUsers": "کاربران و مصرف آن‌ها را ببینید"
         },
         "template": {
+            "allCategories": "همه",
+            "allCores": "همهٔ هسته‌ها",
+            "clearSearch": "پاک کردن جستجو",
+            "duplicateFailed": "کپی قالب انجام نشد",
+            "refresh": "بارگذاری دوباره",
+            "searchPlaceholder": "جستجو در توضیح، شناسه یا هسته",
+            "subtitle": "قالب‌های کانفیگ همهٔ هسته‌ها. برای ویرایش روی هر کدام بزنید؛ قالب‌های داخلی را می‌توانید کپی و سفارشی کنید.",
+            "categories": {
+                "base_config": "کانفیگ پایه",
+                "client_outbound": "خروجی کلاینت",
+                "server_inbound": "ورودی سرور"
+            },
             "builtin": "داخلی",
             "builtinCustomized": "قالب داخلی سفارشی‌شده",
             "builtinDefault": "استفاده از پیش‌فرض کاتالوگ",
