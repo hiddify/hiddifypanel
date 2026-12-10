@@ -910,6 +910,8 @@
                 "change": "Choisir un autre",
                 "confirmMessage": "Ces parties du panneau sont remplacées : {parts}. Faites d'abord une sauvegarde si vous pensez en avoir besoin plus tard.",
                 "confirmTitle": "Restaurer cette sauvegarde ?",
+                "domainsLeft": "Domaines précédents",
+                "domainsRight": "Plus de domaines",
                 "drop": "Déposez un fichier de sauvegarde ici",
                 "dropHint": "ou cliquez pour choisir une sauvegarde .json",
                 "fromFile": "Depuis votre appareil",
@@ -918,6 +920,8 @@
                 "part": {
                     "domains": "Domaines",
                     "domainsHint": "Domaines, leurs certificats et proxys personnalisés",
+                    "nodes": "Nœuds",
+                    "nodesHint": "Les panneaux enfants, avec leur part de ce que vous restaurez",
                     "settings": "Paramètres",
                     "settingsHint": "Paramètres du panneau, proxys et leurs configurations",
                     "users": "Utilisateurs",

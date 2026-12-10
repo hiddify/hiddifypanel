@@ -855,6 +855,8 @@
         "change": "Boshqasini tanlash",
         "confirmMessage": "Panelning bu qismlari almashtiriladi: {parts}. Ularni qaytarishni xohlasangiz, avval zaxira nusxa yarating.",
         "confirmTitle": "Bu zaxira nusxa tiklansinmi?",
+        "domainsLeft": "Oldingi domenlar",
+        "domainsRight": "Yana domenlar",
         "drop": "Zaxira nusxa faylini bu yerga tashlang",
         "dropHint": "yoki .json zaxira nusxasini tanlash uchun bosing",
         "fromFile": "Qurilmangizdan",
@@ -863,6 +865,8 @@
         "part": {
           "domains": "Domenlar",
           "domainsHint": "Domenlar, ularning sertifikatlari va maxsus proksilar",
+          "nodes": "Tugunlar",
+          "nodesHint": "Bola panellar, tiklanayotgan qismlardagi o‘z ulushi bilan",
           "settings": "Sozlamalar",
           "settingsHint": "Panel sozlamalari, proksilar va ularning konfiguratsiyalari",
           "users": "Foydalanuvchilar",

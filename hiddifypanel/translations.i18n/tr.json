@@ -855,6 +855,8 @@
         "change": "Başka birini seç",
         "confirmMessage": "Panelin şu bölümleri değiştirilir: {parts}. Geri istemeniz ihtimaline karşı önce bir yedek alın.",
         "confirmTitle": "Bu yedek geri yüklensin mi?",
+        "domainsLeft": "Önceki alan adları",
+        "domainsRight": "Diğer alan adları",
         "drop": "Yedek dosyasını buraya bırakın",
         "dropHint": "veya bir .json yedeği seçmek için tıklayın",
         "fromFile": "Cihazınızdan",
@@ -863,6 +865,8 @@
         "part": {
           "domains": "Alan adları",
           "domainsHint": "Alan adları, sertifikaları ve özel proxy'ler",
+          "nodes": "Düğümler",
+          "nodesHint": "Alt paneller, geri yüklediğiniz bölümlerdeki kendi paylarıyla",
           "settings": "Ayarlar",
           "settingsHint": "Panel ayarları, proxy'ler ve yapılandırmaları",
           "users": "Kullanıcılar",

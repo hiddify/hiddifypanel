@@ -227,14 +227,18 @@ class NodeProblemsApi(MethodView):
         """Nodes: The nodes this panel cannot reach now, and why (for the notifications)"""
         if hutils.node.is_child():
             return {"problems": []}
-        with _problems_lock:
-            if time.monotonic() - _problems["at"] > _PROBLEMS_TTL:
+        # One request checks the nodes; the others answer the last result at once instead of waiting for it behind the
+        # lock (with nodes that are gone, a check takes seconds and every open admin page asks).
+        if time.monotonic() - _problems["at"] > _PROBLEMS_TTL and _problems_lock.acquire(blocking=False):
+            try:
                 nodes = Child.query.filter(Child.mode == ChildMode.remote).order_by(Child.id).all()
                 checks = [copy_current_request_context(_node_problem) for _ in nodes]
                 with ThreadPoolExecutor(max_workers=8) as pool:
                     rows = list(pool.map(lambda pair: pair[0](pair[1]), zip(checks, nodes)))
                 _problems.update(at=time.monotonic(), rows=[r for r in rows if r])
-            return {"problems": _problems["rows"]}
+            finally:
+                _problems_lock.release()
+        return {"problems": _problems["rows"]}
 
 
 def node_os(child: Child) -> dict:

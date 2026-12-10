@@ -911,6 +911,8 @@
                 "change": "Escolher outro",
                 "confirmMessage": "Estas partes do painel serão substituídas: {parts}. Faça um backup antes se puder querer recuperá-las.",
                 "confirmTitle": "Restaurar este backup?",
+                "domainsLeft": "Domínios anteriores",
+                "domainsRight": "Mais domínios",
                 "drop": "Solte um arquivo de backup aqui",
                 "dropHint": "ou clique para escolher um backup .json",
                 "fromFile": "Do seu dispositivo",
@@ -919,6 +921,8 @@
                 "part": {
                     "domains": "Domínios",
                     "domainsHint": "Domínios, seus certificados e proxies personalizados",
+                    "nodes": "Nós",
+                    "nodesHint": "Os painéis filhos, com sua parte do que você restaura",
                     "settings": "Configurações",
                     "settingsHint": "Configurações do painel, proxies e suas configs",
                     "users": "Usuários",

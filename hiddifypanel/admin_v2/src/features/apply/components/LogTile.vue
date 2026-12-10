@@ -5,9 +5,10 @@
   <span
     ref="root"
     class="lt"
-    :class="[`lt--${tone}`, { 'lt--live': live }]"
-    role="img"
+    :class="[`lt--${tone}`, { 'lt--live': live, 'lt--still': still }]"
+    :role="label ? 'img' : undefined"
     :aria-label="label"
+    :aria-hidden="label ? undefined : 'true'"
     @pointerenter="onEnter"
     @pointerleave="onLeave"
     @pointerdown="onDown"
@@ -127,7 +128,8 @@
 import type { LogGlyph, LogTone } from '@/features/apply/api'
 import { useLiveTile } from '@/shared/composables/useLiveTile'
 
-defineProps<{ glyph: LogGlyph; tone: LogTone; label?: string }>()
+/** `still`: the tile keeps its size when alive (only the glyph inside moves). */
+defineProps<{ glyph: LogGlyph; tone: LogTone; label?: string; still?: boolean }>()
 
 const { root, live, onEnter, onLeave, onDown, onUp } = useLiveTile()
 </script>
@@ -162,6 +164,9 @@ const { root, live, onEnter, onLeave, onDown, onUp } = useLiveTile()
   box-shadow:
     inset 0 0 0 0.5px rgba(0, 0, 0, 0.06),
     0 4px 12px -3px color-mix(in srgb, var(--tile) 70%, transparent);
+}
+.lt--still.lt--live {
+  transform: none;
 }
 .lt__svg {
   width: 18px;
@@ -353,21 +358,17 @@ html.app-dark .lt--gray {
     transform: scale(1.12);
   }
 }
+/* the arrow drops in and settles back, always visible (fading it in from nothing made it blink on hover) */
 @keyframes lt-drop {
-  0% {
-    transform: translateY(-5px);
-    opacity: 0;
-  }
-  25% {
-    opacity: 1;
-  }
-  60% {
-    transform: translateY(0);
-    opacity: 1;
-  }
+  0%,
   100% {
     transform: translateY(0);
-    opacity: 1;
+  }
+  45% {
+    transform: translateY(2.6px);
+  }
+  70% {
+    transform: translateY(-0.6px);
   }
 }
 @keyframes lt-press {

@@ -20,6 +20,8 @@ from hiddifypanel.proxy_v3.context_vars.ctx_client import ClientContextVar
 
 _CACHE_RE = re.compile(r"^(\d+)\s*([smhdSMHD])?$")
 _DEFAULT_TIMEOUT = 30
+#: Connecting is quick or not at all (a server that is gone drops the packets): the read may take the whole timeout.
+_CONNECT_TIMEOUT = 5
 _NEGATIVE_CACHE_TTL = 60 * 3  # 3 minutes
 _MAX_WORKERS = 8
 DOWNLOAD_CACHE_PREFIX = "h:jinja_download:"
@@ -180,11 +182,23 @@ def _fetch_url(
         if hit:
             return cached
 
+    from hiddifypanel.hutils.node import endpoints
+
+    # A host no worker could connect to in the last minute (e.g. a node of the old servers after a restore on new ones)
+    # is not waited for: every subscription of every user asked it, each one waiting for the timeout.
+    if endpoints.is_down(url):
+        return None
     request_headers = {"User-Agent": user_agent, **extra_headers}
     try:
-        response = requests.request(method_name, url, timeout=_DEFAULT_TIMEOUT, headers=request_headers, json=json_data if method_name == "POST" else None)
+        response = requests.request(
+            method_name, url, timeout=(_CONNECT_TIMEOUT, _DEFAULT_TIMEOUT), headers=request_headers, json=json_data if method_name == "POST" else None
+        )
         response.raise_for_status()
         parsed = _parse_body(content_type, response.text)
+    except (requests.ConnectionError, requests.ConnectTimeout) as exc:
+        logger.warning(f"download(): {method_name} {url} could not be connected to: {exc}")
+        endpoints.mark_down(url)
+        return None
     except Exception as exc:
         logger.warning(f"download(): {method_name} {url} failed: {exc}")
         if ttl > 0:

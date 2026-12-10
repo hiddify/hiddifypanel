@@ -12,7 +12,7 @@
       </Transition>
 
       <Message v-if="!run && busyOutside" severity="info" :closable="false" class="ap-busy">
-        <span class="ap-busy__row"><i class="pi pi-spin pi-cog" />{{ t('apply.busyOutside') }}<Button :label="t('apply.watch')" size="small" text @click="watchRunning(); showRunPanel()" /></span>
+        <span class="ap-busy__row"><i class="pi pi-spin pi-cog" />{{ t('apply.busyOutside') }}<Button :label="t('apply.watch')" size="small" text @click="watchRunning(); showRunPanel(true)" /></span>
       </Message>
 
       <!-- Actions -->
@@ -38,6 +38,7 @@
               :loading="starting === a.key"
               :disabled="blocked && (!a.meta.confirm || busyAction === a.key || liveRunning.includes(a.key))"
               class="ap-card__btn"
+              :class="{ 'ap-card__btn--apple': a.key === 'apply' }"
               @click="ask(a.key)"
             />
             <!-- beside Update: is there a newer panel? -->
@@ -140,7 +141,7 @@
             <LogTile glyph="inbox" tone="gray" />{{ t('apply.logs.empty') }}
           </li>
         </ul>
-        <Menu ref="fileMenu" :model="fileMenuItems" popup class="ap-menu" />
+        <Menu ref="fileMenu" :model="fileMenuItems" popup class="ios-menu" />
       </section>
     </template>
 
@@ -163,6 +164,7 @@ import Menu from 'primevue/menu'
 import type { MenuItem } from 'primevue/menuitem'
 import PageHeader from '@/shared/components/PageHeader.vue'
 import { useDangerConfirm } from '@/shared/composables/useDangerConfirm'
+import { glideToTop } from '@/shared/utils/glide-to-top'
 import { apiErrorMessage, getHttp } from '@/core/api/client'
 import LogViewerDialog from '@/features/apply/components/LogViewerDialog.vue'
 import LogTile from '@/features/apply/components/LogTile.vue'
@@ -282,48 +284,22 @@ function ask(key: ApplyAction) {
   confirming.value = key
 }
 
-/** Jump to the absolute top of the page so the run panel (under the title) is on screen after a click far down. */
 /** The glide to the top under way, if any: showRunPanel runs twice when an action starts (the click, then the
  *  running-action check); a second call joins the glide instead of starting a rival one. */
-let gliding = false
-function showRunPanel() {
-  if (gliding) return
-  void nextTick(() => {
-    // The page's scroller: the window, or a layout ancestor that scrolls itself
-    let box: HTMLElement | null = null
-    for (let el = document.querySelector('.ap-page')?.parentElement; el; el = el.parentElement) {
-      if (!(el instanceof HTMLElement)) continue
-      const oy = getComputedStyle(el).overflowY
-      if ((oy === 'auto' || oy === 'scroll') && el.scrollTop) box = el
-    }
-    const read = () => (box ? box.scrollTop : window.scrollY)
-    const write = (y: number) => (box ? (box.scrollTop = y) : window.scrollTo(0, y))
-    if (read() <= 0) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return void write(0)
-    gliding = true
-    // A glide of our own, frame by frame: the browser's smooth scroll stopped short while the run panel appeared
-    // above (the page moved under it). Each frame sets where the page should be, so it always ends at the top.
-    const ease = (x: number) => 1 - Math.pow(1 - x, 3)
-    // where it starts is read in the first frame, once the run panel above is laid out
-    let from = 0
-    let duration = 0
-    // the glide's own clock: a frame moves it at most 20ms on, so a slow frame (the run panel being built) pauses
-    // the glide for a moment instead of making it leap
-    let clock = 0
-    let last = 0
-    const step = (now: number) => {
-      if (!last) {
-        from = read()
-        duration = Math.min(700, 300 + from * 0.25)
-      } else clock += Math.min(now - last, 20)
-      last = now
-      const p = duration ? Math.min(1, clock / duration) : 1
-      write(Math.round(from * (1 - ease(p))))
-      if (p < 1) return void requestAnimationFrame(step)
-      gliding = false
-    }
-    requestAnimationFrame(step)
-  })
+let gliding: 'auto' | 'user' | null = null
+/** Up to the run panel (under the title), so it is on screen after a click far down. `byUser`: the admin pressed
+ *  something (the trackpad's momentum is then held, see glideToTop); a run that opens by itself never holds the wheel.
+ *  A press while a glide of its own runs takes it over (from where the page is), so the press always holds it. */
+function showRunPanel(byUser = false) {
+  if (gliding === 'user' || (gliding === 'auto' && !byUser)) return
+  const mine = (gliding = byUser ? 'user' : 'auto')
+  // after the run panel is laid out (the shared glide: its own clock, at most 20 ms a frame, so the frame that builds
+  // the run panel pauses it instead of making it leap)
+  void nextTick(() =>
+    glideToTop(document.querySelector('.ap-page'), { maxMs: 700, minMs: 300, msPerPx: 0.25, holdWheel: byUser, maxStepMs: 20 }).finally(() => {
+      if (gliding === mine) gliding = null
+    }),
+  )
 }
 
 /** A running action the admin closed: not opened again by itself until another one runs. */
@@ -362,7 +338,7 @@ async function start(key: ApplyAction) {
     if (seq === liveSeq) liveRunning.value = run.value.running
     ownSeen.value = run.value.running.includes(key) || liveRunning.value.includes(key)
     closedRunning = ''
-    showRunPanel()
+    showRunPanel(true)
   } catch (err) {
     toast.add({ severity: 'warn', summary: t('apply.notStarted'), detail: apiErrorMessage(err), life: 7000 })
   } finally {
@@ -664,6 +640,31 @@ onBeforeUnmount(() => feed?.stop())
 }
 .ap-card__btn {
   align-self: flex-start;
+}
+/* Apply Now: Apple's system blue (light / dark), whatever the theme's primary colour */
+.ap-card__btn--apple {
+  --ap-blue: #007aff;
+  --ap-blue-hover: #0a6fe6;
+  --ap-blue-active: #0062cc;
+  --p-button-primary-background: var(--ap-blue);
+  --p-button-primary-border-color: var(--ap-blue);
+  --p-button-primary-hover-background: var(--ap-blue-hover);
+  --p-button-primary-hover-border-color: var(--ap-blue-hover);
+  --p-button-primary-active-background: var(--ap-blue-active);
+  --p-button-primary-active-border-color: var(--ap-blue-active);
+  --p-button-primary-color: #fff;
+  --p-button-primary-hover-color: #fff;
+  --p-button-primary-active-color: #fff;
+  /* the Liquid theme's glow and every focus ring read the primary colour: blue too */
+  --p-primary-color: var(--ap-blue);
+  --p-primary-600: var(--ap-blue-active);
+  font-weight: 600;
+  box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--ap-blue) 70%, transparent);
+}
+html.app-dark .ap-card__btn--apple {
+  --ap-blue: #0a84ff;
+  --ap-blue-hover: #2b95ff;
+  --ap-blue-active: #0071e3;
 }
 .ap-tools {
   display: flex;
@@ -1078,34 +1079,5 @@ html.app-dark .ap-logs {
   .ap-round--busy i {
     animation: none;
   }
-}
-</style>
-
-<style>
-/* The ⋯ menu (teleported to <body>, so not scoped): an iOS context menu, frosted */
-.ap-menu.p-menu {
-  min-width: 13.5rem;
-  padding: 0.3rem;
-  border-radius: 14px;
-  border: 0.5px solid rgba(60, 60, 67, 0.18);
-  background: color-mix(in srgb, var(--p-content-background) 80%, transparent);
-  -webkit-backdrop-filter: blur(24px) saturate(1.8);
-  backdrop-filter: blur(24px) saturate(1.8);
-  box-shadow: 0 16px 44px -10px rgba(0, 0, 0, 0.28);
-}
-.ap-menu .p-menu-item-link {
-  gap: 0.75rem;
-  padding: 0.68rem 0.8rem;
-  border-radius: 10px;
-  font-weight: 500;
-}
-.ap-menu .p-menu-item + .p-menu-item {
-  border-top: 0.5px solid rgba(60, 60, 67, 0.14);
-}
-.ap-menu .p-menu-item-icon {
-  color: var(--p-primary-color);
-}
-html.app-dark .ap-menu.p-menu {
-  border-color: rgba(84, 84, 88, 0.6);
 }
 </style>

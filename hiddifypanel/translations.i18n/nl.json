@@ -855,6 +855,8 @@
         "change": "Een andere kiezen",
         "confirmMessage": "Deze onderdelen van het paneel worden vervangen: {parts}. Maak eerst een back-up als u ze mogelijk terug wilt.",
         "confirmTitle": "Deze back-up herstellen?",
+        "domainsLeft": "Vorige domeinen",
+        "domainsRight": "Meer domeinen",
         "drop": "Sleep een back-upbestand hierheen",
         "dropHint": "of klik om een .json-back-up te kiezen",
         "fromFile": "Vanaf uw apparaat",
@@ -863,6 +865,8 @@
         "part": {
           "domains": "Domeinen",
           "domainsHint": "Domeinen, hun certificaten en aangepaste proxy's",
+          "nodes": "Nodes",
+          "nodesHint": "De subpanelen, met hun deel van wat je terugzet",
           "settings": "Instellingen",
           "settingsHint": "Instellingen van het paneel, proxy's en hun configuraties",
           "users": "Gebruikers",

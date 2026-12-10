@@ -911,6 +911,8 @@
                 "change": "选择其他",
                 "confirmMessage": "面板的以下部分将被替换：{parts}。如果之后可能需要恢复，请先做一次备份。",
                 "confirmTitle": "恢复此备份？",
+                "domainsLeft": "上一组域名",
+                "domainsRight": "更多域名",
                 "drop": "将备份文件拖放到此处",
                 "dropHint": "或点击选择 .json 备份文件",
                 "fromFile": "来自您的设备",
@@ -919,6 +921,8 @@
                 "part": {
                     "domains": "域名",
                     "domainsHint": "域名、其证书和自定义代理",
+                    "nodes": "节点",
+                    "nodesHint": "子面板，以及它们在所恢复部分中的那一份",
                     "settings": "设置",
                     "settingsHint": "面板设置、代理及其配置",
                     "users": "用户",

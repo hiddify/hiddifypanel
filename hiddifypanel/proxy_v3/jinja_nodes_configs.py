@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from jinja2 import pass_context
@@ -104,6 +105,7 @@ def get_nodes_configs(context: Any, core: str, cache: str | int = "1h") -> list[
     # Children render clash as YAML (a JSON parse would hand back the raw text).
     content_type = {"sublink": "txt", "clash": "yaml", "wireguard": "txt", "openvpn": "txt"}.get(core_name, "json")
     merged: list[Any] = []
+    jobs: list[tuple[str, list]] = []
 
     for child in _remote_children():
         base_url = (child.node_base_url or "").strip()
@@ -114,27 +116,28 @@ def get_nodes_configs(context: Any, core: str, cache: str | int = "1h") -> list[
         if not domains:
             logger.debug(f"get_nodes_configs: skip child {child.name} (no domains for this sub)")
             continue
-        url = f"{base_url.rstrip('/')}/api/v2/child/client-configs/"
-        chunk = download(
+        jobs.append((f"{base_url.rstrip('/')}/api/v2/child/client-configs/", domains))
+    if not jobs:
+        return merged
+    user_agent = _caller_user_agent(context)
+
+    def fetch(job: tuple[str, list]) -> list[Any]:
+        url, domains = job
+        return download(
             context,
             content_type,
             cache,
             url,
             method="POST",
             headers={"Hiddify-API-Key": apikey},
-            data={
-                "core": core_name,
-                "user_uuid": user_uuid,
-                "user_agent": _caller_user_agent(context),
-                "pretty": False,
-                "raw": True,
-                "domains": domains,
-            },
+            data={"core": core_name, "user_uuid": user_uuid, "user_agent": user_agent, "pretty": False, "raw": True, "domains": domains},
         )
-        for item in chunk:
-            if item is None:
-                continue
-            merged.append(item)
+
+    # All nodes at once (one after another, a subscription waited for the sum of them); their order is kept.
+    with ThreadPoolExecutor(max_workers=min(8, len(jobs))) as pool:
+        chunks = list(pool.map(fetch, jobs))
+    for chunk in chunks:
+        merged.extend(item for item in chunk if item is not None)
     return merged
 
 

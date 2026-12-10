@@ -4,6 +4,8 @@ import copy
 from enum import auto
 from typing import TYPE_CHECKING, Any
 
+from loguru import logger
+
 from slugify import slugify
 from sqlalchemy import Enum, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.ext.hybrid import hybrid_property
@@ -343,12 +345,18 @@ class ProxyTemplate(db.Model):  # type: ignore
         for tpl in templates:
             row = as_row(tpl)
             child_id = hiddify.child_id_from_row(row, force_child_unique_id)
-            data = ProxyTemplateModel.coerce({k: v for k, v in row.items() if k not in {"id", "child_id", "child_unique_id"}})
-            # Built-ins are keyed by slug; pass existing id so upsert can update them.
-            existing = cls.query.filter(cls.slug == data.slug, cls.child_id == child_id).first()
-            if existing:
-                data = ProxyTemplateModel.coerce(data, id=existing.id)
-            cls.upsert(data, child_id=child_id, commit=False)
+            try:
+                data = ProxyTemplateModel.coerce({k: v for k, v in row.items() if k not in {"id", "child_id", "child_unique_id"}})
+                # Built-ins are keyed by slug; pass existing id so upsert can update them.
+                existing = cls.query.filter(cls.slug == data.slug, cls.child_id == child_id).first()
+                if existing:
+                    data = ProxyTemplateModel.coerce(data, id=existing.id)
+                cls.upsert(data, child_id=child_id, commit=False)
+            except ValueError as e:
+                # A template this version cannot read (e.g. an unknown core): skipped, as CustomProxy.bulk_register does,
+                # instead of failing the whole restore.
+                logger.warning(f"restore: proxy template {row.get('slug')!r} skipped: {e}")
+                continue
         if commit:
             db.session.commit()
 
@@ -618,7 +626,7 @@ class CustomProxy(db.Model):  # type: ignore
     def to_list_dict(self) -> dict[str, Any]:
         return self.to_list_model().to_dict()
 
-    def to_backup_dict(self, default_enable: bool | None = None) -> dict[str, Any] | None:
+    def to_backup_dict(self, default_enable: bool | None = None, child_uids: dict[int, str] | None = None) -> dict[str, Any] | None:
         """What a backup keeps. Your own proxies: everything. A built-in: only what you changed from the catalog
         (the overridden fields, and enable when it differs from the default); nothing at all when it is untouched."""
         if not self.is_builtin:
@@ -641,7 +649,18 @@ class CustomProxy(db.Model):  # type: ignore
         stored_enable = bool(self._enable)
         if default_enable is None or stored_enable != default_enable:
             entry["enable"] = stored_enable
-        return entry if len(entry) > 2 else None
+        if len(entry) <= 2:
+            return None
+        # Which panel's built-in it is (a node's change must not land on the main panel; a restore without the nodes
+        # leaves it out). Older backups do not say it: their rows go to the main panel, as before.
+        if child_uids is None:
+            from hiddifypanel.models.child import Child
+
+            child = Child.by_id(self.child_id) if self.child_id is not None else None
+            entry["child_unique_id"] = child.unique_id if child else ""
+        else:
+            entry["child_unique_id"] = child_uids.get(self.child_id, "")
+        return entry
 
     @staticmethod
     def _legacy_overrides(row: dict[str, Any]) -> dict[str, Any]:
@@ -888,11 +907,15 @@ class CustomProxy(db.Model):  # type: ignore
         _apply_server_tcp_udp(dbproxy, body)
 
     @classmethod
-    def bulk_register(cls, proxies, commit: bool = True, force_child_unique_id: str | None = None) -> None:
+    def bulk_register(cls, proxies, commit: bool = True, force_child_unique_id: str | None = None, seed: bool = True) -> list[dict]:
+        """``seed=False``: a built-in of a panel without its catalog yet is not restored but answered, to be restored
+        after ``sync_builtin_presets`` (which commits: a restore runs it after its own commit)."""
         from hiddifypanel.models.external_model.base import as_row
         from hiddifypanel.models.external_model.proxy_v3 import CustomProxyModel
         from hiddifypanel.panel import hiddify
 
+        seeded: set[int] = set()
+        deferred: list[dict] = []
         for proxy in proxies:
             row = as_row(proxy)
             child_id = hiddify.child_id_from_row(row, force_child_unique_id)
@@ -900,9 +923,23 @@ class CustomProxy(db.Model):  # type: ignore
             # The proxy is found by its slug (unique per child); ids differ between panels.
             existing = cls.query.filter(cls.slug == slug, cls.child_id == child_id).first() if slug else None
             if row.get("is_builtin") or (existing is not None and existing.is_builtin):
+                if existing is None and slug and not seed:
+                    deferred.append(row)
+                    continue
+                if existing is None and slug and child_id not in seeded:
+                    # A node that was just restored has no built-ins yet: its catalog is synced first, so the backup's
+                    # changes to its built-ins are not lost (the main panel's are there already)
+                    seeded.add(child_id)
+                    try:
+                        from hiddifypanel.proxy_v3.template_catalog.custom_proxy_presets import sync_builtin_presets
+
+                        sync_builtin_presets(child_id)
+                    except Exception:
+                        pass
+                    existing = cls.query.filter(cls.slug == slug, cls.child_id == child_id).first()
                 if existing is not None and existing.is_builtin:
                     cls._restore_builtin(existing, row)
-                # A built-in this panel does not have (yet) is created by the catalog sync, not by a backup.
+                # A built-in the catalog does not have is not created by a backup.
                 continue
             data = {k: v for k, v in row.items() if k not in {"id", "child_id", "child_unique_id", "effective_enable", "blocked_by", "client_cores"}}
             if existing:
@@ -915,6 +952,7 @@ class CustomProxy(db.Model):  # type: ignore
                 continue
         if commit:
             db.session.commit()
+        return deferred
 
     @classmethod
     def _sync_builtin_client_overrides(cls, dbproxy: CustomProxy, client_config: CustomProxyClientConfigModel) -> None:
