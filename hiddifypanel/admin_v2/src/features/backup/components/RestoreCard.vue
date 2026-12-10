@@ -43,7 +43,8 @@ const hasNodes = computed(() => (summary.value?.nodes ?? 0) > 0)
 const shownParts = computed(() => PARTS.filter((p) => p.key !== 'nodes' || hasNodes.value))
 // Keeping the panel ID is offered only with nodes, and asked about before it is turned on (what on / off do)
 const keepAsk = ref(false)
-const canKeepPanelId = computed(() => hasNodes.value && options.value.nodes)
+// (and the nodes come back only with the settings or the domains)
+const canKeepPanelId = computed(() => hasNodes.value && options.value.nodes && (options.value.settings || options.value.domains))
 function setKeepPanelId(on: boolean) {
   if (on) keepAsk.value = true
   else options.value.keep_panel_id = false
@@ -65,15 +66,16 @@ const counts = computed(() => {
 })
 
 /** Will this part be brought back with the options chosen? As the server does it (set_db_from_json, run_restore):
- *  users with Users, domains with Domains, the settings with Settings, the custom proxies with Domains or Settings, the
- *  nodes with Nodes; the admins with Users. Those that will not turn gray in the summary. */
+ *  users with Users, domains with Domains, the settings with Settings, the custom proxies with Settings, the
+ *  nodes with Nodes (and Settings or Domains); the admins with Users. Those that will not turn gray in the summary. */
 function restored(key: CountKey): boolean {
   const o = options.value
   if (key === 'users') return o.users
   if (key === 'domains') return o.domains
   if (key === 'settings') return o.settings
-  if (key === 'custom_proxies') return o.domains || o.settings
-  if (key === 'nodes') return o.nodes
+  // the proxies are settings; a node comes with its settings or domains (hiddify.RESTORE_PARTS)
+  if (key === 'custom_proxies') return o.settings
+  if (key === 'nodes') return o.nodes && (o.settings || o.domains)
   // the admins come with the users (run_restore: set_admins = users)
   if (key === 'admins') return o.users
   return true
@@ -122,6 +124,8 @@ watch(
     const asked = ++summaryAsk
     options.value.nodes = true
     options.value.keep_panel_id = false
+    // an owner GUID chosen for another backup must not apply, unseen under a closed Advanced, to this one
+    options.value.replace_owner_admin = false
     summary.value = null
     error.value = null
     if (!src) {

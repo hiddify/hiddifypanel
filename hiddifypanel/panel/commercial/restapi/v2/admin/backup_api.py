@@ -54,7 +54,12 @@ def summarize(data: dict) -> dict[str, Any]:
     admin_path = configs.get("proxy_path_admin")
     # Deleted users are in the file (their UUIDs stay taken) but are not counted.
     users = [u for u in data.get("users") or [] if isinstance(u, dict) and not u.get("deleted")]
+    other_server = _from_other_server(main("server_ips"))
     domains = main("domains")
+    if other_server:
+        # The other server's own names (its IP, <IP>.sslip.io) are not restored here (hiddify._restorable_domains).
+        old = _auto_ips(main("server_ips"))
+        domains = [d for d in domains if not (str(d.get("mode") or "") == "direct" and hiddify._ip_in_domain_name(str(d.get("domain") or "")) in old)]
     names = list(dict.fromkeys(d.get("domain") for d in domains if d.get("domain")))
     return {
         "users": len(users),
@@ -70,13 +75,12 @@ def summarize(data: dict) -> dict[str, Any]:
         "domain_names_more": len(names) > 200,
         # The admin link changes when settings are restored from another panel.
         "admin_path_changes": bool(admin_path) and admin_path != hconfig(ConfigEnum.proxy_path_admin),
-        "other_server": _from_other_server(main("server_ips")),
+        "other_server": other_server,
     }
 
 
-def _from_other_server(server_ips: list[dict]) -> bool:
-    """Whether the backup was made on another server: none of the IPs its panel found itself on is this server's.
-    False when the backup does not say (an old one) or this server's IPs are unknown."""
+def _auto_ips(server_ips: list[dict]) -> set:
+    """The IPs the backup's panel found itself on."""
     import ipaddress
 
     old = set()
@@ -86,6 +90,13 @@ def _from_other_server(server_ips: list[dict]) -> bool:
                 old.add(ipaddress.ip_address(str(row.get("address") or "")))
             except ValueError:
                 pass
+    return old
+
+
+def _from_other_server(server_ips: list[dict]) -> bool:
+    """Whether the backup was made on another server: none of the IPs its panel found itself on is this server's.
+    False when the backup does not say (an old one) or this server's IPs are unknown."""
+    old = _auto_ips(server_ips)
     own = set(hutils.network.get_ips())
     return bool(old) and bool(own) and not (old & own)
 
@@ -397,8 +408,6 @@ def run_restore(payload: dict) -> None:
     hiddify.backup_root_first(data)
     if not options.get("nodes", True) and hiddify.backup_nodes(data):
         data = without_nodes(data)
-    # Not committed here: set_db_from_json commits once at its end, so a failed restore changes nothing.
-    set_hconfig(ConfigEnum.first_setup, False, commit=False)
     hiddify.set_db_from_json(
         data,
         set_users=options.get("users", False),
@@ -411,6 +420,12 @@ def run_restore(payload: dict) -> None:
         override_child_unique_id=True,
         replace_owner_admin=options.get("replace_owner_admin", False),
         # Only with the nodes: the id is what they know this panel by (without them it would only clash with the old panel).
-        keep_panel_id=bool(options.get("keep_panel_id")) and options.get("nodes", True) and bool(hiddify.backup_nodes(data)),
+        # and with the settings or the domains: the nodes come back only with them.
+        keep_panel_id=bool(options.get("keep_panel_id"))
+        and options.get("nodes", True)
+        and bool(hiddify.backup_nodes(data))
+        and bool(options.get("settings") or options.get("domains")),
     )
+    # After the restore: a restored setting would bring back the backup's (the setup wizard on a restored panel).
+    set_hconfig(ConfigEnum.first_setup, False)
     db.session.commit()

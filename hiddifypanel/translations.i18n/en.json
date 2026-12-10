@@ -919,13 +919,13 @@
                 "notJson": "Choose a .json backup file",
                 "part": {
                     "domains": "Domains",
-                    "domainsHint": "Domains, their certificates and custom proxies",
+                    "domainsHint": "Domains and their certificates",
                     "nodes": "Nodes",
-                    "nodesHint": "The child panels, with their share of the parts you restore",
+                    "nodesHint": "The child panels, with their share of the settings and domains you restore",
                     "settings": "Settings",
-                    "settingsHint": "Panel settings, proxies and their configs",
+                    "settingsHint": "Panel settings, routing (outbounds), proxies and their configs",
                     "users": "Users",
-                    "usersHint": "Users, their usage and limits, and the admins"
+                    "usersHint": "Users, their usage, limits and tags, and the admins"
                 },
                 "pathChanges": "This backup comes from another panel: after restoring, the admin link changes. The new links are shown when it finishes.",
                 "replaceOwner": "Keep the backup owner's GUID",

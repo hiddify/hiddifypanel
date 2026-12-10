@@ -157,16 +157,22 @@ def _account_for_backup(account, fields: tuple[str, ...]) -> dict:
     return {**account.to_dict(), **{f: getattr(account, f) for f in fields}}
 
 
-def _restore_local_fields(model, rows: list, fields: tuple[str, ...]) -> None:
+def _restore_local_fields(model, rows: list, fields: tuple[str, ...], keep_preferred_outbound: bool = False) -> None:
     """Put back the columns of ``fields`` (see _ADMIN_LOCAL_FIELDS) on the accounts just restored. A sign-in name another
-    account of this panel already uses is left out."""
-    for row in rows or []:
-        if not isinstance(row, dict) or not any(f in row for f in fields):
-            continue
-        uuid = str(row.get("uuid") or "").strip().lower()
-        account = model.query_with_deleted().filter(model.uuid == uuid).first() if uuid else None
+    account of this panel already uses is left out. ``keep_preferred_outbound``: the user's extra params come from the
+    backup, but its preferred outbound stays the one upsert set (the backup's slug as this panel's id; the backup's
+    extra params hold the other panel's id)."""
+    rows = [r for r in rows or [] if isinstance(r, dict) and any(f in r for f in fields)]
+    uuids = [str(r.get("uuid") or "").strip().lower() for r in rows]
+    accounts: dict = {}
+    for i in range(0, len(uuids), 500):  # one query per 500 accounts, not one each
+        chunk = [u for u in uuids[i : i + 500] if u]
+        accounts.update({a.uuid: a for a in model.query_with_deleted().filter(model.uuid.in_(chunk)).all()})
+    for uuid, row in zip(uuids, rows):
+        account = accounts.get(uuid)
         if account is None:
             continue
+        preferred = _preferred_outbound_id(account) if keep_preferred_outbound else None
         for f in fields:
             if f not in row:
                 continue
@@ -175,6 +181,41 @@ def _restore_local_fields(model, rows: list, fields: tuple[str, ...]) -> None:
                 logger.warning(f"restore: {model.__name__} {f} already used by another account, left out")
                 continue
             setattr(account, f, value)
+        if keep_preferred_outbound and "extra_params" in row:
+            from hiddifypanel.models.user import _set_preferred_outbound
+
+            _set_preferred_outbound(account, None)  # the backup's id is not this panel's
+            if preferred:
+                _set_preferred_outbound(account, preferred)
+
+
+def _preferred_outbound_id(user) -> int | None:
+    from hiddifypanel.models.user import _preferred_outbound
+
+    return _preferred_outbound(user)
+
+
+def _same_server(server_ip_rows: list) -> bool:
+    """Whether the backup was made on this server: one of the IPs its panel found itself on is this server's (or the
+    backup does not say, an old one)."""
+    old = _old_server_ips(server_ip_rows)
+    return not old or bool(old & set(hutils.network.get_ips()))
+
+
+def _order_restored_outbounds(rows: list) -> None:
+    """The backup's routing order (its last enabled outbound is the default). An outbound only this panel has stays,
+    before the backup's ones: it never becomes the default by sharing a position with one of them."""
+    from hiddifypanel.proxy_v3 import outbounds as ob
+
+    order = [str(r.get("slug")) for r in sorted((r for r in rows if isinstance(r, dict)), key=lambda r: r.get("position") or 0)]
+    current = ob.ordered_rows(0)
+    by_slug = {r.slug: r for r in current}
+    ordered = [r for r in current if r.slug not in order] + [by_slug[s] for s in order if s in by_slug]
+    ob.renumber(ordered)
+    try:
+        ob.finalize(0, ordered, sync_setting=False)  # the WARP setting is the backup's, restored with the settings
+    except ob.OutboundOrderError as e:
+        logger.warning(f"restore: the backup's routing order is not usable here ({e}); kept as it is")
 
 
 def _is_config_tester_disabled(row) -> bool:
@@ -399,7 +440,9 @@ def set_db_from_json(
     (the caller rolls back) leaves the panel as it was. ``json_data`` is changed in place.
 
     ``keep_panel_id``: this panel takes the backup's panel id (its nodes know their parent by it), for a panel moved to
-    another server with its nodes. Without it this panel keeps its own, and the backup's nodes must be added again."""
+    another server with its nodes. Without it this panel keeps its own, and the backup's nodes must be added again.
+
+    Each part comes back only with its own option (RESTORE_PARTS), and changes nothing of the others."""
     backup_version = _backup_db_version(json_data)
     deferred_builtins: list[dict] = []
 
@@ -412,7 +455,12 @@ def set_db_from_json(
         replace_backup_child_unique_id(json_data, backup_child_unique_id, Child.current().unique_id)
 
     # restore childs
-    if set_child and "childs" in json_data:
+    if set_child and json_data.get("childs"):
+        # This panel's own row (name, ...) is a setting; a node's row comes with its settings or domains (alone, e.g.
+        # with only the users, it would be an empty node that made this panel a parent).
+        root, *nodes = json_data["childs"]
+        json_data["childs"] = ([root] if set_settings else []) + (nodes if (set_settings or set_domains) else [])
+    if set_child and json_data.get("childs"):
         here = {uid for (uid,) in db.session.query(Child.unique_id).all()}
         Child.bulk_register(json_data["childs"], commit=False)
         db.session.flush()
@@ -467,10 +515,12 @@ def set_db_from_json(
         bulk_register_configs([r for r in json_data["hconfigs"] if not any(r is t for t in tester_rows)], commit=False, override_unique_id=override_unique_id)
         db.session.flush()
 
-    if (set_settings or set_domains) and json_data.get("outbounds"):
-        # Before the admins and users: their default / preferred outbounds point at these slugs.
+    if set_settings and json_data.get("outbounds"):
+        # The routing is a setting (with WARP's own settings). Before the admins and users: their default / preferred
+        # outbounds point at these slugs.
         Outbound.bulk_register(json_data["outbounds"], commit=False)
         db.session.flush()
+        _order_restored_outbounds(json_data["outbounds"])
 
     if set_admins and admin_rows:
         AdminUser.bulk_register(admin_rows, commit=False)
@@ -479,7 +529,7 @@ def set_db_from_json(
     if set_users and "users" in json_data:
         User.bulk_register(json_data["users"], commit=False, remove=remove_users)
         db.session.flush()
-        _restore_local_fields(User, json_data["users"], _USER_LOCAL_FIELDS)
+        _restore_local_fields(User, json_data["users"], _USER_LOCAL_FIELDS, keep_preferred_outbound=True)
         if json_data["users"] and not remove_users:
             _remove_install_default_user(json_data["users"])
     if set_domains and "domains" in json_data:
@@ -489,35 +539,39 @@ def set_db_from_json(
         Proxy.bulk_register(json_data["proxies"], commit=False)
 
     # Newer backup sections (optional; ignored by older restore paths).
-    if set_domains or set_settings:
-        from hiddifypanel.models.custom_proxy import CustomProxy, ProxyTemplate
-        from hiddifypanel.models.server_ip import ServerIp
-        from hiddifypanel.models.tls_store import TlsStore
+    from hiddifypanel.models.custom_proxy import CustomProxy, ProxyTemplate
+    from hiddifypanel.models.server_ip import ServerIp
+    from hiddifypanel.models.tls_store import TlsStore
 
+    if set_settings:
+        # The proxies and their templates are settings: restoring only the domains links a domain to the proxies this
+        # panel has (custom_proxy_slugs), it does not change them.
         if "proxy_templates" in json_data:
             ProxyTemplate.bulk_register(json_data["proxy_templates"], commit=False)
         if "custom_proxies" in json_data:
             # The built-ins of a node without its catalog yet: after the commit (making the catalog commits).
             deferred_builtins = CustomProxy.bulk_register(json_data["custom_proxies"], commit=False, seed=False)
-        if "server_ips" in json_data:
+        if "server_ips" in json_data and _same_server(json_data.get("server_ips") or []):
+            # The IPs added by hand are this server's network settings: from another server they are that one's.
             ServerIp.bulk_register(_restorable_server_ips(json_data["server_ips"]), commit=False)
-        if set_domains and "domains" in json_data:
-            # Second pass: show_domains / download / server_domain / custom_proxy_slugs
-            Domain.bulk_apply_links(json_data["domains"], commit=False)
-        if set_domains and "tls_store" in json_data:
-            TlsStore.bulk_register(json_data["tls_store"], commit=False)
-        if set_settings and "hconfigs" in json_data:
+        if "hconfigs" in json_data:
             db.session.flush()
             _restore_config_tester_disabled([r for r in json_data["hconfigs"] if _is_config_tester_disabled(r)])
+    if set_domains and "domains" in json_data:
+        # Second pass: show_domains / download / server_domain / custom_proxy_slugs
+        Domain.bulk_apply_links(json_data["domains"], commit=False)
+    if set_domains and "tls_store" in json_data:
+        TlsStore.bulk_register(json_data["tls_store"], commit=False)
 
     from hiddifypanel.models.tag import restore_tags
 
-    if (set_users or set_admins or set_settings) and (json_data.get("tags") or json_data.get("tag_links")):
+    # The tags are the users' (their names, colours and order with them).
+    if set_users and (json_data.get("tags") or json_data.get("tag_links")):
         db.session.flush()
         restore_tags(
             json_data.get("tags") or [],
             json_data.get("tag_links") or [],
-            kinds={"user"} if set_users else set(),
+            kinds={"user"},
         )
 
     db.session.flush()
@@ -534,6 +588,9 @@ def set_db_from_json(
 
         try:
             CustomProxy.bulk_register(deferred_builtins, commit=True)
+            if set_domains and "domains" in json_data:
+                # The nodes' domains were linked before these built-ins existed: link them again.
+                Domain.bulk_apply_links(json_data["domains"], commit=True)
         except Exception as e:
             db.session.rollback()
             logger.warning(f"restore: the nodes' built-in proxy changes were not restored: {e}")
@@ -546,24 +603,39 @@ def set_db_from_json(
 
         migrate_legacy_settings(Child.current().id)
 
-    if set_settings or set_domains:
-        # A backup keeps the db_version of its panel, and the data migrations since then never ran on its data.
-        _reapply_restore_data_fixes(backup_version)
+    # A backup keeps the db_version of its panel, and the data migrations since then never ran on its data.
+    _reapply_restore_data_fixes(backup_version, {p for p, on in (("settings", set_settings), ("domains", set_domains)) if on})
 
 
-#: Data migrations (panel/init_db.py ``_v<N>``) that fix what an older panel stored. A restore re-runs those newer than
-#: the backup's db_version: settings and domains come back as that panel had them.
-#: 148 xhttp download modes, 163 + 183 the old Telegram / ShadowTLS / SS fake domains as domains assigned to their
-#: proxy, 170 telemt as the Telegram proxy, 176 Reality on with Reality domains, 186 no VLESS encryption key.
-_RESTORE_DATA_FIXES = (148, 163, 170, 176, 183, 186)
+#: Which option brings back which section of a backup (dump_db_to_dict); a section comes back only with its own.
+#: The nodes' rows ("childs", but this panel's own one, a setting) come with the settings or the domains.
+RESTORE_PARTS: dict[str, tuple[str, ...]] = {
+    "settings": ("hconfigs", "outbounds", "proxies", "proxy_templates", "custom_proxies", "server_ips"),
+    "users": ("users", "admin_users", "tags", "tag_links"),
+    "domains": ("domains", "tls_store"),
+}
+
+#: Data migrations (panel/init_db.py ``_v<N>``) that fix what an older panel stored, with the parts they change. A
+#: restore re-runs those newer than the backup's db_version, only when all their parts were restored (else they would
+#: change this panel's own settings / domains, not the backup's).
+#: 148 xhttp download modes (proxies), 163 + 183 the old Telegram / ShadowTLS / SS fake domains as domains assigned to
+#: their proxy, 170 telemt as the Telegram proxy, 176 Reality on with Reality domains, 186 no VLESS encryption key.
+_RESTORE_DATA_FIXES: dict[int, frozenset[str]] = {
+    148: frozenset({"settings"}),
+    163: frozenset({"settings", "domains"}),
+    170: frozenset({"settings"}),
+    176: frozenset({"settings", "domains"}),
+    183: frozenset({"domains"}),
+    186: frozenset({"settings"}),
+}
 
 
-def _reapply_restore_data_fixes(backup_version: int) -> None:
+def _reapply_restore_data_fixes(backup_version: int, parts: set[str]) -> None:
     from hiddifypanel.panel import init_db as init_db_mod
 
     for child in Child.query.filter(Child.mode == ChildMode.virtual).all():
-        for ver in _RESTORE_DATA_FIXES:
-            if ver <= backup_version:
+        for ver, needs in _RESTORE_DATA_FIXES.items():
+            if ver <= backup_version or not needs <= parts:
                 continue
             action = getattr(init_db_mod, f"_v{ver}", None)
             if not action:

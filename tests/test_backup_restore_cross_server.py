@@ -53,3 +53,19 @@ def test_backup_db_version():
     assert hiddify._backup_db_version({"hconfigs": [{"key": "db_version", "value": "160"}, {"key": "lang", "value": "en"}]}) == 160
     assert hiddify._backup_db_version({"hconfigs": []}) == 0
     assert hiddify._backup_db_version({}) == 0
+
+
+def test_every_backup_section_has_one_restore_option():
+    """Each section of a backup comes back with exactly one option (the nodes' rows: with settings or domains)."""
+    import inspect
+    import re
+
+    dumped = set(re.findall(r'^\s+"(\w+)":', inspect.getsource(hiddify.dump_db_to_dict), re.M))
+    owned = [s for sections in hiddify.RESTORE_PARTS.values() for s in sections]
+    assert len(owned) == len(set(owned)), "a section belongs to two options"
+    assert dumped - {"childs"} == set(owned)
+
+
+def test_data_fixes_name_known_parts():
+    for parts in hiddify._RESTORE_DATA_FIXES.values():
+        assert parts and parts <= set(hiddify.RESTORE_PARTS)
