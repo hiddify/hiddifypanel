@@ -11,5 +11,5 @@
   dnstt_compat=false,
   upstream='127.0.0.1:2001',
 ) %}
-{{ include_path(ctx, 'dns_proxy/dnstt/args', 'dns_proxy/dnstt/' ~ (ctx.domain.name|slugify)) }}
+{{ include_path(ctx, 'dns_proxy/dnstt/args', 'dns_proxy/dnstt/' ~ (ctx.domain.name|slugify), params=params) }}
 {% endfor %}

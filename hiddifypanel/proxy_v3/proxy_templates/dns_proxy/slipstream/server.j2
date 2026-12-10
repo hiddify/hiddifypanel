@@ -3,5 +3,5 @@
 {% set params = namespace(
   upstream='127.0.0.1:2001',
 ) %}
-{{ include_path(ctx, 'dns_proxy/slipstream/args', 'dns_proxy/slipstream/' ~ (ctx.domain.name|slugify)) }}
+{{ include_path(ctx, 'dns_proxy/slipstream/args', 'dns_proxy/slipstream/' ~ (ctx.domain.name|slugify), params=params) }}
 {% endfor %}

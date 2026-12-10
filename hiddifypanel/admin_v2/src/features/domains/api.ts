@@ -70,7 +70,7 @@ export interface DomainProxy {
   name: string
   slug: string
   /** sni: SNI gateway; l7: L7 gateway; ip: IP based (its own public ports). */
-  kind: 'sni' | 'l7' | 'ip'
+  kind: 'sni' | 'l7' | 'ip' | 'dns'
   group: string
   enabled: boolean
   reality: boolean
@@ -399,7 +399,7 @@ export function tlsModeSelectable(mode: DomainMode): boolean {
   return mode === 'direct' || mode === 'relay'
 }
 
-/** TLS modes offered (DNS only when a domain already has it). */
+/** TLS modes offered to every direct / relay domain; DNS (a DNS tunnel's zone) is added for direct domains, see TlsPicker. */
 export const TLS_MODES: TlsMode[] = ['valid', 'fake', 'reality']
 
 /** Fake-TLS front domains of the Telegram / ShadowTLS / SS FakeTLS servers: one each, no custom proxies or download domain. */
