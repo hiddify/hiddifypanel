@@ -77,7 +77,7 @@
       </div>
     </div>
 
-    <TransitionGroup v-else tag="div" name="tv-list" class="tv-sections" :css="animateSections">
+    <TransitionGroup v-else tag="div" ref="listEl" name="tv-list" class="tv-sections" :class="{ 'is-settling': settling }" :style="listMinH ? { minHeight: `${listMinH}px` } : undefined" :css="animateSections">
       <section v-for="section in sections" :key="section.id" class="tv-section" :style="{ '--tv-accent': section.color }">
         <header class="tv-section__head">
           <span class="tv-tile"><VarGlyph :name="section.icon" :size="17" /></span>
@@ -95,7 +95,7 @@
 
     <!-- the Users page's pager: the bar, the page numbers, Previous / Next and the rows per page; the card shows
          only when the pager has something to show (more rows than the smallest page), like TablePager's own rule -->
-    <div v-if="filtered.length > ROW_OPTIONS[0]" class="tv-pager">
+    <div v-if="filtered.length > ROW_OPTIONS[0]" class="tv-pager" @pointerdown="onPagerPointerDown">
       <TablePager :first="page * rows" :rows="rows" :total-records="filtered.length" :options="ROW_OPTIONS" @page="goTo" @rows="setRows" />
     </div>
 
@@ -110,7 +110,7 @@ import ListNoMatch from '@/shared/components/ListNoMatch.vue'
 import PageHeader from '@/shared/components/PageHeader.vue'
 import TablePager from '@/shared/components/TablePager.vue'
 import { useHashState } from '@/shared/composables/useHashState'
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { type ComponentPublicInstance, computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { TemplateVariableGroup } from '@/core/api/generated'
 import type { CatalogVariable } from '@/shared/utils/template-variables'
@@ -196,8 +196,68 @@ const page = ref(0)
  * pages a second, and a fade restarting on every one made the list trail behind the handle.
  */
 const animateSections = ref(true)
+/*
+ * While the pager bar is dragged, the list keeps the tallest height it had during the drag: a short page would
+ * otherwise pull the pager (and the handle under the finger) up and down. When the finger lets go, the list
+ * shrinks smoothly to its own height, so no empty space stays. Page numbers and the page field do not hold it.
+ */
+const listEl = ref<ComponentPublicInstance | null>(null)
+const listMinH = ref(0)
+const settling = ref(false)
+let dragging = false
+let settleTimer: ReturnType<typeof setTimeout> | undefined
+function holdListHeight() {
+  const el = listEl.value?.$el as HTMLElement | undefined
+  if (!el) return
+  clearTimeout(settleTimer)
+  settling.value = false
+  listMinH.value = Math.max(listMinH.value, el.offsetHeight)
+}
+/** Back to the list's own height: animated from the held height when `smooth`, at once otherwise. */
+function releaseListHeight(smooth = false) {
+  clearTimeout(settleTimer)
+  const el = listEl.value?.$el as HTMLElement | undefined
+  if (!smooth || !el || !listMinH.value) {
+    settling.value = false
+    listMinH.value = 0
+    return
+  }
+  // the height of the content alone (the held min-height pads the bottom)
+  const top = el.getBoundingClientRect().top
+  const bottom = Math.max(top, ...[...el.children].map((c) => c.getBoundingClientRect().bottom))
+  const own = Math.ceil(bottom - top + (el.offsetHeight - el.clientHeight))
+  if (own >= listMinH.value - 1) {
+    listMinH.value = 0
+    return
+  }
+  settling.value = true
+  listMinH.value = own
+  settleTimer = setTimeout(() => {
+    settling.value = false
+    listMinH.value = 0
+  }, 360)
+}
+function onPagerPointerDown(event: PointerEvent) {
+  if (!(event.target as HTMLElement).closest('.pager__range')) return
+  dragging = true
+  const end = () => {
+    dragging = false
+    window.removeEventListener('pointerup', end)
+    window.removeEventListener('pointercancel', end)
+    releaseListHeight(true)
+  }
+  window.addEventListener('pointerup', end)
+  window.addEventListener('pointercancel', end)
+}
+const onResize = () => releaseListHeight()
+onMounted(() => window.addEventListener('resize', onResize, { passive: true }))
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', onResize)
+  clearTimeout(settleTimer)
+})
 watch([query, filterCategory], () => {
   animateSections.value = true
+  releaseListHeight()
   page.value = 0
 })
 watch(filtered, (list) => {
@@ -207,10 +267,13 @@ watch(filtered, (list) => {
 /** The pager itself keeps its place on screen while the cells above it change. */
 function goTo(n: number) {
   animateSections.value = false
+  if (dragging) holdListHeight()
+  else releaseListHeight()
   page.value = n
 }
 function setRows(n: number) {
   animateSections.value = false
+  releaseListHeight()
   rows.value = n
   page.value = 0
 }
@@ -561,6 +624,16 @@ onMounted(reload)
   .tv-pager :deep(.pager__steps) {
     justify-self: start;
   }
+  /* the page field keeps one width for 1- and 2-digit pages */
+  .tv-pager :deep(.pager__jump-input) {
+    width: 3rem;
+  }
+  /* a fixed slot for up to 7 page buttons, packed toward the page field: neither moves while the numbers change */
+  .tv-pager :deep(.pager__links) {
+    min-width: 21rem;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+  }
 }
 /* wide card: the rows-per-page goes up beside the page numbers */
 @container tv-pager (min-width: 860px) {
@@ -674,6 +747,10 @@ onMounted(reload)
 }
 
 /* ---------- motion ---------- */
+/* the list shrinking back to its own height after a drag of the pager bar */
+.tv-sections.is-settling {
+  transition: min-height 0.35s var(--tv-ease);
+}
 .tv-list-enter-active,
 .tv-list-leave-active {
   transition:
