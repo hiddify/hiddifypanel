@@ -18,6 +18,8 @@ export interface BackupSummary extends PanelCounts {
   domain_names_more?: boolean
   /** Restoring its settings changes the admin link (it came from another panel). */
   admin_path_changes: boolean
+  /** Made on another server (none of its own IPs is this server's). */
+  other_server?: boolean
 }
 
 export interface BackupFile {
@@ -44,6 +46,8 @@ export interface RestoreOptions {
   nodes: boolean
   /** The owner of this panel takes the backup owner's GUID (admin links of the old panel keep working). */
   replace_owner_admin: boolean
+  /** This panel takes the backup panel's ID, so the backup's nodes keep working with it (only with nodes). */
+  keep_panel_id: boolean
 }
 
 /** Where a restore comes from: a file picked in the browser, or one of the server's backups. */

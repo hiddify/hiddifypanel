@@ -34,13 +34,27 @@ const busy = ref(false)
 const showAdvanced = ref(false)
 const started = ref<StartedRun | null>(null)
 const runOpen = ref(false)
-const options = ref<RestoreOptions>({ settings: true, users: true, domains: true, nodes: true, replace_owner_admin: false })
+const options = ref<RestoreOptions>({ settings: true, users: true, domains: true, nodes: true, replace_owner_admin: false, keep_panel_id: false })
 
 // Each part in an iOS Settings-like tile of its own colour: the same glyph and colour as its count (COUNT_LOOK)
 const PARTS = (['settings', 'users', 'domains', 'nodes'] as const).map((key) => ({ key, glyph: COUNT_LOOK[key].glyph, color: COUNT_LOOK[key].color }))
 /** The backup has nodes: only then is Nodes offered (a backup of a panel without nodes has nothing to choose). */
 const hasNodes = computed(() => (summary.value?.nodes ?? 0) > 0)
 const shownParts = computed(() => PARTS.filter((p) => p.key !== 'nodes' || hasNodes.value))
+// Keeping the panel ID is offered only with nodes, and asked about before it is turned on (what on / off do)
+const keepAsk = ref(false)
+const canKeepPanelId = computed(() => hasNodes.value && options.value.nodes)
+function setKeepPanelId(on: boolean) {
+  if (on) keepAsk.value = true
+  else options.value.keep_panel_id = false
+}
+function answerKeep(on: boolean) {
+  options.value.keep_panel_id = on
+  keepAsk.value = false
+}
+watch(canKeepPanelId, (can) => {
+  if (!can) options.value.keep_panel_id = false
+})
 
 // Nodes is not a part on its own: a node comes back with its share of the parts above (alone it would be empty)
 const anyPart = computed(() => options.value.settings || options.value.users || options.value.domains)
@@ -52,7 +66,7 @@ const counts = computed(() => {
 
 /** Will this part be brought back with the options chosen? As the server does it (set_db_from_json, run_restore):
  *  users with Users, domains with Domains, the settings with Settings, the custom proxies with Domains or Settings, the
- *  nodes with Nodes; the admins always. Those that will not turn gray in the summary. */
+ *  nodes with Nodes; the admins with Users. Those that will not turn gray in the summary. */
 function restored(key: CountKey): boolean {
   const o = options.value
   if (key === 'users') return o.users
@@ -60,6 +74,8 @@ function restored(key: CountKey): boolean {
   if (key === 'settings') return o.settings
   if (key === 'custom_proxies') return o.domains || o.settings
   if (key === 'nodes') return o.nodes
+  // the admins come with the users (run_restore: set_admins = users)
+  if (key === 'admins') return o.users
   return true
 }
 
@@ -105,6 +121,7 @@ watch(
     // backup's name with another's counts and warnings
     const asked = ++summaryAsk
     options.value.nodes = true
+    options.value.keep_panel_id = false
     summary.value = null
     error.value = null
     if (!src) {
@@ -275,6 +292,19 @@ async function run() {
         </span>
         <ToggleSwitch v-model="options.replace_owner_admin" :disabled="busy" />
       </label>
+      <label v-if="showAdvanced && canKeepPanelId" class="rc__part rc__part--single" :class="{ 'rc__part--on': options.keep_panel_id }" style="--c: #ff9500">
+        <span class="rc__part-icon"><BackupGlyph name="idcard" host=".rc__part" /></span>
+        <span class="rc__part-text">
+          <b>{{ t('backup.restore.keepPanelId') }}</b>
+          <small>{{ t('backup.restore.keepPanelIdHint') }}</small>
+        </span>
+        <ToggleSwitch :model-value="options.keep_panel_id" :disabled="busy" @update:model-value="setKeepPanelId" />
+      </label>
+
+      <Message v-if="summary.other_server && canKeepPanelId && !options.keep_panel_id" severity="info" :closable="false" size="small">
+        <template #icon><BackupGlyph name="info" host=".p-message" class="p-message-icon" /></template>
+        {{ t('backup.restore.otherServerNodes') }}
+      </Message>
 
       <Message v-if="summary.admin_path_changes && options.settings" severity="warn" :closable="false" size="small">
         <template #icon><BackupGlyph name="link" host=".p-message" class="p-message-icon" /></template>
@@ -291,6 +321,19 @@ async function run() {
         </Button>
       </div>
     </template>
+
+    <Dialog v-model:visible="keepAsk" modal :draggable="false" :header="t('backup.restore.keepPanelIdTitle')" :style="{ width: 'min(34rem, calc(100vw - 1.5rem))' }" @hide="keepAsk = false">
+      <div class="rc__keep">
+        <p>{{ t('backup.restore.keepPanelIdIntro') }}</p>
+        <p>{{ t('backup.restore.keepPanelIdOff') }}</p>
+        <p>{{ t('backup.restore.keepPanelIdOn') }}</p>
+        <Message severity="warn" :closable="false" size="small">{{ t('backup.restore.keepPanelIdWarn') }}</Message>
+      </div>
+      <template #footer>
+        <Button :label="t('backup.restore.keepPanelIdCancel')" severity="secondary" text autofocus @click="answerKeep(false)" />
+        <Button :label="t('backup.restore.keepPanelIdConfirm')" severity="warn" @click="answerKeep(true)" />
+      </template>
+    </Dialog>
 
     <Dialog v-model:visible="runOpen" modal :draggable="false" :closable="false" :header="t('backup.restore.running')" :style="{ width: 'min(46rem, calc(100vw - 1.5rem))' }" :breakpoints="{ '640px': '100vw' }">
       <RunPanel v-if="started" :key="started.started" :action="started.action" :file="started.log" :started="started.started" :sources="started" @close="runOpen = false" />
@@ -632,5 +675,13 @@ html.app-dark .rc__part:not(.rc__part--on) .rc__part-icon {
   .rc__drop--over .rc__drop-icon {
     animation: none;
   }
+}
+.rc__keep {
+  display: grid;
+  gap: 0.75rem;
+  line-height: 1.7;
+}
+.rc__keep p {
+  margin: 0;
 }
 </style>

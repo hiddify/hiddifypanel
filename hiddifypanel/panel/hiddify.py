@@ -290,13 +290,8 @@ def _ip_in_domain_name(name: str) -> ipaddress.IPv4Address | ipaddress.IPv6Addre
     return None
 
 
-def _restorable_domains(rows: list, server_ip_rows: list) -> list:
-    """The backup's domains without the names the other server got at its install: its IP and <IP>.sslip.io, direct
-    domains of the main panel. Restored here they gave every user configs to the old server and certificates that can
-    never be issued; this server has its own. Kept when this server's IPs are unknown, or one is that IP (same server)."""
-    own = {ip for ip in hutils.network.get_ips()}
-    if not own:
-        return rows
+def _old_server_ips(server_ip_rows: list) -> set:
+    """The IPs the backup's own panel found itself on (its automatic server IPs): the old server's."""
     current = Child.current().id
     old_ips = set()
     for row in server_ip_rows or []:
@@ -305,6 +300,16 @@ def _restorable_domains(rows: list, server_ip_rows: list) -> list:
                 old_ips.add(ipaddress.ip_address(str(row.get("address") or "")))
             except ValueError:
                 pass
+    return old_ips
+
+
+def _restorable_domains(rows: list, old_ips: set, own: set) -> list:
+    """The backup's domains without the names the other server got at its install: its IP and <IP>.sslip.io, direct
+    domains of the main panel. Restored here they gave every user configs to the old server and certificates that can
+    never be issued; this server has its own. Kept when this server's IPs are unknown, or one is that IP (same server)."""
+    if not own:
+        return rows
+    current = Child.current().id
     kept = []
     for row in rows:
         if isinstance(row, dict) and str(getattr(row.get("mode"), "value", row.get("mode"))) == "direct" and child_id_from_row(row) == current:
@@ -314,6 +319,42 @@ def _restorable_domains(rows: list, server_ip_rows: list) -> list:
                 continue
         kept.append(row)
     return kept
+
+
+_IP_TOKEN = re.compile(r"[0-9a-fA-F:.]+")
+
+
+def _move_cdn_ips(rows: list, old_ips: set, own_ip: str | None) -> None:
+    """A FakeTLS domain's ``cdn_ip`` is the server's IP by default (domain_rules): the old server's, in a backup from
+    there. Users' configs kept connecting to it. The old server's IPs in it become this server's."""
+    if not old_ips or not own_ip:
+        return
+    current = Child.current().id
+    old = {str(ip) for ip in old_ips}
+
+    def swap(match: re.Match) -> str:
+        return own_ip if match.group(0) in old else match.group(0)
+
+    for row in rows:
+        if isinstance(row, dict) and row.get("cdn_ip") and child_id_from_row(row) == current:
+            moved = _IP_TOKEN.sub(swap, str(row["cdn_ip"]))
+            if moved != row["cdn_ip"]:
+                logger.info(f"restore: {row.get('domain')}: the old server's IP in its CDN IP is this server's now")
+                row["cdn_ip"] = moved
+
+
+def _take_backup_panel_id(backup_id: str) -> None:
+    """This panel (child 0 and its unique_id setting) takes the id of the backup's panel. Not when another row has it
+    already (a node of this panel), or the backup has no real id (``self`` / ``default`` of old backups)."""
+    current = Child.current()
+    if not backup_id or backup_id in ("self", "default") or backup_id == current.unique_id:
+        return
+    if Child.query.filter(Child.unique_id == backup_id, Child.id != current.id).first() is not None:
+        logger.warning("restore: the backup's panel id is a node's here: this panel keeps its own")
+        return
+    current.unique_id = backup_id
+    set_hconfig(ConfigEnum.unique_id, backup_id, current.id, commit=False)
+    db.session.flush()
 
 
 def _remove_install_default_user(rows: list) -> None:
@@ -352,10 +393,18 @@ def set_db_from_json(
     replace_owner_admin=False,
     fix_admin_hierarchy=True,
     set_child=True,
+    keep_panel_id=False,
 ):
     """Restore a backup (``dump_db_to_dict``) in one transaction: nothing is committed before the end, so a failure
-    (the caller rolls back) leaves the panel as it was. ``json_data`` is changed in place."""
+    (the caller rolls back) leaves the panel as it was. ``json_data`` is changed in place.
+
+    ``keep_panel_id``: this panel takes the backup's panel id (its nodes know their parent by it), for a panel moved to
+    another server with its nodes. Without it this panel keeps its own, and the backup's nodes must be added again."""
     backup_version = _backup_db_version(json_data)
+    deferred_builtins: list[dict] = []
+
+    if keep_panel_id:
+        _take_backup_panel_id(get_backup_child_unique_id(json_data))
 
     # override root child unique id
     if override_child_unique_id:
@@ -364,11 +413,23 @@ def set_db_from_json(
 
     # restore childs
     if set_child and "childs" in json_data:
+        here = {uid for (uid,) in db.session.query(Child.unique_id).all()}
         Child.bulk_register(json_data["childs"], commit=False)
         db.session.flush()
+        # The backup's nodes have not called this panel: their times are the old panel's, and a node gone with the old
+        # servers showed as online (and its alerts were late). They are "waiting" until they call.
+        restored = {str(c.get("unique_id")) for c in json_data["childs"] if isinstance(c, dict)} - here
+        for child in Child.query.filter(Child.id != 0, Child.unique_id.in_(restored)).all():
+            child.last_node_to_parent_time = datetime.min  # "never" (nodes_api._status)
+            child.last_parent_to_node_time = datetime.min
 
-    if set_domains and "domains" in json_data and not remove_domains:
-        json_data["domains"] = _restorable_domains(json_data["domains"], json_data.get("server_ips") or [])
+    if set_domains and "domains" in json_data:
+        own = set(hutils.network.get_ips())
+        old_ips = _old_server_ips(json_data.get("server_ips") or [])
+        if not remove_domains:
+            json_data["domains"] = _restorable_domains(json_data["domains"], old_ips, own)
+        if not (old_ips & own):
+            _move_cdn_ips(json_data["domains"], old_ips, hutils.network.get_ip_str(4) or hutils.network.get_ip_str(6))
 
     admin_rows = json_data.get("admin_users") or []
     uuids_without_parent = get_ids_without_parent({u["uuid"]: u for u in admin_rows})
@@ -436,7 +497,8 @@ def set_db_from_json(
         if "proxy_templates" in json_data:
             ProxyTemplate.bulk_register(json_data["proxy_templates"], commit=False)
         if "custom_proxies" in json_data:
-            CustomProxy.bulk_register(json_data["custom_proxies"], commit=False)
+            # The built-ins of a node without its catalog yet: after the commit (making the catalog commits).
+            deferred_builtins = CustomProxy.bulk_register(json_data["custom_proxies"], commit=False, seed=False)
         if "server_ips" in json_data:
             ServerIp.bulk_register(_restorable_server_ips(json_data["server_ips"]), commit=False)
         if set_domains and "domains" in json_data:
@@ -466,6 +528,15 @@ def set_db_from_json(
             u.parent_admin_id = owner.id
 
     db.session.commit()
+
+    if deferred_builtins:
+        from hiddifypanel.models.custom_proxy import CustomProxy
+
+        try:
+            CustomProxy.bulk_register(deferred_builtins, commit=True)
+        except Exception as e:
+            db.session.rollback()
+            logger.warning(f"restore: the nodes' built-in proxy changes were not restored: {e}")
 
     if set_settings and "hconfigs" in json_data and not json_data.get("outbounds"):
         # A backup from before the Outbound manager (13): its routing is in the old settings (warp_mode, warp_sites,

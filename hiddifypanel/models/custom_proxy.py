@@ -907,12 +907,15 @@ class CustomProxy(db.Model):  # type: ignore
         _apply_server_tcp_udp(dbproxy, body)
 
     @classmethod
-    def bulk_register(cls, proxies, commit: bool = True, force_child_unique_id: str | None = None) -> None:
+    def bulk_register(cls, proxies, commit: bool = True, force_child_unique_id: str | None = None, seed: bool = True) -> list[dict]:
+        """``seed=False``: a built-in of a panel without its catalog yet is not restored but answered, to be restored
+        after ``sync_builtin_presets`` (which commits: a restore runs it after its own commit)."""
         from hiddifypanel.models.external_model.base import as_row
         from hiddifypanel.models.external_model.proxy_v3 import CustomProxyModel
         from hiddifypanel.panel import hiddify
 
         seeded: set[int] = set()
+        deferred: list[dict] = []
         for proxy in proxies:
             row = as_row(proxy)
             child_id = hiddify.child_id_from_row(row, force_child_unique_id)
@@ -920,6 +923,9 @@ class CustomProxy(db.Model):  # type: ignore
             # The proxy is found by its slug (unique per child); ids differ between panels.
             existing = cls.query.filter(cls.slug == slug, cls.child_id == child_id).first() if slug else None
             if row.get("is_builtin") or (existing is not None and existing.is_builtin):
+                if existing is None and slug and not seed:
+                    deferred.append(row)
+                    continue
                 if existing is None and slug and child_id not in seeded:
                     # A node that was just restored has no built-ins yet: its catalog is synced first, so the backup's
                     # changes to its built-ins are not lost (the main panel's are there already)
@@ -946,6 +952,7 @@ class CustomProxy(db.Model):  # type: ignore
                 continue
         if commit:
             db.session.commit()
+        return deferred
 
     @classmethod
     def _sync_builtin_client_overrides(cls, dbproxy: CustomProxy, client_config: CustomProxyClientConfigModel) -> None:

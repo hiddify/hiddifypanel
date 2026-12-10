@@ -22,7 +22,7 @@ from flask import Response, request
 from flask.views import MethodView
 from loguru import logger
 
-from hiddifypanel import g
+from hiddifypanel import g, hutils
 from hiddifypanel.auth import login_required
 from hiddifypanel.database import db
 from hiddifypanel.models import AdminUser, Child, ChildMode, ConfigEnum, CustomProxy, Domain, Role, User, hconfig
@@ -70,7 +70,24 @@ def summarize(data: dict) -> dict[str, Any]:
         "domain_names_more": len(names) > 200,
         # The admin link changes when settings are restored from another panel.
         "admin_path_changes": bool(admin_path) and admin_path != hconfig(ConfigEnum.proxy_path_admin),
+        "other_server": _from_other_server(main("server_ips")),
     }
+
+
+def _from_other_server(server_ips: list[dict]) -> bool:
+    """Whether the backup was made on another server: none of the IPs its panel found itself on is this server's.
+    False when the backup does not say (an old one) or this server's IPs are unknown."""
+    import ipaddress
+
+    old = set()
+    for row in server_ips:
+        if row.get("is_auto"):
+            try:
+                old.add(ipaddress.ip_address(str(row.get("address") or "")))
+            except ValueError:
+                pass
+    own = set(hutils.network.get_ips())
+    return bool(old) and bool(own) and not (old & own)
 
 
 def current_summary() -> dict[str, Any]:
@@ -311,7 +328,7 @@ class BackupRestoreApi(MethodView):
         summary = summarize(data)
         if body.get("dry_run"):
             return {"summary": summary}
-        options = {k: bool(body.get(k)) for k in ("settings", "users", "domains", "replace_owner_admin")}
+        options = {k: bool(body.get(k)) for k in ("settings", "users", "domains", "replace_owner_admin", "keep_panel_id")}
         # The nodes: brought back unless asked not to (older clients do not send it, and they always restored them).
         # Not a part on its own: a node comes with its share of the parts above (alone it would come back empty).
         options["nodes"] = body.get("nodes") is None or bool(body.get("nodes"))
@@ -393,5 +410,7 @@ def run_restore(payload: dict) -> None:
         override_unique_id=False,
         override_child_unique_id=True,
         replace_owner_admin=options.get("replace_owner_admin", False),
+        # Only with the nodes: the id is what they know this panel by (without them it would only clash with the old panel).
+        keep_panel_id=bool(options.get("keep_panel_id")) and options.get("nodes", True) and bool(hiddify.backup_nodes(data)),
     )
     db.session.commit()
