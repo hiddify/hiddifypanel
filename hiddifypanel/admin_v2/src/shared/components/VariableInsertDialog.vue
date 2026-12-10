@@ -43,8 +43,8 @@ function pick(v: TemplateVariable) {
 watch(visible, (open) => {
   if (open) {
     query.value = ''
-    // a failed load leaves the list empty ("no variables"); opening the dialog again retries
-    load().catch(() => {})
+    // loads once per language; after a failed request, opening the dialog again retries
+    void load()
   }
 })
 </script>

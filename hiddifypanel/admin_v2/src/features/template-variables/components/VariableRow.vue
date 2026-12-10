@@ -6,6 +6,7 @@ import type { TemplateVariable } from '@/core/api/generated'
 import { variableInsertSnippet } from '@/shared/utils/variable-insert-snippet'
 import { iconizeHtml } from '@/shared/utils/emoji-icons'
 import VarGlyph from './VarGlyph.vue'
+import { observeRowSize, unobserveRowSize } from './row-resize'
 
 /** One variable as an inset-list cell: label, access path, current value, description and a copy button. */
 const props = defineProps<{ variable: TemplateVariable }>()
@@ -34,8 +35,9 @@ const valueKind = computed(() => {
 })
 
 /*
- * Long text is clamped (the value to one line, the description to two); a tap, Enter or Space shows it whole.
- * Whether anything is cut depends on the width, so it is measured, again when the cell is resized.
+ * Long text is clamped (the value to one line, the description to two); a tap on the cell shows it whole, and the
+ * title becomes a button for the keyboard and screen readers. Whether anything is cut depends on the width, so it
+ * is measured, again when the cell is resized.
  */
 const rowEl = ref<HTMLElement | null>(null)
 const valueEl = ref<HTMLElement | null>(null)
@@ -49,18 +51,16 @@ function measure() {
   clipped.value = Boolean((v && v.scrollWidth > v.clientWidth + 1) || (d && d.scrollHeight > d.clientHeight + 1))
 }
 const expandable = computed(() => clipped.value || open.value)
-let resizeObserver: ResizeObserver | undefined
 onMounted(() => {
   measure()
-  resizeObserver = new ResizeObserver(() => measure())
-  if (rowEl.value) resizeObserver.observe(rowEl.value)
+  if (rowEl.value) observeRowSize(rowEl.value, measure)
 })
 // the values arrive after the names: measure the new text
 watch(
   () => [valueText.value, props.variable.description],
   () => nextTick(measure),
 )
-onBeforeUnmount(() => resizeObserver?.disconnect())
+onBeforeUnmount(() => rowEl.value && unobserveRowSize(rowEl.value))
 
 function toggle() {
   if (!expandable.value) return
@@ -91,13 +91,12 @@ onBeforeUnmount(() => clearTimeout(copiedTimer))
     ref="rowEl"
     class="tv-row"
     :class="{ 'is-open': open, 'is-expandable': expandable }"
-    :tabindex="expandable ? 0 : undefined"
-    :aria-expanded="expandable ? open : undefined"
     @click="toggle"
-    @keydown.enter.self.prevent="toggle"
-    @keydown.space.self.prevent="toggle"
   >
-    <div class="tv-row__title">{{ variable.label }}</div>
+    <button v-if="expandable" type="button" class="tv-row__title tv-row__toggle" :aria-expanded="open" @click.stop="toggle">
+      {{ variable.label }}
+    </button>
+    <div v-else class="tv-row__title">{{ variable.label }}</div>
     <code class="tv-row__access" dir="ltr">{{ variable.access }}</code>
     <div class="tv-row__value" :class="`is-${valueKind}`" dir="ltr">
       <span v-if="valueKind === 'on' || valueKind === 'off'" class="tv-row__dot" aria-hidden="true" />
@@ -137,10 +136,18 @@ onBeforeUnmount(() => clearTimeout(copiedTimer))
 .tv-row.is-expandable {
   cursor: pointer;
 }
-.tv-row:focus-visible {
+.tv-row__toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.tv-row__toggle:focus-visible {
   outline: 2px solid var(--p-primary-color);
-  outline-offset: -2px;
-  border-radius: 12px;
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 /* the hairline between cells, inset like an iOS list */
 .tv-row + .tv-row::before {

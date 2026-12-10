@@ -144,8 +144,7 @@ const groupLabel = (g: TemplateVariableGroup) => (known(`templateVariables.group
 /** Groups whose values come from a sample row, so the admin knows what "current value" means there. */
 const groupHint = (id: string) => (known(`templateVariables.sample.${id}`) ? t(`templateVariables.sample.${id}`) : '')
 
-const { groups, variables, loading, loadingValues, valuesFailed, load } = useTemplateVariableCatalog()
-const loadFailed = ref(false)
+const { groups, variables, loading, loadingValues, loadFailed, valuesFailed, load } = useTemplateVariableCatalog()
 const query = ref<string | null>(null)
 const filterCategory = ref<string | null>(null)
 useHashState({ q: query, cat: filterCategory })
@@ -232,8 +231,7 @@ watch(filterCategory, async (id) => {
 
 /** Always fresh on this page (settings may have changed since the editor's dialog loaded the catalog). */
 function reload() {
-  loadFailed.value = false
-  load(true).catch(() => (loadFailed.value = true))
+  void load(true)
 }
 
 onMounted(reload)

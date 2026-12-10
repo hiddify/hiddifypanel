@@ -14,16 +14,23 @@ from hiddifypanel.proxy_v3.context_vars.proxy import ProxyVar
 
 _TRANSLATIONS_ROOT = Path(__file__).resolve().parents[2] / "translations.i18n"
 
-# Values shown masked on the Template Variables page: keys, passwords, tokens, secret paths and ids that give access.
+# Values shown masked on the Template Variables page. Any name with one of these parts is a secret unless it is a
+# public key, so a new key, token or password setting is masked without being listed here.
 _SECRET_PARTS = (
     "secret",
     "private",
+    "key",
     "_pk",
     "psk",
     "password",
+    "passwd",
     "token",
-    "encrypt_key",
-    "key_lines",
+    "api",
+    "auth",
+    "credential",
+    "cookie",
+    "decryption",
+    "cloudflare",
     "proxy_path",
     "base_path",
     "uuid",
@@ -209,7 +216,23 @@ def _load_config_i18n(lang: str) -> dict[str, Any]:
 
 def _is_secret(name: str) -> bool:
     lowered = name.lower()
-    return lowered in _SECRET_NAMES or any(part in lowered for part in _SECRET_PARTS)
+    if lowered in _SECRET_NAMES:
+        return True
+    if "public" in lowered or lowered.endswith("_pub"):
+        return False
+    return any(part in lowered for part in _SECRET_PARTS)
+
+
+def _sample_value(sample: dict[str, Any], path: str) -> Any:
+    """The value at a dotted path (cert.fingerprint) of a sample dict, masked by its own name and every parent's."""
+    value: Any = sample
+    for part in path.split("."):
+        if not isinstance(value, dict):
+            return None
+        value = value.get(part)
+    for name in path.split("."):
+        value = _mask_value(name, value)
+    return _serialize(value)
 
 
 def _mask_value(name: str, value: Any) -> Any:
@@ -501,12 +524,10 @@ def build_template_variables(
                 if key in hconfig_values:
                     var["value"] = _serialize(_mask_value(key, hconfig_values[key]))
             elif access.startswith("domain."):
-                key = access.split(".", 1)[1]
-                var["value"] = _serialize(_mask_value(key, sample_domain.get(key)))
+                var["value"] = _sample_value(sample_domain, access.split(".", 1)[1])
             elif access == "users" and group.get("id") == "users":
                 # every field of the sample user (a template loops over them), each one cut and masked on its own
                 var["value"] = [{k: _serialize(_mask_value(k, v)) for k, v in u.items()} for u in users]
             elif access.startswith("user."):
-                key = access.split(".", 1)[1]
-                var["value"] = _serialize(_mask_value(key, user_dict.get(key)))
+                var["value"] = _sample_value(user_dict, access.split(".", 1)[1])
     return groups
