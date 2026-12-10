@@ -26,10 +26,10 @@
         <button
           type="button"
           class="tv-round"
-          :class="{ 'is-spinning': loading }"
+          :class="{ 'is-spinning': loading || loadingValues }"
           :aria-label="t('templateVariables.refresh')"
           :title="t('templateVariables.refresh')"
-          @click="load"
+          @click="reload"
         >
           <VarGlyph name="refresh" :size="18" />
         </button>
@@ -57,6 +57,12 @@
 
     <ListFilterStatus :shown="filtered.length" :total="variables.length" :active="filtersActive" @reset="resetFilters" />
 
+    <!-- a failed request says so (names: nothing to show; values: the list stays, without its current values) -->
+    <div v-if="loadFailed || valuesFailed" class="tv-notice" :class="{ 'is-error': loadFailed }" role="alert">
+      <span class="tv-notice__text">{{ loadFailed ? t('templateVariables.loadFailed') : t('templateVariables.valuesFailed') }}</span>
+      <button type="button" class="tv-notice__btn" :disabled="loading || loadingValues" @click="reload">{{ t('common.retry') }}</button>
+    </div>
+
     <!-- first load: placeholder cells in the shape of the list -->
     <div v-if="loading && !variables.length" class="tv-section" aria-busy="true">
       <div class="tv-section__head">
@@ -82,18 +88,19 @@
           <span class="tv-section__count">{{ section.total }}</span>
         </header>
         <ul class="tv-card">
-          <VariableRow v-for="v in section.items" :key="v.access" :variable="v" />
+          <VariableRow v-for="v in section.items" :key="v.key" :variable="v" />
         </ul>
       </section>
     </TransitionGroup>
 
-    <!-- the Users page's pager: the bar, the page numbers, Previous / Next and the rows per page -->
+    <!-- the Users page's pager: the bar, the page numbers, Previous / Next and the rows per page; the card shows
+         only when the pager has something to show (more rows than the smallest page), like TablePager's own rule -->
     <div v-if="filtered.length > ROW_OPTIONS[0]" class="tv-pager">
       <TablePager :first="page * rows" :rows="rows" :total-records="filtered.length" :options="ROW_OPTIONS" @page="goTo" @rows="setRows" />
     </div>
 
     <ListNoMatch v-if="!loading && filtersActive && !filtered.length" @reset="resetFilters" />
-    <p v-else-if="!loading && !variables.length" class="tv-empty">{{ t('common.none') }}</p>
+    <p v-else-if="!loading && !loadFailed && !variables.length" class="tv-empty">{{ t('common.none') }}</p>
   </div>
 </template>
 
@@ -105,8 +112,9 @@ import TablePager from '@/shared/components/TablePager.vue'
 import { useHashState } from '@/shared/composables/useHashState'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { templateVariablesApi, type TemplateVariable, type TemplateVariableGroup } from '@/core/api/generated'
-import { flattenTemplateVariableGroups } from '@/shared/utils/template-variables'
+import type { TemplateVariableGroup } from '@/core/api/generated'
+import type { CatalogVariable } from '@/shared/utils/template-variables'
+import { useTemplateVariableCatalog } from '@/shared/composables/useTemplateVariableCatalog'
 import VarGlyph from '../components/VarGlyph.vue'
 import VariableRow from '../components/VariableRow.vue'
 
@@ -129,14 +137,15 @@ const GROUP_STYLE: Record<string, { icon: string; color: string }> = {
   loop: { icon: 'loop', color: '#34c759' },
 }
 const styleOf = (id: string) => GROUP_STYLE[id] ?? { icon: 'tag', color: '#8e8e93' }
-/** The group's name in the panel language; the server only sends English. */
-const groupLabel = (g: TemplateVariableGroup) => (te(`templateVariables.groups.${g.id}`) ? t(`templateVariables.groups.${g.id}`) : g.label)
+/** A key of this page in the panel language, else in English (te() alone looks at the current language only). */
+const known = (key: string) => te(key) || te(key, 'en')
+/** The group's name in the panel language; the server only sends English (a new group: the server's label). */
+const groupLabel = (g: TemplateVariableGroup) => (known(`templateVariables.groups.${g.id}`) ? t(`templateVariables.groups.${g.id}`) : g.label)
 /** Groups whose values come from a sample row, so the admin knows what "current value" means there. */
-const groupHint = (id: string) => (te(`templateVariables.sample.${id}`) ? t(`templateVariables.sample.${id}`) : '')
+const groupHint = (id: string) => (known(`templateVariables.sample.${id}`) ? t(`templateVariables.sample.${id}`) : '')
 
-const loading = ref(false)
-const groups = ref<TemplateVariableGroup[]>([])
-const variables = ref<TemplateVariable[]>([])
+const { groups, variables, loading, loadingValues, valuesFailed, load } = useTemplateVariableCatalog()
+const loadFailed = ref(false)
 const query = ref<string | null>(null)
 const filterCategory = ref<string | null>(null)
 useHashState({ q: query, cat: filterCategory })
@@ -147,7 +156,7 @@ function resetFilters() {
   filterCategory.value = null
 }
 
-function searchText(v: TemplateVariable): string {
+function searchText(v: CatalogVariable): string {
   const value = v.value === undefined || v.value === null ? '' : typeof v.value === 'string' ? v.value : JSON.stringify(v.value)
   return [v.access, v.access_bracket, v.name, v.label, v.description, v.category_label, value].join('\n').toLowerCase()
 }
@@ -221,30 +230,13 @@ watch(filterCategory, async (id) => {
   chip?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
 })
 
-function mergeValuesFromGroups(valueGroups: TemplateVariableGroup[]) {
-  const byAccess = new Map<string, unknown>()
-  for (const g of valueGroups) {
-    for (const v of g.variables ?? []) {
-      if (v.value !== undefined) byAccess.set(v.access, v.value)
-    }
-  }
-  variables.value = variables.value.map((v) => (byAccess.has(v.access) ? { ...v, value: byAccess.get(v.access) } : v))
+/** Always fresh on this page (settings may have changed since the editor's dialog loaded the catalog). */
+function reload() {
+  loadFailed.value = false
+  load(true).catch(() => (loadFailed.value = true))
 }
 
-async function load() {
-  loading.value = true
-  try {
-    const data = await templateVariablesApi.list()
-    groups.value = data.groups
-    variables.value = flattenTemplateVariableGroups(data.groups)
-    // the values take longer (they read the database), so the names show first
-    void templateVariablesApi.list({ values: true }).then((withValues) => mergeValuesFromGroups(withValues.groups))
-  } finally {
-    loading.value = false
-  }
-}
-
-onMounted(load)
+onMounted(reload)
 </script>
 
 <style scoped>
@@ -524,6 +516,49 @@ onMounted(load)
   box-shadow:
     0 1px 2px rgb(0 0 0 / 3%),
     0 10px 30px -18px rgb(0 0 0 / 18%);
+}
+.tv-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  margin: 0.25rem 0 0.75rem;
+  padding: 0.65rem 0.75rem 0.65rem 1rem;
+  border-radius: 14px;
+  font-size: 0.85rem;
+  color: #9a6700;
+  background: color-mix(in srgb, #ff9f0a 14%, transparent);
+}
+.tv-notice.is-error {
+  color: #d70015;
+  background: color-mix(in srgb, #ff3b30 12%, transparent);
+}
+.app-dark .tv-notice {
+  color: #ffb340;
+}
+.app-dark .tv-notice.is-error {
+  color: #ff6961;
+}
+.tv-notice__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tv-notice__btn {
+  flex: none;
+  height: 2rem;
+  padding-inline: 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  cursor: pointer;
+}
+.tv-notice__btn:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 .tv-empty {
   padding: 2rem 0;

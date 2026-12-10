@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 import json
-import time
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 from hiddifypanel import hutils
-from hiddifypanel.models import Domain, User, get_hconfigs
+from hiddifypanel.models import Domain, User, get_hconfigs, get_hconfigs_json
 from hiddifypanel.models.config_enum import config_enum_members
 
 from hiddifypanel.proxy_v3.context_vars.domain import DomainIPVar
@@ -15,8 +14,23 @@ from hiddifypanel.proxy_v3.context_vars.proxy import ProxyVar
 
 _TRANSLATIONS_ROOT = Path(__file__).resolve().parents[2] / "translations.i18n"
 
-_VALUES_CACHE_TTL = 90
-_values_cache: dict[tuple[int, str], tuple[float, list[dict[str, Any]]]] = {}
+# Values shown masked on the Template Variables page: keys, passwords, tokens, secret paths and ids that give access.
+_SECRET_PARTS = (
+    "secret",
+    "private",
+    "_pk",
+    "psk",
+    "password",
+    "token",
+    "encrypt_key",
+    "key_lines",
+    "proxy_path",
+    "base_path",
+    "uuid",
+    "redis_url",
+    "acme_accounts",
+)
+_SECRET_NAMES = frozenset({"license", "unique_id", "warp_plus_code"})
 
 CUSTOM_PROXY_VARS: list[tuple[str, str]] = [
     ("IP", "Server IP (ip-based proxies; also domain.ip)"),
@@ -193,15 +207,17 @@ def _load_config_i18n(lang: str) -> dict[str, Any]:
     return data.get("config") or {}
 
 
-def _mask_value(name: str, value: Any) -> Any:
+def _is_secret(name: str) -> bool:
     lowered = name.lower()
-    if any(token in lowered for token in ("secret", "private_key", "_pk", "password", "token")):
-        text = str(value or "").strip()
-        if not text:
-            return value
-        # only the end of a long one-line value shows, enough to tell two values apart (not for PEM blocks)
-        return f"••••{text[-4:]}" if len(text) > 12 and "\n" not in text else "••••"
-    return value
+    return lowered in _SECRET_NAMES or any(part in lowered for part in _SECRET_PARTS)
+
+
+def _mask_value(name: str, value: Any) -> Any:
+    if not _is_secret(name) or value is None or value == "" or isinstance(value, bool):
+        return value
+    text = value.strip() if isinstance(value, str) else ""
+    # only the end of a long one-line text shows, enough to tell two values apart (not PEM blocks, lists or dicts)
+    return f"••••{text[-4:]}" if len(text) > 12 and "\n" not in text else "••••"
 
 
 def _serialize(value: Any, *, max_str: int = 200) -> Any:
@@ -476,7 +492,7 @@ def build_template_variables(
 
     sample_domain = build_domain_sample(child_id)
     user_dict, users = build_user_context()
-    hconfig_values = {getattr(k, "name", str(k)): v for k, v in get_hconfigs(child_id).items()}
+    hconfig_values = get_hconfigs_json(child_id)
     for group in groups:
         for var in group.get("variables") or []:
             access = str(var.get("access") or "")
@@ -487,8 +503,9 @@ def build_template_variables(
             elif access.startswith("domain."):
                 key = access.split(".", 1)[1]
                 var["value"] = _serialize(_mask_value(key, sample_domain.get(key)))
-            elif access == "users":
-                var["value"] = _serialize([{k: _mask_value(k, v) for k, v in u.items()} for u in users])
+            elif access == "users" and group.get("id") == "users":
+                # every field of the sample user (a template loops over them), each one cut and masked on its own
+                var["value"] = [{k: _serialize(_mask_value(k, v)) for k, v in u.items()} for u in users]
             elif access.startswith("user."):
                 key = access.split(".", 1)[1]
                 var["value"] = _serialize(_mask_value(key, user_dict.get(key)))

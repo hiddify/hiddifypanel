@@ -43,7 +43,8 @@ function pick(v: TemplateVariable) {
 watch(visible, (open) => {
   if (open) {
     query.value = ''
-    void load()
+    // a failed load leaves the list empty ("no variables"); opening the dialog again retries
+    load().catch(() => {})
   }
 })
 </script>
@@ -65,7 +66,7 @@ watch(visible, (open) => {
     <ul v-else class="list-none m-0 p-0 max-h-[24rem] overflow-y-auto flex flex-col gap-1">
       <li
         v-for="v in filtered"
-        :key="v.access"
+        :key="v.key"
         class="rounded-border p-2 cursor-pointer transition-colors hover:bg-[var(--surface-hover)]"
         @click="pick(v)"
       >

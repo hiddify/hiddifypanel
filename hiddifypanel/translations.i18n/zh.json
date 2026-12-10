@@ -3373,15 +3373,8 @@
             "sysTooltip": "内置（系统）项"
         },
         "templateVariables": {
-            "access": "访问",
-            "currentValue": "当前值",
-            "description": "描述",
             "group": "分组",
-            "label": "标签",
-            "listTitle": "模板变量",
-            "loadValues": "加载当前值",
-            "name": "名称",
-            "skipHint": "输出 SKIP 或调用 skip()，可在条件不满足时跳过渲染此代理"
+            "listTitle": "模板变量"
         },
         "theme": {
             "caddy": "Smart Caddy 主题",

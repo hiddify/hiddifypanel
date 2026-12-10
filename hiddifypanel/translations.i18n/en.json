@@ -4251,6 +4251,8 @@
             "sysTooltip": "Built-in (system) item"
         },
         "templateVariables": {
+            "valuesFailed": "The current values could not be loaded.",
+            "loadFailed": "The variables could not be loaded.",
             "all": "All",
             "clear": "Clear Search",
             "copyFailed": "Could not copy, select the text instead",
@@ -4273,15 +4275,8 @@
                 "domain": "Values from the first domain",
                 "user": "Values from the first active user"
             },
-            "access": "Access",
-            "currentValue": "Current Value",
-            "description": "Description",
             "group": "Group",
-            "label": "Label",
-            "listTitle": "Template Variables",
-            "loadValues": "Load Current Values",
-            "name": "Name",
-            "skipHint": "Output SKIP or call skip() to skip rendering this proxy when a condition is not met"
+            "listTitle": "Template Variables"
         },
         "theme": {
             "caddy": "Smart Caddy Theme",

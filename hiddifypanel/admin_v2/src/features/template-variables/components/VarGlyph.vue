@@ -35,7 +35,6 @@ const PATHS: Record<string, string[]> = {
   check: ['M5 12.5l4.5 4.5L19 7.5'],
   close: ['M7 7l10 10', 'M17 7 7 17'],
   refresh: ['M19.5 12a7.5 7.5 0 1 1-2.2-5.3', 'M19.5 4.5v4h-4'],
-  chevron: ['M9 6l6 6-6 6'],
 }
 
 const paths = computed(() => PATHS[props.name] ?? PATHS.tag)

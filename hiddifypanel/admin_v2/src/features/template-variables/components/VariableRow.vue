@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from 'primevue/usetoast'
 import type { TemplateVariable } from '@/core/api/generated'
@@ -33,11 +33,41 @@ const valueKind = computed(() => {
   return valueText.value ? 'text' : 'empty'
 })
 
-/** Long text is clamped; a tap on the cell shows it whole. */
-const expandable = computed(() => valueText.value.length > 48 || (props.variable.description ?? '').length > 110)
+/*
+ * Long text is clamped (the value to one line, the description to two); a tap, Enter or Space shows it whole.
+ * Whether anything is cut depends on the width, so it is measured, again when the cell is resized.
+ */
+const rowEl = ref<HTMLElement | null>(null)
+const valueEl = ref<HTMLElement | null>(null)
+const descEl = ref<HTMLElement | null>(null)
 const open = ref(false)
+const clipped = ref(false)
+function measure() {
+  if (open.value) return // open text is not cut: keep the last answer, so the cell can be closed again
+  const v = valueEl.value
+  const d = descEl.value
+  clipped.value = Boolean((v && v.scrollWidth > v.clientWidth + 1) || (d && d.scrollHeight > d.clientHeight + 1))
+}
+const expandable = computed(() => clipped.value || open.value)
+let resizeObserver: ResizeObserver | undefined
+onMounted(() => {
+  measure()
+  resizeObserver = new ResizeObserver(() => measure())
+  if (rowEl.value) resizeObserver.observe(rowEl.value)
+})
+// the values arrive after the names: measure the new text
+watch(
+  () => [valueText.value, props.variable.description],
+  () => nextTick(measure),
+)
+onBeforeUnmount(() => resizeObserver?.disconnect())
+
 function toggle() {
-  if (expandable.value && !window.getSelection()?.toString()) open.value = !open.value
+  if (!expandable.value) return
+  // selecting text in this cell (to copy a part of it) does not open or close it
+  const sel = window.getSelection()
+  if (sel && !sel.isCollapsed && rowEl.value?.contains(sel.anchorNode)) return
+  open.value = !open.value
 }
 
 const copied = ref(false)
@@ -57,14 +87,23 @@ onBeforeUnmount(() => clearTimeout(copiedTimer))
 </script>
 
 <template>
-  <li class="tv-row" :class="{ 'is-open': open, 'is-expandable': expandable }" @click="toggle">
+  <li
+    ref="rowEl"
+    class="tv-row"
+    :class="{ 'is-open': open, 'is-expandable': expandable }"
+    :tabindex="expandable ? 0 : undefined"
+    :aria-expanded="expandable ? open : undefined"
+    @click="toggle"
+    @keydown.enter.self.prevent="toggle"
+    @keydown.space.self.prevent="toggle"
+  >
     <div class="tv-row__title">{{ variable.label }}</div>
     <code class="tv-row__access" dir="ltr">{{ variable.access }}</code>
     <div class="tv-row__value" :class="`is-${valueKind}`" dir="ltr">
       <span v-if="valueKind === 'on' || valueKind === 'off'" class="tv-row__dot" aria-hidden="true" />
-      <span class="tv-row__value-text">{{ valueText || '—' }}</span>
+      <span ref="valueEl" class="tv-row__value-text">{{ valueText || '—' }}</span>
     </div>
-    <div v-if="variable.description" class="tv-row__desc" v-html="iconizeHtml(variable.description)" />
+    <div v-if="variable.description" ref="descEl" class="tv-row__desc" v-html="iconizeHtml(variable.description)" />
     <button
       type="button"
       class="tv-row__copy"
@@ -97,6 +136,11 @@ onBeforeUnmount(() => clearTimeout(copiedTimer))
 }
 .tv-row.is-expandable {
   cursor: pointer;
+}
+.tv-row:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: -2px;
+  border-radius: 12px;
 }
 /* the hairline between cells, inset like an iOS list */
 .tv-row + .tv-row::before {

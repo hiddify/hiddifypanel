@@ -1,58 +1,67 @@
 import { ref } from 'vue'
-import { templateVariablesApi, type TemplateVariable } from '@/core/api/generated'
-import { flattenTemplateVariableGroups } from '@/shared/utils/template-variables'
+import { templateVariablesApi, type TemplateVariableGroup } from '@/core/api/generated'
+import { flattenTemplateVariableGroups, type CatalogVariable } from '@/shared/utils/template-variables'
 
-let cached: TemplateVariable[] | null = null
-let loadingPromise: Promise<TemplateVariable[]> | null = null
+/*
+ * The template-variable catalog, shared by the Template Variables page and the editor's "Insert variable" dialog.
+ * The names come first (fast); the current values (they read the database) follow in a second request and are
+ * merged in by each row's key, so two rows with the same access path (e.g. `users`) keep their own value.
+ */
+const groups = ref<TemplateVariableGroup[]>([])
+const variables = ref<CatalogVariable[]>([])
+const loading = ref(false)
+const loadingValues = ref(false)
+const valuesFailed = ref(false)
 
-function mergeValues(target: TemplateVariable[], valueGroups: { variables?: TemplateVariable[] }[]) {
-  const byAccess = new Map<string, unknown>()
-  for (const g of valueGroups) {
-    for (const v of g.variables ?? []) {
-      if (v.value !== undefined) byAccess.set(v.access, v.value)
-    }
-  }
-  for (const v of target) {
-    if (byAccess.has(v.access)) v.value = byAccess.get(v.access)
-  }
+let loaded = false
+let namesPromise: Promise<void> | null = null
+/** Each load gets a number: answers of an older load (a quick second Reload) are dropped. */
+let generation = 0
+
+function mergeValues(valueGroups: TemplateVariableGroup[]) {
+  const byKey = new Map<string, CatalogVariable>()
+  for (const v of flattenTemplateVariableGroups(valueGroups)) byKey.set(v.key, v)
+  variables.value = variables.value.map((v) => {
+    const match = byKey.get(v.key)
+    // the same catalog in the same order; a row that moved (panel updated in between) keeps no value
+    return match && match.access === v.access && match.value !== undefined ? { ...v, value: match.value } : v
+  })
+}
+
+function load(force = false): Promise<void> {
+  if (!force && loaded) return Promise.resolve()
+  if (!force && namesPromise) return namesPromise
+  const gen = ++generation
+  loading.value = true
+  loadingValues.value = true
+  valuesFailed.value = false
+
+  const names = templateVariablesApi.list().then((res) => {
+    if (gen !== generation) return
+    groups.value = res.groups
+    variables.value = flattenTemplateVariableGroups(res.groups)
+    loaded = true
+  })
+  const current = (namesPromise = names.finally(() => {
+    if (gen !== generation) return
+    loading.value = false
+    namesPromise = null
+  }))
+
+  Promise.all([names, templateVariablesApi.list({ values: true })])
+    .then(([, withValues]) => {
+      if (gen === generation) mergeValues(withValues.groups)
+    })
+    .catch(() => {
+      if (gen === generation) valuesFailed.value = true
+    })
+    .finally(() => {
+      if (gen === generation) loadingValues.value = false
+    })
+
+  return current
 }
 
 export function useTemplateVariableCatalog() {
-  const variables = ref<TemplateVariable[]>(cached ?? [])
-  const loading = ref(false)
-
-  async function load(force = false) {
-    if (!force && cached) {
-      variables.value = cached
-      return cached
-    }
-    if (!force && loadingPromise) {
-      variables.value = await loadingPromise
-      return variables.value
-    }
-    loading.value = true
-    loadingPromise = templateVariablesApi
-      .list()
-      .then((res) => {
-        cached = flattenTemplateVariableGroups(res.groups)
-        variables.value = cached
-        void templateVariablesApi.list({ values: true }).then((withValues) => {
-          if (!cached) return
-          mergeValues(cached, withValues.groups)
-          variables.value = [...cached]
-        })
-        return cached
-      })
-      .finally(() => {
-        loading.value = false
-        loadingPromise = null
-      })
-    return loadingPromise
-  }
-
-  function invalidate() {
-    cached = null
-  }
-
-  return { variables, loading, load, invalidate }
+  return { groups, variables, loading, loadingValues, valuesFailed, load }
 }
