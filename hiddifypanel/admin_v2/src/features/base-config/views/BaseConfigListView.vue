@@ -1,360 +1,317 @@
 <template>
-  <PageHeader :title="t('baseConfig.listTitle')" />
-  <ListFilterStatus :shown="filteredConfigs.length" :total="configs.length" :active="filtersActive" @reset="resetFilters" />
-  <Panel>
-    <DataTable
-      :value="filteredConfigs"
-      :loading="loading"
-      striped-rows
-      paginator
-      :rows="15"
-      data-key="id"
-    >
-      <template #empty>
-        <ListNoMatch v-if="filtersActive" @reset="resetFilters" />
-        <span v-else-if="!loading">{{ t('common.none') }}</span>
-      </template>
-      <template #header>
-        <div class="flex justify-between items-center flex-wrap gap-3">
-          <Button icon="pi pi-refresh" severity="secondary" :aria-label="t('common.search')" @click="load" />
-          <Button icon="pi pi-plus" :label="t('baseConfig.new')" @click="router.push({ name: 'base-config-new' })" />
+  <div class="bc-head">
+    <PageHeader :title="t('baseConfig.listTitle')" :subtitle="t('baseConfig.subtitle')" />
+    <RouterLink :to="{ name: 'base-config-new' }" class="bc-new">
+      <BcGlyph name="plus" :size="18" />
+      <span>{{ t('baseConfig.new') }}</span>
+    </RouterLink>
+  </div>
+
+  <div class="bc-page">
+    <!-- search, side and state: a frosted bar that stays under the topbar -->
+    <div class="bc-bar">
+      <div class="bc-bar__row">
+        <label class="bc-search">
+          <BcGlyph name="search" :size="17" class="bc-search__icon" />
+          <input
+            v-model="query"
+            type="search"
+            class="bc-search__input"
+            :placeholder="t('baseConfig.searchPlaceholder')"
+            :autofocus="finePointer"
+            enterkeyhint="search"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <Transition name="bc-fade">
+            <button v-if="query" type="button" class="bc-search__clear" :aria-label="t('baseConfig.clearSearch')" @click="query = ''">
+              <BcGlyph name="close" :size="12" />
+            </button>
+          </Transition>
+        </label>
+        <button
+          type="button"
+          class="bc-round"
+          :class="{ 'is-spinning': loading }"
+          :aria-label="t('baseConfig.refresh')"
+          :title="t('baseConfig.refresh')"
+          @click="load"
+        >
+          <BcGlyph name="refresh" :size="18" />
+        </button>
+      </div>
+      <div class="bc-bar__filters">
+        <BcSegmented v-model="sideChoice" :options="sideSegments" :label="t('baseConfig.side')" class="bc-bar__side" />
+        <BcSegmented v-model="stateChoice" :options="stateSegments" :label="t('baseConfig.status')" />
+      </div>
+    </div>
+
+    <ListFilterStatus :shown="filtered.length" :total="configs.length" :active="filtersActive" @reset="resetFilters" />
+
+    <div v-if="loadFailed" class="bc-notice" role="alert">
+      <span>{{ t('common.loadFailed') }}</span>
+      <button type="button" class="bc-notice__btn" :disabled="loading" @click="load">{{ t('common.retry') }}</button>
+    </div>
+
+    <!-- first load: placeholder rows in the shape of the list -->
+    <div v-if="loading && !configs.length" class="bc-section" aria-busy="true">
+      <div class="bc-card">
+        <div v-for="n in 5" :key="n" class="bc-skel-row">
+          <span class="bc-skel bc-skel--tile" />
+          <span class="bc-skel-lines">
+            <span class="bc-skel bc-skel--title" />
+            <span class="bc-skel bc-skel--desc" />
+          </span>
         </div>
-      </template>
+      </div>
+    </div>
 
-      <Column field="enable" sortable class="w-44 shrink-0">
-        <template #header>
-          <div class="flex items-center gap-1">
-            <span>{{ t('common.enabled') }}</span>
-            <Button
-              icon="pi pi-filter"
-              text
-              rounded
-              size="small"
-              :severity="filterEnabled !== null ? 'primary' : 'secondary'"
-              :aria-label="t('common.filter')"
-              @click="(e: Event) => enabledPopover.toggle(e)"
-            />
+    <TransitionGroup v-else tag="div" name="bc-list" class="bc-sections">
+      <section v-for="section in sections" :key="section.side" class="bc-section" :style="{ '--bc-side': section.color }">
+        <header class="bc-section__head">
+          <span class="bc-section__tile"><BcGlyph :name="section.icon" :size="17" /></span>
+          <div class="bc-section__titles">
+            <h3 class="bc-section__title">{{ section.label }}</h3>
+            <p v-if="section.hint" class="bc-section__hint">{{ section.hint }}</p>
           </div>
-        </template>
-        <template #body="{ data }">
-          <div class="list-actions-cell">
-            <ToggleSwitch :model-value="data.enable !== false" @update:model-value="(v: boolean) => toggleEnable(data, v)" />
-            <Button icon="pi pi-pencil" text rounded @click="router.push({ name: 'base-config-edit', params: { id: data.id } })" />
-            <Button icon="pi pi-copy" text rounded @click="duplicate(data.id)" />
-            <Button
-              v-if="!data.is_builtin"
-              icon="pi pi-trash"
-              text
-              rounded
-              severity="danger"
-              @click="confirmDelete(data)"
-            />
-            <SysBadge v-if="data.is_builtin" :customized="data.builtin_override" icon-only class="inline-flex" />
-          </div>
-        </template>
-      </Column>
-      <Column field="name" sortable>
-        <template #header>
-          <div class="flex items-center gap-1">
-            <span>{{ t('baseConfig.name') }}</span>
-            <Button
-              icon="pi pi-search"
-              text
-              rounded
-              size="small"
-              :severity="filterName ? 'primary' : 'secondary'"
-              :aria-label="t('common.search')"
-              @click="(e: Event) => namePopover.toggle(e)"
-            />
-          </div>
-        </template>
-        <template #body="{ data }">
-          <a
-            class="list-name-link"
-            href="#"
-            @click.prevent="router.push({ name: 'base-config-edit', params: { id: data.id } })"
-          >{{ data.name }}</a>
-        </template>
-      </Column>
-      <Column field="description" sortable>
-        <template #header>
-          <div class="flex items-center gap-1">
-            <span>{{ t('baseConfig.description') }}</span>
-            <Button
-              icon="pi pi-search"
-              text
-              rounded
-              size="small"
-              :severity="filterDescription ? 'primary' : 'secondary'"
-              :aria-label="t('common.search')"
-              @click="(e: Event) => descriptionPopover.toggle(e)"
-            />
-          </div>
-        </template>
-      </Column>
-      <Column field="side" sortable>
-        <template #header>
-          <div class="flex items-center gap-1">
-            <span>{{ t('baseConfig.side') }}</span>
-            <Button
-              icon="pi pi-filter"
-              text
-              rounded
-              size="small"
-              :severity="filterSide ? 'primary' : 'secondary'"
-              :aria-label="t('common.filter')"
-              @click="(e: Event) => sidePopover.toggle(e)"
-            />
-          </div>
-        </template>
-        <template #body="{ data }">{{ sideName(data.side) }}</template>
-      </Column>
-      <Column field="core" sortable>
-        <template #header>
-          <div class="flex items-center gap-1">
-            <span>{{ t('baseConfig.core') }}</span>
-            <Button
-              icon="pi pi-filter"
-              text
-              rounded
-              size="small"
-              :severity="filterCore ? 'primary' : 'secondary'"
-              :aria-label="t('common.filter')"
-              @click="(e: Event) => corePopover.toggle(e)"
-            />
-          </div>
-        </template>
-        <template #body="{ data }">
-          <Tag :value="coreName(data.core)" :style="coreTagStyle(data.core)" class="core-tag" />
-        </template>
-      </Column>
-      <Column field="version" sortable>
-        <template #header>
-          <div class="flex items-center gap-1">
-            <span>{{ t('baseConfig.version') }}</span>
-            <Button
-              icon="pi pi-search"
-              text
-              rounded
-              size="small"
-              :severity="filterVersion ? 'primary' : 'secondary'"
-              :aria-label="t('common.search')"
-              @click="(e: Event) => versionPopover.toggle(e)"
-            />
-          </div>
-        </template>
-        <template #body="{ data }">
-          <span v-if="data.version">≥ {{ data.version }}</span>
-        </template>
-      </Column>
-      <!-- the Users page's pager: the bar, the page numbers, Previous / Next and the rows per page -->
-      <template #paginatorcontainer="p">
-        <TablePager :first="p.page * p.rows" :rows="p.rows" :total-records="p.totalRecords ?? 0" :options="[15, 25, 50]" @page="p.changePageCallback" @rows="p.rowChangeCallback" />
-      </template>
-    </DataTable>
-  </Panel>
+          <span class="bc-section__count">{{ section.rows.length }}</span>
+        </header>
+        <ul class="bc-card">
+          <li v-for="row in section.rows" :key="row.id ?? row.name" class="bc-row" :class="{ 'is-off': row.enable === false }" :style="{ '--bc-accent': protoColor(row.core) }">
+            <RouterLink :to="{ name: 'base-config-edit', params: { id: row.id } }" class="bc-row__main">
+              <span class="bc-tile"><BcGlyph :name="sideIcon(row.side)" :size="19" /></span>
+              <span class="bc-row__text">
+                <span class="bc-row__title">{{ row.name }}</span>
+                <span v-if="row.description" class="bc-row__desc">{{ row.description }}</span>
+                <span class="bc-row__tags">
+                  <span class="bc-tag">{{ coreName(row.core) }}</span>
+                  <span v-if="row.version" class="bc-tag bc-tag--plain" dir="ltr">≥ {{ row.version }}</span>
+                  <SysBadge v-if="row.is_builtin" :customized="row.builtin_override" icon-only class="bc-sys" />
+                </span>
+              </span>
+              <BcGlyph name="chevron" :size="16" class="bc-row__chev" />
+            </RouterLink>
+            <div class="bc-row__actions">
+              <!-- a built-in base is always on (the server keeps it on): its switch shows that and cannot be moved -->
+              <label
+                class="bc-switch"
+                :class="{ 'is-locked': row.is_builtin }"
+                :title="row.is_builtin ? t('baseConfig.builtinAlwaysOn') : row.enable === false ? t('common.disabled') : t('common.enabled')"
+              >
+                <input
+                  type="checkbox"
+                  role="switch"
+                  :checked="row.enable !== false"
+                  :disabled="row.is_builtin || busy.has(row.id ?? -1)"
+                  :aria-label="t('baseConfig.enableLabel', { name: row.name })"
+                  @change="toggleEnable(row, ($event.target as HTMLInputElement).checked)"
+                />
+                <span class="bc-switch__track" aria-hidden="true"><span class="bc-switch__knob" /></span>
+              </label>
+              <button
+                type="button"
+                class="bc-act"
+                :disabled="busy.has(row.id ?? -1)"
+                :aria-label="`${t('common.duplicate')}: ${row.name}`"
+                :title="t('common.duplicate')"
+                @click="duplicate(row)"
+              >
+                <BcGlyph name="duplicate" :size="17" />
+              </button>
+              <button
+                v-if="!row.is_builtin"
+                type="button"
+                class="bc-act bc-act--danger"
+                :aria-label="`${t('common.delete')}: ${row.name}`"
+                :title="t('common.delete')"
+                @click="confirmDelete(row)"
+              >
+                <BcGlyph name="trash" :size="17" />
+              </button>
+            </div>
+          </li>
+        </ul>
+      </section>
+    </TransitionGroup>
 
-  <Popover ref="namePopover" @show="focusFirstInput(namePopover)">
-    <div class="flex flex-col gap-2 min-w-52">
-      <label class="text-sm font-medium">{{ t('baseConfig.name') }}</label>
-      <IconField>
-        <InputIcon class="pi pi-search" />
-        <InputText v-model="filterName" :placeholder="t('common.search')" class="w-full" />
-      </IconField>
-    </div>
-  </Popover>
-  <Popover ref="descriptionPopover" @show="focusFirstInput(descriptionPopover)">
-    <div class="flex flex-col gap-2 min-w-52">
-      <label class="text-sm font-medium">{{ t('baseConfig.description') }}</label>
-      <IconField>
-        <InputIcon class="pi pi-search" />
-        <InputText v-model="filterDescription" :placeholder="t('common.search')" class="w-full" />
-      </IconField>
-    </div>
-  </Popover>
-  <Popover ref="sidePopover" @show="focusFirstInput(sidePopover)">
-    <div class="flex flex-col gap-2 min-w-44">
-      <label class="text-sm font-medium">{{ t('baseConfig.side') }}</label>
-      <Listbox v-model="filterSide" :options="sideOptions" :option-label="sideName" filter :filter-placeholder="t('common.search')" list-style="max-height: 16rem" class="w-full" @change="sidePopover.hide()">
-        <template #option="{ option }">
-          <span class="core-option"><span class="core-dot" :style="{ background: sideColor(option) }" />{{ sideName(option) }}</span>
-        </template>
-      </Listbox>
-    </div>
-  </Popover>
-  <Popover ref="corePopover" @show="focusFirstInput(corePopover)">
-    <div class="flex flex-col gap-2 min-w-44">
-      <label class="text-sm font-medium">{{ t('baseConfig.core') }}</label>
-      <Listbox v-model="filterCore" :options="coreFilterOptions" :option-label="coreName" filter :filter-placeholder="t('common.search')" list-style="max-height: 16rem" class="w-full" @change="corePopover.hide()">
-        <template #option="{ option }">
-          <span class="core-option"><span class="core-dot" :style="{ background: protoColor(option) }" />{{ coreName(option) }}</span>
-        </template>
-      </Listbox>
-    </div>
-  </Popover>
-  <Popover ref="versionPopover" @show="focusFirstInput(versionPopover)">
-    <div class="flex flex-col gap-2 min-w-52">
-      <label class="text-sm font-medium">{{ t('baseConfig.version') }}</label>
-      <IconField>
-        <InputIcon class="pi pi-search" />
-        <InputText v-model="filterVersion" :placeholder="t('common.search')" class="w-full" />
-      </IconField>
-    </div>
-  </Popover>
-  <Popover ref="enabledPopover" @show="focusFirstInput(enabledPopover)">
-    <div class="flex flex-col gap-2 min-w-44">
-      <label class="text-sm font-medium">{{ t('common.enabled') }}</label>
-      <Listbox v-model="filterEnabled" :options="enabledOptions" option-label="label" option-value="value" class="w-full" @change="enabledPopover.hide()">
-        <template #option="{ option }">
-          <span class="core-option"><span class="core-dot" :style="{ background: option.color }" />{{ option.label }}</span>
-        </template>
-      </Listbox>
-    </div>
-  </Popover>
+    <ListNoMatch v-if="!loading && filtersActive && !filtered.length" @reset="resetFilters" />
+    <p v-else-if="!loading && !loadFailed && !configs.length" class="bc-empty">{{ t('common.none') }}</p>
+  </div>
 </template>
 
 <script setup lang="ts">
 import ListFilterStatus from '@/shared/components/ListFilterStatus.vue'
 import ListNoMatch from '@/shared/components/ListNoMatch.vue'
-import { triStateCodec, useHashState } from '@/shared/composables/useHashState'
-import { computed, onMounted, ref } from 'vue'
+import { useHashState } from '@/shared/composables/useHashState'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { coreName, sideName } from '@/shared/utils/protocols'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useDangerConfirm } from '@/shared/composables/useDangerConfirm'
 import { useToast } from 'primevue/usetoast'
-import DataTable from 'primevue/datatable'
-import TablePager from '@/shared/components/TablePager.vue'
-import Column from 'primevue/column'
-import Panel from 'primevue/panel'
-import Button from 'primevue/button'
-import Tag from 'primevue/tag'
-import ToggleSwitch from 'primevue/toggleswitch'
-import InputText from 'primevue/inputtext'
-import Listbox from 'primevue/listbox'
-import IconField from 'primevue/iconfield'
-import InputIcon from 'primevue/inputicon'
-import Popover from 'primevue/popover'
-import { focusFirstInput } from '@/shared/utils/popover-focus'
 import { protoColor, templateCategoryColor } from '@/shared/utils/proto-color'
 import PageHeader from '@/shared/components/PageHeader.vue'
 import SysBadge from '@/shared/components/SysBadge.vue'
+import BcGlyph from '../components/BcGlyph.vue'
+import BcSegmented from '../components/BcSegmented.vue'
 import { proxyBaseConfigsApi, type ProxyBaseConfig, type ProxyBaseConfigMeta } from '@/core/api/generated'
 
-const { t } = useI18n()
-
-/** A color per core (xray, hiddify-core, …) so a long list reads at a glance. */
-function coreTagStyle(core: string | undefined) {
-  const c = protoColor(core)
-  return {
-    background: `color-mix(in srgb, ${c} 16%, transparent)`,
-    color: `color-mix(in srgb, ${c} 82%, var(--p-text-color))`,
-    border: `1px solid color-mix(in srgb, ${c} 38%, transparent)`,
-  }
-}
+const { t, te } = useI18n()
 const router = useRouter()
 const dangerConfirm = useDangerConfirm()
 const toast = useToast()
 
+/** The search box takes the keyboard at once, but not on a phone (it would pop the keyboard up). */
+const finePointer = window.matchMedia('(pointer: fine)').matches
+
 const configs = ref<ProxyBaseConfig[]>([])
 const meta = ref<ProxyBaseConfigMeta | null>(null)
 const loading = ref(false)
+const loadFailed = ref(false)
 
-const filterName = ref('')
-const filterDescription = ref('')
+const ALL = 'all'
+const query = ref('')
 const filterSide = ref<string | null>(null)
-const filterCore = ref<string | null>(null)
-const filterVersion = ref('')
-const filterEnabled = ref<boolean | null>(null)
-useHashState({
-  name: filterName,
-  desc: filterDescription,
-  side: filterSide,
-  core: filterCore,
-  ver: filterVersion,
-  on: { ref: filterEnabled, codec: triStateCodec },
-})
+const filterState = ref<'on' | 'off' | null>(null)
 
-const namePopover = ref()
-const descriptionPopover = ref()
-const sidePopover = ref()
-const corePopover = ref()
-const versionPopover = ref()
-const enabledPopover = ref()
-
-const sideOptions = computed(() => meta.value?.sides ?? [])
-const coreFilterOptions = computed(() => {
-  const set = new Set<string>()
-  if (filterSide.value && meta.value) {
-    for (const c of meta.value.cores_by_side[filterSide.value] ?? []) set.add(c)
+/* links saved before the single search box (#name= / #desc= / #ver= / #core=, #on=1|0) open as #q= and #state= */
+{
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+  const old = ['name', 'desc', 'ver', 'core'].map((k) => hash.get(k)).filter(Boolean).join(' ')
+  const on = hash.get('on')
+  if ((old && !hash.get('q')) || ((on === '1' || on === '0') && !hash.get('state'))) {
+    for (const k of ['name', 'desc', 'ver', 'core', 'on']) hash.delete(k)
+    if (old) hash.set('q', old)
+    if (on === '1' || on === '0') hash.set('state', on === '1' ? 'on' : 'off')
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#${hash}`)
   }
-  for (const row of configs.value) {
-    if (filterSide.value && row.side !== filterSide.value) continue
-    if (row.core) set.add(row.core)
-  }
-  return [...set].sort((a, b) => coreName(a).localeCompare(coreName(b)))
-})
-
-/** Their dots say what they are: on (green), off (red), as on the Proxies page */
-const enabledOptions = [
-  { label: t('common.enabled'), value: true, color: 'var(--p-green-500)' },
-  { label: t('common.disabled'), value: false, color: 'var(--p-red-500)' },
-]
-
-/** A side's dot: the color the Templates page gives its side (Server Inbound: sky, Client Outbound: orange) */
-function sideColor(side: string): string {
-  return side === 'server' ? templateCategoryColor('server_inbound') : side === 'client' ? templateCategoryColor('client_outbound') : protoColor(side)
 }
+useHashState({ q: query, side: filterSide, state: filterState })
 
-const filtersActive = computed(
-  () => Boolean(filterName.value.trim() || filterDescription.value.trim() || filterSide.value || filterCore.value || filterVersion.value.trim() || filterEnabled.value !== null),
-)
+const sideChoice = computed({ get: () => filterSide.value ?? ALL, set: (v: string) => (filterSide.value = v === ALL ? null : v) })
+const stateChoice = computed({
+  get: () => filterState.value ?? ALL,
+  set: (v: string) => (filterState.value = v === 'on' || v === 'off' ? v : null),
+})
+
+const filtersActive = computed(() => Boolean(query.value.trim() || filterSide.value || filterState.value))
 function resetFilters() {
-  filterName.value = ''
-  filterDescription.value = ''
+  query.value = ''
   filterSide.value = null
-  filterCore.value = null
-  filterVersion.value = ''
-  filterEnabled.value = null
+  filterState.value = null
 }
 
-const filteredConfigs = computed(() =>
-  configs.value.filter((row) => {
-    const nameQ = filterName.value.trim().toLowerCase()
-    if (nameQ && !(row.name || '').toLowerCase().includes(nameQ)) return false
-    const descQ = filterDescription.value.trim().toLowerCase()
-    if (descQ && !(row.description || '').toLowerCase().includes(descQ)) return false
-    if (filterSide.value && row.side !== filterSide.value) return false
-    if (filterCore.value && row.core !== filterCore.value) return false
-    const verQ = filterVersion.value.trim().toLowerCase()
-    if (verQ && !(row.version || '').toLowerCase().includes(verQ)) return false
-    if (filterEnabled.value !== null && (row.enable !== false) !== filterEnabled.value) return false
-    return true
-  }),
+/** The side in the panel language ("server" → Server), English for a language without it, else as it comes. */
+function sideLabel(side: string) {
+  const key = `baseConfig.sides.${side}`
+  return te(key) || te(key, 'en') ? t(key) : sideName(side)
+}
+function sideHint(side: string) {
+  const key = `baseConfig.sideHints.${side}`
+  return te(key) || te(key, 'en') ? t(key) : ''
+}
+const sideIcon = (side: string | undefined) => (side === 'server' ? 'server' : side === 'client' ? 'client' : 'config')
+/** A side's colour: the one the Templates page gives it (Server Inbound: sky, Client Outbound: orange). */
+const sideColor = (side: string) =>
+  side === 'server' ? templateCategoryColor('server_inbound') : side === 'client' ? templateCategoryColor('client_outbound') : protoColor(side)
+
+/** Every word of the search in the name, description, core or version (any order). */
+const searched = computed(() => {
+  const words = query.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  if (!words.length) return configs.value
+  return configs.value.filter((row) => {
+    const text = [row.name, row.description, row.core, coreName(row.core), row.version].join('\n').toLowerCase()
+    return words.every((w) => text.includes(w))
+  })
+})
+const isOn = (row: ProxyBaseConfig) => row.enable !== false
+const filtered = computed(() =>
+  searched.value.filter(
+    (row) => (!filterSide.value || row.side === filterSide.value) && (!filterState.value || isOn(row) === (filterState.value === 'on')),
+  ),
+)
+
+/** The sides in the server's order, then any other side the list has. */
+const sideOrder = computed(() => [...new Set([...(meta.value?.sides ?? []), ...configs.value.map((r) => r.side).filter(Boolean)])] as string[])
+/** Each control counts what the other filters leave, so a number is what a tap on it would show. */
+const sideSegments = computed(() => {
+  const base = searched.value.filter((row) => !filterState.value || isOn(row) === (filterState.value === 'on'))
+  return [
+    { id: ALL, label: t('baseConfig.all'), count: base.length },
+    ...sideOrder.value.map((side) => ({ id: side, label: sideLabel(side), count: base.filter((r) => r.side === side).length })),
+  ]
+})
+const stateSegments = computed(() => {
+  const base = searched.value.filter((row) => !filterSide.value || row.side === filterSide.value)
+  return [
+    { id: ALL, label: t('baseConfig.all'), count: base.length },
+    { id: 'on', label: t('baseConfig.on'), count: base.filter(isOn).length },
+    { id: 'off', label: t('baseConfig.off'), count: base.filter((r) => !isOn(r)).length },
+  ]
+})
+
+/** One inset card per side, in the sides' order; a row sorted by core name inside it. */
+const sections = computed(() =>
+  sideOrder.value
+    .map((side) => ({
+      side,
+      label: sideLabel(side),
+      hint: sideHint(side),
+      icon: sideIcon(side),
+      color: sideColor(side),
+      rows: filtered.value.filter((r) => r.side === side).sort((a, b) => coreName(a.core).localeCompare(coreName(b.core)) || a.name.localeCompare(b.name)),
+    }))
+    .filter((s) => s.rows.length),
 )
 
 async function load() {
   loading.value = true
+  loadFailed.value = false
   try {
-    meta.value = await proxyBaseConfigsApi.meta()
-    configs.value = await proxyBaseConfigsApi.list()
+    const [m, list] = await Promise.all([proxyBaseConfigsApi.meta(), proxyBaseConfigsApi.list()])
+    meta.value = m
+    configs.value = list
   } catch {
+    loadFailed.value = true
     toast.add({ severity: 'error', summary: t('common.loadFailed'), life: 5000 })
   } finally {
     loading.value = false
   }
 }
 
+/** Rows waiting for a request (switch, duplicate): their controls wait, so a double tap does one thing. */
+const busy = reactive(new Set<number>())
 async function toggleEnable(row: ProxyBaseConfig, enable: boolean) {
-  if (!row.id) return
-  await proxyBaseConfigsApi.enable(row.id, enable)
+  if (!row.id || busy.has(row.id)) return
+  busy.add(row.id)
+  const before = row.enable
   row.enable = enable
+  try {
+    // the state the server kept (it may refuse, e.g. a built-in base stays on)
+    const saved = await proxyBaseConfigsApi.enable(row.id, enable)
+    row.enable = saved.enable
+    if (saved.enable !== enable) toast.add({ severity: 'warn', summary: t('baseConfig.toggleFailed', { name: row.name }), life: 5000 })
+  } catch {
+    // the switch goes back: the server kept the old state
+    row.enable = before
+    toast.add({ severity: 'error', summary: t('baseConfig.toggleFailed', { name: row.name }), life: 5000 })
+  } finally {
+    busy.delete(row.id)
+  }
 }
 
-async function duplicate(id: number) {
-  const dup = await proxyBaseConfigsApi.duplicate(id)
-  toast.add({ severity: 'success', summary: t('common.duplicate'), life: 3000 })
-  await router.push({ name: 'base-config-edit', params: { id: String(dup.id) } })
+async function duplicate(row: ProxyBaseConfig) {
+  if (!row.id || busy.has(row.id)) return
+  busy.add(row.id)
+  try {
+    const dup = await proxyBaseConfigsApi.duplicate(row.id)
+    toast.add({ severity: 'success', summary: t('common.duplicate'), life: 3000 })
+    await router.push({ name: 'base-config-edit', params: { id: String(dup.id) } })
+  } catch {
+    toast.add({ severity: 'error', summary: t('baseConfig.duplicateFailed'), life: 5000 })
+  } finally {
+    busy.delete(row.id)
+  }
 }
 
 function confirmDelete(row: ProxyBaseConfig) {
@@ -364,7 +321,9 @@ function confirmDelete(row: ProxyBaseConfig) {
     acceptLabel: t('common.delete'),
     rejectLabel: t('common.cancel'),
     accept: async () => {
-      await proxyBaseConfigsApi.delete(row.id!)
+      if (!row.id) return
+      await proxyBaseConfigsApi.delete(row.id)
+      toast.add({ severity: 'success', summary: t('common.deleted'), life: 3000 })
       await load()
     },
   })
@@ -374,30 +333,623 @@ onMounted(load)
 </script>
 
 <style scoped>
-.list-actions-cell {
-  display: inline-flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 0.15rem;
+.bc-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0 1rem;
 }
-.list-name-link {
-  color: var(--p-primary-color);
-  text-decoration: none;
-  font-weight: 500;
+.bc-head > :first-child {
+  flex: 1 1 16rem;
+  min-width: 0;
 }
-.list-name-link:hover {
-  text-decoration: underline;
-}
-/* The core filter: each core's color before its name, as on its tag */
-.core-option {
+.bc-new {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
-}
-.core-dot {
-  flex: none;
-  width: 0.7rem;
-  height: 0.7rem;
+  gap: 0.4rem;
+  height: 2.5rem;
+  margin-bottom: 1.25rem;
+  padding-inline: 0.9rem 1.1rem;
   border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--p-primary-contrast-color);
+  background: var(--p-primary-color);
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--p-primary-color) 80%, transparent);
+  transition:
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    filter 0.2s ease;
+}
+.bc-new:hover {
+  filter: brightness(1.06);
+}
+.bc-new:active {
+  transform: scale(0.95);
+}
+.bc-new:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 3px;
+}
+
+.bc-page {
+  --bc-separator: var(--p-content-border-color);
+  --bc-hover: color-mix(in srgb, var(--p-text-color) 4%, transparent);
+  --bc-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  max-width: 64rem;
+  margin-inline: auto;
+}
+
+/* ---------- frosted bar ---------- */
+.bc-bar {
+  position: sticky;
+  top: calc(4.5rem + var(--safe-top, 0px));
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+  padding: 0.65rem;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--p-content-background) 72%, transparent);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border: 1px solid color-mix(in srgb, var(--p-content-border-color) 70%, transparent);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 4%),
+    0 8px 24px -12px rgb(0 0 0 / 12%);
+}
+.bc-bar__row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.bc-bar__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.bc-bar__side {
+  flex: 1 1 16rem;
+}
+.bc-search {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  height: 2.5rem;
+  padding-inline: 0.75rem 0.4rem;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--p-text-color) 7%, transparent);
+  color: var(--p-text-muted-color);
+  cursor: text;
+  transition:
+    box-shadow 0.25s var(--bc-ease),
+    background-color 0.25s var(--bc-ease);
+}
+.bc-search:focus-within {
+  background: var(--p-content-background);
+  box-shadow:
+    0 0 0 1px var(--p-primary-color),
+    0 0 0 4px color-mix(in srgb, var(--p-primary-color) 18%, transparent);
+}
+.bc-search__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding-inline: 0.5rem;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--p-text-color);
+  font: inherit;
+  font-size: 0.95rem;
+}
+.bc-search__input::placeholder {
+  color: var(--p-text-muted-color);
+  opacity: 0.85;
+}
+.bc-search__input::-webkit-search-cancel-button {
+  display: none;
+}
+.bc-search__clear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border: 0;
+  border-radius: 50%;
+  color: var(--p-content-background);
+  background: var(--p-text-muted-color);
+  cursor: pointer;
+  opacity: 0.75;
+}
+.bc-search__clear:hover {
+  opacity: 1;
+}
+.bc-round {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: 50%;
+  color: var(--p-primary-color);
+  background: color-mix(in srgb, var(--p-primary-color) 10%, transparent);
+  cursor: pointer;
+  transition:
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.2s ease;
+}
+.bc-round:hover {
+  background: color-mix(in srgb, var(--p-primary-color) 16%, transparent);
+}
+.bc-round:active {
+  transform: scale(0.9);
+}
+.bc-round.is-spinning :deep(svg) {
+  animation: bc-spin 0.9s linear infinite;
+}
+@keyframes bc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- sections ---------- */
+.bc-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+  margin-top: 0.75rem;
+}
+.bc-section {
+  --bc-side: var(--p-primary-color);
+}
+.bc-section__head {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0 0.35rem 0.55rem;
+}
+.bc-section__tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 8px;
+  color: #fff;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--bc-side) 78%, #fff), var(--bc-side) 70%);
+  box-shadow:
+    inset 0 0.5px 0 rgb(255 255 255 / 35%),
+    0 2px 6px -2px color-mix(in srgb, var(--bc-side) 65%, transparent);
+}
+.bc-section__titles {
+  flex: 1;
+  min-width: 0;
+}
+.bc-section__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--p-text-color);
+}
+.bc-section__hint {
+  margin: 0.1rem 0 0;
+  font-size: 0.76rem;
+  color: var(--p-text-muted-color);
+  overflow-wrap: anywhere;
+}
+.bc-section__count {
+  flex: none;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-text-muted-color);
+}
+.bc-card {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--p-content-background);
+  border: 1px solid color-mix(in srgb, var(--p-content-border-color) 75%, transparent);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 3%),
+    0 10px 30px -18px rgb(0 0 0 / 18%);
+}
+
+/* ---------- rows ---------- */
+.bc-row {
+  --bc-accent: var(--p-primary-color);
+  position: relative;
+  display: flex;
+  align-items: center;
+  transition:
+    background-color 0.2s ease,
+    opacity 0.25s ease;
+}
+/* the hairline between rows, inset after the tile like an iOS list */
+.bc-row + .bc-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 4.1rem 0;
+  height: 1px;
+  background: var(--bc-separator);
+  transform: scaleY(0.6);
+}
+@media (hover: hover) {
+  .bc-row:hover {
+    background: var(--bc-hover);
+  }
+}
+.bc-row__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding-block: 0.8rem;
+  padding-inline: 1rem 0.25rem;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 14px;
+}
+.bc-row__main:active {
+  background: var(--bc-hover);
+}
+.bc-row__main:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: -3px;
+}
+.bc-tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 10px;
+  color: #fff;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--bc-accent) 75%, #fff), var(--bc-accent) 72%);
+  box-shadow:
+    inset 0 0.5px 0 rgb(255 255 255 / 35%),
+    0 3px 8px -3px color-mix(in srgb, var(--bc-accent) 70%, transparent);
+  transition: filter 0.25s ease;
+}
+/* a switched-off config: greyed tile and text, still readable */
+.bc-row.is-off .bc-tile {
+  filter: grayscale(1) opacity(0.55);
+}
+.bc-row.is-off .bc-row__text {
+  opacity: 0.6;
+}
+.bc-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  transition: opacity 0.25s ease;
+}
+.bc-row__title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--p-text-color);
+  overflow-wrap: anywhere;
+}
+.bc-row__desc {
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--p-text-muted-color);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.bc-row__tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.15rem;
+}
+.bc-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 1.3rem;
+  padding-inline: 0.5rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--bc-accent) 82%, var(--p-text-color));
+  background: color-mix(in srgb, var(--bc-accent) 13%, transparent);
+}
+.bc-tag--plain {
+  color: var(--p-text-muted-color);
+  background: color-mix(in srgb, var(--p-text-color) 7%, transparent);
+  font-variant-numeric: tabular-nums;
+  unicode-bidi: isolate;
+}
+.bc-sys {
+  font-size: 0.75rem;
+}
+.bc-row__chev {
+  flex: none;
+  color: var(--p-text-muted-color);
+  opacity: 0.5;
+  transition: transform 0.25s var(--bc-ease);
+}
+html[dir='rtl'] .bc-row__chev {
+  transform: scaleX(-1);
+}
+.bc-row__main:hover .bc-row__chev {
+  transform: translateX(2px);
+}
+html[dir='rtl'] .bc-row__main:hover .bc-row__chev {
+  transform: scaleX(-1) translateX(2px);
+}
+.bc-row__actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding-inline: 0.35rem 0.85rem;
+}
+
+/* ---------- the iOS switch ---------- */
+.bc-switch {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  cursor: pointer;
+}
+.bc-switch input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.bc-switch__track {
+  display: block;
+  width: 2.85rem;
+  height: 1.75rem;
+  padding: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--p-text-color) 16%, transparent);
+  transition: background-color 0.25s ease;
+}
+.bc-switch__knob {
+  display: block;
+  width: calc(1.75rem - 4px);
+  height: calc(1.75rem - 4px);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 2px 4px rgb(0 0 0 / 18%),
+    0 0 0 0.5px rgb(0 0 0 / 4%);
+  transition: transform 0.3s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.bc-switch input:checked + .bc-switch__track {
+  background: #34c759;
+}
+.bc-switch input:checked + .bc-switch__track .bc-switch__knob {
+  transform: translateX(calc(2.85rem - 1.75rem));
+}
+html[dir='rtl'] .bc-switch input:checked + .bc-switch__track .bc-switch__knob {
+  transform: translateX(calc(1.75rem - 2.85rem));
+}
+.bc-switch input:focus-visible + .bc-switch__track {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 2px;
+}
+.bc-switch input:disabled + .bc-switch__track {
+  opacity: 0.6;
+}
+/* a built-in base: on and fixed, like a greyed iOS switch */
+.bc-switch.is-locked {
+  cursor: default;
+}
+.bc-switch.is-locked input:disabled + .bc-switch__track {
+  opacity: 0.45;
+}
+
+.bc-act {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 0;
+  border-radius: 50%;
+  color: var(--p-primary-color);
+  background: color-mix(in srgb, var(--p-primary-color) 10%, transparent);
+  cursor: pointer;
+  transition:
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.2s ease;
+}
+.bc-act:hover {
+  background: color-mix(in srgb, var(--p-primary-color) 16%, transparent);
+}
+.bc-act:active {
+  transform: scale(0.88);
+}
+.bc-act:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+.bc-act:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 2px;
+}
+.bc-act--danger {
+  color: #ff3b30;
+  background: color-mix(in srgb, #ff3b30 10%, transparent);
+}
+.bc-act--danger:hover {
+  background: color-mix(in srgb, #ff3b30 16%, transparent);
+}
+
+/* phones: the switch on top, the round buttons under it; no chevron (the whole row opens the editor) */
+@media (max-width: 575px) {
+  .bc-row {
+    align-items: stretch;
+  }
+  .bc-row__main {
+    padding-inline-end: 0.1rem;
+    gap: 0.7rem;
+  }
+  .bc-row__actions {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.4rem;
+    padding-inline: 0.2rem 0.7rem;
+  }
+  .bc-act {
+    width: 1.95rem;
+    height: 1.95rem;
+  }
+  .bc-row__chev {
+    display: none;
+  }
+}
+
+.bc-empty {
+  padding: 2rem 0;
+  text-align: center;
+  color: var(--p-text-muted-color);
+}
+.bc-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  margin: 0.25rem 0 0.75rem;
+  padding-block: 0.65rem;
+  padding-inline: 1rem 0.75rem;
+  border-radius: 14px;
+  font-size: 0.85rem;
+  color: #d70015;
+  background: color-mix(in srgb, #ff3b30 12%, transparent);
+}
+.app-dark .bc-notice {
+  color: #ff6961;
+}
+.bc-notice__btn {
+  height: 2rem;
+  padding-inline: 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  cursor: pointer;
+}
+
+/* ---------- loading rows ---------- */
+.bc-skel-row {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.85rem 1rem;
+}
+.bc-skel-row + .bc-skel-row {
+  border-top: 1px solid var(--bc-separator);
+}
+.bc-skel-lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.bc-skel {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--p-text-color) 6%, transparent) 25%,
+    color-mix(in srgb, var(--p-text-color) 11%, transparent) 50%,
+    color-mix(in srgb, var(--p-text-color) 6%, transparent) 75%
+  );
+  background-size: 300% 100%;
+  animation: bc-shimmer 1.4s ease-in-out infinite;
+}
+.bc-skel--tile {
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 10px;
+}
+.bc-skel--title {
+  width: 40%;
+  height: 0.85rem;
+}
+.bc-skel--desc {
+  width: 70%;
+  height: 0.7rem;
+}
+@keyframes bc-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* ---------- motion ---------- */
+.bc-list-enter-active {
+  transition:
+    opacity 0.3s var(--bc-ease),
+    transform 0.35s var(--bc-ease);
+}
+.bc-list-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+.bc-list-leave-active {
+  display: none;
+}
+.bc-fade-enter-active,
+.bc-fade-leave-active {
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+.bc-fade-enter-from,
+.bc-fade-leave-to {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bc-skel,
+  .bc-round.is-spinning :deep(svg) {
+    animation: none;
+  }
+  .bc-list-enter-active,
+  .bc-row,
+  .bc-row__text,
+  .bc-tile,
+  .bc-round,
+  .bc-act,
+  .bc-new,
+  .bc-search,
+  .bc-row__chev,
+  .bc-switch__track,
+  .bc-switch__knob {
+    transition: none;
+  }
 }
 </style>
