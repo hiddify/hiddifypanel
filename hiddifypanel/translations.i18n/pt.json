@@ -3328,15 +3328,8 @@
             "sysTooltip": "Item integrado (do sistema)"
         },
         "templateVariables": {
-            "access": "Acesso",
-            "currentValue": "Valor atual",
-            "description": "Descrição",
             "group": "Grupo",
-            "label": "Rótulo",
-            "listTitle": "Variáveis de template",
-            "loadValues": "Carregar valores atuais",
-            "name": "Nome",
-            "skipHint": "Emita SKIP ou chame skip() para pular a renderização deste proxy quando uma condição não for atendida"
+            "listTitle": "Variáveis de template"
         },
         "theme": {
             "caddy": "Tema Smart Caddy",

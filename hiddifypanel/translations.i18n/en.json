@@ -4251,15 +4251,32 @@
             "sysTooltip": "Built-in (system) item"
         },
         "templateVariables": {
-            "access": "Access",
-            "currentValue": "Current Value",
-            "description": "Description",
+            "valuesFailed": "The current values could not be loaded.",
+            "loadFailed": "The variables could not be loaded.",
+            "all": "All",
+            "clear": "Clear Search",
+            "copyFailed": "Could not copy, select the text instead",
+            "copySnippet": "Copy {snippet}",
+            "refresh": "Reload",
+            "searchPlaceholder": "Search name, value or description",
+            "subtitle": "Everything a template can read. Copy a variable to get it ready to paste.",
+            "groups": {
+                "context": "Template Context",
+                "custom_proxy": "Custom Proxy",
+                "domain": "Domain",
+                "hconfig": "Panel Settings",
+                "loop": "Loops and Inbounds",
+                "platform": "Client Platform",
+                "proxy": "Proxy",
+                "user": "User",
+                "users": "Users List"
+            },
+            "sample": {
+                "domain": "Values from the first domain",
+                "user": "Values from the first active user"
+            },
             "group": "Group",
-            "label": "Label",
-            "listTitle": "Template Variables",
-            "loadValues": "Load Current Values",
-            "name": "Name",
-            "skipHint": "Output SKIP or call skip() to skip rendering this proxy when a condition is not met"
+            "listTitle": "Template Variables"
         },
         "theme": {
             "caddy": "Smart Caddy Theme",

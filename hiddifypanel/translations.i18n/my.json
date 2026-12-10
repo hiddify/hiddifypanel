@@ -3330,15 +3330,8 @@
             "sysTooltip": "Built-in (စနစ်) ပစ္စည်း"
         },
         "templateVariables": {
-            "access": "ဝင်ရောက်ခွင့်",
-            "currentValue": "လက်ရှိတန်ဖိုး",
-            "description": "ဖော်ပြချက်",
             "group": "အုပ်စု",
-            "label": "Label",
-            "listTitle": "Template Variable များ",
-            "loadValues": "လက်ရှိတန်ဖိုးများ ဖွင့်ရန်",
-            "name": "အမည်",
-            "skipHint": "အခြေအနေ မပြည့်မီသောအခါ ဤ proxy ၏ render ကို ကျော်ရန် SKIP ကို output လုပ်ပါ သို့မဟုတ် skip() ကို ခေါ်ပါ"
+            "listTitle": "Template Variable များ"
         },
         "theme": {
             "caddy": "Smart Caddy theme",

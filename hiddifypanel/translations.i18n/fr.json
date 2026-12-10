@@ -4250,15 +4250,8 @@
             "sysTooltip": "Élément intégré (système)"
         },
         "templateVariables": {
-            "access": "Accès",
-            "currentValue": "Valeur actuelle",
-            "description": "Description",
             "group": "Groupe",
-            "label": "Libellé",
-            "listTitle": "Variables de modèle",
-            "loadValues": "Charger les valeurs actuelles",
-            "name": "Nom",
-            "skipHint": "Produisez SKIP ou appelez skip() pour ignorer le rendu de ce proxy lorsqu'une condition n'est pas remplie"
+            "listTitle": "Variables de modèle"
         },
         "theme": {
             "caddy": "Thème Smart Caddy",
