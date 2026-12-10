@@ -505,15 +505,60 @@ onMounted(reload)
     0 10px 30px -18px rgb(0 0 0 / 18%);
 }
 
+/* the shared pager, made compact for this card: no inner rule, smaller controls, tighter rows */
 .tv-pager {
-  margin-top: 1.4rem;
-  padding: 0.35rem 0.5rem;
+  container: tv-pager / inline-size;
+  margin-top: 1.25rem;
+  padding: 0.15rem 0.25rem;
   border-radius: 18px;
   background: var(--p-content-background);
   border: 1px solid color-mix(in srgb, var(--p-content-border-color) 75%, transparent);
   box-shadow:
     0 1px 2px rgb(0 0 0 / 3%),
     0 10px 30px -18px rgb(0 0 0 / 18%);
+}
+.tv-pager :deep(.table-pager) {
+  position: relative;
+  gap: 0.35rem;
+  padding: 0;
+}
+.tv-pager :deep(.pager) {
+  --pager-h: 2.15rem;
+  gap: 0.55rem 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-top: 0;
+  font-size: 0.84rem;
+}
+.tv-pager :deep(.pager__step) {
+  padding-inline: 0.8rem;
+}
+.tv-pager :deep(.table-pager__size) {
+  padding: 0 0.75rem 0.55rem;
+  font-size: 0.8rem;
+}
+/* wide card: two rows — count · bar · Previous / Next, then the page numbers with the rows-per-page beside them */
+@container tv-pager (min-width: 860px) {
+  .tv-pager :deep(.pager) {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas:
+      'report scrub steps'
+      'links links links';
+  }
+  .tv-pager :deep(.table-pager__size) {
+    position: absolute;
+    inset-inline-end: 0.75rem;
+    bottom: 0.6rem;
+    padding: 0;
+  }
+}
+/* very narrow phones (320 px): Previous / [n] of N / Next needs the card's side padding */
+@container tv-pager (max-width: 380px) {
+  .tv-pager :deep(.pager) {
+    padding-inline: 0.4rem;
+  }
+  .tv-pager :deep(.pager__step) {
+    padding-inline: 0.6rem;
+  }
 }
 .tv-notice {
   display: flex;
