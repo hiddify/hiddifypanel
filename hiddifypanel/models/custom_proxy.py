@@ -4,6 +4,8 @@ import copy
 from enum import auto
 from typing import TYPE_CHECKING, Any
 
+from loguru import logger
+
 from slugify import slugify
 from sqlalchemy import Enum, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.ext.hybrid import hybrid_property
@@ -343,12 +345,18 @@ class ProxyTemplate(db.Model):  # type: ignore
         for tpl in templates:
             row = as_row(tpl)
             child_id = hiddify.child_id_from_row(row, force_child_unique_id)
-            data = ProxyTemplateModel.coerce({k: v for k, v in row.items() if k not in {"id", "child_id", "child_unique_id"}})
-            # Built-ins are keyed by slug; pass existing id so upsert can update them.
-            existing = cls.query.filter(cls.slug == data.slug, cls.child_id == child_id).first()
-            if existing:
-                data = ProxyTemplateModel.coerce(data, id=existing.id)
-            cls.upsert(data, child_id=child_id, commit=False)
+            try:
+                data = ProxyTemplateModel.coerce({k: v for k, v in row.items() if k not in {"id", "child_id", "child_unique_id"}})
+                # Built-ins are keyed by slug; pass existing id so upsert can update them.
+                existing = cls.query.filter(cls.slug == data.slug, cls.child_id == child_id).first()
+                if existing:
+                    data = ProxyTemplateModel.coerce(data, id=existing.id)
+                cls.upsert(data, child_id=child_id, commit=False)
+            except ValueError as e:
+                # A template this version cannot read (e.g. an unknown core): skipped, as CustomProxy.bulk_register does,
+                # instead of failing the whole restore.
+                logger.warning(f"restore: proxy template {row.get('slug')!r} skipped: {e}")
+                continue
         if commit:
             db.session.commit()
 

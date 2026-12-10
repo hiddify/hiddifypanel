@@ -380,10 +380,14 @@ def run_restore(payload: dict) -> None:
     hiddify.backup_root_first(data)
     if not options.get("nodes", True) and hiddify.backup_nodes(data):
         data = without_nodes(data)
-    set_hconfig(ConfigEnum.first_setup, False)
+    # Not committed here: set_db_from_json commits once at its end, so a failed restore changes nothing.
+    set_hconfig(ConfigEnum.first_setup, False, commit=False)
     hiddify.set_db_from_json(
         data,
         set_users=options.get("users", False),
+        # The admins come with the users (their owners): restoring only settings or domains added the other panel's
+        # admins, its owner as a second Super Admin among them.
+        set_admins=options.get("users", False),
         set_domains=options.get("domains", False),
         set_settings=options.get("settings", False),
         override_unique_id=False,
