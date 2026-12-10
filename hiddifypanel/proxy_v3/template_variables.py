@@ -195,10 +195,12 @@ def _load_config_i18n(lang: str) -> dict[str, Any]:
 
 def _mask_value(name: str, value: Any) -> Any:
     lowered = name.lower()
-    if any(token in lowered for token in ("secret", "private_key", "_pk", "password", "admin_secret")):
-        text = str(value or "")
-        if len(text) > 12:
-            return f"{text[:6]}…{text[-4:]}"
+    if any(token in lowered for token in ("secret", "private_key", "_pk", "password", "token")):
+        text = str(value or "").strip()
+        if not text:
+            return value
+        # only the end of a long one-line value shows, enough to tell two values apart (not for PEM blocks)
+        return f"••••{text[-4:]}" if len(text) > 12 and "\n" not in text else "••••"
     return value
 
 
@@ -474,13 +476,20 @@ def build_template_variables(
 
     sample_domain = build_domain_sample(child_id)
     user_dict, users = build_user_context()
+    hconfig_values = {getattr(k, "name", str(k)): v for k, v in get_hconfigs(child_id).items()}
     for group in groups:
         for var in group.get("variables") or []:
             access = str(var.get("access") or "")
-            if access.startswith("domain."):
-                var["value"] = sample_domain.get(access.split(".", 1)[1])
+            if access.startswith("hconfig."):
+                key = access.split(".", 1)[1]
+                if key in hconfig_values:
+                    var["value"] = _serialize(_mask_value(key, hconfig_values[key]))
+            elif access.startswith("domain."):
+                key = access.split(".", 1)[1]
+                var["value"] = _serialize(_mask_value(key, sample_domain.get(key)))
             elif access == "users":
-                var["value"] = users
+                var["value"] = _serialize([{k: _mask_value(k, v) for k, v in u.items()} for u in users])
             elif access.startswith("user."):
-                var["value"] = user_dict.get(access.split(".", 1)[1])
+                key = access.split(".", 1)[1]
+                var["value"] = _serialize(_mask_value(key, user_dict.get(key)))
     return groups

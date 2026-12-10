@@ -1,149 +1,231 @@
 <template>
-  <PageHeader :title="t('templateVariables.listTitle')" />
-  <ListFilterStatus :shown="filteredCount ?? variables.length" :total="variables.length" :active="filtersActive" @reset="resetFilters" />
-  <Panel>
-    <DataTable
-      v-model:filters="filters"
-      @filter="onFilter"
-      :value="variables"
-      :loading="loading"
-      striped-rows
-      paginator
-      :rows="25"
-      :global-filter-fields="['access', 'value', 'label', 'description', 'category_label']"
-      filter-display="row"
-      data-key="access"
-    >
-      <template #empty>
-        <ListNoMatch v-if="filtersActive" @reset="resetFilters" />
-        <span v-else-if="!loading">{{ t('common.none') }}</span>
-      </template>
-      <template #header>
-        <div class="flex flex-wrap justify-between items-center gap-3">
-          <div class="flex flex-wrap gap-2 items-center">
-            <IconField>
-              <InputIcon class="pi pi-search" />
-              <InputText v-model="filters.global.value" :placeholder="t('common.search')" :autofocus="finePointer" />
-            </IconField>
-            <Select
-              v-model="filterCategory"
-              :options="categoryOptions"
-              option-label="label"
-              option-value="id"
-              show-clear
-              filter
-              auto-filter-focus
-              :filter-placeholder="t('common.search')"
-              :placeholder="t('templateVariables.group')"
-              class="min-w-48"
-            />
-          </div>
-          <Button icon="pi pi-refresh" severity="secondary" :aria-label="t('common.search')" @click="load" />
-        </div>
-      </template>
+  <PageHeader :title="t('templateVariables.listTitle')" :subtitle="t('templateVariables.subtitle')" />
 
-      <Column :header="t('templateVariables.access')" sortable field="access" :show-filter-menu="false">
-        <template #body="{ data }">
-          <code class="font-mono text-sm break-all">{{ data.access }}</code>
-        </template>
-      </Column>
-      <Column :header="t('templateVariables.currentValue')" sortable field="value" :show-filter-menu="false">
-        <template #body="{ data }">
-          <span class="text-sm break-all">{{ formatValue(data.value) }}</span>
-        </template>
-      </Column>
-      <Column field="label" :header="t('templateVariables.label')" sortable :show-filter-menu="false" />
-      <Column field="description" :header="t('templateVariables.description')" :show-filter-menu="false">
-        <template #body="{ data }">
-          <div class="text-sm text-muted-color variable-desc-html" v-html="iconizeHtml(data.description)" />
-        </template>
-      </Column>
-      <!-- the Users page's pager: the bar, the page numbers, Previous / Next and the rows per page -->
-      <template #paginatorcontainer="p">
-        <TablePager :first="p.page * p.rows" :rows="p.rows" :total-records="p.totalRecords ?? 0" :options="[25, 50, 100]" @page="p.changePageCallback" @rows="p.rowChangeCallback" />
-      </template>
-    </DataTable>
-  </Panel>
+  <div class="tv-page">
+    <!-- search and the group pills, a frosted bar that stays under the topbar -->
+    <div class="tv-bar">
+      <div class="tv-bar__row">
+        <label class="tv-search">
+          <VarGlyph name="search" :size="17" class="tv-search__icon" />
+          <input
+            v-model="query"
+            type="search"
+            class="tv-search__input"
+            :placeholder="t('templateVariables.searchPlaceholder')"
+            :autofocus="finePointer"
+            enterkeyhint="search"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <Transition name="tv-fade">
+            <button v-if="query" type="button" class="tv-search__clear" :aria-label="t('templateVariables.clear')" @click="query = ''">
+              <VarGlyph name="close" :size="12" />
+            </button>
+          </Transition>
+        </label>
+        <button
+          type="button"
+          class="tv-round"
+          :class="{ 'is-spinning': loading }"
+          :aria-label="t('templateVariables.refresh')"
+          :title="t('templateVariables.refresh')"
+          @click="load"
+        >
+          <VarGlyph name="refresh" :size="18" />
+        </button>
+      </div>
+
+      <div ref="chipsEl" class="tv-chips" role="tablist" :aria-label="t('templateVariables.group')">
+        <button
+          v-for="chip in chips"
+          :key="chip.id"
+          type="button"
+          role="tab"
+          class="tv-chip"
+          :class="{ 'is-active': chip.active }"
+          :aria-selected="chip.active"
+          :data-chip="chip.id"
+          :style="{ '--tv-accent': chip.color }"
+          @click="filterCategory = chip.id === ALL ? null : chip.id"
+        >
+          <VarGlyph :name="chip.icon" :size="15" />
+          <span class="tv-chip__label">{{ chip.label }}</span>
+          <span class="tv-chip__count">{{ chip.count }}</span>
+        </button>
+      </div>
+    </div>
+
+    <ListFilterStatus :shown="filtered.length" :total="variables.length" :active="filtersActive" @reset="resetFilters" />
+
+    <!-- first load: placeholder cells in the shape of the list -->
+    <div v-if="loading && !variables.length" class="tv-section" aria-busy="true">
+      <div class="tv-section__head">
+        <span class="tv-tile tv-skel" />
+        <span class="tv-skel tv-skel--title" />
+      </div>
+      <div class="tv-card">
+        <div v-for="n in 6" :key="n" class="tv-skel-row">
+          <span class="tv-skel tv-skel--label" />
+          <span class="tv-skel tv-skel--code" />
+        </div>
+      </div>
+    </div>
+
+    <TransitionGroup v-else tag="div" name="tv-list" class="tv-sections">
+      <section v-for="section in sections" :key="section.id" class="tv-section" :style="{ '--tv-accent': section.color }">
+        <header class="tv-section__head">
+          <span class="tv-tile"><VarGlyph :name="section.icon" :size="17" /></span>
+          <div class="tv-section__titles">
+            <h3 class="tv-section__title">{{ section.label }}</h3>
+            <p v-if="section.hint" class="tv-section__hint">{{ section.hint }}</p>
+          </div>
+          <span class="tv-section__count">{{ section.total }}</span>
+        </header>
+        <ul class="tv-card">
+          <VariableRow v-for="v in section.items" :key="v.access" :variable="v" />
+        </ul>
+      </section>
+    </TransitionGroup>
+
+    <div v-if="limit < filtered.length" ref="sentinel" class="tv-more">
+      <button type="button" class="tv-more__btn" @click="showMore">{{ t('templateVariables.showMore', { n: filtered.length - limit }) }}</button>
+    </div>
+
+    <ListNoMatch v-if="!loading && filtersActive && !filtered.length" @reset="resetFilters" />
+    <p v-else-if="!loading && !variables.length" class="tv-empty">{{ t('common.none') }}</p>
+  </div>
 </template>
 
 <script setup lang="ts">
 import ListFilterStatus from '@/shared/components/ListFilterStatus.vue'
 import ListNoMatch from '@/shared/components/ListNoMatch.vue'
-import { useHashState } from '@/shared/composables/useHashState'
-import { computed, onMounted, ref, toRef, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
-import { FilterMatchMode } from '@primevue/core/api'
-import DataTable from 'primevue/datatable'
-import TablePager from '@/shared/components/TablePager.vue'
-import Column from 'primevue/column'
-import Panel from 'primevue/panel'
-import Button from 'primevue/button'
-import InputText from 'primevue/inputtext'
-import Select from 'primevue/select'
-import IconField from 'primevue/iconfield'
-import InputIcon from 'primevue/inputicon'
 import PageHeader from '@/shared/components/PageHeader.vue'
+import { useHashState } from '@/shared/composables/useHashState'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { templateVariablesApi, type TemplateVariable, type TemplateVariableGroup } from '@/core/api/generated'
 import { flattenTemplateVariableGroups } from '@/shared/utils/template-variables'
-import { iconizeHtml } from '@/shared/utils/emoji-icons'
+import VarGlyph from '../components/VarGlyph.vue'
+import VariableRow from '../components/VariableRow.vue'
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 
 /** The search box takes the keyboard at once, but not on a phone (it would pop the keyboard up). */
 const finePointer = window.matchMedia('(pointer: fine)').matches
 
+const ALL = '__all'
+/** Glyph and tint of each group the server sends (iOS system colours); unknown groups get a tag. */
+const GROUP_STYLE: Record<string, { icon: string; color: string }> = {
+  hconfig: { icon: 'hconfig', color: '#8e8e93' },
+  user: { icon: 'user', color: '#007aff' },
+  users: { icon: 'users', color: '#5856d6' },
+  domain: { icon: 'domain', color: '#30b0c7' },
+  platform: { icon: 'platform', color: '#ff9500' },
+  proxy: { icon: 'proxy', color: '#af52de' },
+  custom_proxy: { icon: 'custom_proxy', color: '#ff2d55' },
+  context: { icon: 'context', color: '#e0a100' },
+  loop: { icon: 'loop', color: '#34c759' },
+}
+const styleOf = (id: string) => GROUP_STYLE[id] ?? { icon: 'tag', color: '#8e8e93' }
+/** The group's name in the panel language; the server only sends English. */
+const groupLabel = (g: TemplateVariableGroup) => (te(`templateVariables.groups.${g.id}`) ? t(`templateVariables.groups.${g.id}`) : g.label)
+/** Groups whose values come from a sample row, so the admin knows what "current value" means there. */
+const groupHint = (id: string) => (te(`templateVariables.sample.${id}`) ? t(`templateVariables.sample.${id}`) : '')
+
 const loading = ref(false)
 const groups = ref<TemplateVariableGroup[]>([])
 const variables = ref<TemplateVariable[]>([])
+const query = ref<string | null>(null)
 const filterCategory = ref<string | null>(null)
+useHashState({ q: query, cat: filterCategory })
 
-const filters = ref({
-  global: { value: null as string | null, matchMode: FilterMatchMode.CONTAINS },
-})
-const filteredCount = ref<number | null>(null)
-function onFilter(e: { filteredValue: unknown[] }) {
-  filteredCount.value = e.filteredValue.length
-}
-const filtersActive = computed(() => Boolean((filters.value.global.value ?? '').trim() || filterCategory.value))
+const filtersActive = computed(() => Boolean((query.value ?? '').trim() || filterCategory.value))
 function resetFilters() {
-  filters.value.global.value = null
+  query.value = null
   filterCategory.value = null
 }
-useHashState({ q: toRef(filters.value.global, 'value'), cat: filterCategory })
 
-const categoryOptions = computed(() => groups.value)
+function searchText(v: TemplateVariable): string {
+  const value = v.value === undefined || v.value === null ? '' : typeof v.value === 'string' ? v.value : JSON.stringify(v.value)
+  return [v.access, v.access_bracket, v.name, v.label, v.description, v.category_label, value].join('\n').toLowerCase()
+}
+const searchIndex = computed(() => new Map(variables.value.map((v) => [v, searchText(v)])))
 
-function applyFlatFromGroups() {
-  variables.value = flattenTemplateVariableGroups(groups.value)
+/** Matches of the search, before the group filter (the pills count these). */
+const matched = computed(() => {
+  const words = (query.value ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean)
+  if (!words.length) return variables.value
+  return variables.value.filter((v) => {
+    const text = searchIndex.value.get(v) ?? ''
+    return words.every((w) => text.includes(w))
+  })
+})
+const filtered = computed(() => (filterCategory.value ? matched.value.filter((v) => v.category === filterCategory.value) : matched.value))
+
+const chips = computed(() => {
+  const counts = new Map<string, number>()
+  for (const v of matched.value) counts.set(v.category ?? '', (counts.get(v.category ?? '') ?? 0) + 1)
+  return [
+    { id: ALL, label: t('templateVariables.all'), icon: 'all', color: 'var(--p-primary-color)', count: matched.value.length, active: !filterCategory.value },
+    ...groups.value.map((g) => ({
+      id: g.id,
+      label: groupLabel(g),
+      ...styleOf(g.id),
+      count: counts.get(g.id) ?? 0,
+      active: filterCategory.value === g.id,
+    })),
+  ]
+})
+
+/** Cells are drawn in steps, so a phone never lays out hundreds of rows at once. */
+const STEP = 60
+const limit = ref(STEP)
+watch([query, filterCategory], () => (limit.value = STEP))
+function showMore() {
+  limit.value += STEP
 }
 
-function formatValue(value: unknown): string {
-  if (value === null || value === undefined) return '—'
-  if (typeof value === 'string') return value
-  if (typeof value === 'boolean') return value ? 'true' : 'false'
-  try {
-    const text = JSON.stringify(value)
-    return text.length > 120 ? `${text.slice(0, 120)}…` : text
-  } catch {
-    return String(value)
-  }
-}
+const sections = computed(() => {
+  const totals = new Map<string, number>()
+  for (const v of filtered.value) totals.set(v.category ?? '', (totals.get(v.category ?? '') ?? 0) + 1)
+  const shown = filtered.value.slice(0, limit.value)
+  return groups.value
+    .map((g) => ({
+      id: g.id,
+      label: groupLabel(g),
+      hint: groupHint(g.id),
+      ...styleOf(g.id),
+      total: totals.get(g.id) ?? 0,
+      items: shown.filter((v) => v.category === g.id),
+    }))
+    .filter((s) => s.items.length)
+})
+
+/* the next step loads by itself when the end of the list scrolls into view */
+const sentinel = ref<HTMLElement | null>(null)
+const observer = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && showMore(), { rootMargin: '600px 0px' })
+watch(sentinel, (el, old) => {
+  if (old) observer.unobserve(old)
+  if (el) observer.observe(el)
+})
+onBeforeUnmount(() => observer.disconnect())
+
+/* the chosen pill scrolls into view in the pill row (narrow screens) */
+const chipsEl = ref<HTMLElement | null>(null)
+watch(filterCategory, async (id) => {
+  await nextTick()
+  const chip = chipsEl.value?.querySelector<HTMLElement>(`[data-chip="${id ?? ALL}"]`)
+  chip?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
+})
 
 function mergeValuesFromGroups(valueGroups: TemplateVariableGroup[]) {
   const byAccess = new Map<string, unknown>()
   for (const g of valueGroups) {
-    const existing = groups.value.find((x) => x.id === g.id)
-    if (existing && g.label) existing.label = g.label
     for (const v of g.variables ?? []) {
       if (v.value !== undefined) byAccess.set(v.access, v.value)
     }
   }
-  for (const g of groups.value) {
-    for (const v of g.variables ?? []) {
-      if (byAccess.has(v.access)) v.value = byAccess.get(v.access)
-    }
-  }
-  applyFlatFromGroups()
+  variables.value = variables.value.map((v) => (byAccess.has(v.access) ? { ...v, value: byAccess.get(v.access) } : v))
 }
 
 async function load() {
@@ -151,32 +233,403 @@ async function load() {
   try {
     const data = await templateVariablesApi.list()
     groups.value = data.groups
-    applyFlatFromGroups()
-    void templateVariablesApi.list({ values: true }).then((withValues) => {
-      mergeValuesFromGroups(withValues.groups)
-    })
+    variables.value = flattenTemplateVariableGroups(data.groups)
+    // the values take longer (they read the database), so the names show first
+    void templateVariablesApi.list({ values: true }).then((withValues) => mergeValuesFromGroups(withValues.groups))
   } finally {
     loading.value = false
   }
 }
 
-watch(filterCategory, (categoryId) => {
-  if (!categoryId) {
-    applyFlatFromGroups()
-    return
-  }
-  const group = groups.value.find((g) => g.id === categoryId)
-  variables.value = (group?.variables ?? []).map((v) => ({ ...v, category_label: group?.label }))
-})
-
 onMounted(load)
 </script>
 
 <style scoped>
-.variable-desc-html :deep(a) {
-  color: var(--p-primary-color);
+.tv-page {
+  --tv-separator: var(--p-content-border-color);
+  --tv-hover: color-mix(in srgb, var(--p-text-color) 4%, transparent);
+  --tv-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  max-width: 64rem;
+  margin-inline: auto;
 }
-.variable-desc-html :deep(p) {
-  margin: 0.15rem 0;
+
+/* ---------- frosted bar ---------- */
+.tv-bar {
+  position: sticky;
+  top: calc(4.5rem + var(--safe-top, 0px));
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-bottom: 0.75rem;
+  padding: 0.65rem;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--p-content-background) 72%, transparent);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border: 1px solid color-mix(in srgb, var(--p-content-border-color) 70%, transparent);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 4%),
+    0 8px 24px -12px rgb(0 0 0 / 12%);
+}
+.tv-bar__row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tv-search {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  height: 2.5rem;
+  padding-inline: 0.75rem 0.4rem;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--p-text-color) 7%, transparent);
+  color: var(--p-text-muted-color);
+  cursor: text;
+  transition:
+    box-shadow 0.25s var(--tv-ease),
+    background-color 0.25s var(--tv-ease);
+}
+.tv-search:focus-within {
+  background: var(--p-content-background);
+  box-shadow:
+    0 0 0 1px var(--p-primary-color),
+    0 0 0 4px color-mix(in srgb, var(--p-primary-color) 18%, transparent);
+}
+.tv-search__icon {
+  flex: none;
+}
+.tv-search__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding-inline: 0.5rem;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--p-text-color);
+  font: inherit;
+  font-size: 0.95rem;
+}
+.tv-search__input::placeholder {
+  color: var(--p-text-muted-color);
+  opacity: 0.85;
+}
+.tv-search__input::-webkit-search-cancel-button {
+  display: none;
+}
+.tv-search__clear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border: 0;
+  border-radius: 50%;
+  color: var(--p-content-background);
+  background: var(--p-text-muted-color);
+  cursor: pointer;
+  opacity: 0.75;
+}
+.tv-search__clear:hover {
+  opacity: 1;
+}
+
+.tv-round {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: 50%;
+  color: var(--p-primary-color);
+  background: color-mix(in srgb, var(--p-primary-color) 10%, transparent);
+  cursor: pointer;
+  transition:
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.2s ease;
+}
+.tv-round:hover {
+  background: color-mix(in srgb, var(--p-primary-color) 16%, transparent);
+}
+.tv-round:active {
+  transform: scale(0.9);
+}
+.tv-round.is-spinning :deep(svg) {
+  animation: tv-spin 0.9s linear infinite;
+}
+@keyframes tv-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- group pills ---------- */
+.tv-chips {
+  display: flex;
+  gap: 0.4rem;
+  margin-inline: -0.65rem;
+  padding-inline: 0.65rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 0.65rem, #000 calc(100% - 0.65rem), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 0.65rem, #000 calc(100% - 0.65rem), transparent);
+}
+.tv-chips::-webkit-scrollbar {
+  display: none;
+}
+.tv-chip {
+  --tv-accent: var(--p-primary-color);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 2rem;
+  padding-inline: 0.65rem 0.4rem;
+  border: 0;
+  border-radius: 999px;
+  scroll-snap-align: center;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--p-text-color);
+  background: color-mix(in srgb, var(--p-text-color) 6%, transparent);
+  cursor: pointer;
+  transition:
+    background-color 0.3s var(--tv-ease),
+    color 0.3s var(--tv-ease),
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.3s var(--tv-ease);
+}
+.tv-chip :deep(svg) {
+  color: var(--tv-accent);
+  transition: color 0.3s var(--tv-ease);
+}
+.tv-chip:hover {
+  background: color-mix(in srgb, var(--tv-accent) 12%, transparent);
+}
+.tv-chip:active {
+  transform: scale(0.95);
+}
+.tv-chip:focus-visible {
+  outline: 2px solid var(--tv-accent);
+  outline-offset: 2px;
+}
+.tv-chip__count {
+  min-width: 1.35rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--p-text-muted-color);
+  background: color-mix(in srgb, var(--p-text-color) 7%, transparent);
+}
+.tv-chip.is-active {
+  color: #fff;
+  background: var(--tv-accent);
+  box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--tv-accent) 70%, transparent);
+}
+.tv-chip.is-active :deep(svg) {
+  color: #fff;
+}
+.tv-chip.is-active .tv-chip__count {
+  color: #fff;
+  background: rgb(255 255 255 / 22%);
+}
+
+/* ---------- sections ---------- */
+.tv-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+  margin-top: 0.75rem;
+}
+.tv-section {
+  --tv-accent: var(--p-primary-color);
+}
+.tv-section__head {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0 0.35rem 0.55rem;
+}
+.tv-tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 8px;
+  color: #fff;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--tv-accent) 78%, #fff), var(--tv-accent) 70%);
+  box-shadow:
+    inset 0 0.5px 0 rgb(255 255 255 / 35%),
+    0 2px 6px -2px color-mix(in srgb, var(--tv-accent) 65%, transparent);
+}
+.tv-section__titles {
+  flex: 1;
+  min-width: 0;
+}
+.tv-section__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--p-text-color);
+  overflow-wrap: anywhere;
+}
+.tv-section__hint {
+  margin: 0.1rem 0 0;
+  font-size: 0.76rem;
+  color: var(--p-text-muted-color);
+  overflow-wrap: anywhere;
+}
+.tv-section__count {
+  flex: none;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-text-muted-color);
+}
+.tv-card {
+  container: tv-list / inline-size;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--p-content-background);
+  border: 1px solid color-mix(in srgb, var(--p-content-border-color) 75%, transparent);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 3%),
+    0 10px 30px -18px rgb(0 0 0 / 18%);
+}
+
+.tv-more {
+  display: flex;
+  justify-content: center;
+  padding: 1.25rem 0 0.5rem;
+}
+.tv-more__btn {
+  height: 2.25rem;
+  padding-inline: 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--p-primary-color);
+  background: color-mix(in srgb, var(--p-primary-color) 10%, transparent);
+  cursor: pointer;
+}
+.tv-empty {
+  padding: 2rem 0;
+  text-align: center;
+  color: var(--p-text-muted-color);
+}
+
+/* ---------- loading cells ---------- */
+.tv-skel {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--p-text-color) 6%, transparent) 25%,
+    color-mix(in srgb, var(--p-text-color) 11%, transparent) 50%,
+    color-mix(in srgb, var(--p-text-color) 6%, transparent) 75%
+  );
+  background-size: 300% 100%;
+  animation: tv-shimmer 1.4s ease-in-out infinite;
+}
+.tv-tile.tv-skel {
+  border-radius: 8px;
+  box-shadow: none;
+}
+.tv-skel--title {
+  width: 9rem;
+  height: 0.9rem;
+}
+.tv-skel-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.95rem 1rem;
+}
+.tv-skel-row + .tv-skel-row {
+  border-top: 1px solid var(--tv-separator);
+}
+.tv-skel--label {
+  width: 40%;
+  height: 0.85rem;
+}
+.tv-skel--code {
+  width: 62%;
+  height: 0.75rem;
+}
+@keyframes tv-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* ---------- motion ---------- */
+.tv-list-enter-active,
+.tv-list-leave-active {
+  transition:
+    opacity 0.3s var(--tv-ease),
+    transform 0.35s var(--tv-ease);
+}
+.tv-list-enter-from,
+.tv-list-leave-to {
+  opacity: 0;
+  transform: translateY(8px) scale(0.99);
+}
+.tv-list-leave-active {
+  display: none;
+}
+.tv-fade-enter-active,
+.tv-fade-leave-active {
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+.tv-fade-enter-from,
+.tv-fade-leave-to {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+/* wide screens: all pills fit, so they wrap instead of scrolling */
+@media (min-width: 992px) {
+  .tv-chips {
+    flex-wrap: wrap;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-skel,
+  .tv-round.is-spinning :deep(svg) {
+    animation: none;
+  }
+  .tv-list-enter-active,
+  .tv-list-leave-active,
+  .tv-chip,
+  .tv-round,
+  .tv-search {
+    transition: none;
+  }
 }
 </style>

@@ -4251,6 +4251,29 @@
             "sysTooltip": "Built-in (system) item"
         },
         "templateVariables": {
+            "all": "All",
+            "clear": "Clear Search",
+            "copyFailed": "Could not copy, select the text instead",
+            "copySnippet": "Copy {snippet}",
+            "refresh": "Reload",
+            "searchPlaceholder": "Search name, value or description",
+            "showMore": "Show {n} More",
+            "subtitle": "Everything a template can read. Copy a variable to get it ready to paste.",
+            "groups": {
+                "context": "Template Context",
+                "custom_proxy": "Custom Proxy",
+                "domain": "Domain",
+                "hconfig": "Panel Settings",
+                "loop": "Loops and Inbounds",
+                "platform": "Client Platform",
+                "proxy": "Proxy",
+                "user": "User",
+                "users": "Users List"
+            },
+            "sample": {
+                "domain": "Values from the first domain",
+                "user": "Values from the first active user"
+            },
             "access": "Access",
             "currentValue": "Current Value",
             "description": "Description",
