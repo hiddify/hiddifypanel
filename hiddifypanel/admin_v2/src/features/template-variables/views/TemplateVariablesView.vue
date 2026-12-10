@@ -87,8 +87,9 @@
       </section>
     </TransitionGroup>
 
-    <div v-if="limit < filtered.length" ref="sentinel" class="tv-more">
-      <button type="button" class="tv-more__btn" @click="showMore">{{ t('templateVariables.showMore', { n: filtered.length - limit }) }}</button>
+    <!-- the Users page's pager: the bar, the page numbers, Previous / Next and the rows per page -->
+    <div v-if="filtered.length > ROW_OPTIONS[0]" class="tv-pager">
+      <TablePager :first="page * rows" :rows="rows" :total-records="filtered.length" :options="ROW_OPTIONS" @page="goTo" @rows="setRows" />
     </div>
 
     <ListNoMatch v-if="!loading && filtersActive && !filtered.length" @reset="resetFilters" />
@@ -100,8 +101,9 @@
 import ListFilterStatus from '@/shared/components/ListFilterStatus.vue'
 import ListNoMatch from '@/shared/components/ListNoMatch.vue'
 import PageHeader from '@/shared/components/PageHeader.vue'
+import TablePager from '@/shared/components/TablePager.vue'
 import { useHashState } from '@/shared/composables/useHashState'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { templateVariablesApi, type TemplateVariable, type TemplateVariableGroup } from '@/core/api/generated'
 import { flattenTemplateVariableGroups } from '@/shared/utils/template-variables'
@@ -177,18 +179,28 @@ const chips = computed(() => {
   ]
 })
 
-/** Cells are drawn in steps, so a phone never lays out hundreds of rows at once. */
-const STEP = 60
-const limit = ref(STEP)
-watch([query, filterCategory], () => (limit.value = STEP))
-function showMore() {
-  limit.value += STEP
+/** Pages of a few cells keep the page short; a new search or group starts again at the first page. */
+const ROW_OPTIONS = [10, 25, 50]
+const rows = ref(ROW_OPTIONS[0])
+const page = ref(0)
+watch([query, filterCategory], () => (page.value = 0))
+watch(filtered, (list) => {
+  const last = Math.max(0, Math.ceil(list.length / rows.value) - 1)
+  if (page.value > last) page.value = last
+})
+/** The pager itself keeps its place on screen while the cells above it change. */
+function goTo(n: number) {
+  page.value = n
+}
+function setRows(n: number) {
+  rows.value = n
+  page.value = 0
 }
 
 const sections = computed(() => {
   const totals = new Map<string, number>()
   for (const v of filtered.value) totals.set(v.category ?? '', (totals.get(v.category ?? '') ?? 0) + 1)
-  const shown = filtered.value.slice(0, limit.value)
+  const shown = filtered.value.slice(page.value * rows.value, (page.value + 1) * rows.value)
   return groups.value
     .map((g) => ({
       id: g.id,
@@ -200,15 +212,6 @@ const sections = computed(() => {
     }))
     .filter((s) => s.items.length)
 })
-
-/* the next step loads by itself when the end of the list scrolls into view */
-const sentinel = ref<HTMLElement | null>(null)
-const observer = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && showMore(), { rootMargin: '600px 0px' })
-watch(sentinel, (el, old) => {
-  if (old) observer.unobserve(old)
-  if (el) observer.observe(el)
-})
-onBeforeUnmount(() => observer.disconnect())
 
 /* the chosen pill scrolls into view in the pill row (narrow screens) */
 const chipsEl = ref<HTMLElement | null>(null)
@@ -512,22 +515,15 @@ onMounted(load)
     0 10px 30px -18px rgb(0 0 0 / 18%);
 }
 
-.tv-more {
-  display: flex;
-  justify-content: center;
-  padding: 1.25rem 0 0.5rem;
-}
-.tv-more__btn {
-  height: 2.25rem;
-  padding-inline: 1.1rem;
-  border: 0;
-  border-radius: 999px;
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--p-primary-color);
-  background: color-mix(in srgb, var(--p-primary-color) 10%, transparent);
-  cursor: pointer;
+.tv-pager {
+  margin-top: 1.4rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 18px;
+  background: var(--p-content-background);
+  border: 1px solid color-mix(in srgb, var(--p-content-border-color) 75%, transparent);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 3%),
+    0 10px 30px -18px rgb(0 0 0 / 18%);
 }
 .tv-empty {
   padding: 2rem 0;

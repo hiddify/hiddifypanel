@@ -4257,7 +4257,6 @@
             "copySnippet": "Copy {snippet}",
             "refresh": "Reload",
             "searchPlaceholder": "Search name, value or description",
-            "showMore": "Show {n} More",
             "subtitle": "Everything a template can read. Copy a variable to get it ready to paste.",
             "groups": {
                 "context": "Template Context",
