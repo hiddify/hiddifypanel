@@ -1835,6 +1835,7 @@
         "location": "위치",
         "map": {
           "approximate": "IP 주소로 추정한 대략적인 위치입니다.",
+          "countryOnly": "이 주소의 정확한 위치를 알 수 없어 국가만 표시합니다.",
           "openInMaps": "지도에서 열기",
           "show": "지도에 표시",
           "title": "서버 위치"

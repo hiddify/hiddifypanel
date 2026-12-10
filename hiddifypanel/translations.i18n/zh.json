@@ -1434,6 +1434,7 @@
                 "location": "位置",
                 "map": {
                     "approximate": "根据 IP 地址得出的大致位置。",
+                    "countryOnly": "无法确定此地址的确切位置，仅显示其所在国家。",
                     "openInMaps": "在地图中打开",
                     "show": "在地图上显示",
                     "title": "服务器位置"

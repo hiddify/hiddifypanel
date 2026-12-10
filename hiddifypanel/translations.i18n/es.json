@@ -1835,6 +1835,7 @@
         "location": "Ubicación",
         "map": {
           "approximate": "Ubicación aproximada, según la dirección IP.",
+          "countryOnly": "Se desconoce la ubicación exacta de esta dirección; solo se muestra su país.",
           "openInMaps": "Abrir en Mapas",
           "show": "Mostrar en el mapa",
           "title": "Ubicación del servidor"

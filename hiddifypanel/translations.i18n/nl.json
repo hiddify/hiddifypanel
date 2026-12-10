@@ -1835,6 +1835,7 @@
         "location": "Locatie",
         "map": {
           "approximate": "Bij benadering, op basis van het IP-adres.",
+          "countryOnly": "De exacte locatie van dit adres is onbekend; alleen het land wordt getoond.",
           "openInMaps": "Openen in Kaarten",
           "show": "Op kaart tonen",
           "title": "Serverlocatie"

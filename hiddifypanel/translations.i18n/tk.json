@@ -1835,6 +1835,7 @@
         "location": "Ýerleşýän ýeri",
         "map": {
           "approximate": "Takmynan ýerleşýän ýeri, IP salgysyna görä.",
+          "countryOnly": "Bu salgynyň takyk ýeri belli däl, diňe ýurdy görkezilýär.",
           "openInMaps": "Kartada aç",
           "show": "Kartada görkez",
           "title": "Serweriň ýerleşýän ýeri"

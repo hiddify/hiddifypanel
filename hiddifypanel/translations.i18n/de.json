@@ -1835,6 +1835,7 @@
         "location": "Standort",
         "map": {
           "approximate": "Ungefährer Standort, anhand der IP-Adresse.",
+          "countryOnly": "Der genaue Standort dieser Adresse ist unbekannt, nur das Land wird angezeigt.",
           "openInMaps": "In Karten öffnen",
           "show": "Auf Karte zeigen",
           "title": "Serverstandort"

@@ -1835,6 +1835,7 @@
         "location": "Konum",
         "map": {
           "approximate": "Yaklaşık konum, IP adresinden.",
+          "countryOnly": "Bu adresin tam konumu bilinmiyor, yalnızca ülkesi gösteriliyor.",
           "openInMaps": "Haritalarda Aç",
           "show": "Haritada Göster",
           "title": "Sunucu Konumu"

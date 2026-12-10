@@ -11,6 +11,22 @@ function loadCountries(): Promise<FeatureCollection> {
   })
   return countries
 }
+
+/** ISO 3166-1: a country's two letters, then its number (the map's ids), for the countries on the map (from Debian's
+ *  iso-codes). Kosovo has no number there: it is found by its name. */
+const ISO =
+  'AD020AE784AF004AG028AI660AL008AM051AO024AQ010AR032AS016AT040AU036AW533AX248AZ031BA070BB052BD050BE056BF854BG100BH048BI108BJ204BL652BM060BN096BO068BR076BS044BT064BW072BY112BZ084CA124CD180CF140CG178CH756CI384CK184CL152CM120CN156CO170CR188CU192CV132CW531CY196CZ203DE276DJ262DK208DM212DO214DZ012EC218EE233EG818EH732ER232ES724ET231FI246FJ242FK238FM583FO234FR250GA266GB826GD308GE268GG831GH288GL304GM270GN324GQ226GR300GS239GT320GU316GW624GY328HK344HM334HN340HR191HT332HU348ID360IE372IL376IM833IN356IO086IQ368IR364IS352IT380JE832JM388JO400JP392KE404KG417KH116KI296KM174KN659KP408KR410KW414KY136KZ398LA418LB422LC662LI438LK144LR430LS426LT440LU442LV428LY434MA504MC492MD498ME499MF663MG450MH584MK807ML466MM104MN496MO446MP580MR478MS500MT470MU480MV462MW454MX484MY458MZ508NA516NC540NE562NF574NG566NI558NL528NO578NP524NR520NU570NZ554OM512PA591PE604PF258PG598PH608PK586PL616PM666PN612PR630PS275PT620PW585PY600QA634RO642RS688RU643RW646SA682SB090SC690SD729SE752SG702SH654SI705SK703SL694SM674SN686SO706SR740SS728ST678SV222SX534SY760SZ748TC796TD148TF260TG768TH764TJ762TL626TM795TN788TO776TR792TT780TW158TZ834UA804UG800US840UY858UZ860VA336VC670VE862VG092VI850VN704VU548WF876WS882YE887ZA710ZM894ZW716'
+let numbers: Map<string, string> | null = null
+/** A country's shape on the map, from its two letters ("GR"). */
+function countryShape(fc: FeatureCollection, code: string) {
+  const c = code.toUpperCase()
+  if (!numbers) {
+    numbers = new Map()
+    for (let i = 0; i < ISO.length; i += 5) numbers.set(ISO.slice(i, i + 2), ISO.slice(i + 2, i + 5))
+  }
+  const id = numbers.get(c)
+  return fc.features.find((f) => (id ? String(f.id) === id : c === 'XK' && f.properties?.name === 'Kosovo'))
+}
 </script>
 
 <script setup lang="ts">
@@ -24,7 +40,7 @@ function loadCountries(): Promise<FeatureCollection> {
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-const props = defineProps<{ lat: number | null | undefined; lon: number | null | undefined; place: string; city?: string }>()
+const props = defineProps<{ lat: number | null | undefined; lon: number | null | undefined; place: string; city?: string; country?: string }>()
 const { t } = useI18n()
 
 /** The map's drawing size (the SVG scales it to the card) and how many kilometres it spans across. */
@@ -34,7 +50,10 @@ const SPAN_KM = 1400
 const CARD_W = 320
 const GAP = 10
 
-const canMap = computed(() => typeof props.lat === 'number' && typeof props.lon === 'number')
+const hasCoords = computed(() => typeof props.lat === 'number' && typeof props.lon === 'number')
+/** No coordinates, only the country (some IPv6 addresses): the map shows the whole country, with no dot. */
+const countryOnly = computed(() => !hasCoords.value && !!props.country)
+const canMap = computed(() => hasCoords.value || countryOnly.value)
 const open = ref(false)
 const trigger = ref<HTMLButtonElement>()
 const card = ref<HTMLElement>()
@@ -46,9 +65,10 @@ const failed = ref(false)
 
 async function draw() {
   if (!canMap.value) return
+  failed.value = false
+  if (countryOnly.value) return drawCountry()
   const lat = props.lat as number
   const lon = props.lon as number
-  failed.value = false
   try {
     const [{ geoMercator, geoPath, geoContains }, fc] = await Promise.all([import('d3-geo'), loadCountries()])
     // Mercator: x = scale × longitude (radians); a kilometre on the ground is 1 / cos(latitude) times longer there
@@ -69,14 +89,52 @@ async function draw() {
   }
 }
 
+/** The whole country, framed with a margin, centred on it; a small one not closer than CLOSEST_KM across (its
+ *  neighbours stay in view). */
+const CLOSEST_KM = 350
+async function drawCountry() {
+  try {
+    const [{ geoMercator, geoPath, geoCentroid }, fc] = await Promise.all([import('d3-geo'), loadCountries()])
+    const here = countryShape(fc, props.country as string)
+    if (!here) {
+      failed.value = true
+      return
+    }
+    const [clon, clat] = geoCentroid(here)
+    // turned to the country first, so one across the date line (Russia, Fiji) is framed whole
+    const projection = geoMercator()
+      .rotate([-clon, 0])
+      .fitExtent(
+        [
+          [18, 18],
+          [W - 18, H - 18],
+        ],
+        here,
+      )
+    const closest = (W * 6371 * Math.cos((clat * Math.PI) / 180)) / CLOSEST_KM
+    if (projection.scale() > closest) projection.scale(closest).center([0, clat]).translate([W / 2, H / 2])
+    projection.clipExtent([
+      [-2, -2],
+      [W + 2, H + 2],
+    ])
+    const path = geoPath(projection).digits(1)
+    shapes.value = fc.features.map((f) => ({ d: path(f) || '', here: f === here })).filter((s) => s.d)
+    dot.value = [W / 2, H / 2]
+  } catch {
+    failed.value = true
+  }
+}
+
 const coords = computed(() => {
-  if (!canMap.value) return ''
+  if (!hasCoords.value) return ''
   const lat = props.lat as number
   const lon = props.lon as number
   return `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(2)}° ${lon >= 0 ? 'E' : 'W'}`
 })
 /** Apple Maps on Apple devices, its web page elsewhere */
-const mapsUrl = computed(() => `https://maps.apple.com/?ll=${props.lat},${props.lon}&q=${encodeURIComponent(props.city || props.place)}&z=10`)
+const mapsUrl = computed(() =>
+  hasCoords.value ? `https://maps.apple.com/?ll=${props.lat},${props.lon}&q=${encodeURIComponent(props.city || props.place)}&z=10` : `https://maps.apple.com/?q=${encodeURIComponent(props.place)}`,
+)
 
 /** Centred on the sheet (in every language and direction), under the pin; above it when there is no room below. It
  * still grows out of the pin: the transform origin follows the pin. */
@@ -128,7 +186,7 @@ watch(open, async (now) => {
   position()
 })
 watch(
-  () => [props.lat, props.lon],
+  () => [props.lat, props.lon, props.country],
   () => {
     if (open.value) draw()
   },
@@ -169,7 +227,7 @@ onBeforeUnmount(() => listen(false))
             <g class="ipmap__lands" :style="{ transformOrigin: `${dot[0]}px ${dot[1]}px` }">
               <path v-for="(s, i) in shapes" :key="i" :d="s.d" :class="['ipmap__land', { 'ipmap__land--here': s.here }]" />
             </g>
-            <g v-if="shapes.length" :transform="`translate(${dot[0]} ${dot[1]})`">
+            <g v-if="shapes.length && !countryOnly" :transform="`translate(${dot[0]} ${dot[1]})`">
               <g class="ipmap__dot">
                 <circle class="ipmap__halo" r="26" />
                 <circle class="ipmap__pulse" r="10" />
@@ -187,14 +245,14 @@ onBeforeUnmount(() => listen(false))
         <div class="ipmap__info">
           <div class="ipmap__text">
             <strong>{{ place }}</strong>
-            <span dir="ltr">{{ coords }}</span>
+            <span v-if="coords" dir="ltr">{{ coords }}</span>
           </div>
           <a class="ipmap__open" :href="mapsUrl" target="_blank" rel="noopener noreferrer">
             {{ t('dashboard.ipInfo.map.openInMaps') }}
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16 8M9.5 8H16v6.5" /></svg>
           </a>
         </div>
-        <p class="ipmap__note">{{ t('dashboard.ipInfo.map.approximate') }}</p>
+        <p class="ipmap__note">{{ t(countryOnly ? 'dashboard.ipInfo.map.countryOnly' : 'dashboard.ipInfo.map.approximate') }}</p>
       </div>
     </Transition>
   </Teleport>
@@ -216,10 +274,14 @@ onBeforeUnmount(() => listen(false))
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.ipmap-pin svg,
-svg.ipmap-pin {
+.ipmap-pin svg {
   width: 100%;
   height: 100%;
+  overflow: visible;
+}
+/* the still pin (no coordinates, e.g. an IPv6 without a location) is the svg itself: it keeps the pin's size above
+   (a 100% here outweighed it and filled the whole line) */
+svg.ipmap-pin {
   overflow: visible;
 }
 .ipmap-pin__body path {

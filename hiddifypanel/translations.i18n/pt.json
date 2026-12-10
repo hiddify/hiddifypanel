@@ -1434,6 +1434,7 @@
                 "location": "Localização",
                 "map": {
                     "approximate": "Localização aproximada, a partir do endereço IP.",
+                    "countryOnly": "A localização exata deste endereço é desconhecida; apenas o país é mostrado.",
                     "openInMaps": "Abrir no Maps",
                     "show": "Mostrar no mapa",
                     "title": "Localização do servidor"
