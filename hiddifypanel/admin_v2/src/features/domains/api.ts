@@ -70,7 +70,7 @@ export interface DomainProxy {
   name: string
   slug: string
   /** sni: SNI gateway; l7: L7 gateway; ip: IP based (its own public ports). */
-  kind: 'sni' | 'l7' | 'ip'
+  kind: 'sni' | 'l7' | 'ip' | 'dns'
   group: string
   enabled: boolean
   reality: boolean

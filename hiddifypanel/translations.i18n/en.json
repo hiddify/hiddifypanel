@@ -2250,12 +2250,14 @@
                 "autoHint": "Every proxy that fits this domain",
                 "autoShort": "automatic",
                 "group": {
+                    "dns": "DNS Tunnel",
                     "ip": "IP Based",
                     "l7": "L7 Gateway",
                     "sni": "SNI Gateway"
                 },
                 "noneFit": "No custom proxy fits this kind of domain; the built-in proxies are used.",
                 "noneTicked": "Nothing picked: works like Automatic.",
+                "dnsNone": "Pick the DNS tunnel that answers for this domain: none runs on it until you pick one.",
                 "off": "off",
                 "pick": "Choose",
                 "pickHint": "Only the proxies you pick",

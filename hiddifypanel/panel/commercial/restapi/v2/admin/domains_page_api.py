@@ -210,6 +210,7 @@ def _domains(child_id: int) -> list[Domain]:
 _PROXY_KIND = {
     CustomProxyMode.domains_l7_gateway: "l7",
     CustomProxyMode.domains_sni_gateway: "sni",
+    CustomProxyMode.domains_dns_gateway: "dns",
     CustomProxyMode.ip: "ip",
     CustomProxyMode.domains_auto_public_ports: "ip",
     CustomProxyMode.domains_single_public_port: "ip",
