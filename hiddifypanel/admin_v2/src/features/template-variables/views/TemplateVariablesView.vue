@@ -505,7 +505,8 @@ onMounted(reload)
     0 10px 30px -18px rgb(0 0 0 / 18%);
 }
 
-/* the shared pager, made compact for this card: no inner rule, smaller controls, tighter rows */
+/* the shared pager, made compact for this card: no inner rule, smaller controls, tighter rows; no Previous / Next
+   (the bar, « », the page numbers and the page field do the same), the page field right after the page numbers */
 .tv-pager {
   container: tv-pager / inline-size;
   margin-top: 1.25rem;
@@ -530,20 +531,29 @@ onMounted(reload)
   font-size: 0.84rem;
 }
 .tv-pager :deep(.pager__step) {
-  padding-inline: 0.8rem;
+  display: none;
+}
+.tv-pager :deep(.pager__steps) {
+  justify-self: center;
 }
 .tv-pager :deep(.table-pager__size) {
   padding: 0 0.75rem 0.55rem;
   font-size: 0.8rem;
 }
-/* wide card: two rows — count · bar · Previous / Next, then the page numbers with the rows-per-page beside them */
-@container tv-pager (min-width: 860px) {
+/* a card wide enough: the count and the bar, then the page numbers and the page field side by side */
+@container tv-pager (min-width: 560px) {
   .tv-pager :deep(.pager) {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr);
     grid-template-areas:
-      'report scrub steps'
-      'links links links';
+      'report scrub scrub .'
+      '. links steps .';
   }
+  .tv-pager :deep(.pager__steps) {
+    justify-self: start;
+  }
+}
+/* wide card: the rows-per-page goes up beside the page numbers */
+@container tv-pager (min-width: 860px) {
   .tv-pager :deep(.table-pager__size) {
     position: absolute;
     inset-inline-end: 0.75rem;
@@ -551,13 +561,10 @@ onMounted(reload)
     padding: 0;
   }
 }
-/* very narrow phones (320 px): Previous / [n] of N / Next needs the card's side padding */
+/* very narrow phones (320 px): a little less side padding */
 @container tv-pager (max-width: 380px) {
   .tv-pager :deep(.pager) {
     padding-inline: 0.4rem;
-  }
-  .tv-pager :deep(.pager__step) {
-    padding-inline: 0.6rem;
   }
 }
 .tv-notice {
