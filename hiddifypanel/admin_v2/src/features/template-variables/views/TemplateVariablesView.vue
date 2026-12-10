@@ -77,7 +77,7 @@
       </div>
     </div>
 
-    <TransitionGroup v-else tag="div" ref="listEl" name="tv-list" class="tv-sections" :class="{ 'is-settling': settling }" :style="listMinH ? { minHeight: `${listMinH}px` } : undefined" :css="animateSections">
+    <TransitionGroup v-else tag="div" ref="listEl" name="tv-list" class="tv-sections" :class="{ 'is-settling': settling }" :style="listLockH ? { height: `${listLockH}px`, overflow: 'clip', overflowClipMargin: '1.5rem' } : undefined" :css="animateSections">
       <section v-for="section in sections" :key="section.id" class="tv-section" :style="{ '--tv-accent': section.color }">
         <header class="tv-section__head">
           <span class="tv-tile"><VarGlyph :name="section.icon" :size="17" /></span>
@@ -197,62 +197,78 @@ const page = ref(0)
  */
 const animateSections = ref(true)
 /*
- * While the pager bar is dragged, the list keeps the tallest height it had during the drag: a short page would
- * otherwise pull the pager (and the handle under the finger) up and down. When the finger lets go, the list
- * shrinks smoothly to its own height, so no empty space stays. Page numbers and the page field do not hold it.
+ * While the pager bar is dragged, the list keeps the exact height it had when the handle was grabbed (a taller page
+ * is cut off, a shorter one leaves room): nothing on the page moves under the finger, and the pager has nothing to
+ * scroll back. When the finger lets go, the list opens or closes smoothly to the new page's own height. Page numbers
+ * and the page field change it at once.
  */
 const listEl = ref<ComponentPublicInstance | null>(null)
-const listMinH = ref(0)
+const listLockH = ref(0)
 const settling = ref(false)
 let dragging = false
 let settleTimer: ReturnType<typeof setTimeout> | undefined
-function holdListHeight() {
-  const el = listEl.value?.$el as HTMLElement | undefined
+let endDrag: (() => void) | null = null
+const listElement = () => listEl.value?.$el as HTMLElement | undefined
+/** The list's own height: down to the bottom of its last child (the lock cuts or pads it). */
+function ownHeight(el: HTMLElement) {
+  const top = el.getBoundingClientRect().top
+  const bottom = Math.max(top, ...[...el.children].map((c) => c.getBoundingClientRect().bottom))
+  return Math.ceil(bottom - top + (el.offsetHeight - el.clientHeight))
+}
+function lockListHeight() {
+  const el = listElement()
   if (!el) return
   clearTimeout(settleTimer)
   settling.value = false
-  listMinH.value = Math.max(listMinH.value, el.offsetHeight)
+  listLockH.value = el.offsetHeight
 }
-/** Back to the list's own height: animated from the held height when `smooth`, at once otherwise. */
+/** Back to the list's own height: animated from the locked height when `smooth`, at once otherwise. */
 function releaseListHeight(smooth = false) {
   clearTimeout(settleTimer)
-  const el = listEl.value?.$el as HTMLElement | undefined
-  if (!smooth || !el || !listMinH.value) {
+  const el = listElement()
+  if (!smooth || !el || !listLockH.value) {
     settling.value = false
-    listMinH.value = 0
+    listLockH.value = 0
     return
   }
-  // the height of the content alone (the held min-height pads the bottom)
-  const top = el.getBoundingClientRect().top
-  const bottom = Math.max(top, ...[...el.children].map((c) => c.getBoundingClientRect().bottom))
-  const own = Math.ceil(bottom - top + (el.offsetHeight - el.clientHeight))
-  if (own >= listMinH.value - 1) {
-    listMinH.value = 0
+  const own = ownHeight(el)
+  if (Math.abs(own - listLockH.value) < 1) {
+    listLockH.value = 0
     return
   }
   settling.value = true
-  listMinH.value = own
+  listLockH.value = own
   settleTimer = setTimeout(() => {
     settling.value = false
-    listMinH.value = 0
+    listLockH.value = 0
   }, 360)
 }
+function stopDragListeners() {
+  if (!endDrag) return
+  window.removeEventListener('pointerup', endDrag)
+  window.removeEventListener('pointercancel', endDrag)
+  endDrag = null
+}
 function onPagerPointerDown(event: PointerEvent) {
-  if (!(event.target as HTMLElement).closest('.pager__range')) return
+  if (!event.isPrimary || endDrag || !(event.target as HTMLElement).closest('.pager__range')) return
   dragging = true
-  const end = () => {
+  lockListHeight()
+  endDrag = () => {
+    stopDragListeners()
     dragging = false
-    window.removeEventListener('pointerup', end)
-    window.removeEventListener('pointercancel', end)
     releaseListHeight(true)
   }
-  window.addEventListener('pointerup', end)
-  window.addEventListener('pointercancel', end)
+  window.addEventListener('pointerup', endDrag)
+  window.addEventListener('pointercancel', endDrag)
 }
-const onResize = () => releaseListHeight()
+// a resize during a drag (a phone's toolbar showing or hiding) keeps the lock; any other resize drops it
+const onResize = () => {
+  if (!dragging) releaseListHeight()
+}
 onMounted(() => window.addEventListener('resize', onResize, { passive: true }))
 onBeforeUnmount(() => {
   window.removeEventListener('resize', onResize)
+  stopDragListeners()
   clearTimeout(settleTimer)
 })
 watch([query, filterCategory], () => {
@@ -267,8 +283,7 @@ watch(filtered, (list) => {
 /** The pager itself keeps its place on screen while the cells above it change. */
 function goTo(n: number) {
   animateSections.value = false
-  if (dragging) holdListHeight()
-  else releaseListHeight()
+  if (!dragging) releaseListHeight()
   page.value = n
 }
 function setRows(n: number) {
@@ -747,9 +762,9 @@ onMounted(reload)
 }
 
 /* ---------- motion ---------- */
-/* the list shrinking back to its own height after a drag of the pager bar */
+/* the list opening or closing to its own height after a drag of the pager bar */
 .tv-sections.is-settling {
-  transition: min-height 0.35s var(--tv-ease);
+  transition: height 0.35s var(--tv-ease);
 }
 .tv-list-enter-active,
 .tv-list-leave-active {
