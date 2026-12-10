@@ -77,7 +77,7 @@
       </div>
     </div>
 
-    <TransitionGroup v-else tag="div" name="tv-list" class="tv-sections">
+    <TransitionGroup v-else tag="div" name="tv-list" class="tv-sections" :css="animateSections">
       <section v-for="section in sections" :key="section.id" class="tv-section" :style="{ '--tv-accent': section.color }">
         <header class="tv-section__head">
           <span class="tv-tile"><VarGlyph :name="section.icon" :size="17" /></span>
@@ -191,16 +191,26 @@ const chips = computed(() => {
 const ROW_OPTIONS = [10, 25, 50]
 const rows = ref(ROW_OPTIONS[0])
 const page = ref(0)
-watch([query, filterCategory], () => (page.value = 0))
+/*
+ * Sections fade in after a search or group change, but not when the page turns: dragging the pager bar turns many
+ * pages a second, and a fade restarting on every one made the list trail behind the handle.
+ */
+const animateSections = ref(true)
+watch([query, filterCategory], () => {
+  animateSections.value = true
+  page.value = 0
+})
 watch(filtered, (list) => {
   const last = Math.max(0, Math.ceil(list.length / rows.value) - 1)
   if (page.value > last) page.value = last
 })
 /** The pager itself keeps its place on screen while the cells above it change. */
 function goTo(n: number) {
+  animateSections.value = false
   page.value = n
 }
 function setRows(n: number) {
+  animateSections.value = false
   rows.value = n
   page.value = 0
 }
