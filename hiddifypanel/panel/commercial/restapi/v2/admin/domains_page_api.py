@@ -158,7 +158,7 @@ def _tls_out(d: Domain) -> dict[str, Any]:
 
 
 def _panel_link(d: Domain) -> str | None:
-    if d.fake_mode in (FakeMode.fake, FakeMode.reality) or not d.domain or not d.is_accessible():
+    if d.fake_mode in (FakeMode.fake, FakeMode.reality, FakeMode.dns) or not d.domain or not d.is_accessible():
         return None
     from hiddifypanel.panel import hiddify
 

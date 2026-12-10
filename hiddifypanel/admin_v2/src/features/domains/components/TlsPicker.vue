@@ -4,8 +4,9 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { FAKE_PROXY_MODES, TLS_MODES, type TlsMode } from '@/features/domains/api'
 
-/** `taken`: fake-proxy modes that already have a domain (only one of each can exist). */
-const props = defineProps<{ locked?: boolean; fit?: Partial<Record<TlsMode, 'good' | 'bad'>>; taken?: TlsMode[] }>()
+/** `taken`: fake-proxy modes that already have a domain (only one of each can exist).
+ *  `dns`: also offer DNS, the zone of a DNS tunnel (DNSTT, Slipstream, MasterDNS); only direct domains can be one. */
+const props = defineProps<{ locked?: boolean; dns?: boolean; fit?: Partial<Record<TlsMode, 'good' | 'bad'>>; taken?: TlsMode[] }>()
 const model = defineModel<TlsMode>({ required: true })
 const { t } = useI18n()
 
@@ -28,7 +29,7 @@ const COLOR: Record<TlsMode, string> = {
   shadowtls: 'var(--p-slate-500, #64748b)',
   ssfaketls: 'var(--p-slate-500, #64748b)',
 }
-const modes = computed<TlsMode[]>(() => (model.value === 'dns' ? [...TLS_MODES, 'dns'] : TLS_MODES))
+const modes = computed<TlsMode[]>(() => (props.dns || model.value === 'dns' ? [...TLS_MODES, 'dns'] : TLS_MODES))
 const shown = computed<TlsMode>(() => (props.locked ? 'valid' : model.value))
 
 function pick(m: TlsMode) {

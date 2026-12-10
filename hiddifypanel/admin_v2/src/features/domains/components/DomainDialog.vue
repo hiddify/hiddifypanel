@@ -116,7 +116,7 @@ const kind = computed<DomainKind>({
   set: (k) => {
     mode.value = KIND_META[k].mode
     // CDN, worker and subscription domains always use a real certificate.
-    if (!tlsModeSelectable(mode.value)) fakeMode.value = 'valid'
+    if (!tlsModeSelectable(mode.value) || (mode.value !== 'direct' && fakeMode.value === 'dns')) fakeMode.value = 'valid'
   },
 })
 const isSublink = computed(() => mode.value === 'sub_link_only')
@@ -252,7 +252,7 @@ async function save() {
 
       <section class="dd__section">
         <h3 class="dd__h">{{ t('domains.field.tlsMode') }}</h3>
-        <TlsPicker v-model="fakeMode" :locked="!tlsModeSelectable(mode)" :taken="takenFakeModes" />
+        <TlsPicker v-model="fakeMode" :dns="mode === 'direct'" :locked="!tlsModeSelectable(mode)" :taken="takenFakeModes" />
         <Message v-if="isFakeProxy" severity="info" size="small" :closable="false">{{ t('domains.tlsMode.fakeProxyNote') }}</Message>
         <Message v-if="relayNeedsIp" severity="warn" size="small" :closable="false">{{ t('domains.field.relayNeedsIp') }}</Message>
       </section>
