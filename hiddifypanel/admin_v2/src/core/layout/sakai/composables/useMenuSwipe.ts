@@ -32,10 +32,10 @@ const SPEED_WINDOW = 90
 const START_ZONE = 0.34
 /** The strip at each side of the screen (px) whose touches the browser never gets: no swipe back or forward from it */
 const EDGE = 28
-/** An open dialog, drawer or other modal (a sheet): a swipe from the edge does not open the menu behind it */
-const MODAL_OPEN = '.p-dialog-mask, .p-drawer-mask, [aria-modal="true"]'
+/** An open dialog, drawer or sheet (data-own-edges): a swipe from the edge does not open the menu behind it */
+const MODAL_OPEN = '.p-dialog-mask, .p-drawer-mask, [data-own-edges]'
 /** Things that keep their own touch: no menu swipe from them */
-const OWN_GESTURE = 'input, textarea, select, [contenteditable="true"], .p-slider, .ob-row__handle, .menu-tab, .p-dialog, .p-drawer, [aria-modal="true"], [data-no-menu-swipe]'
+const OWN_GESTURE = 'input, textarea, select, [contenteditable="true"], .p-slider, .ob-row__handle, .menu-tab, .p-dialog, .p-drawer, [data-no-menu-swipe]'
 
 interface Drag {
   pointerId: number | null
@@ -220,9 +220,9 @@ export function useMenuSwipe(options: { wrapper: Ref<HTMLElement | null>; isOpen
     if (tap && !tap.moved && e.type === 'touchend' && tap.target?.isConnected) {
       const el = tap.target.closest<HTMLElement>('input, textarea, select, [contenteditable="true"]')
       el?.focus()
-      // an icon inside a button (an SVG has no click()): click the button or link around it
-      const clickable = tap.target.closest<HTMLElement>('button, a, [role="button"], label') ?? (tap.target as HTMLElement)
-      clickable.click?.()
+      // a click on the very element touched, bubbling like a real one: an icon's own @click.stop handler runs (the
+      // close × inside an SSH tab), and it works on an SVG too (an SVG has no click())
+      tap.target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: tap.x, clientY: tap.y }))
     }
     if (!drag || drag.pointerId !== null) return
     finish(e.type === 'touchcancel')
