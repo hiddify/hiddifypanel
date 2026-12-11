@@ -70,7 +70,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { coreName, templateCategoryName } from '@/shared/utils/protocols'
 import { protoColor, templateCategoryColor } from '@/shared/utils/proto-color'
-import { useDangerConfirm } from '@/shared/composables/useDangerConfirm'
+import { useConfirm } from 'primevue/useconfirm'
 import SysBadge from '@/shared/components/SysBadge.vue'
 import TemplateEditorForm from './TemplateEditorForm.vue'
 import { onBackStep } from '@/core/layout/sakai/composables/useBackOpensMenu'
@@ -90,7 +90,7 @@ const emit = defineEmits<{
   changed: []
 }>()
 const { t, te } = useI18n()
-const dangerConfirm = useDangerConfirm()
+const confirm = useConfirm()
 
 const editor = ref<InstanceType<typeof TemplateEditorForm> | null>(null)
 /** The opening glide ended: the heavy code editor may be built now (see TemplateEditorForm's editorReady). */
@@ -113,17 +113,34 @@ function categoryLabel(c: string) {
   return te(key) || te(key, 'en') ? t(key) : templateCategoryName(c)
 }
 
-/** Closes, asking first when there are unsaved changes. */
-function requestClose() {
-  if (!editor.value?.dirty) return emit('close')
-  dangerConfirm({
-    header: t('template.discardTitle'),
-    message: t('template.discardMessage'),
-    acceptLabel: t('template.discard'),
-    rejectLabel: t('template.keepEditing'),
-    accept: () => emit('close'),
+/** True when the changes may go: nothing unsaved, or the user chose Discard (Keep Editing, Esc or a tap outside: no). */
+function askDiscard(): Promise<boolean> {
+  if (!editor.value?.dirty) return Promise.resolve(true)
+  return new Promise((resolve) => {
+    let answered = false
+    const answer = (ok: boolean) => {
+      if (answered) return
+      answered = true
+      resolve(ok)
+    }
+    confirm.require({
+      header: t('template.discardTitle'),
+      message: t('template.discardMessage'),
+      icon: 'pi pi-exclamation-triangle',
+      defaultFocus: 'reject',
+      rejectProps: { label: t('template.keepEditing'), severity: 'secondary', outlined: true },
+      acceptProps: { label: t('template.discard'), severity: 'danger' },
+      accept: () => answer(true),
+      reject: () => answer(false),
+      onHide: () => answer(false),
+    })
   })
 }
+/** Closes, asking first when there are unsaved changes. */
+async function requestClose() {
+  if (await askDiscard()) emit('close')
+}
+defineExpose({ askDiscard, isDirty: () => Boolean(editor.value?.dirty) })
 
 /*
  * --- the keyboard: Esc, Ctrl/⌘+S, Tab kept inside ---
@@ -188,7 +205,12 @@ function holdBack(isOpen: boolean) {
   releaseBack?.()
   releaseBack = isOpen
     ? onBackStep(() => {
-        requestClose()
+        // a dialog opened over the sheet (a template preview, a confirm) closes first, like its own Esc
+        if (document.querySelector('.p-dialog-mask')) {
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }))
+          return true
+        }
+        void requestClose()
         return true
       })
     : null
@@ -278,11 +300,19 @@ onBeforeUnmount(() => {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-/* …and both are solid: under the glass theme the content colour is see-through, and with no blur the list behind
-   would show plainly through the sheet (the theme's solid base colour, else the content colour of the other themes) */
-.is-phone .tes-panel,
+/* the default theme: a solid sheet in the cards' own colour; the title bar shows the sheet through it */
+.is-phone .tes-panel {
+  background: var(--p-content-background);
+}
 .is-phone .tes-bar {
-  background: var(--lg-base, var(--p-content-background));
+  background: transparent;
+}
+/* the glass themes (Smart Caddy, Liquid Glass): frosted glass, one blur on the sheet itself (what is behind it does
+   not move while the sheet scrolls), thick enough that the list behind only shows as soft colour */
+html.theme-glass .is-phone .tes-panel {
+  background: color-mix(in srgb, var(--lg-base) 74%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
 }
 .is-phone .tes-panel {
   width: 100%;

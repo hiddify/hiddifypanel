@@ -111,7 +111,6 @@
           :href="href"
           class="tp-row__main"
           @click="onLinkClick($event, tpl.id)"
-          @pointerenter="tpl.id && prefetchTemplate(tpl.id)"
           @pointerdown="tpl.id && prefetchTemplate(tpl.id)"
           @focus="tpl.id && prefetchTemplate(tpl.id)"
         >
@@ -164,6 +163,7 @@
 
   <TemplateEditorSheet
     v-if="sheetShownId"
+    ref="sheetRef"
     :id="sheetShownId"
     :open="sheetOpen"
     @close="closeSheet"
@@ -179,7 +179,7 @@ import ListNoMatch from '@/shared/components/ListNoMatch.vue'
 import { useHashState } from '@/shared/composables/useHashState'
 import { type ComponentPublicInstance, computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { coreName, templateCategoryName } from '@/shared/utils/protocols'
-import { useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useDangerConfirm } from '@/shared/composables/useDangerConfirm'
 import { useToast } from 'primevue/usetoast'
@@ -674,9 +674,29 @@ function onLinkClick(event: MouseEvent, id: number | 'new' | undefined) {
   openSheet(id)
 }
 function onSheetOpenOther(id: number) {
+  closingConfirmed = true
   void router.replace(withEdit(String(id)))
 }
+const sheetRef = ref<InstanceType<typeof TemplateEditorSheet> | null>(null)
+/** The sheet asked and the user agreed (or nothing was unsaved): the route change that closes it may go. */
+let closingConfirmed = false
+/*
+ * The browser's Back (a desktop button, Android back, Safari's edge swipe) or a link elsewhere moves the URL without
+ * the sheet's Close: unsaved changes are asked about there too. "Keep Editing" cancels the move (the router puts the
+ * URL back), so the sheet and its edits stay.
+ */
+async function mayLeaveSheet(): Promise<boolean> {
+  if (closingConfirmed) {
+    closingConfirmed = false
+    return true
+  }
+  if (!sheetOpen.value || !sheetRef.value?.isDirty()) return true
+  return sheetRef.value.askDiscard()
+}
+onBeforeRouteUpdate((to, from) => (from.query.edit && to.query.edit !== from.query.edit ? mayLeaveSheet() : true))
+onBeforeRouteLeave(() => mayLeaveSheet())
 function closeSheet() {
+  closingConfirmed = true
   // the installed app on a phone keeps a guard entry on top of the history (back opens the menu): a step back would
   // only hit the guard, so the sheet closes by replacing the URL there
   if (pushedSheet && window.history.state?.back && !backGuardActive()) {

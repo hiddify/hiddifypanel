@@ -21,14 +21,16 @@ export function templateMeta(fresh = false): Promise<Meta> {
 }
 
 /**
- * One template, asked for as soon as a row is pointed at or touched (before the click ends): the sheet then finds
- * it ready. Kept a few seconds only, so the sheet never shows an old copy.
+ * One template, asked for as soon as a row is pressed, touched or focused (before the click ends): the sheet then
+ * finds it ready. Kept a few seconds only, so the sheet never shows an old copy; older ones are dropped.
  */
 type Detail = Awaited<ReturnType<typeof proxyTemplatesApi.get>>
 const details = new Map<number, { at: number; data: Promise<Detail> }>()
 const DETAIL_MS = 8000
 
 export function prefetchTemplate(id: number) {
+  const now = Date.now()
+  for (const [key, entry] of details) if (now - entry.at >= DETAIL_MS) details.delete(key)
   const hit = details.get(id)
   if (hit && Date.now() - hit.at < DETAIL_MS) return
   const data = proxyTemplatesApi.get(id)
