@@ -72,6 +72,7 @@ import { protoColor, templateCategoryColor } from '@/shared/utils/proto-color'
 import { useDangerConfirm } from '@/shared/composables/useDangerConfirm'
 import SysBadge from '@/shared/components/SysBadge.vue'
 import TemplateEditorForm from './TemplateEditorForm.vue'
+import { onBackStep } from '@/core/layout/sakai/composables/useBackOpensMenu'
 
 /**
  * A template opened from the Templates list, in a sheet over it (the list stays where it was):
@@ -177,10 +178,26 @@ function lockPage(lock: boolean) {
     lockedOverflow = null
   }
 }
+/*
+ * The installed app on a phone: its "back" (gesture or button) opens the menu on every page. While the sheet is open,
+ * back closes the sheet instead (asking first when there are unsaved changes), and the menu's edge tab hides.
+ */
+let releaseBack: (() => void) | null = null
+function holdBack(isOpen: boolean) {
+  releaseBack?.()
+  releaseBack = isOpen
+    ? onBackStep(() => {
+        requestClose()
+        return true
+      })
+    : null
+  document.documentElement.classList.toggle('tes-sheet-open', isOpen)
+}
 watch(
   () => props.open,
   async (isOpen) => {
     lockPage(isOpen)
+    holdBack(isOpen)
     if (!isOpen) entered.value = false
     else if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) entered.value = true
     if (isOpen) {
@@ -216,6 +233,7 @@ onBeforeUnmount(() => {
   phoneQuery.removeEventListener('change', onPhoneChange)
   bodyObserver?.disconnect()
   lockPage(false)
+  holdBack(false)
 })
 </script>
 
@@ -312,6 +330,10 @@ onBeforeUnmount(() => {
   transition:
     transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
     background-color 0.2s ease;
+}
+.tes-bar__close :deep(svg),
+.tes-btn :deep(i) {
+  pointer-events: none;
 }
 .tes-bar__close:hover {
   background: color-mix(in srgb, var(--p-text-color) 13%, transparent);
@@ -491,5 +513,12 @@ onBeforeUnmount(() => {
   .tes-btn {
     transition: none;
   }
+}
+</style>
+
+<style>
+/* the mobile menu's edge tab sits above everything: hidden while a template sheet is open */
+html.tes-sheet-open .menu-tab {
+  visibility: hidden;
 }
 </style>

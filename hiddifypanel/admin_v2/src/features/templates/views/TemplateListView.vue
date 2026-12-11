@@ -189,6 +189,7 @@ import PageHeader from '@/shared/components/PageHeader.vue'
 import SysBadge from '@/shared/components/SysBadge.vue'
 import TplGlyph from '../components/TplGlyph.vue'
 import TemplateEditorSheet from '../components/TemplateEditorSheet.vue'
+import { backGuardActive } from '@/core/layout/sakai/composables/useBackOpensMenu'
 import { proxyTemplatesApi, type ProxyTemplate } from '@/core/api/generated'
 import { prefetchTemplate, templateMeta } from '../meta-cache'
 
@@ -676,7 +677,9 @@ function onSheetOpenOther(id: number) {
   void router.replace(withEdit(String(id)))
 }
 function closeSheet() {
-  if (pushedSheet && window.history.state?.back) {
+  // the installed app on a phone keeps a guard entry on top of the history (back opens the menu): a step back would
+  // only hit the guard, so the sheet closes by replacing the URL there
+  if (pushedSheet && window.history.state?.back && !backGuardActive()) {
     pushedSheet = false
     router.back()
   } else {
