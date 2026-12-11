@@ -1,7 +1,8 @@
 <template>
   <Teleport to="body">
     <Transition name="tes" appear @after-enter="entered = true" @after-leave="emit('closed')">
-      <div v-if="open" class="tes-root" :class="{ 'is-phone': phone }">
+      <!-- data-no-menu-swipe: a swipe on the sheet or its backdrop never opens the menu behind it -->
+      <div v-if="open" class="tes-root" :class="{ 'is-phone': phone }" data-no-menu-swipe>
         <div class="tes-backdrop" aria-hidden="true" @click="requestClose" />
         <section
           ref="panel"

@@ -35,7 +35,7 @@ const EDGE = 28
 /** An open dialog, drawer or other modal (a sheet): a swipe from the edge does not open the menu behind it */
 const MODAL_OPEN = '.p-dialog-mask, .p-drawer-mask, [aria-modal="true"]'
 /** Things that keep their own touch: no menu swipe from them */
-const OWN_GESTURE = 'input, textarea, select, [contenteditable="true"], .p-slider, .ob-row__handle, .menu-tab, .p-dialog, .p-drawer, [data-no-menu-swipe]'
+const OWN_GESTURE = 'input, textarea, select, [contenteditable="true"], .p-slider, .ob-row__handle, .menu-tab, .p-dialog, .p-drawer, [aria-modal="true"], [data-no-menu-swipe]'
 
 interface Drag {
   pointerId: number | null
