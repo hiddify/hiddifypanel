@@ -185,8 +185,11 @@ class ProxyTemplateApi(MethodView):
         tpl = _get_template_or_404(template_id)
         if tpl.is_builtin and tpl.child_id == 0:
             abort(400, 'Cannot delete builtin system template')
+        child_id = tpl.child_id or _child_id()
         db.session.delete(tpl)
         db.session.commit()
+        # the next list asks the files again: a deleted built-in comes back without waiting out the throttle
+        _LIST_SYNCED_AT.pop(child_id, None)
         return '', 204
 
 
