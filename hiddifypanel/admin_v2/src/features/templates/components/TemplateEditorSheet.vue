@@ -278,8 +278,11 @@ onBeforeUnmount(() => {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+/* …and both are solid: under the glass theme the content colour is see-through, and with no blur the list behind
+   would show plainly through the sheet (the theme's solid base colour, else the content colour of the other themes) */
+.is-phone .tes-panel,
 .is-phone .tes-bar {
-  background: var(--p-content-background);
+  background: var(--lg-base, var(--p-content-background));
 }
 .is-phone .tes-panel {
   width: 100%;
