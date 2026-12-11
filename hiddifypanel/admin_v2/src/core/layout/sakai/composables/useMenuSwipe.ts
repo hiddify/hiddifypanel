@@ -162,6 +162,12 @@ export function useMenuSwipe(options: { wrapper: Ref<HTMLElement | null>; isOpen
     if (!phone.matches || e.touches.length !== 1) return
     const t = e.touches[0]
     const target = e.target as Element | null
+    // a sheet that scrolls and closes on its own (data-own-edges): its touches are its own, also on the edges (an
+    // edge touch cancelled here could not scroll it); the menu stays shut behind it
+    if (target?.closest('[data-own-edges]')) {
+      edgeTouch = null
+      return
+    }
     // the edges: the browser must not see this touch, or it swipes back (iOS decides at touchstart)
     const fromStart = sign() > 0 ? t.clientX : window.innerWidth - t.clientX
     const fromEnd = window.innerWidth - fromStart

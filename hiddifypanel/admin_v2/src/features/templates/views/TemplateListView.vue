@@ -699,7 +699,11 @@ function onSheetClosed() {
  * shows its content at once instead of after a second.
  */
 onMounted(() => {
-  const warm = () => void import('@/shared/monaco/setup').then((m) => m.ensureMonaco()).catch(() => {})
+  // not while a sheet is open: it loads Monaco itself, and this long task would land in the middle of scrolling it
+  const warm = () => {
+    if (sheetShownId.value) return
+    void import('@/shared/monaco/setup').then((m) => m.ensureMonaco()).catch(() => {})
+  }
   const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback
   if (idle) idle(warm, { timeout: 3000 })
   else setTimeout(warm, 1500)

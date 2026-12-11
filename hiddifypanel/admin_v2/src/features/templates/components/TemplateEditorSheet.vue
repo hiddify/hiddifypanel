@@ -2,7 +2,7 @@
   <Teleport to="body">
     <Transition name="tes" appear @after-enter="entered = true" @after-leave="emit('closed')">
       <!-- data-no-menu-swipe: a swipe on the sheet or its backdrop never opens the menu behind it -->
-      <div v-if="open" class="tes-root" :class="{ 'is-phone': phone }" data-no-menu-swipe>
+      <div v-if="open" class="tes-root" :class="{ 'is-phone': phone }" data-no-menu-swipe data-own-edges>
         <div class="tes-backdrop" aria-hidden="true" @click="requestClose" />
         <section
           ref="panel"
@@ -216,23 +216,13 @@ watch(
   () => props.id,
   () => body.value?.scrollTo({ top: 0 }),
 )
-/* the height the editor can fill: the body's own height */
-let bodyObserver: ResizeObserver | undefined
 onMounted(() => {
   document.addEventListener('keydown', onKey)
   phoneQuery.addEventListener('change', onPhoneChange)
-  bodyObserver = new ResizeObserver(() => {
-    if (body.value) body.value.style.setProperty('--tef-fill-h', `${body.value.clientHeight}px`)
-  })
-  watch(body, (el, old) => {
-    if (old) bodyObserver?.unobserve(old)
-    if (el) bodyObserver?.observe(el)
-  }, { immediate: true })
 })
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKey)
   phoneQuery.removeEventListener('change', onPhoneChange)
-  bodyObserver?.disconnect()
   lockPage(false)
   holdBack(false)
 })
@@ -281,6 +271,15 @@ onBeforeUnmount(() => {
   place-items: end stretch;
   padding: 0;
   padding-top: calc(var(--safe-top, 0px) + 0.6rem);
+}
+/* phones: the sheet covers the screen, so blurring what is behind it only costs frames while scrolling */
+.is-phone .tes-backdrop,
+.is-phone .tes-bar {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.is-phone .tes-bar {
+  background: var(--p-content-background);
 }
 .is-phone .tes-panel {
   width: 100%;
@@ -452,6 +451,8 @@ onBeforeUnmount(() => {
 }
 
 .tes-body {
+  /* a size container: the editor inside takes its height from it (100cqh), no script measuring it */
+  container-type: size;
   flex: 1;
   min-height: 0;
   overflow: auto;

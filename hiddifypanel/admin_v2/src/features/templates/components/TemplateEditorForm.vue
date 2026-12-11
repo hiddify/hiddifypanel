@@ -173,7 +173,7 @@ const saving = ref(false)
 const loaded = ref(false)
 
 const editorRows = computed(() => (props.fill ? 30 : 20))
-const editorHeight = computed(() => (props.fill ? 'max(360px, calc(var(--tef-fill-h, 70vh) - 6rem))' : '480px'))
+const editorHeight = computed(() => (props.fill ? 'max(360px, calc(100cqh - 6rem))' : '480px'))
 
 const effectiveTemplateText = computed(() => effectiveTemplateContent(form, ''))
 
@@ -485,8 +485,8 @@ defineExpose({ form, isNew, isBuiltin, saving, duplicating, loaded, dirty, save,
   text-align: left;
 }
 .tef--fill .tef-pre {
-  min-height: max(18rem, calc(var(--tef-fill-h, 70vh) - 6rem));
-  max-height: max(18rem, calc(var(--tef-fill-h, 70vh) - 6rem));
+  min-height: max(18rem, calc(100cqh - 6rem));
+  max-height: max(18rem, calc(100cqh - 6rem));
 }
 .tef-editor-in {
   animation: tef-in 0.25s ease;
@@ -518,7 +518,7 @@ defineExpose({ form, isNew, isBuiltin, saving, duplicating, loaded, dirty, save,
   min-height: 18rem;
 }
 .tef--fill .tef-skel-editor {
-  min-height: max(18rem, calc(var(--tef-fill-h, 70vh) - 6rem));
+  min-height: max(18rem, calc(100cqh - 6rem));
 }
 .tef-skel--line {
   height: 0.75rem;
