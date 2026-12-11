@@ -19,18 +19,33 @@ function place(slide = false) {
 }
 const thumbStyle = computed(() => ({ width: `${thumb.value.w}px`, transform: `translateX(${thumb.value.x}px)`, opacity: thumb.value.w ? 1 : 0 }))
 
+/*
+ * The track and every option are watched: an option's width can change while the track's does not (a web font
+ * arriving late, e.g. Vazirmatn for Persian; new counts), and the thumb must follow it.
+ */
 let observer: ResizeObserver | undefined
+function observeAll() {
+  if (!observer || !trackEl.value) return
+  observer.disconnect()
+  observer.observe(trackEl.value)
+  trackEl.value.querySelectorAll('.bc-seg__opt').forEach((el) => observer?.observe(el))
+}
 onMounted(() => {
   place()
   observer = new ResizeObserver(() => place())
-  if (trackEl.value) observer.observe(trackEl.value)
+  observeAll()
+  void document.fonts?.ready.then(() => place())
 })
 onBeforeUnmount(() => observer?.disconnect())
 watch(model, () => nextTick(() => place(true)))
 // labels or counts changed the options' widths
 watch(
   () => props.options.map((o) => `${o.id}:${o.label}:${o.count ?? ''}`).join('|'),
-  () => nextTick(() => place()),
+  () =>
+    nextTick(() => {
+      observeAll()
+      place()
+    }),
 )
 
 function choose(id: string) {
