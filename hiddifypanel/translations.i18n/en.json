@@ -949,8 +949,30 @@
             "title": "Backup & Restore"
         },
         "baseConfig": {
+            "deleteFailed": "Could not delete {name}",
+            "allCores": "All Cores",
+            "builtinAlwaysOn": "Built-in base configs are always on",
+            "all": "All",
+            "clearSearch": "Clear Search",
+            "duplicateFailed": "Could not duplicate the base config",
+            "enableLabel": "Use {name}",
+            "off": "Off",
+            "on": "On",
+            "refresh": "Reload",
+            "searchPlaceholder": "Search name, description, core or version",
+            "status": "Status",
+            "subtitle": "The full config each core starts from; proxies and templates fill it in. Tap one to edit it.",
+            "toggleFailed": "Could not switch {name}",
+            "sides": {
+                "client": "Client",
+                "server": "Server"
+            },
+            "sideHints": {
+                "client": "The shell of the configs users get in their apps",
+                "server": "What the server itself runs"
+            },
             "builtinDefaultHint": "Built-in base config synced from catalog. Enable custom content to edit it.",
-            "builtinReadOnly": "Built-in base config — only name and enabled state can be changed. Duplicate to edit fully.",
+            "builtinReadOnly": "Built-in base config — always on; only the name can be changed. Duplicate to edit fully.",
             "content": "Full Config",
             "core": "Core",
             "description": "Description",
