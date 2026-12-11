@@ -44,6 +44,26 @@
         <BcSegmented v-model="sideChoice" :options="sideSegments" :label="t('baseConfig.side')" class="bc-bar__side" />
         <BcSegmented v-model="stateChoice" :options="stateSegments" :label="t('baseConfig.status')" />
       </div>
+
+      <!-- core: coloured pills (the old list's core filter) -->
+      <div ref="coresEl" class="bc-cores" role="tablist" :aria-label="t('baseConfig.core')">
+        <button
+          v-for="pill in corePills"
+          :key="pill.id"
+          type="button"
+          role="tab"
+          class="bc-core"
+          :class="{ 'is-active': pill.active }"
+          :aria-selected="pill.active"
+          :data-core="pill.id"
+          :style="{ '--bc-pill': pill.color }"
+          @click="filterCore = pill.id === ALL ? null : pill.id"
+        >
+          <span class="bc-core__dot" aria-hidden="true" />
+          <span>{{ pill.label }}</span>
+          <span class="bc-core__count">{{ pill.count }}</span>
+        </button>
+      </div>
     </div>
 
     <ListFilterStatus :shown="filtered.length" :total="configs.length" :active="filtersActive" @reset="resetFilters" />
@@ -143,7 +163,7 @@
 import ListFilterStatus from '@/shared/components/ListFilterStatus.vue'
 import ListNoMatch from '@/shared/components/ListNoMatch.vue'
 import { useHashState } from '@/shared/composables/useHashState'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { coreName, sideName } from '@/shared/utils/protocols'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -173,20 +193,21 @@ const ALL = 'all'
 const query = ref('')
 const filterSide = ref<string | null>(null)
 const filterState = ref<'on' | 'off' | null>(null)
+const filterCore = ref<string | null>(null)
 
-/* links saved before the single search box (#name= / #desc= / #ver= / #core=, #on=1|0) open as #q= and #state= */
+/* links saved before the single search box (#name= / #desc= / #ver=, #on=1|0) open as #q= and #state= (#core= stays) */
 {
   const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''))
-  const old = ['name', 'desc', 'ver', 'core'].map((k) => hash.get(k)).filter(Boolean).join(' ')
+  const old = ['name', 'desc', 'ver'].map((k) => hash.get(k)).filter(Boolean).join(' ')
   const on = hash.get('on')
   if ((old && !hash.get('q')) || ((on === '1' || on === '0') && !hash.get('state'))) {
-    for (const k of ['name', 'desc', 'ver', 'core', 'on']) hash.delete(k)
+    for (const k of ['name', 'desc', 'ver', 'on']) hash.delete(k)
     if (old) hash.set('q', old)
     if (on === '1' || on === '0') hash.set('state', on === '1' ? 'on' : 'off')
     window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#${hash}`)
   }
 }
-useHashState({ q: query, side: filterSide, state: filterState })
+useHashState({ q: query, side: filterSide, state: filterState, core: filterCore })
 
 const sideChoice = computed({ get: () => filterSide.value ?? ALL, set: (v: string) => (filterSide.value = v === ALL ? null : v) })
 const stateChoice = computed({
@@ -194,11 +215,12 @@ const stateChoice = computed({
   set: (v: string) => (filterState.value = v === 'on' || v === 'off' ? v : null),
 })
 
-const filtersActive = computed(() => Boolean(query.value.trim() || filterSide.value || filterState.value))
+const filtersActive = computed(() => Boolean(query.value.trim() || filterSide.value || filterState.value || filterCore.value))
 function resetFilters() {
   query.value = ''
   filterSide.value = null
   filterState.value = null
+  filterCore.value = null
 }
 
 /** The side in the panel language ("server" → Server), English for a language without it, else as it comes. */
@@ -225,29 +247,47 @@ const searched = computed(() => {
   })
 })
 const isOn = (row: ProxyBaseConfig) => row.enable !== false
-const filtered = computed(() =>
-  searched.value.filter(
-    (row) => (!filterSide.value || row.side === filterSide.value) && (!filterState.value || isOn(row) === (filterState.value === 'on')),
-  ),
-)
+const bySide = (row: ProxyBaseConfig) => !filterSide.value || row.side === filterSide.value
+const byState = (row: ProxyBaseConfig) => !filterState.value || isOn(row) === (filterState.value === 'on')
+const byCore = (row: ProxyBaseConfig) => !filterCore.value || row.core === filterCore.value
+const filtered = computed(() => searched.value.filter((row) => bySide(row) && byState(row) && byCore(row)))
 
 /** The sides in the server's order, then any other side the list has. */
 const sideOrder = computed(() => [...new Set([...(meta.value?.sides ?? []), ...configs.value.map((r) => r.side).filter(Boolean)])] as string[])
 /** Each control counts what the other filters leave, so a number is what a tap on it would show. */
 const sideSegments = computed(() => {
-  const base = searched.value.filter((row) => !filterState.value || isOn(row) === (filterState.value === 'on'))
+  const base = searched.value.filter((row) => byState(row) && byCore(row))
   return [
     { id: ALL, label: t('baseConfig.all'), count: base.length },
     ...sideOrder.value.map((side) => ({ id: side, label: sideLabel(side), count: base.filter((r) => r.side === side).length })),
   ]
 })
 const stateSegments = computed(() => {
-  const base = searched.value.filter((row) => !filterSide.value || row.side === filterSide.value)
+  const base = searched.value.filter((row) => bySide(row) && byCore(row))
   return [
     { id: ALL, label: t('baseConfig.all'), count: base.length },
     { id: 'on', label: t('baseConfig.on'), count: base.filter(isOn).length },
     { id: 'off', label: t('baseConfig.off'), count: base.filter((r) => !isOn(r)).length },
   ]
+})
+
+/** The cores that have configs under the other filters (and the chosen one), the busiest first, then by name. */
+const corePills = computed(() => {
+  const base = searched.value.filter((row) => bySide(row) && byState(row))
+  const counts = new Map<string, number>()
+  for (const row of base) if (row.core) counts.set(row.core, (counts.get(row.core) ?? 0) + 1)
+  if (filterCore.value && !counts.has(filterCore.value)) counts.set(filterCore.value, 0)
+  const ids = [...counts.keys()].sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0) || coreName(a).localeCompare(coreName(b)))
+  return [
+    { id: ALL, label: t('baseConfig.allCores'), color: 'var(--p-primary-color)', count: base.length, active: !filterCore.value },
+    ...ids.map((id) => ({ id, label: coreName(id), color: protoColor(id), count: counts.get(id) ?? 0, active: filterCore.value === id })),
+  ]
+})
+/* the chosen pill scrolls into view in its row (narrow screens) */
+const coresEl = ref<HTMLElement | null>(null)
+watch(filterCore, async (id) => {
+  await nextTick()
+  coresEl.value?.querySelector<HTMLElement>(`[data-core="${CSS.escape(id ?? ALL)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
 })
 
 /** One inset card per side, in the sides' order; a row sorted by core name inside it. */
@@ -413,6 +453,93 @@ onMounted(load)
 }
 .bc-bar__side {
   flex: 1 1 16rem;
+}
+
+/* ---------- core pills ---------- */
+.bc-cores {
+  display: flex;
+  gap: 0.4rem;
+  margin-inline: -0.65rem;
+  padding-inline: 0.65rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 0.65rem, #000 calc(100% - 0.65rem), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 0.65rem, #000 calc(100% - 0.65rem), transparent);
+}
+.bc-cores::-webkit-scrollbar {
+  display: none;
+}
+.bc-core {
+  --bc-pill: var(--p-primary-color);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 1.9rem;
+  padding-inline: 0.65rem 0.4rem;
+  border: 0;
+  border-radius: 999px;
+  scroll-snap-align: center;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--p-text-color);
+  background: color-mix(in srgb, var(--p-text-color) 6%, transparent);
+  cursor: pointer;
+  transition:
+    background-color 0.3s var(--bc-ease),
+    color 0.3s var(--bc-ease),
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.3s var(--bc-ease);
+}
+.bc-core__dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--bc-pill);
+}
+.bc-core:hover {
+  background: color-mix(in srgb, var(--bc-pill) 12%, transparent);
+}
+.bc-core:active {
+  transform: scale(0.95);
+}
+.bc-core:focus-visible {
+  outline: 2px solid var(--bc-pill);
+  outline-offset: 2px;
+}
+.bc-core__count {
+  min-width: 1.3rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--p-text-muted-color);
+  background: color-mix(in srgb, var(--p-text-color) 7%, transparent);
+}
+.bc-core.is-active {
+  color: #fff;
+  background: var(--bc-pill);
+  box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--bc-pill) 70%, transparent);
+}
+.bc-core.is-active .bc-core__dot {
+  background: #fff;
+}
+.bc-core.is-active .bc-core__count {
+  color: #fff;
+  background: rgb(255 255 255 / 22%);
+}
+/* wide screens: the pills all fit, so they wrap instead of scrolling */
+@media (min-width: 992px) {
+  .bc-cores {
+    flex-wrap: wrap;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
 }
 .bc-search {
   flex: 1;
@@ -948,7 +1075,8 @@ html[dir='rtl'] .bc-switch input:checked + .bc-switch__track .bc-switch__knob {
   .bc-search,
   .bc-row__chev,
   .bc-switch__track,
-  .bc-switch__knob {
+  .bc-switch__knob,
+  .bc-core {
     transition: none;
   }
 }
