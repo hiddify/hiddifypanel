@@ -14,6 +14,7 @@
         <label class="bc-search">
           <BcGlyph name="search" :size="17" class="bc-search__icon" />
           <input
+            ref="searchEl"
             v-model="query"
             type="search"
             class="bc-search__input"
@@ -24,7 +25,7 @@
             spellcheck="false"
           />
           <Transition name="bc-fade">
-            <button v-if="query" type="button" class="bc-search__clear" :aria-label="t('baseConfig.clearSearch')" @click="query = ''">
+            <button v-if="query" type="button" class="bc-search__clear" :aria-label="t('baseConfig.clearSearch')" @click="clearSearch">
               <BcGlyph name="close" :size="12" />
             </button>
           </Transition>
@@ -35,7 +36,8 @@
           :class="{ 'is-spinning': loading }"
           :aria-label="t('baseConfig.refresh')"
           :title="t('baseConfig.refresh')"
-          @click="load"
+          :aria-disabled="loading"
+          @click="!loading && load()"
         >
           <BcGlyph name="refresh" :size="18" />
         </button>
@@ -46,15 +48,14 @@
       </div>
 
       <!-- core: coloured pills (the old list's core filter) -->
-      <div ref="coresEl" class="bc-cores" role="tablist" :aria-label="t('baseConfig.core')">
+      <div ref="coresEl" class="bc-cores" role="group" :aria-label="t('baseConfig.core')">
         <button
           v-for="pill in corePills"
           :key="pill.id"
           type="button"
-          role="tab"
           class="bc-core"
           :class="{ 'is-active': pill.active }"
-          :aria-selected="pill.active"
+          :aria-pressed="pill.active"
           :data-core="pill.id"
           :style="{ '--bc-pill': pill.color }"
           @click="filterCore = pill.id === ALL ? null : pill.id"
@@ -122,7 +123,9 @@
                   type="checkbox"
                   role="switch"
                   :checked="row.enable !== false"
-                  :disabled="row.is_builtin || busy.has(row.id ?? -1)"
+                  @click="busy.has(row.id ?? -1) && $event.preventDefault()"
+                  :disabled="row.is_builtin"
+                  :aria-disabled="busy.has(row.id ?? -1) || undefined"
                   :aria-label="t('baseConfig.enableLabel', { name: row.name })"
                   @change="toggleEnable(row, ($event.target as HTMLInputElement).checked)"
                 />
@@ -142,6 +145,7 @@
                 v-if="!row.is_builtin"
                 type="button"
                 class="bc-act bc-act--danger"
+                :disabled="busy.has(row.id ?? -1)"
                 :aria-label="`${t('common.delete')}: ${row.name}`"
                 :title="t('common.delete')"
                 @click="confirmDelete(row)"
@@ -208,6 +212,8 @@ const filterCore = ref<string | null>(null)
   }
 }
 useHashState({ q: query, side: filterSide, state: filterState, core: filterCore })
+// a state from a hand-made link (#state=yes): no filter
+if (filterState.value !== null && filterState.value !== 'on' && filterState.value !== 'off') filterState.value = null
 
 const sideChoice = computed({ get: () => filterSide.value ?? ALL, set: (v: string) => (filterSide.value = v === ALL ? null : v) })
 const stateChoice = computed({
@@ -215,6 +221,12 @@ const stateChoice = computed({
   set: (v: string) => (filterState.value = v === 'on' || v === 'off' ? v : null),
 })
 
+const searchEl = ref<HTMLInputElement | null>(null)
+/** Clearing the search keeps the keyboard in the field (the clear button itself goes away). */
+function clearSearch() {
+  query.value = ''
+  searchEl.value?.focus()
+}
 const filtersActive = computed(() => Boolean(query.value.trim() || filterSide.value || filterState.value || filterCore.value))
 function resetFilters() {
   query.value = ''
@@ -304,39 +316,59 @@ const sections = computed(() =>
     .filter((s) => s.rows.length),
 )
 
+/** Each load gets a number: the answer of an older one (a quick second Reload) is dropped. */
+let loadGen = 0
 async function load() {
+  const gen = ++loadGen
   loading.value = true
   loadFailed.value = false
   try {
-    const [m, list] = await Promise.all([proxyBaseConfigsApi.meta(), proxyBaseConfigsApi.list()])
+    // meta first: the server adds new built-in configs there, so the list after it has them
+    const m = await proxyBaseConfigsApi.meta()
+    const list = await proxyBaseConfigsApi.list()
+    if (gen !== loadGen) return
     meta.value = m
     configs.value = list
+    // a side from an old or hand-made link that the list does not have: no filter
+    if (filterSide.value && !sideOrder.value.includes(filterSide.value)) filterSide.value = null
   } catch {
+    if (gen !== loadGen) return
     loadFailed.value = true
     toast.add({ severity: 'error', summary: t('common.loadFailed'), life: 5000 })
   } finally {
-    loading.value = false
+    if (gen === loadGen) loading.value = false
   }
 }
 
 /** Rows waiting for a request (switch, duplicate): their controls wait, so a double tap does one thing. */
 const busy = reactive(new Set<number>())
+/** Sets `enable` on the row with this id in the list shown now (a reload may have replaced the row object). */
+function setEnable(id: number, enable: boolean | undefined) {
+  const current = configs.value.find((r) => r.id === id)
+  if (current) current.enable = enable
+}
 async function toggleEnable(row: ProxyBaseConfig, enable: boolean) {
-  if (!row.id || busy.has(row.id)) return
-  busy.add(row.id)
+  const id = row.id
+  if (!id) return
+  if (busy.has(id)) {
+    // still saving the last change: the switch stays where the saved state is
+    setEnable(id, row.enable)
+    return
+  }
+  busy.add(id)
   const before = row.enable
-  row.enable = enable
+  setEnable(id, enable)
   try {
     // the state the server kept (it may refuse, e.g. a built-in base stays on)
-    const saved = await proxyBaseConfigsApi.enable(row.id, enable)
-    row.enable = saved.enable
+    const saved = await proxyBaseConfigsApi.enable(id, enable)
+    setEnable(id, saved.enable)
     if (saved.enable !== enable) toast.add({ severity: 'warn', summary: t('baseConfig.toggleFailed', { name: row.name }), life: 5000 })
   } catch {
     // the switch goes back: the server kept the old state
-    row.enable = before
+    setEnable(id, before)
     toast.add({ severity: 'error', summary: t('baseConfig.toggleFailed', { name: row.name }), life: 5000 })
   } finally {
-    busy.delete(row.id)
+    busy.delete(id)
   }
 }
 
@@ -361,10 +393,18 @@ function confirmDelete(row: ProxyBaseConfig) {
     acceptLabel: t('common.delete'),
     rejectLabel: t('common.cancel'),
     accept: async () => {
-      if (!row.id) return
-      await proxyBaseConfigsApi.delete(row.id)
-      toast.add({ severity: 'success', summary: t('common.deleted'), life: 3000 })
-      await load()
+      const id = row.id
+      if (!id || busy.has(id)) return
+      busy.add(id)
+      try {
+        await proxyBaseConfigsApi.delete(id)
+        toast.add({ severity: 'success', summary: t('common.deleted'), life: 3000 })
+        await load()
+      } catch {
+        toast.add({ severity: 'error', summary: t('baseConfig.deleteFailed', { name: row.name }), life: 5000 })
+      } finally {
+        busy.delete(id)
+      }
     },
   })
 }
@@ -617,6 +657,9 @@ onMounted(load)
 }
 .bc-round:active {
   transform: scale(0.9);
+}
+.bc-round[aria-disabled='true'] {
+  cursor: progress;
 }
 .bc-round.is-spinning :deep(svg) {
   animation: bc-spin 0.9s linear infinite;
@@ -880,7 +923,8 @@ html[dir='rtl'] .bc-switch input:checked + .bc-switch__track .bc-switch__knob {
   outline: 2px solid var(--p-primary-color);
   outline-offset: 2px;
 }
-.bc-switch input:disabled + .bc-switch__track {
+.bc-switch input:disabled + .bc-switch__track,
+.bc-switch input[aria-disabled='true'] + .bc-switch__track {
   opacity: 0.6;
 }
 /* a built-in base: on and fixed, like a greyed iOS switch */

@@ -949,6 +949,7 @@
             "title": "Backup & Restore"
         },
         "baseConfig": {
+            "deleteFailed": "Could not delete {name}",
             "allCores": "All Cores",
             "builtinAlwaysOn": "Built-in base configs are always on",
             "all": "All",
@@ -971,7 +972,7 @@
                 "server": "What the server itself runs"
             },
             "builtinDefaultHint": "Built-in base config synced from catalog. Enable custom content to edit it.",
-            "builtinReadOnly": "Built-in base config — only name and enabled state can be changed. Duplicate to edit fully.",
+            "builtinReadOnly": "Built-in base config — always on; only the name can be changed. Duplicate to edit fully.",
             "content": "Full Config",
             "core": "Core",
             "description": "Description",

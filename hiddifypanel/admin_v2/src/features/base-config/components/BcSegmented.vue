@@ -9,6 +9,8 @@ const props = defineProps<{ options: { id: string; label: string; count?: number
 const model = defineModel<string>({ required: true })
 
 const trackEl = ref<HTMLElement | null>(null)
+/** The option in the Tab order: the chosen one, or the first when the value is none of them. */
+const focusId = computed(() => (props.options.some((o) => o.id === model.value) ? model.value : props.options[0]?.id))
 const thumb = ref({ x: 0, w: 0 })
 const sliding = ref(false)
 function place(slide = false) {
@@ -66,17 +68,17 @@ function onKey(event: KeyboardEvent) {
 
 <template>
   <div class="bc-seg-scroll">
-    <div ref="trackEl" class="bc-seg" role="tablist" :aria-label="label" @keydown="onKey">
+    <div ref="trackEl" class="bc-seg" role="radiogroup" :aria-label="label" @keydown="onKey">
       <span class="bc-seg__thumb" :class="{ 'is-sliding': sliding }" :style="thumbStyle" aria-hidden="true" />
       <button
         v-for="opt in options"
         :key="opt.id"
         type="button"
-        role="tab"
+        role="radio"
         class="bc-seg__opt"
         :class="{ 'is-active': opt.id === model }"
-        :aria-selected="opt.id === model"
-        :tabindex="opt.id === model ? 0 : -1"
+        :aria-checked="opt.id === model"
+        :tabindex="opt.id === focusId ? 0 : -1"
         :data-seg="opt.id"
         @click="choose(opt.id)"
       >
