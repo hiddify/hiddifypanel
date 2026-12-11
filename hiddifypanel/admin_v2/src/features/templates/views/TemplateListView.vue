@@ -1,9 +1,11 @@
 <template>
   <div class="tp-head">
     <PageHeader :title="t('template.listTitle')" :subtitle="t('template.subtitle')" />
-    <RouterLink :to="{ name: 'template-new' }" class="tp-new">
-      <TplGlyph name="plus" :size="18" />
-      <span>{{ t('template.new') }}</span>
+    <RouterLink v-slot="{ href }" :to="{ name: 'template-new' }" custom>
+      <a :href="href" class="tp-new" @click="onLinkClick($event, 'new')">
+        <TplGlyph name="plus" :size="18" />
+        <span>{{ t('template.new') }}</span>
+      </a>
     </RouterLink>
   </div>
 
@@ -104,7 +106,8 @@
 
     <TransitionGroup v-else-if="shown.length" tag="ul" ref="listEl" name="tp-list" class="tp-card" :class="{ 'is-settling': settling }" :style="{ minHeight: listMinH ? `${listMinH}px` : undefined }" :css="animateRows">
       <li v-for="tpl in shown" :key="tpl.id ?? tpl.slug" class="tp-row" :style="{ '--tp-accent': coreColor(tpl.core) }">
-        <RouterLink :to="{ name: 'template-edit', params: { id: tpl.id } }" class="tp-row__main">
+        <RouterLink v-slot="{ href }" :to="{ name: 'template-edit', params: { id: tpl.id } }" custom>
+        <a :href="href" class="tp-row__main" @click="onLinkClick($event, tpl.id)">
           <span class="tp-tile"><TplGlyph :name="categoryIcon(tpl.category)" :size="19" /></span>
           <span class="tp-row__text">
             <span class="tp-row__title">{{ tpl.description || tpl.name || tpl.slug }}</span>
@@ -116,6 +119,7 @@
             </span>
           </span>
           <TplGlyph name="chevron" :size="16" class="tp-row__chev" />
+        </a>
         </RouterLink>
         <div class="tp-row__actions">
           <button
@@ -150,6 +154,16 @@
       <TablePager :first="page * rows" :rows="rows" :total-records="filtered.length" :options="ROW_OPTIONS" @page="goTo" @rows="setRows" />
     </div>
   </div>
+
+  <TemplateEditorSheet
+    v-if="sheetShownId"
+    :id="sheetShownId"
+    :open="sheetOpen"
+    @close="closeSheet"
+    @closed="onSheetClosed"
+    @open="onSheetOpenOther"
+    @changed="sheetChanged = true"
+  />
 </template>
 
 <script setup lang="ts">
@@ -158,7 +172,7 @@ import ListNoMatch from '@/shared/components/ListNoMatch.vue'
 import { useHashState } from '@/shared/composables/useHashState'
 import { type ComponentPublicInstance, computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { coreName, templateCategoryName } from '@/shared/utils/protocols'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useDangerConfirm } from '@/shared/composables/useDangerConfirm'
 import { useToast } from 'primevue/usetoast'
@@ -167,10 +181,12 @@ import { protoColor, templateCategoryColor } from '@/shared/utils/proto-color'
 import PageHeader from '@/shared/components/PageHeader.vue'
 import SysBadge from '@/shared/components/SysBadge.vue'
 import TplGlyph from '../components/TplGlyph.vue'
+import TemplateEditorSheet from '../components/TemplateEditorSheet.vue'
 import { customProxiesApi, proxyTemplatesApi, type ProxyTemplate } from '@/core/api/generated'
 
 const { t, te } = useI18n()
 const router = useRouter()
+const route = useRoute()
 const dangerConfirm = useDangerConfirm()
 const toast = useToast()
 
@@ -584,7 +600,8 @@ async function duplicate(tpl: ProxyTemplate) {
   try {
     const copy = await proxyTemplatesApi.duplicate(tpl.id)
     toast.add({ severity: 'success', summary: t('common.duplicate'), life: 3000 })
-    await router.push({ name: 'template-edit', params: { id: String(copy.id) } })
+    void load()
+    openSheet(Number(copy.id))
   } catch {
     toast.add({ severity: 'error', summary: t('template.duplicateFailed'), life: 5000 })
   } finally {
@@ -605,6 +622,64 @@ function confirmDelete(tpl: ProxyTemplate) {
       await load()
     },
   })
+}
+
+/*
+ * The editor sheet. The open template is in the URL (?edit=<id>, or "new"): a refresh or a shared link opens it, and
+ * the browser's / phone's Back closes it. Opening pushes one history entry; moving to another template inside the
+ * sheet (a duplicate, a first save) replaces it, so one Back always returns to the list.
+ */
+const sheetQueryId = computed(() => (typeof route.query.edit === 'string' && route.query.edit ? route.query.edit : null))
+const sheetShownId = ref<string | null>(null)
+const sheetOpen = ref(false)
+const sheetChanged = ref(false)
+let pushedSheet = false
+watch(
+  sheetQueryId,
+  (id) => {
+    if (id) {
+      sheetShownId.value = id
+      sheetOpen.value = true
+    } else {
+      sheetOpen.value = false
+    }
+  },
+  { immediate: true },
+)
+const withEdit = (id: string | null) => {
+  const query = { ...route.query }
+  if (id) query.edit = id
+  else delete query.edit
+  // the filters live in the hash (written outside the router): keep them
+  return { query, hash: window.location.hash }
+}
+function openSheet(id: number | 'new') {
+  pushedSheet = true
+  void router.push(withEdit(String(id)))
+}
+/** A plain click opens the sheet; Ctrl/⌘/Shift-click or a middle click keeps the link's own behaviour (a new tab). */
+function onLinkClick(event: MouseEvent, id: number | 'new' | undefined) {
+  if (id === undefined || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  openSheet(id)
+}
+function onSheetOpenOther(id: number) {
+  void router.replace(withEdit(String(id)))
+}
+function closeSheet() {
+  if (pushedSheet && window.history.state?.back) {
+    pushedSheet = false
+    router.back()
+  } else {
+    void router.replace(withEdit(null))
+  }
+}
+function onSheetClosed() {
+  sheetShownId.value = null
+  if (sheetChanged.value) {
+    sheetChanged.value = false
+    void load()
+  }
 }
 
 onMounted(load)

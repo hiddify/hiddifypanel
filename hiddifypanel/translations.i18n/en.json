@@ -4219,6 +4219,15 @@
             "stepUsers": "See your users and their usage"
         },
         "template": {
+            "close": "Close",
+            "details": "Details",
+            "discard": "Discard",
+            "discardMessage": "Your changes to this template are not saved yet.",
+            "discardTitle": "Discard Changes?",
+            "editTitle": "Edit Template",
+            "keepEditing": "Keep Editing",
+            "saveFailed": "Could not save the template",
+            "unsaved": "Not Saved",
             "allCategories": "All",
             "allCores": "All Cores",
             "clearSearch": "Clear Search",

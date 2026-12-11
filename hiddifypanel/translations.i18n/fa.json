@@ -4221,6 +4221,15 @@
             "stepUsers": "کاربران و مصرف آن‌ها را ببینید"
         },
         "template": {
+            "close": "بستن",
+            "details": "جزئیات",
+            "discard": "کنار گذاشتن",
+            "discardMessage": "تغییرهای این قالب هنوز ذخیره نشده‌اند.",
+            "discardTitle": "تغییرها کنار گذاشته شوند؟",
+            "editTitle": "ویرایش قالب",
+            "keepEditing": "ادامهٔ ویرایش",
+            "saveFailed": "ذخیرهٔ قالب انجام نشد",
+            "unsaved": "ذخیره نشده",
             "allCategories": "همه",
             "allCores": "همهٔ هسته‌ها",
             "clearSearch": "پاک کردن جستجو",
