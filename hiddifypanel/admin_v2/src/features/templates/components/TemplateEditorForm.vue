@@ -31,7 +31,11 @@
         <h3 class="tef-label">{{ t('template.content') }}</h3>
         <div class="tef-card tef-card--editor">
           <!-- until the host is ready for the heavy code editor (the sheet: after its opening glide), a light read-only view -->
-          <pre v-if="!editorReady" class="tef-pre" dir="ltr">{{ effectiveTemplateText }}</pre>
+          <div v-if="!editorReady" class="tef-pre-wrap">
+            <!-- the code editor's toolbar takes this much room: the text below starts where the editor's will -->
+            <span class="tef-pre-bar" aria-hidden="true" />
+            <pre class="tef-pre" dir="ltr" :style="{ minHeight: preMinHeight }">{{ effectiveTemplateText }}</pre>
+          </div>
           <TemplatedEditor
             v-else
             class="tef-editor-in"
@@ -174,6 +178,8 @@ const loaded = ref(false)
 
 const editorRows = computed(() => (props.fill ? 30 : 20))
 const editorHeight = computed(() => (props.fill ? 'max(360px, calc(100cqh - 6rem))' : '480px'))
+/** The plain-text view's minimum height: the same as the code editor that replaces it (JSON: its height; text: rows). */
+const preMinHeight = computed(() => (usesJsonTemplate(form.core) ? editorHeight.value : `${Math.max(editorRows.value, 4) * 1.35}rem`))
 
 const effectiveTemplateText = computed(() => effectiveTemplateContent(form, ''))
 
@@ -470,23 +476,29 @@ defineExpose({ form, isNew, isBuiltin, saving, duplicating, loaded, dirty, save,
   padding: 0.6rem;
   min-width: 0;
 }
-/* the content as plain text until the code editor is built, then the editor fades in */
+/*
+ * The content as plain text until the code editor is built, set like it (Monaco's font, 19 px lines, its 52 px
+ * line-number gutter, wrapped lines, the toolbar's room above): the swap does not change the page's height.
+ */
+.tef-pre-wrap {
+  display: flex;
+  flex-direction: column;
+}
+.tef-pre-bar {
+  flex: none;
+  height: 34px;
+  margin-bottom: 4.6px;
+}
 .tef-pre {
   margin: 0;
-  min-height: 18rem;
-  max-height: 70vh;
-  overflow: hidden;
-  padding: 0.55rem 0.75rem 0.55rem 3.4rem;
-  font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 13px;
+  padding: 0 14px 0 52px;
+  font-family: 'Droid Sans Mono', 'monospace', monospace;
+  font-size: 14px;
   line-height: 19px;
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   color: var(--p-text-color);
   text-align: left;
-}
-.tef--fill .tef-pre {
-  min-height: max(18rem, calc(100cqh - 6rem));
-  max-height: max(18rem, calc(100cqh - 6rem));
 }
 .tef-editor-in {
   animation: tef-in 0.25s ease;
