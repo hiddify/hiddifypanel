@@ -6,12 +6,35 @@
       <span>{{ form.builtin_override ? t('template.builtinReadOnly') : t('template.builtinDefaultHint') }}</span>
     </div>
 
-    <div class="tef-grid">
+    <!-- until the template is here: a quiet placeholder (the editor and side panel are built for its own core) -->
+    <div v-if="!loaded" class="tef-grid" aria-busy="true">
+      <section class="tef-content">
+        <span class="tef-skel tef-skel--label" />
+        <div class="tef-card tef-card--editor tef-skel-editor">
+          <span v-for="n in 9" :key="n" class="tef-skel tef-skel--line" :style="{ width: `${[72, 55, 80, 40, 66, 90, 35, 60, 48][n - 1]}%` }" />
+        </div>
+      </section>
+      <aside class="tef-aside">
+        <span class="tef-skel tef-skel--label" />
+        <div class="tef-card tef-fields">
+          <div v-for="n in 4" :key="n" class="tef-field">
+            <span class="tef-skel tef-skel--small" />
+            <span class="tef-skel tef-skel--input" />
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div v-else class="tef-grid tef-grid--ready">
       <!-- the content: the big editor -->
       <section class="tef-content" :aria-label="t('template.content')">
         <h3 class="tef-label">{{ t('template.content') }}</h3>
         <div class="tef-card tef-card--editor">
+          <!-- until the host is ready for the heavy code editor (the sheet: after its opening glide), a light read-only view -->
+          <pre v-if="!editorReady" class="tef-pre" dir="ltr">{{ effectiveTemplateText }}</pre>
           <TemplatedEditor
+            v-else
+            class="tef-editor-in"
             v-model="editorContent"
             :variant="usesJsonTemplate(form.core) ? 'json' : 'plain'"
             :height="usesJsonTemplate(form.core) ? editorHeight : undefined"
@@ -111,7 +134,8 @@ import {
   templateSlugPrefix,
 } from '@/shared/utils/template-slug'
 import { usesJsonTemplate } from '@/shared/utils/core-template'
-import { customProxiesApi, proxyTemplatesApi, type ProxyTemplate } from '@/core/api/generated'
+import { proxyTemplatesApi, type ProxyTemplate } from '@/core/api/generated'
+import { templateDetail, templateMeta } from '../meta-cache'
 
 /**
  * A template's editor: its details (description, core, category, slug), its content and the templates it can
@@ -124,8 +148,13 @@ const props = withDefaults(
     id?: string
     /** Fill the host's height (the sheet): the editor grows instead of a fixed number of rows. */
     fill?: boolean
+    /**
+     * Build the code editor (Monaco: a quarter of a second of work). The sheet sets it once its opening glide ended,
+     * so the glide stays smooth; until then the content shows as plain text.
+     */
+    editorReady?: boolean
   }>(),
-  { id: undefined, fill: false },
+  { id: undefined, fill: false, editorReady: true },
 )
 const emit = defineEmits<{
   /** Show this template instead (a new copy, or the template just created). `replace`: the old one is gone. */
@@ -238,14 +267,13 @@ async function load() {
   const gen = ++loadGen
   loaded.value = false
   try {
-    const meta = await customProxiesApi.meta()
+    // the options and the template at the same time
+    const [meta, data] = await Promise.all([templateMeta(), !isNew.value && props.id ? templateDetail(Number(props.id)) : null])
     if (gen !== loadGen) return
     coreOptions.value = [...meta.server_cores, ...meta.client_cores].filter((v, i, a) => a.indexOf(v) === i)
     categoryOptions.value = meta.template_categories
-    if (!isNew.value && props.id) {
+    if (data) {
       slugTouched.value = true
-      const data = await proxyTemplatesApi.get(Number(props.id))
-      if (gen !== loadGen) return
       Object.assign(form, data)
       if (data.builtin_content) {
         form.builtin_content = data.builtin_content
@@ -442,6 +470,93 @@ defineExpose({ form, isNew, isBuiltin, saving, duplicating, loaded, dirty, save,
   padding: 0.6rem;
   min-width: 0;
 }
+/* the content as plain text until the code editor is built, then the editor fades in */
+.tef-pre {
+  margin: 0;
+  min-height: 18rem;
+  max-height: 70vh;
+  overflow: hidden;
+  padding: 0.55rem 0.75rem 0.55rem 3.4rem;
+  font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 19px;
+  white-space: pre;
+  color: var(--p-text-color);
+  text-align: left;
+}
+.tef--fill .tef-pre {
+  min-height: max(18rem, calc(var(--tef-fill-h, 70vh) - 6rem));
+  max-height: max(18rem, calc(var(--tef-fill-h, 70vh) - 6rem));
+}
+.tef-editor-in {
+  animation: tef-in 0.25s ease;
+}
+
+/* ---------- the placeholder while loading ---------- */
+.tef-skel {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--p-text-color) 6%, transparent) 25%,
+    color-mix(in srgb, var(--p-text-color) 11%, transparent) 50%,
+    color-mix(in srgb, var(--p-text-color) 6%, transparent) 75%
+  );
+  background-size: 300% 100%;
+  animation: tef-shimmer 1.4s ease-in-out infinite;
+}
+.tef-skel--label {
+  width: 5rem;
+  height: 0.7rem;
+  margin: 0.15rem 0.35rem 0.6rem;
+}
+.tef-skel-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 1rem;
+  min-height: 18rem;
+}
+.tef--fill .tef-skel-editor {
+  min-height: max(18rem, calc(var(--tef-fill-h, 70vh) - 6rem));
+}
+.tef-skel--line {
+  height: 0.75rem;
+}
+.tef-skel--small {
+  width: 35%;
+  height: 0.65rem;
+}
+.tef-skel--input {
+  width: 100%;
+  height: 2.3rem;
+  border-radius: 10px;
+}
+@keyframes tef-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+/* the real content fades in over the placeholder's place */
+.tef-grid--ready {
+  animation: tef-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes tef-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tef-skel,
+  .tef-grid--ready,
+  .tef-editor-in {
+    animation: none;
+  }
+}
+
 /* the sheet: the content column takes the height it is given */
 .tef--fill .tef-grid {
   align-items: stretch;

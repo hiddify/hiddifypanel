@@ -1,6 +1,6 @@
 <template>
   <Teleport to="body">
-    <Transition name="tes" appear @after-leave="emit('closed')">
+    <Transition name="tes" appear @after-enter="entered = true" @after-leave="emit('closed')">
       <div v-if="open" class="tes-root" :class="{ 'is-phone': phone }" @keydown="onKey">
         <div class="tes-backdrop" aria-hidden="true" @click="requestClose" />
         <section
@@ -56,7 +56,7 @@
           </header>
 
           <div ref="body" class="tes-body">
-            <TemplateEditorForm ref="editor" :id="id" fill @open="(n: number, replace: boolean) => emit('open', n, replace)" @changed="emit('changed')" />
+            <TemplateEditorForm ref="editor" :id="id" fill :editor-ready="entered" @open="(n: number, replace: boolean) => emit('open', n, replace)" @changed="emit('changed')" />
           </div>
         </section>
       </div>
@@ -91,6 +91,8 @@ const { t, te } = useI18n()
 const dangerConfirm = useDangerConfirm()
 
 const editor = ref<InstanceType<typeof TemplateEditorForm> | null>(null)
+/** The opening glide ended: the heavy code editor may be built now (see TemplateEditorForm's editorReady). */
+const entered = ref(false)
 const panel = ref<HTMLElement | null>(null)
 const body = ref<HTMLElement | null>(null)
 const titleId = `tes-title-${Math.random().toString(36).slice(2, 8)}`
@@ -169,6 +171,8 @@ watch(
   () => props.open,
   async (isOpen) => {
     lockPage(isOpen)
+    if (!isOpen) entered.value = false
+    else if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) entered.value = true
     if (isOpen) {
       lastFocus = document.activeElement as HTMLElement | null
       await nextTick()

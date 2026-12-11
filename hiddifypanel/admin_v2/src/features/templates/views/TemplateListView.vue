@@ -37,7 +37,7 @@
           :class="{ 'is-spinning': loading }"
           :aria-label="t('template.refresh')"
           :title="t('template.refresh')"
-          @click="load"
+          @click="load(true)"
         >
           <TplGlyph name="refresh" :size="18" />
         </button>
@@ -90,7 +90,7 @@
 
     <div v-if="loadFailed" class="tp-notice" role="alert">
       <span>{{ t('common.loadFailed') }}</span>
-      <button type="button" class="tp-notice__btn" :disabled="loading" @click="load">{{ t('common.retry') }}</button>
+      <button type="button" class="tp-notice__btn" :disabled="loading" @click="load(true)">{{ t('common.retry') }}</button>
     </div>
 
     <!-- first load: placeholder rows in the shape of the list -->
@@ -107,7 +107,14 @@
     <TransitionGroup v-else-if="shown.length" tag="ul" ref="listEl" name="tp-list" class="tp-card" :class="{ 'is-settling': settling }" :style="{ minHeight: listMinH ? `${listMinH}px` : undefined }" :css="animateRows">
       <li v-for="tpl in shown" :key="tpl.id ?? tpl.slug" class="tp-row" :style="{ '--tp-accent': coreColor(tpl.core) }">
         <RouterLink v-slot="{ href }" :to="{ name: 'template-edit', params: { id: tpl.id } }" custom>
-        <a :href="href" class="tp-row__main" @click="onLinkClick($event, tpl.id)">
+        <a
+          :href="href"
+          class="tp-row__main"
+          @click="onLinkClick($event, tpl.id)"
+          @pointerenter="tpl.id && prefetchTemplate(tpl.id)"
+          @pointerdown="tpl.id && prefetchTemplate(tpl.id)"
+          @focus="tpl.id && prefetchTemplate(tpl.id)"
+        >
           <span class="tp-tile"><TplGlyph :name="categoryIcon(tpl.category)" :size="19" /></span>
           <span class="tp-row__text">
             <span class="tp-row__title">{{ tpl.description || tpl.name || tpl.slug }}</span>
@@ -182,7 +189,8 @@ import PageHeader from '@/shared/components/PageHeader.vue'
 import SysBadge from '@/shared/components/SysBadge.vue'
 import TplGlyph from '../components/TplGlyph.vue'
 import TemplateEditorSheet from '../components/TemplateEditorSheet.vue'
-import { customProxiesApi, proxyTemplatesApi, type ProxyTemplate } from '@/core/api/generated'
+import { proxyTemplatesApi, type ProxyTemplate } from '@/core/api/generated'
+import { prefetchTemplate, templateMeta } from '../meta-cache'
 
 const { t, te } = useI18n()
 const router = useRouter()
@@ -572,11 +580,12 @@ function setRows(n: number) {
 }
 const shown = computed(() => filtered.value.slice(page.value * rows.value, (page.value + 1) * rows.value))
 
-async function load() {
+/** `fresh`: ask for the cores and categories again too (the Reload button). */
+async function load(fresh = false) {
   loading.value = true
   loadFailed.value = false
   try {
-    const [meta, list] = await Promise.all([customProxiesApi.meta(), proxyTemplatesApi.list()])
+    const [meta, list] = await Promise.all([templateMeta(fresh), proxyTemplatesApi.list()])
     coreOptions.value = [...new Set([...meta.server_cores, ...meta.client_cores])]
     categoryOptions.value = meta.template_categories ?? []
     // a new list (reload, after a delete): no glide or held height from the old one
@@ -681,6 +690,17 @@ function onSheetClosed() {
     void load()
   }
 }
+
+/*
+ * The editor sheet's code editor (Monaco) is large: fetch it while the list is idle, so the first template opened
+ * shows its content at once instead of after a second.
+ */
+onMounted(() => {
+  const warm = () => void import('@/shared/monaco/setup').then((m) => m.ensureMonaco()).catch(() => {})
+  const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback
+  if (idle) idle(warm, { timeout: 3000 })
+  else setTimeout(warm, 1500)
+})
 
 onMounted(load)
 </script>
