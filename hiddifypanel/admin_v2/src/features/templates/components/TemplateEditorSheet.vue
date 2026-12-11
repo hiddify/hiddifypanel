@@ -1,7 +1,7 @@
 <template>
   <Teleport to="body">
     <Transition name="tes" appear @after-enter="entered = true" @after-leave="emit('closed')">
-      <div v-if="open" class="tes-root" :class="{ 'is-phone': phone }" @keydown="onKey">
+      <div v-if="open" class="tes-root" :class="{ 'is-phone': phone }">
         <div class="tes-backdrop" aria-hidden="true" @click="requestClose" />
         <section
           ref="panel"
@@ -123,18 +123,28 @@ function requestClose() {
   })
 }
 
-/* --- the keyboard: Esc, Ctrl/⌘+S, Tab kept inside --- */
+/*
+ * --- the keyboard: Esc, Ctrl/⌘+S, Tab kept inside ---
+ * Listened to on the whole document while the sheet is open: the focused field can vanish (another template loads
+ * into the sheet after a duplicate or a first save), and the keys must still work then.
+ */
 function focusables(): HTMLElement[] {
   return [...(panel.value?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]') ?? [])].filter(
     (el) => el.getClientRects().length,
   )
 }
 function onKey(event: KeyboardEvent) {
+  if (!props.open) return
+  // the focus fell out of the sheet (its field went away): back to the sheet first
+  if (panel.value && !panel.value.contains(document.activeElement) && !document.activeElement?.closest('.p-confirmdialog, .p-select-overlay, .p-dialog, .p-toast')) {
+    panel.value.focus({ preventScroll: true })
+  }
   // a PrimeVue overlay (a Select's list, the confirm dialog) handles its own Esc
-  if (event.key === 'Escape' && !document.querySelector('.p-select-overlay, .p-confirmdialog, .p-dialog-mask')) {
+  // an Esc the code editor used (closing its suggestions, its find box) is not for the sheet
+  if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('.p-select-overlay, .p-confirmdialog, .p-dialog-mask')) {
     event.preventDefault()
     // this Esc must not reach the confirm dialog it may open (it would close it at once)
-    event.stopPropagation()
+    event.stopImmediatePropagation()
     setTimeout(requestClose)
   } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
     event.preventDefault()
@@ -191,6 +201,7 @@ watch(
 /* the height the editor can fill: the body's own height */
 let bodyObserver: ResizeObserver | undefined
 onMounted(() => {
+  document.addEventListener('keydown', onKey)
   phoneQuery.addEventListener('change', onPhoneChange)
   bodyObserver = new ResizeObserver(() => {
     if (body.value) body.value.style.setProperty('--tef-fill-h', `${body.value.clientHeight}px`)
@@ -201,6 +212,7 @@ onMounted(() => {
   }, { immediate: true })
 })
 onBeforeUnmount(() => {
+  document.removeEventListener('keydown', onKey)
   phoneQuery.removeEventListener('change', onPhoneChange)
   bodyObserver?.disconnect()
   lockPage(false)
