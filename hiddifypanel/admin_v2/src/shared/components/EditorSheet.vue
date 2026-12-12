@@ -57,7 +57,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useConfirm } from 'primevue/useconfirm'
+import { useDiscardConfirm } from '@/shared/composables/useDiscardConfirm'
 import { onBackStep } from '@/core/layout/sakai/composables/useBackOpensMenu'
 
 /**
@@ -91,7 +91,7 @@ const emit = defineEmits<{
   save: []
 }>()
 const { t } = useI18n()
-const confirm = useConfirm()
+const discardConfirm = useDiscardConfirm()
 
 /** The opening glide ended: a heavy code editor may be built now (the default slot gets it as `entered`). */
 const entered = ref(false)
@@ -106,26 +106,7 @@ const onPhoneChange = () => (phone.value = phoneQuery.matches)
 
 /** True when the changes may go: nothing unsaved, or the user chose Discard (Keep Editing, Esc or a tap outside: no). */
 function askDiscard(): Promise<boolean> {
-  if (!props.dirty) return Promise.resolve(true)
-  return new Promise((resolve) => {
-    let answered = false
-    const answer = (ok: boolean) => {
-      if (answered) return
-      answered = true
-      resolve(ok)
-    }
-    confirm.require({
-      header: t('editorSheet.discardTitle'),
-      message: props.discardMessage,
-      icon: 'pi pi-exclamation-triangle',
-      defaultFocus: 'reject',
-      rejectProps: { label: t('editorSheet.keepEditing'), severity: 'secondary', outlined: true },
-      acceptProps: { label: t('editorSheet.discard'), severity: 'danger' },
-      accept: () => answer(true),
-      reject: () => answer(false),
-      onHide: () => answer(false),
-    })
-  })
+  return props.dirty ? discardConfirm(props.discardMessage) : Promise.resolve(true)
 }
 /** Closes, asking first when there are unsaved changes. */
 async function requestClose() {

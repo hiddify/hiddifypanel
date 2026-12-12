@@ -183,7 +183,7 @@ import ListFilterStatus from '@/shared/components/ListFilterStatus.vue'
 import ListNoMatch from '@/shared/components/ListNoMatch.vue'
 import { useHashState } from '@/shared/composables/useHashState'
 import { type ComponentPublicInstance, computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { coreName, templateCategoryName } from '@/shared/utils/protocols'
+import { coreName } from '@/shared/utils/protocols'
 import { useI18n } from 'vue-i18n'
 import { useDangerConfirm } from '@/shared/composables/useDangerConfirm'
 import { useToast } from 'primevue/usetoast'
@@ -194,10 +194,11 @@ import SysBadge from '@/shared/components/SysBadge.vue'
 import TplGlyph from '../components/TplGlyph.vue'
 import TemplateEditorSheet from '../components/TemplateEditorSheet.vue'
 import { useEditorSheetRoute } from '@/shared/composables/useEditorSheetRoute'
+import { useTemplateCategoryLabel } from '../category-label'
 import { proxyTemplatesApi, type ProxyTemplate } from '@/core/api/generated'
 import { prefetchTemplate, templateMeta } from '../meta-cache'
 
-const { t, te } = useI18n()
+const { t } = useI18n()
 const dangerConfirm = useDangerConfirm()
 const toast = useToast()
 
@@ -208,10 +209,7 @@ const ALL = '__all'
 const CATEGORY_ICONS: Record<string, string> = { server_inbound: 'server_inbound', client_outbound: 'client_outbound', base_config: 'base_config' }
 const categoryIcon = (c: string | undefined) => CATEGORY_ICONS[String(c ?? '').toLowerCase()] ?? 'doc'
 /** The category in the panel language (English names for a language without them, a new category as it comes). */
-function categoryLabel(c: string) {
-  const key = `template.categories.${c}`
-  return te(key) || te(key, 'en') ? t(key) : templateCategoryName(c)
-}
+const categoryLabel = useTemplateCategoryLabel()
 const coreColor = (core: string | undefined) => protoColor(core)
 
 const templates = ref<ProxyTemplate[]>([])

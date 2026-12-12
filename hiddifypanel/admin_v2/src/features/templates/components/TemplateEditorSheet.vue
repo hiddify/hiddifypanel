@@ -13,9 +13,9 @@
     @save="editor?.save()"
   >
     <template #meta>
-      <span v-if="editor?.form.core" class="es-chip" :style="{ '--es-chip': protoColor(editor.form.core) }">{{ coreName(editor.form.core) }}</span>
-      <span v-if="editor?.form.category" class="es-chip" :style="{ '--es-chip': templateCategoryColor(editor.form.category) }">{{ categoryLabel(editor.form.category) }}</span>
-      <SysBadge v-if="editor?.isBuiltin" :customized="editor?.form.builtin_override" icon-only class="es-sys" />
+      <span v-if="editor?.loaded && editor.form.core" class="es-chip" :style="{ '--es-chip': protoColor(editor.form.core) }">{{ coreName(editor.form.core) }}</span>
+      <span v-if="editor?.loaded && editor.form.category" class="es-chip" :style="{ '--es-chip': templateCategoryColor(editor.form.category) }">{{ categoryLabel(editor.form.category) }}</span>
+      <SysBadge v-if="editor?.loaded && editor.isBuiltin" :customized="editor?.form.builtin_override" icon-only class="es-sys" />
     </template>
     <template #actions>
       <button
@@ -24,7 +24,7 @@
         class="es-btn"
         :disabled="editor?.duplicating"
         :title="t('common.duplicate')"
-        @click="duplicate"
+        @click="editor?.duplicate()"
       >
         <i class="pi pi-copy" aria-hidden="true" />
         <span class="es-btn__label">{{ t('common.duplicate') }}</span>
@@ -39,7 +39,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { coreName, templateCategoryName } from '@/shared/utils/protocols'
+import { coreName } from '@/shared/utils/protocols'
+import { useTemplateCategoryLabel } from '../category-label'
 import { protoColor, templateCategoryColor } from '@/shared/utils/proto-color'
 import EditorSheet from '@/shared/components/EditorSheet.vue'
 import SysBadge from '@/shared/components/SysBadge.vue'
@@ -55,7 +56,8 @@ const emit = defineEmits<{
   open: [id: number, replace: boolean]
   changed: []
 }>()
-const { t, te } = useI18n()
+const { t } = useI18n()
+const categoryLabel = useTemplateCategoryLabel()
 
 const sheet = ref<InstanceType<typeof EditorSheet> | null>(null)
 const editor = ref<InstanceType<typeof TemplateEditorForm> | null>(null)
@@ -64,15 +66,6 @@ const title = computed(() => {
   if (!editor.value || editor.value.isNew) return t('template.new')
   return editor.value.form.description || editor.value.form.slug || t('template.editTitle')
 })
-function categoryLabel(c: string) {
-  const key = `template.categories.${c}`
-  return te(key) || te(key, 'en') ? t(key) : templateCategoryName(c)
-}
-
-/** A copy is made of the saved template: unsaved changes here would be lost, so the sheet asks first. */
-async function duplicate() {
-  if (await (sheet.value?.askDiscard() ?? Promise.resolve(true))) void editor.value?.duplicate()
-}
 
 defineExpose({
   askDiscard: () => sheet.value?.askDiscard() ?? Promise.resolve(true),
