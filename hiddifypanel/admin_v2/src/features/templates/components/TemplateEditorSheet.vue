@@ -310,9 +310,9 @@ onBeforeUnmount(() => {
 /* the glass themes (Smart Caddy, Liquid Glass): frosted glass, one blur on the sheet itself (what is behind it does
    not move while the sheet scrolls), thick enough that the list behind only shows as soft colour */
 html.theme-glass .is-phone .tes-panel {
-  background: color-mix(in srgb, var(--lg-base) 74%, transparent);
-  -webkit-backdrop-filter: blur(24px) saturate(170%);
-  backdrop-filter: blur(24px) saturate(170%);
+  background: color-mix(in srgb, var(--lg-base) 60%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
 }
 .is-phone .tes-panel {
   width: 100%;
