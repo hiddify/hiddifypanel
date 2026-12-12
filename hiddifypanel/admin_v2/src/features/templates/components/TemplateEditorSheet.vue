@@ -24,7 +24,7 @@
         class="es-btn"
         :disabled="editor?.duplicating"
         :title="t('common.duplicate')"
-        @click="editor?.duplicate()"
+        @click="duplicate"
       >
         <i class="pi pi-copy" aria-hidden="true" />
         <span class="es-btn__label">{{ t('common.duplicate') }}</span>
@@ -67,6 +67,11 @@ const title = computed(() => {
 function categoryLabel(c: string) {
   const key = `template.categories.${c}`
   return te(key) || te(key, 'en') ? t(key) : templateCategoryName(c)
+}
+
+/** A copy is made of the saved template: unsaved changes here would be lost, so the sheet asks first. */
+async function duplicate() {
+  if (await (sheet.value?.askDiscard() ?? Promise.resolve(true))) void editor.value?.duplicate()
 }
 
 defineExpose({
