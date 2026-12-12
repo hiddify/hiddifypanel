@@ -984,7 +984,8 @@
             "discardMessage": "Your changes to this base config are not saved yet.",
             "editTitle": "Edit Base Config",
             "more": "More",
-            "saveFailed": "Could not save the base config"
+            "saveFailed": "Could not save the base config",
+            "importOtherKind": "This file is for a {side} / {core} base config. Import it from New Base Config."
         },
         "broadcast": {
             "audience": {

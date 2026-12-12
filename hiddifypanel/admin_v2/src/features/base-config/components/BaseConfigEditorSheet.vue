@@ -15,7 +15,7 @@
     <template #meta>
       <span v-if="editor?.loaded" class="es-chip">{{ sideLabel(editor.form.side) }}</span>
       <span v-if="editor?.loaded && editor.form.core" class="es-chip" :style="{ '--es-chip': protoColor(editor.form.core) }">{{ coreName(editor.form.core) }}</span>
-      <SysBadge v-if="editor?.isBuiltin" :customized="editor?.form.builtin_override" icon-only class="es-sys" />
+      <SysBadge v-if="editor?.loaded && editor.isBuiltin" :customized="editor?.form.builtin_override" icon-only class="es-sys" />
     </template>
     <template #actions="{ phone }">
       <button
@@ -24,7 +24,7 @@
         class="es-btn"
         :disabled="editor?.duplicating"
         :title="t('common.duplicate')"
-        @click="duplicate"
+        @click="editor?.duplicate()"
       >
         <i class="pi pi-copy" aria-hidden="true" />
         <span class="es-btn__label">{{ t('common.duplicate') }}</span>
@@ -70,7 +70,8 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Menu from 'primevue/menu'
-import { coreName, sideName } from '@/shared/utils/protocols'
+import { coreName } from '@/shared/utils/protocols'
+import { useSideLabel } from '../side-label'
 import { protoColor } from '@/shared/utils/proto-color'
 import EditorSheet from '@/shared/components/EditorSheet.vue'
 import SysBadge from '@/shared/components/SysBadge.vue'
@@ -86,7 +87,8 @@ const emit = defineEmits<{
   open: [id: number, replace: boolean]
   changed: []
 }>()
-const { t, te } = useI18n()
+const { t } = useI18n()
+const sideLabel = useSideLabel()
 
 const sheet = ref<InstanceType<typeof EditorSheet> | null>(null)
 const editor = ref<InstanceType<typeof BaseConfigEditorForm> | null>(null)
@@ -102,16 +104,6 @@ const moreItems = computed(() => [
   ...(canImport.value ? [{ label: t('proxy.import'), icon: 'pi pi-upload', command: () => editor.value?.runImport() }] : []),
   { label: t('proxy.export'), icon: 'pi pi-download', command: () => editor.value?.openExport() },
 ])
-
-/** The side in the list's words (translated), the plain name for a side without its own text. */
-function sideLabel(side: string) {
-  const key = `baseConfig.sides.${side}`
-  return te(key) || te(key, 'en') ? t(key) : sideName(side)
-}
-/** A copy is made of the saved base config: unsaved changes here would be lost, so the sheet asks first. */
-async function duplicate() {
-  if (await (sheet.value?.askDiscard() ?? Promise.resolve(true))) void editor.value?.duplicate()
-}
 
 defineExpose({
   askDiscard: () => sheet.value?.askDiscard() ?? Promise.resolve(true),

@@ -188,7 +188,7 @@ import ListFilterStatus from '@/shared/components/ListFilterStatus.vue'
 import ListNoMatch from '@/shared/components/ListNoMatch.vue'
 import { useHashState } from '@/shared/composables/useHashState'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
-import { coreName, sideName } from '@/shared/utils/protocols'
+import { coreName } from '@/shared/utils/protocols'
 import { useI18n } from 'vue-i18n'
 import { useDangerConfirm } from '@/shared/composables/useDangerConfirm'
 import { useToast } from 'primevue/usetoast'
@@ -199,6 +199,7 @@ import BcGlyph from '../components/BcGlyph.vue'
 import BcSegmented from '../components/BcSegmented.vue'
 import BaseConfigEditorSheet from '../components/BaseConfigEditorSheet.vue'
 import { useEditorSheetRoute } from '@/shared/composables/useEditorSheetRoute'
+import { useSideLabel } from '../side-label'
 import { proxyBaseConfigsApi, type ProxyBaseConfig, type ProxyBaseConfigMeta } from '@/core/api/generated'
 
 const { t, te } = useI18n()
@@ -256,10 +257,7 @@ function resetFilters() {
 }
 
 /** The side in the panel language ("server" → Server), English for a language without it, else as it comes. */
-function sideLabel(side: string) {
-  const key = `baseConfig.sides.${side}`
-  return te(key) || te(key, 'en') ? t(key) : sideName(side)
-}
+const sideLabel = useSideLabel()
 function sideHint(side: string) {
   const key = `baseConfig.sideHints.${side}`
   return te(key) || te(key, 'en') ? t(key) : ''

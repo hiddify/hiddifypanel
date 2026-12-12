@@ -36,7 +36,7 @@
             </HorizontalField>
             <div :class="{ 'builtin-locked': structureLocked }">
               <HorizontalField :label="t('baseConfig.side')" input-id="bc-side">
-                <Select id="bc-side" v-model="form.side" :options="meta?.sides ?? []" :option-label="sideName" class="w-full" :disabled="!isNew" @change="onSideChange" />
+                <Select id="bc-side" v-model="form.side" :options="meta?.sides ?? []" :option-label="sideLabel" class="w-full" :disabled="!isNew" @change="onSideChange" />
               </HorizontalField>
               <HorizontalField :label="t('baseConfig.core')" input-id="bc-core">
                 <Select id="bc-core" v-model="form.core" :options="coreOptions" :option-label="coreName" class="w-full" :disabled="!isNew" />
@@ -90,7 +90,7 @@
           list-scope="core"
           :template-text="effectiveTemplateText"
           :explicit-slugs="referencedTemplateSlugs"
-          :section-label="`${sideName(form.side)} / ${coreName(form.core)}`"
+          :section-label="`${sideLabel(form.side)} / ${coreName(form.core)}`"
           :allow-create="!structureLocked || form.builtin_override"
           :read-only="contentLocked"
           @insert="onInsertTemplate"
@@ -106,7 +106,10 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
-import { coreName, sideName } from '@/shared/utils/protocols'
+import { coreName } from '@/shared/utils/protocols'
+import { apiErrorMessage } from '@/core/api/client'
+import { useDiscardConfirm } from '@/shared/composables/useDiscardConfirm'
+import { useSideLabel } from '../side-label'
 import { useI18n } from 'vue-i18n'
 import { useToast } from 'primevue/usetoast'
 import Panel from 'primevue/panel'
@@ -167,6 +170,8 @@ const emit = defineEmits<{
 }>()
 const { t } = useI18n()
 const toast = useToast()
+const discardConfirm = useDiscardConfirm()
+const sideLabel = useSideLabel()
 
 const isNew = computed(() => !props.id || props.id === 'new')
 const loaded = ref(false)
@@ -271,6 +276,8 @@ async function load() {
 
 async function duplicate() {
   if (!props.id || isNew.value || duplicating.value) return
+  // the copy is made of the saved base config: unsaved changes here would be lost, so ask first
+  if (dirty.value && !(await discardConfirm(t('baseConfig.discardMessage')))) return
   duplicating.value = true
   try {
     const dup = await proxyBaseConfigsApi.duplicate(Number(props.id))
@@ -284,13 +291,6 @@ async function duplicate() {
   }
 }
 
-/** The server's own words for a failed request (e.g. "already exists"), when it sent any. */
-function errorDetail(err: unknown): string | undefined {
-  const data = (err as { response?: { data?: { message?: unknown; detail?: unknown } } })?.response?.data
-  const text = data?.message ?? data?.detail
-  return typeof text === 'string' && text ? text : undefined
-}
-
 /** Checks the config; true when it is fine. A failed request says so (it does not pass as valid). */
 async function runValidate(): Promise<boolean> {
   try {
@@ -301,7 +301,9 @@ async function runValidate(): Promise<boolean> {
     }
     return result.ok
   } catch (err) {
-    toast.add({ severity: 'error', summary: t('common.validationFailed'), detail: errorDetail(err), life: 6000 })
+    // the check itself failed: no result to show (an older one would read as this one's)
+    validation.value = null
+    toast.add({ severity: 'error', summary: t('common.validationFailed'), detail: apiErrorMessage(err), life: 6000 })
     return false
   }
 }
@@ -349,7 +351,7 @@ async function save(): Promise<boolean> {
     }
     return true
   } catch (err) {
-    toast.add({ severity: 'error', summary: t('baseConfig.saveFailed'), detail: errorDetail(err), life: 6000 })
+    toast.add({ severity: 'error', summary: t('baseConfig.saveFailed'), detail: apiErrorMessage(err), life: 6000 })
     return false
   } finally {
     saving.value = false
@@ -370,26 +372,32 @@ async function runExport(excludeBuiltin: boolean) {
 }
 
 async function runImport() {
+  // the file's content replaces this form's: unsaved changes here would be lost, so ask first
+  if (dirty.value && !(await discardConfirm(t('baseConfig.discardMessage')))) return
   const file = await pickFile()
   if (!file) return
+  let result: Awaited<ReturnType<typeof proxyBaseConfigsApi.importBundle>>
   try {
-    const bundle = JSON.parse(await file.text())
-    const result = await proxyBaseConfigsApi.importBundle(bundle)
-    const imported = result.base_config
-    toast.add({ severity: 'success', summary: t('proxy.importSuccess', { count: result.templates_imported }), life: 4000 })
-    emit('changed')
-    if (imported.id !== undefined && (isNew.value || Number(imported.id) !== Number(props.id))) {
-      // the import saved another base config (its own side / core / version): show that one, so a Save here
-      // changes the imported config and not the one that was open
-      emit('open', Number(imported.id), true)
-      return
-    }
-    Object.assign(form, imported)
-    if (!form.content) form.content = '{}'
-    markClean()
-  } catch {
-    toast.add({ severity: 'error', summary: t('proxy.importFailed'), life: 4000 })
+    result = await proxyBaseConfigsApi.importBundle(JSON.parse(await file.text()))
+  } catch (err) {
+    toast.add({ severity: 'error', summary: t('proxy.importFailed'), detail: err instanceof SyntaxError ? undefined : apiErrorMessage(err), life: 5000 })
+    return
   }
+  // the server adds the file's templates and hands the base config back unsaved: it fills this form, and Save keeps it
+  const imported = result.base_config
+  if (!isNew.value && ((imported.side && imported.side !== form.side) || (imported.core && imported.core !== form.core))) {
+    // a saved config keeps its side and core: a file for another kind belongs in a new base config
+    toast.add({
+      severity: 'warn',
+      summary: t('baseConfig.importOtherKind', { side: sideLabel(imported.side ?? ''), core: coreName(imported.core ?? '') }),
+      life: 8000,
+    })
+    return
+  }
+  Object.assign(form, { ...imported, id: form.id, is_builtin: form.is_builtin })
+  if (!form.content) form.content = '{}'
+  validation.value = null
+  toast.add({ severity: 'success', summary: t('proxy.importSuccess', { count: result.templates_imported }), life: 4000 })
 }
 
 watch(
