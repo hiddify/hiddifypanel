@@ -21,7 +21,14 @@
         <div class="min-w-0 flex flex-col gap-4">
           <Panel :header="t('baseConfig.listTitle')">
             <HorizontalField :label="t('common.enabled')" input-id="bc-enable">
-              <ToggleSwitch id="bc-enable" v-model="form.enable!" :disabled="isBuiltin" />
+              <ToggleSwitch
+                id="bc-enable"
+                v-model="form.enable!"
+                class="bcf-switch"
+                :class="{ 'is-locked': isBuiltin }"
+                :disabled="isBuiltin"
+                :title="isBuiltin ? t('baseConfig.builtinAlwaysOn') : undefined"
+              />
             </HorizontalField>
             <HorizontalField :label="t('baseConfig.name')" input-id="bc-name">
               <InputText id="bc-name" v-model="form.name" class="w-full" />
@@ -363,6 +370,21 @@ defineExpose({ form, isNew, isBuiltin, loaded, saving, duplicating, dirty, save,
 .builtin-locked {
   opacity: 0.72;
   pointer-events: none;
+}
+/* the on/off switch in the list's colours (its own PrimeVue colour variables, so every state follows): on is green;
+   a built-in base is on and fixed, a paler green instead of PrimeVue's grey "disabled" */
+.bcf-switch {
+  --p-toggleswitch-checked-background: #34c759;
+  --p-toggleswitch-checked-hover-background: #2fb551;
+  --p-toggleswitch-checked-border-color: #34c759;
+  --p-toggleswitch-checked-hover-border-color: #2fb551;
+  --p-toggleswitch-handle-checked-background: #fff;
+  --p-toggleswitch-handle-checked-hover-background: #fff;
+}
+.bcf-switch.is-locked.p-toggleswitch-checked {
+  --p-toggleswitch-disabled-background: #34c759;
+  --p-toggleswitch-handle-disabled-background: #fff;
+  opacity: 0.6;
 }
 /* the sheet: form and side panel side by side only where both fit (the sheet is narrower than the window) */
 .bcf-cols {
