@@ -983,7 +983,8 @@
             "version": "نسخه",
             "discardMessage": "تغییرهای این کانفیگ پایه هنوز ذخیره نشده‌اند.",
             "editTitle": "ویرایش کانفیگ پایه",
-            "more": "بیشتر"
+            "more": "بیشتر",
+            "saveFailed": "کانفیگ پایه ذخیره نشد"
         },
         "broadcast": {
             "audience": {

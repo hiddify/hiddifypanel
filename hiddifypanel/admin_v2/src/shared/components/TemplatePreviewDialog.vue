@@ -45,7 +45,7 @@ const displayText = computed(() => {
   <Dialog
     v-model:visible="visible"
     modal
-    class="w-full max-w-3xl tpd"
+    class="w-full max-w-3xl es-glass"
     :header="t('editor.previewTitle')"
   >
     <div v-if="loading" class="flex justify-center py-8">
@@ -81,15 +81,5 @@ const displayText = computed(() => {
 <style scoped>
 .preview-scroll-panel :deep(.p-scrollpanel-content) {
   user-select: text;
-}
-</style>
-
-<style>
-/* the glass themes (Smart Caddy, Liquid Glass): the same frosted glass as the editor sheet it opens over, not the
-   themes' dense dialog surface (the dialog is teleported to the body: not scoped) */
-html.theme-glass .p-dialog.tpd {
-  background: color-mix(in srgb, var(--lg-base) 60%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
 }
 </style>

@@ -983,7 +983,8 @@
             "version": "Version",
             "discardMessage": "Your changes to this base config are not saved yet.",
             "editTitle": "Edit Base Config",
-            "more": "More"
+            "more": "More",
+            "saveFailed": "Could not save the base config"
         },
         "broadcast": {
             "audience": {

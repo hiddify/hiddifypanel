@@ -189,7 +189,6 @@ import ListNoMatch from '@/shared/components/ListNoMatch.vue'
 import { useHashState } from '@/shared/composables/useHashState'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { coreName, sideName } from '@/shared/utils/protocols'
-import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useDangerConfirm } from '@/shared/composables/useDangerConfirm'
 import { useToast } from 'primevue/usetoast'
@@ -199,12 +198,10 @@ import SysBadge from '@/shared/components/SysBadge.vue'
 import BcGlyph from '../components/BcGlyph.vue'
 import BcSegmented from '../components/BcSegmented.vue'
 import BaseConfigEditorSheet from '../components/BaseConfigEditorSheet.vue'
-import { backGuardActive } from '@/core/layout/sakai/composables/useBackOpensMenu'
+import { useEditorSheetRoute } from '@/shared/composables/useEditorSheetRoute'
 import { proxyBaseConfigsApi, type ProxyBaseConfig, type ProxyBaseConfigMeta } from '@/core/api/generated'
 
 const { t, te } = useI18n()
-const route = useRoute()
-const router = useRouter()
 const dangerConfirm = useDangerConfirm()
 const toast = useToast()
 
@@ -433,92 +430,8 @@ function confirmDelete(row: ProxyBaseConfig) {
   })
 }
 
-/*
- * The editor sheet (the same one as the Templates list's). The open base config is in the URL (?edit=<id>, or
- * "new"): a refresh or a shared link opens it, and the browser's / phone's Back closes it. Opening pushes one history
- * entry; moving to another base config inside the sheet (a duplicate, a first save) replaces it, so one Back always
- * returns to the list.
- */
-const sheetQueryId = computed(() => (typeof route.query.edit === 'string' && route.query.edit ? route.query.edit : null))
-const sheetShownId = ref<string | null>(null)
-const sheetOpen = ref(false)
-const sheetChanged = ref(false)
-let pushedSheet = false
-watch(
-  sheetQueryId,
-  (id) => {
-    if (id) {
-      sheetShownId.value = id
-      sheetOpen.value = true
-    } else {
-      sheetOpen.value = false
-    }
-  },
-  { immediate: true },
-)
-const withEdit = (id: string | null) => {
-  const query = { ...route.query }
-  if (id) query.edit = id
-  else delete query.edit
-  // the filters live in the hash (written outside the router): keep them
-  return { query, hash: window.location.hash }
-}
-function openSheet(id: number | 'new') {
-  pushedSheet = true
-  void router.push(withEdit(String(id)))
-}
-/** A plain click opens the sheet; Ctrl/⌘/Shift-click or a middle click keeps the link's own behaviour (a new tab). */
-function onLinkClick(event: MouseEvent, id: number | 'new' | undefined) {
-  if (id === undefined || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-  event.preventDefault()
-  openSheet(id)
-}
-function onSheetOpenOther(id: number) {
-  closingConfirmed = true
-  void router.replace(withEdit(String(id)))
-}
-const sheetRef = ref<InstanceType<typeof BaseConfigEditorSheet> | null>(null)
-/** The sheet asked and the user agreed (or nothing was unsaved): the route change that closes it may go. */
-let closingConfirmed = false
-/* Back, or a link elsewhere, with unsaved changes asks too; "Keep Editing" cancels the move. */
-async function mayLeaveSheet(): Promise<boolean> {
-  if (closingConfirmed) {
-    closingConfirmed = false
-    return true
-  }
-  if (!sheetOpen.value || !sheetRef.value?.isDirty()) return true
-  return sheetRef.value.askDiscard()
-}
-onBeforeRouteUpdate((to, from) => (from.query.edit && to.query.edit !== from.query.edit ? mayLeaveSheet() : true))
-onBeforeRouteLeave(() => mayLeaveSheet())
-function closeSheet() {
-  closingConfirmed = true
-  // the installed app on a phone keeps a guard entry on top of the history (back opens the menu): a step back would
-  // only hit the guard, so the sheet closes by replacing the URL there
-  if (pushedSheet && window.history.state?.back && !backGuardActive()) {
-    pushedSheet = false
-    router.back()
-  } else {
-    void router.replace(withEdit(null))
-  }
-}
-function onSheetClosed() {
-  sheetShownId.value = null
-  if (sheetChanged.value) {
-    sheetChanged.value = false
-    void load()
-  }
-}
-/* the sheet's code editor (Monaco) is large: fetch it while the list is idle, not while a sheet is open */
-onMounted(() => {
-  const warm = () => {
-    if (sheetShownId.value) return
-    void import('@/shared/monaco/setup').then((m) => m.ensureMonaco()).catch(() => {})
-  }
-  const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback
-  if (idle) idle(warm, { timeout: 3000 })
-  else setTimeout(warm, 1500)
-})
+/* the editor sheet over the list (?edit=<id> in the URL; shared with the Templates list) */
+const { sheetShownId, sheetOpen, sheetChanged, sheetRef, openSheet, onLinkClick, onSheetOpenOther, closeSheet, onSheetClosed } = useEditorSheetRoute(() => load())
 
 onMounted(load)
 </script>
@@ -1082,30 +995,7 @@ html[dir='rtl'] .bc-switch input:checked + .bc-switch__track .bc-switch__knob {
   background: color-mix(in srgb, #ff3b30 16%, transparent);
 }
 
-/* phones: the switch on top, the round buttons under it; no chevron (the whole row opens the editor) */
-@media (max-width: 575px) {
-  .bc-row {
-    align-items: stretch;
-  }
-  .bc-row__main {
-    padding-inline-end: 0.1rem;
-    gap: 0.7rem;
-  }
-  .bc-row__actions {
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.4rem;
-    padding-inline: 0.2rem 0.7rem;
-  }
-  .bc-act {
-    width: 1.95rem;
-    height: 1.95rem;
-  }
-  .bc-row__chev {
-    display: none;
-  }
-}
-/* the chevron at the row's far end: phones only (on wider screens the link's own chevron shows) */
+/* the chevron at the row's far end, after the switch and buttons: phones only (wider screens show the one in the link) */
 .bc-row__chev-end {
   display: none;
   flex: none;
@@ -1119,9 +1009,28 @@ html[dir='rtl'] .bc-switch input:checked + .bc-switch__track .bc-switch__knob {
 html[dir='rtl'] .bc-row__chev-end :deep(svg) {
   transform: scaleX(-1);
 }
+
+/* phones: the switch and buttons stack in a column, smaller; the link's chevron gives its room, the row's end shows one */
 @media (max-width: 575px) {
-  .bc-row__actions {
+  .bc-row {
+    align-items: stretch;
+  }
+  .bc-row__main {
     padding-inline-end: 0.1rem;
+    gap: 0.7rem;
+  }
+  .bc-row__actions {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.4rem;
+    padding-inline: 0.2rem 0.1rem;
+  }
+  .bc-act {
+    width: 1.95rem;
+    height: 1.95rem;
+  }
+  .bc-row__chev {
+    display: none;
   }
   .bc-row__chev-end {
     display: grid;

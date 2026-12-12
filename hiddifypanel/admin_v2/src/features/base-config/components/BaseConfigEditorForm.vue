@@ -1,7 +1,8 @@
 <template>
   <div class="bcf">
     <!-- until the base config is here: a light placeholder of the same layout, no empty form flashing in -->
-    <div v-if="!loaded" class="bcf-skel-grid" aria-busy="true">
+    <EditorLoadFailed v-if="loadFailed" @retry="load" />
+    <div v-else-if="!loaded" class="bcf-skel-grid" aria-busy="true">
       <div class="bcf-skel-card">
         <span v-for="n in 5" :key="n" class="bcf-skel bcf-skel--row" />
       </div>
@@ -118,6 +119,7 @@ import ToggleSwitch from 'primevue/toggleswitch'
 import HorizontalField from '@/shared/components/HorizontalField.vue'
 import TemplatedEditor from '@/shared/components/TemplatedEditor.vue'
 import ValidationPanel from '@/shared/components/ValidationPanel.vue'
+import EditorLoadFailed from '@/shared/components/EditorLoadFailed.vue'
 import TemplateSidePanel from '@/shared/components/TemplateSidePanel.vue'
 import BundleExportDialog from '@/shared/components/BundleExportDialog.vue'
 import TemplatePreviewDialog from '@/shared/components/TemplatePreviewDialog.vue'
@@ -168,6 +170,8 @@ const toast = useToast()
 
 const isNew = computed(() => !props.id || props.id === 'new')
 const loaded = ref(false)
+/** The base config could not be loaded (deleted, no network): a notice with Try Again instead of the placeholder. */
+const loadFailed = ref(false)
 const saving = ref(false)
 const duplicating = ref(false)
 const validation = ref<ValidationResult | null>(null)
@@ -239,12 +243,20 @@ let loadSeq = 0
 async function load() {
   const seq = ++loadSeq
   loaded.value = false
+  loadFailed.value = false
   validation.value = null
-  const [metaRes, previewRes, data] = await Promise.all([
-    proxyBaseConfigsApi.meta(),
-    customProxiesApi.meta().catch(() => null),
-    isNew.value ? Promise.resolve(null) : proxyBaseConfigsApi.get(Number(props.id)),
-  ])
+  let metaRes: ProxyBaseConfigMeta, previewRes: CustomProxyMeta | null, data: ProxyBaseConfig | null
+  try {
+    ;[metaRes, previewRes, data] = await Promise.all([
+      proxyBaseConfigsApi.meta(),
+      customProxiesApi.meta().catch(() => null),
+      isNew.value ? Promise.resolve(null) : proxyBaseConfigsApi.get(Number(props.id)),
+    ])
+  } catch {
+    // deleted meanwhile, or no network: a notice with Try Again, not a placeholder that never ends
+    if (seq === loadSeq) loadFailed.value = true
+    return
+  }
   if (seq !== loadSeq) return
   meta.value = metaRes
   previewMeta.value = previewRes
@@ -272,11 +284,25 @@ async function duplicate() {
   }
 }
 
-async function runValidate() {
-  const result = await proxyBaseConfigsApi.validate(form)
-  validation.value = { ok: result.ok, errors: result.errors, warnings: result.warnings }
-  if (!result.ok) {
-    toast.add({ severity: 'error', summary: t('common.validationFailed'), detail: validationToastDetail(validation.value), life: 8000 })
+/** The server's own words for a failed request (e.g. "already exists"), when it sent any. */
+function errorDetail(err: unknown): string | undefined {
+  const data = (err as { response?: { data?: { message?: unknown; detail?: unknown } } })?.response?.data
+  const text = data?.message ?? data?.detail
+  return typeof text === 'string' && text ? text : undefined
+}
+
+/** Checks the config; true when it is fine. A failed request says so (it does not pass as valid). */
+async function runValidate(): Promise<boolean> {
+  try {
+    const result = await proxyBaseConfigsApi.validate(form)
+    validation.value = { ok: result.ok, errors: result.errors, warnings: result.warnings }
+    if (!result.ok) {
+      toast.add({ severity: 'error', summary: t('common.validationFailed'), detail: validationToastDetail(validation.value), life: 8000 })
+    }
+    return result.ok
+  } catch (err) {
+    toast.add({ severity: 'error', summary: t('common.validationFailed'), detail: errorDetail(err), life: 6000 })
+    return false
   }
 }
 
@@ -299,14 +325,12 @@ async function onBasePreview(params: Record<string, unknown>) {
   }
 }
 
-async function save() {
-  if (saving.value || !loaded.value) return
-  if (!isBuiltin.value || form.builtin_override) {
-    await runValidate()
-    if (validation.value && !validation.value.ok) return
-  }
+/** Saves; true when it worked. Busy from the first moment (the check included): a second Save or Ctrl+S waits. */
+async function save(): Promise<boolean> {
+  if (saving.value || !loaded.value) return false
   saving.value = true
   try {
+    if ((!isBuiltin.value || form.builtin_override) && !(await runValidate())) return false
     const patch: Partial<ProxyBaseConfig> = isBuiltin.value
       ? { ...buildBuiltinContentPatch(form, editorContent.value), enable: form.enable }
       : form
@@ -323,6 +347,10 @@ async function save() {
       toast.add({ severity: 'success', summary: t('common.saved'), life: 3000 })
       emit('changed')
     }
+    return true
+  } catch (err) {
+    toast.add({ severity: 'error', summary: t('baseConfig.saveFailed'), detail: errorDetail(err), life: 6000 })
+    return false
   } finally {
     saving.value = false
   }
@@ -347,11 +375,18 @@ async function runImport() {
   try {
     const bundle = JSON.parse(await file.text())
     const result = await proxyBaseConfigsApi.importBundle(bundle)
-    Object.assign(form, result.base_config)
+    const imported = result.base_config
+    toast.add({ severity: 'success', summary: t('proxy.importSuccess', { count: result.templates_imported }), life: 4000 })
+    emit('changed')
+    if (imported.id !== undefined && (isNew.value || Number(imported.id) !== Number(props.id))) {
+      // the import saved another base config (its own side / core / version): show that one, so a Save here
+      // changes the imported config and not the one that was open
+      emit('open', Number(imported.id), true)
+      return
+    }
+    Object.assign(form, imported)
     if (!form.content) form.content = '{}'
     markClean()
-    emit('changed')
-    toast.add({ severity: 'success', summary: t('proxy.importSuccess', { count: result.templates_imported }), life: 4000 })
   } catch {
     toast.add({ severity: 'error', summary: t('proxy.importFailed'), life: 4000 })
   }
