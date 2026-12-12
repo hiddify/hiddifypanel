@@ -8,7 +8,7 @@
     <div class="tev-title-row">
       <h2 class="tev-title">{{ title }}</h2>
       <SysBadge v-if="editor?.isBuiltin" :customized="editor?.form.builtin_override" />
-      <span v-if="editor?.dirty" class="tev-unsaved">{{ t('template.unsaved') }}</span>
+      <span v-if="editor?.dirty" class="tev-unsaved">{{ t('editorSheet.unsaved') }}</span>
       <span class="tev-spacer" />
       <button v-if="editor?.isBuiltin" type="button" class="tev-btn" :disabled="editor?.duplicating" @click="editor?.duplicate()">
         <i class="pi pi-copy" aria-hidden="true" />
