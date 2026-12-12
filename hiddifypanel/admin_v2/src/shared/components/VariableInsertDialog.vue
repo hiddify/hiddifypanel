@@ -96,3 +96,13 @@ watch(visible, (open) => {
   margin: 0.25rem 0;
 }
 </style>
+
+<style>
+/* the glass themes (Smart Caddy, Liquid Glass): the same frosted glass as the editor sheet it opens over, not the
+   themes' dense dialog surface (the dialog is teleported to the body: not scoped) */
+html.theme-glass .p-dialog.variable-insert-dialog {
+  background: color-mix(in srgb, var(--lg-base) 60%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+}
+</style>
