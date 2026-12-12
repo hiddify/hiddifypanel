@@ -1,7 +1,7 @@
 <template>
   <div class="tef" :class="{ 'tef--fill': fill }">
     <!-- a built-in template: read-only until "Override" is on -->
-    <div v-if="isBuiltin" class="tef-notice">
+    <div v-if="isBuiltin && loaded && !loadFailed" class="tef-notice">
       <span class="tef-notice__icon" aria-hidden="true"><i class="pi pi-lock" /></span>
       <span>{{ form.builtin_override ? t('template.builtinReadOnly') : t('template.builtinDefaultHint') }}</span>
     </div>
@@ -85,7 +85,7 @@
               input-id="tpl-cat"
               v-model="form.category"
               :options="categoryOptions"
-              :option-label="templateCategoryName"
+              :option-label="categoryLabel"
               :disabled="structureLocked"
               class="w-full"
               @change="onCoreCategoryChange"
@@ -120,7 +120,9 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
-import { coreName, templateCategoryName } from '@/shared/utils/protocols'
+import { coreName } from '@/shared/utils/protocols'
+import { useDiscardConfirm } from '@/shared/composables/useDiscardConfirm'
+import { useTemplateCategoryLabel } from '../category-label'
 import { useI18n } from 'vue-i18n'
 import { useToast } from 'primevue/usetoast'
 import InputText from 'primevue/inputtext'
@@ -170,6 +172,8 @@ const emit = defineEmits<{
 }>()
 const { t } = useI18n()
 const toast = useToast()
+const discardConfirm = useDiscardConfirm()
+const categoryLabel = useTemplateCategoryLabel()
 
 const isNew = computed(() => !props.id || props.id === 'new')
 const isBuiltin = computed(() => Boolean(form.is_builtin) && !isNew.value)
@@ -306,6 +310,8 @@ async function load() {
 const duplicating = ref(false)
 async function duplicate() {
   if (!props.id || isNew.value || duplicating.value) return
+  // the copy is made of the saved template: unsaved changes here would be lost, so ask first
+  if (dirty.value && !(await discardConfirm(t('template.discardMessage')))) return
   duplicating.value = true
   try {
     const copy = await proxyTemplatesApi.duplicate(Number(props.id))
