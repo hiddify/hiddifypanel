@@ -149,6 +149,11 @@
             <TplGlyph name="trash" :size="17" />
           </button>
         </div>
+        <!-- phones: the row's chevron sits at its far end, after the buttons (the one in the link has no room there);
+             a tap on it opens the template like the row -->
+        <span class="tp-row__chev-end" aria-hidden="true" @click="tpl.id && openSheet(tpl.id)">
+          <TplGlyph name="chevron" :size="15" />
+        </span>
       </li>
     </TransitionGroup>
 
@@ -1237,6 +1242,28 @@ html[dir='rtl'] .tp-row__main:hover .tp-row__chev {
   }
   .tp-row__chev {
     display: none;
+  }
+}
+/* the chevron at the row's far end: phones only (on wider screens the link's own chevron shows) */
+.tp-row__chev-end {
+  display: none;
+  flex: none;
+  place-items: center;
+  align-self: stretch;
+  padding-inline: 0.1rem 0.7rem;
+  color: var(--p-text-muted-color);
+  opacity: 0.5;
+  cursor: pointer;
+}
+html[dir='rtl'] .tp-row__chev-end :deep(svg) {
+  transform: scaleX(-1);
+}
+@media (max-width: 575px) {
+  .tp-row__actions {
+    padding-inline-end: 0.1rem;
+  }
+  .tp-row__chev-end {
+    display: grid;
   }
 }
 
