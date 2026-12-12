@@ -1,3 +1,4 @@
+import time
 from flask.views import MethodView
 from apiflask import abort
 from sqlalchemy.exc import IntegrityError
@@ -63,6 +64,11 @@ def _template_out(row: ProxyTemplate) -> ProxyTemplateOut:
     return ProxyTemplateOut.model_validate(row.to_dict())
 
 
+# when each child's built-in templates were last synced by a list request (see ProxyTemplatesApi.get)
+_LIST_SYNC_EVERY = 60.0
+_LIST_SYNCED_AT: dict[int, float] = {}
+
+
 class ProxyTemplatesApi(MethodView):
     decorators = [login_required({Role.super_admin})]
 
@@ -70,7 +76,14 @@ class ProxyTemplatesApi(MethodView):
     def get(self):
         from hiddifypanel.proxy_v3.builtin_proxy_sync.orchestrator import sync_templates
 
-        sync_templates(_child_id())
+        # The built-in catalog only changes with an install or update (which sync it themselves): syncing it again on
+        # every list request made each list take about a second (the Templates page, the editor's side panel and
+        # include menu ask for it). Once a minute per child and worker is enough to pick up a changed catalog.
+        child_id = _child_id()
+        now = time.monotonic()
+        if now - _LIST_SYNCED_AT.get(child_id, -_LIST_SYNC_EVERY) >= _LIST_SYNC_EVERY:
+            sync_templates(child_id)
+            _LIST_SYNCED_AT[child_id] = now
         from flask import request
         core = request.args.get('core')
         category = request.args.get('category')
@@ -172,8 +185,11 @@ class ProxyTemplateApi(MethodView):
         tpl = _get_template_or_404(template_id)
         if tpl.is_builtin and tpl.child_id == 0:
             abort(400, 'Cannot delete builtin system template')
+        child_id = tpl.child_id or _child_id()
         db.session.delete(tpl)
         db.session.commit()
+        # the next list asks the files again: a deleted built-in comes back without waiting out the throttle
+        _LIST_SYNCED_AT.pop(child_id, None)
         return '', 204
 
 

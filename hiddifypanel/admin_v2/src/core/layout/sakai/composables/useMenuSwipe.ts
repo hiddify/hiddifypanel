@@ -32,8 +32,8 @@ const SPEED_WINDOW = 90
 const START_ZONE = 0.34
 /** The strip at each side of the screen (px) whose touches the browser never gets: no swipe back or forward from it */
 const EDGE = 28
-/** An open dialog or drawer: a swipe from the edge does not open the menu behind it */
-const MODAL_OPEN = '.p-dialog-mask, .p-drawer-mask'
+/** An open dialog, drawer or sheet (data-own-edges): a swipe from the edge does not open the menu behind it */
+const MODAL_OPEN = '.p-dialog-mask, .p-drawer-mask, [data-own-edges]'
 /** Things that keep their own touch: no menu swipe from them */
 const OWN_GESTURE = 'input, textarea, select, [contenteditable="true"], .p-slider, .ob-row__handle, .menu-tab, .p-dialog, .p-drawer, [data-no-menu-swipe]'
 
@@ -162,6 +162,12 @@ export function useMenuSwipe(options: { wrapper: Ref<HTMLElement | null>; isOpen
     if (!phone.matches || e.touches.length !== 1) return
     const t = e.touches[0]
     const target = e.target as Element | null
+    // a sheet that scrolls and closes on its own (data-own-edges): its touches are its own, also on the edges (an
+    // edge touch cancelled here could not scroll it); the menu stays shut behind it
+    if (target?.closest('[data-own-edges]')) {
+      edgeTouch = null
+      return
+    }
     // the edges: the browser must not see this touch, or it swipes back (iOS decides at touchstart)
     const fromStart = sign() > 0 ? t.clientX : window.innerWidth - t.clientX
     const fromEnd = window.innerWidth - fromStart
@@ -214,7 +220,9 @@ export function useMenuSwipe(options: { wrapper: Ref<HTMLElement | null>; isOpen
     if (tap && !tap.moved && e.type === 'touchend' && tap.target?.isConnected) {
       const el = tap.target.closest<HTMLElement>('input, textarea, select, [contenteditable="true"]')
       el?.focus()
-      ;(tap.target as HTMLElement).click?.()
+      // a click on the very element touched, bubbling like a real one: an icon's own @click.stop handler runs (the
+      // close × inside an SSH tab), and it works on an SVG too (an SVG has no click())
+      tap.target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: tap.x, clientY: tap.y }))
     }
     if (!drag || drag.pointerId !== null) return
     finish(e.type === 'touchcancel')

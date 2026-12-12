@@ -4221,6 +4221,27 @@
             "stepUsers": "کاربران و مصرف آن‌ها را ببینید"
         },
         "template": {
+            "close": "بستن",
+            "details": "جزئیات",
+            "discard": "کنار گذاشتن",
+            "discardMessage": "تغییرهای این قالب هنوز ذخیره نشده‌اند.",
+            "discardTitle": "تغییرها کنار گذاشته شوند؟",
+            "editTitle": "ویرایش قالب",
+            "keepEditing": "ادامهٔ ویرایش",
+            "saveFailed": "ذخیرهٔ قالب انجام نشد",
+            "unsaved": "ذخیره نشده",
+            "allCategories": "همه",
+            "allCores": "همهٔ هسته‌ها",
+            "clearSearch": "پاک کردن جستجو",
+            "duplicateFailed": "کپی قالب انجام نشد",
+            "refresh": "بارگذاری دوباره",
+            "searchPlaceholder": "جستجو در توضیح، شناسه یا هسته",
+            "subtitle": "قالب‌های کانفیگ همهٔ هسته‌ها. برای ویرایش روی هر کدام بزنید؛ قالب‌های داخلی را می‌توانید کپی و سفارشی کنید.",
+            "categories": {
+                "base_config": "کانفیگ پایه",
+                "client_outbound": "خروجی کلاینت",
+                "server_inbound": "ورودی سرور"
+            },
             "builtin": "داخلی",
             "builtinCustomized": "قالب داخلی سفارشی‌شده",
             "builtinDefault": "استفاده از پیش‌فرض کاتالوگ",

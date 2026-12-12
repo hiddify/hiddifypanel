@@ -13,11 +13,27 @@ const PHONE_QUERY = '(max-width: 991px)'
 const APP_QUERY = '(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)'
 const GUARD = 'hiddifyBackGuard'
 
+/** The guard is on: the installed app on a phone. */
+export function backGuardActive(): boolean {
+  return window.matchMedia(PHONE_QUERY).matches && (window.matchMedia(APP_QUERY).matches || (navigator as { standalone?: boolean }).standalone === true)
+}
+
+/*
+ * Something open over the page (a sheet) can take "back" first: while it is registered, back closes it instead of
+ * opening the menu. The last one registered goes first; a handler returns false to let back go on to the menu.
+ */
+const backHandlers: (() => boolean)[] = []
+export function onBackStep(handler: () => boolean): () => void {
+  backHandlers.push(handler)
+  return () => {
+    const i = backHandlers.lastIndexOf(handler)
+    if (i >= 0) backHandlers.splice(i, 1)
+  }
+}
+
 export function useBackOpensMenu(options: { setOpen: (open: boolean) => void }) {
   const router = useRouter()
-  const phone = window.matchMedia(PHONE_QUERY)
-  const app = window.matchMedia(APP_QUERY)
-  const active = () => phone.matches && (app.matches || (navigator as { standalone?: boolean }).standalone === true)
+  const active = backGuardActive
 
   /** The URL the router is showing */
   const shownUrl = () => new URL(router.resolve(router.currentRoute.value.fullPath).href, location.href).href
@@ -34,7 +50,8 @@ export function useBackOpensMenu(options: { setOpen: (open: boolean) => void }) 
     // a step to another page (no guard was in between): a real navigation, the router follows it
     if (location.href !== shownUrl()) return
     e.stopImmediatePropagation() // the same page: not a navigation, the router must not see it
-    options.setOpen(true)
+    // a sheet over the page closes first; else the menu opens
+    if (![...backHandlers].reverse().some((handle) => handle())) options.setOpen(true)
     guard()
   }
 

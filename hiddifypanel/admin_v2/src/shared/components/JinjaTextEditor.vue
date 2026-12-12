@@ -59,6 +59,9 @@ onMounted(async () => {
     minimap: { enabled: false },
     automaticLayout: true,
     scrollBeyondLastLine: false,
+    // the editor grows to its whole text (fitEditorToContent): no GPU layer as tall as the text (on a phone that
+    // layer, at 3x pixels, filled the GPU memory and made the page stutter while scrolling over the code)
+    disableLayerHinting: true,
     wordWrap: 'on',
     lineNumbers: 'on',
     glyphMargin: false,

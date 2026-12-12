@@ -4219,6 +4219,27 @@
             "stepUsers": "See your users and their usage"
         },
         "template": {
+            "close": "Close",
+            "details": "Details",
+            "discard": "Discard",
+            "discardMessage": "Your changes to this template are not saved yet.",
+            "discardTitle": "Discard Changes?",
+            "editTitle": "Edit Template",
+            "keepEditing": "Keep Editing",
+            "saveFailed": "Could not save the template",
+            "unsaved": "Not Saved",
+            "allCategories": "All",
+            "allCores": "All Cores",
+            "clearSearch": "Clear Search",
+            "duplicateFailed": "Could not duplicate the template",
+            "refresh": "Reload",
+            "searchPlaceholder": "Search description, slug or core",
+            "subtitle": "Config templates of every core. Tap one to edit it; built-in ones can be duplicated and customized.",
+            "categories": {
+                "base_config": "Base Config",
+                "client_outbound": "Client Outbound",
+                "server_inbound": "Server Inbound"
+            },
             "builtin": "Built-in",
             "builtinCustomized": "Customized built-in",
             "builtinDefault": "Using Catalog Default",
