@@ -980,7 +980,10 @@
             "name": "Name",
             "new": "New Base Config",
             "side": "Side",
-            "version": "Version"
+            "version": "Version",
+            "discardMessage": "Your changes to this base config are not saved yet.",
+            "editTitle": "Edit Base Config",
+            "more": "More"
         },
         "broadcast": {
             "audience": {

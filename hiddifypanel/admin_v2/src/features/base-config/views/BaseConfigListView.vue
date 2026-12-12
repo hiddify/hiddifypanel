@@ -1,9 +1,11 @@
 <template>
   <div class="bc-head">
     <PageHeader :title="t('baseConfig.listTitle')" :subtitle="t('baseConfig.subtitle')" />
-    <RouterLink :to="{ name: 'base-config-new' }" class="bc-new">
-      <BcGlyph name="plus" :size="18" />
-      <span>{{ t('baseConfig.new') }}</span>
+    <RouterLink v-slot="{ href }" :to="{ name: 'base-config-new' }" custom>
+      <a :href="href" class="bc-new" @click="onLinkClick($event, 'new')">
+        <BcGlyph name="plus" :size="18" />
+        <span>{{ t('baseConfig.new') }}</span>
+      </a>
     </RouterLink>
   </div>
 
@@ -99,7 +101,8 @@
         </header>
         <ul class="bc-card">
           <li v-for="row in section.rows" :key="row.id ?? row.name" class="bc-row" :class="{ 'is-off': row.enable === false }" :style="{ '--bc-accent': protoColor(row.core) }">
-            <RouterLink :to="{ name: 'base-config-edit', params: { id: row.id } }" class="bc-row__main">
+            <RouterLink v-slot="{ href }" :to="{ name: 'base-config-edit', params: { id: row.id } }" custom>
+            <a :href="href" class="bc-row__main" @click="onLinkClick($event, row.id)">
               <span class="bc-tile"><BcGlyph :name="sideIcon(row.side)" :size="19" /></span>
               <span class="bc-row__text">
                 <span class="bc-row__title">{{ row.name }}</span>
@@ -111,6 +114,7 @@
                 </span>
               </span>
               <BcGlyph name="chevron" :size="16" class="bc-row__chev" />
+            </a>
             </RouterLink>
             <div class="bc-row__actions">
               <!-- a built-in base is always on (the server keeps it on): its switch shows that and cannot be moved -->
@@ -161,6 +165,17 @@
     <ListNoMatch v-if="!loading && filtersActive && !filtered.length" @reset="resetFilters" />
     <p v-else-if="!loading && !loadFailed && !configs.length" class="bc-empty">{{ t('common.none') }}</p>
   </div>
+
+  <BaseConfigEditorSheet
+    v-if="sheetShownId"
+    ref="sheetRef"
+    :id="sheetShownId"
+    :open="sheetOpen"
+    @close="closeSheet"
+    @closed="onSheetClosed"
+    @open="onSheetOpenOther"
+    @changed="sheetChanged = true"
+  />
 </template>
 
 <script setup lang="ts">
@@ -169,7 +184,7 @@ import ListNoMatch from '@/shared/components/ListNoMatch.vue'
 import { useHashState } from '@/shared/composables/useHashState'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { coreName, sideName } from '@/shared/utils/protocols'
-import { useRouter } from 'vue-router'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useDangerConfirm } from '@/shared/composables/useDangerConfirm'
 import { useToast } from 'primevue/usetoast'
@@ -178,9 +193,12 @@ import PageHeader from '@/shared/components/PageHeader.vue'
 import SysBadge from '@/shared/components/SysBadge.vue'
 import BcGlyph from '../components/BcGlyph.vue'
 import BcSegmented from '../components/BcSegmented.vue'
+import BaseConfigEditorSheet from '../components/BaseConfigEditorSheet.vue'
+import { backGuardActive } from '@/core/layout/sakai/composables/useBackOpensMenu'
 import { proxyBaseConfigsApi, type ProxyBaseConfig, type ProxyBaseConfigMeta } from '@/core/api/generated'
 
 const { t, te } = useI18n()
+const route = useRoute()
 const router = useRouter()
 const dangerConfirm = useDangerConfirm()
 const toast = useToast()
@@ -378,7 +396,8 @@ async function duplicate(row: ProxyBaseConfig) {
   try {
     const dup = await proxyBaseConfigsApi.duplicate(row.id)
     toast.add({ severity: 'success', summary: t('common.duplicate'), life: 3000 })
-    await router.push({ name: 'base-config-edit', params: { id: String(dup.id) } })
+    void load()
+    openSheet(Number(dup.id))
   } catch {
     toast.add({ severity: 'error', summary: t('baseConfig.duplicateFailed'), life: 5000 })
   } finally {
@@ -408,6 +427,93 @@ function confirmDelete(row: ProxyBaseConfig) {
     },
   })
 }
+
+/*
+ * The editor sheet (the same one as the Templates list's). The open base config is in the URL (?edit=<id>, or
+ * "new"): a refresh or a shared link opens it, and the browser's / phone's Back closes it. Opening pushes one history
+ * entry; moving to another base config inside the sheet (a duplicate, a first save) replaces it, so one Back always
+ * returns to the list.
+ */
+const sheetQueryId = computed(() => (typeof route.query.edit === 'string' && route.query.edit ? route.query.edit : null))
+const sheetShownId = ref<string | null>(null)
+const sheetOpen = ref(false)
+const sheetChanged = ref(false)
+let pushedSheet = false
+watch(
+  sheetQueryId,
+  (id) => {
+    if (id) {
+      sheetShownId.value = id
+      sheetOpen.value = true
+    } else {
+      sheetOpen.value = false
+    }
+  },
+  { immediate: true },
+)
+const withEdit = (id: string | null) => {
+  const query = { ...route.query }
+  if (id) query.edit = id
+  else delete query.edit
+  // the filters live in the hash (written outside the router): keep them
+  return { query, hash: window.location.hash }
+}
+function openSheet(id: number | 'new') {
+  pushedSheet = true
+  void router.push(withEdit(String(id)))
+}
+/** A plain click opens the sheet; Ctrl/⌘/Shift-click or a middle click keeps the link's own behaviour (a new tab). */
+function onLinkClick(event: MouseEvent, id: number | 'new' | undefined) {
+  if (id === undefined || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  openSheet(id)
+}
+function onSheetOpenOther(id: number) {
+  closingConfirmed = true
+  void router.replace(withEdit(String(id)))
+}
+const sheetRef = ref<InstanceType<typeof BaseConfigEditorSheet> | null>(null)
+/** The sheet asked and the user agreed (or nothing was unsaved): the route change that closes it may go. */
+let closingConfirmed = false
+/* Back, or a link elsewhere, with unsaved changes asks too; "Keep Editing" cancels the move. */
+async function mayLeaveSheet(): Promise<boolean> {
+  if (closingConfirmed) {
+    closingConfirmed = false
+    return true
+  }
+  if (!sheetOpen.value || !sheetRef.value?.isDirty()) return true
+  return sheetRef.value.askDiscard()
+}
+onBeforeRouteUpdate((to, from) => (from.query.edit && to.query.edit !== from.query.edit ? mayLeaveSheet() : true))
+onBeforeRouteLeave(() => mayLeaveSheet())
+function closeSheet() {
+  closingConfirmed = true
+  // the installed app on a phone keeps a guard entry on top of the history (back opens the menu): a step back would
+  // only hit the guard, so the sheet closes by replacing the URL there
+  if (pushedSheet && window.history.state?.back && !backGuardActive()) {
+    pushedSheet = false
+    router.back()
+  } else {
+    void router.replace(withEdit(null))
+  }
+}
+function onSheetClosed() {
+  sheetShownId.value = null
+  if (sheetChanged.value) {
+    sheetChanged.value = false
+    void load()
+  }
+}
+/* the sheet's code editor (Monaco) is large: fetch it while the list is idle, not while a sheet is open */
+onMounted(() => {
+  const warm = () => {
+    if (sheetShownId.value) return
+    void import('@/shared/monaco/setup').then((m) => m.ensureMonaco()).catch(() => {})
+  }
+  const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback
+  if (idle) idle(warm, { timeout: 3000 })
+  else setTimeout(warm, 1500)
+})
 
 onMounted(load)
 </script>
