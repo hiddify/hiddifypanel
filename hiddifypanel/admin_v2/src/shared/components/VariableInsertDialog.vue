@@ -53,7 +53,7 @@ watch(visible, (open) => {
     v-model:visible="visible"
     modal
     :header="t('editor.insertVariable')"
-    class="variable-insert-dialog"
+    class="variable-insert-dialog es-glass"
     :style="{ width: 'min(42rem, 96vw)' }"
   >
     <IconField class="mb-3 w-full">
@@ -94,15 +94,5 @@ watch(visible, (open) => {
 }
 .variable-desc-html :deep(p) {
   margin: 0.25rem 0;
-}
-</style>
-
-<style>
-/* the glass themes (Smart Caddy, Liquid Glass): the same frosted glass as the editor sheet it opens over, not the
-   themes' dense dialog surface (the dialog is teleported to the body: not scoped) */
-html.theme-glass .p-dialog.variable-insert-dialog {
-  background: color-mix(in srgb, var(--lg-base) 60%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
 }
 </style>

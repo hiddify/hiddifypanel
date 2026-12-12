@@ -7,6 +7,7 @@
         <section
           ref="panel"
           class="es-panel"
+          :class="{ 'es-glass': phone }"
           role="dialog"
           aria-modal="true"
           :aria-labelledby="titleId"
@@ -297,13 +298,8 @@ onBeforeUnmount(() => {
 .is-phone .es-bar {
   background: transparent;
 }
-/* the glass themes (Smart Caddy, Liquid Glass): frosted glass, one blur on the sheet itself (what is behind it does
-   not move while the sheet scrolls), thick enough that the list behind only shows as soft colour */
-html.theme-glass .is-phone .es-panel {
-  background: color-mix(in srgb, var(--lg-base) 60%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
-}
+/* the glass themes (Smart Caddy, Liquid Glass): frosted glass on phones, one blur on the sheet itself (what is behind
+   it does not move while the sheet scrolls): the shared class es-glass (assets/sakai/layout/_utils.scss) */
 .is-phone .es-panel {
   width: 100%;
   height: 100%;

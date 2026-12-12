@@ -7,7 +7,8 @@
     </div>
 
     <!-- until the template is here: a quiet placeholder (the editor and side panel are built for its own core) -->
-    <div v-if="!loaded" class="tef-grid" aria-busy="true">
+    <EditorLoadFailed v-if="loadFailed" @retry="load" />
+    <div v-else-if="!loaded" class="tef-grid" aria-busy="true">
       <section class="tef-content">
         <span class="tef-skel tef-skel--label" />
         <div class="tef-card tef-card--editor tef-skel-editor">
@@ -128,6 +129,7 @@ import InputGroup from 'primevue/inputgroup'
 import InputGroupAddon from 'primevue/inputgroupaddon'
 import TemplatedEditor from '@/shared/components/TemplatedEditor.vue'
 import TemplateSidePanel from '@/shared/components/TemplateSidePanel.vue'
+import EditorLoadFailed from '@/shared/components/EditorLoadFailed.vue'
 import {
   buildIncludeSnippet,
   buildTemplateSlug,
@@ -175,6 +177,8 @@ const structureLocked = computed(() => isBuiltin.value)
 const contentLocked = computed(() => isBuiltin.value && !form.builtin_override)
 const saving = ref(false)
 const loaded = ref(false)
+/** The template could not be loaded (deleted, no network): a notice with Try Again instead of the placeholder. */
+const loadFailed = ref(false)
 
 const editorRows = computed(() => (props.fill ? 30 : 20))
 const editorHeight = computed(() => (props.fill ? 'max(360px, calc(100cqh - 6rem))' : '480px'))
@@ -272,6 +276,7 @@ let loadGen = 0
 async function load() {
   const gen = ++loadGen
   loaded.value = false
+  loadFailed.value = false
   try {
     // the options and the template at the same time
     const [meta, data] = await Promise.all([templateMeta(), !isNew.value && props.id ? templateDetail(Number(props.id)) : null])
@@ -294,7 +299,7 @@ async function load() {
     markClean()
     loaded.value = true
   } catch {
-    if (gen === loadGen) toast.add({ severity: 'error', summary: t('common.loadFailed'), life: 5000 })
+    if (gen === loadGen) loadFailed.value = true
   }
 }
 
