@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-3 mb-5">
+  <div v-if="!embedded" class="flex flex-col gap-3 mb-5">
     <div class="flex flex-wrap justify-between items-center gap-3">
       <div class="flex items-center gap-2 flex-wrap">
         <Button
@@ -23,12 +23,21 @@
         <Button v-if="!structureLocked || form.server_override || form.client_override" icon="pi pi-upload" :label="t('proxy.import')" severity="secondary" @click="runImport" />
         <Button icon="pi pi-download" :label="t('proxy.export')" severity="secondary" @click="exportDialogVisible = true" />
         <Button icon="pi pi-check-circle" :label="t('common.validate')" severity="secondary" @click="runValidate" />
-        <Button icon="pi pi-play" :label="t('proxy.generateExample')" severity="secondary" :disabled="!props.id" @click="exampleDialogVisible = true" />
+        <Button icon="pi pi-play" :label="t('proxy.generateExample')" severity="secondary" :disabled="!recordId" @click="exampleDialogVisible = true" />
         <Button icon="pi pi-save" :label="t('common.save')" :loading="saving" @click="save" />
       </div>
     </div>
   </div>
 
+  <EditorLoadFailed v-if="loadFailed" @retry="load" />
+  <!-- until the proxy is here (and, in the sheet, its opening glide ended): a light placeholder of the same layout -->
+  <div v-else-if="!loaded || !editorReady" class="pxe-skel" aria-busy="true">
+    <span class="pxe-skel__tabs" />
+    <div class="pxe-skel__card">
+      <span v-for="n in 6" :key="n" class="pxe-skel__row" />
+    </div>
+  </div>
+  <template v-else>
   <Message v-if="isBuiltin" severity="info" :closable="false" class="mb-3">
     {{ t('proxy.builtinDefaultHint') }}
   </Message>
@@ -520,12 +529,13 @@
       @cloned="onTemplateCloned"
     />
   </div>
+  </template>
 
   <BundleExportDialog v-model:visible="exportDialogVisible" @confirm="runExport" />
   <GenerateExampleDialog
-    v-if="props.id"
+    v-if="recordId"
     v-model:visible="exampleDialogVisible"
-    :proxy-id="Number(props.id)"
+    :proxy-id="Number(recordId)"
     :meta="meta"
   />
   <TemplatePreviewDialog
@@ -556,11 +566,14 @@
       <Button :label="t('common.add')" icon="pi pi-plus" @click="confirmAddClient" />
     </div>
   </Dialog>
-  <ParentEnableDialog />
+  <!-- in the sheet the list behind already has it (one prompt for the app: two would open together) -->
+  <ParentEnableDialog v-if="!embedded" />
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { useDiscardConfirm } from '@/shared/composables/useDiscardConfirm'
+import EditorLoadFailed from '@/shared/components/EditorLoadFailed.vue'
 import { coreName, protocolName } from '@/shared/utils/protocols'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -619,7 +632,28 @@ import {
 } from '@/core/api/generated'
 import { apiErrorMessage } from '@/core/api/client'
 
-const props = defineProps<{ id?: string }>()
+/**
+ * A proxy's editor: its own page (`/custom-proxies/<id>`), or `embedded` in the sheet over the Proxies list
+ * (ProxyEditorSheet: no page header, no route changes; it asks the sheet to show another proxy with `open`).
+ */
+const props = withDefaults(
+  defineProps<{
+    /** A proxy's id, or undefined / "new" for a new one. */
+    id?: string
+    embedded?: boolean
+    /** False while the sheet still glides in: the heavy form waits (a placeholder stands in). */
+    editorReady?: boolean
+  }>(),
+  { id: undefined, embedded: false, editorReady: true },
+)
+const emit = defineEmits<{
+  /** Show another proxy here (replace: instead of the current one in the history). */
+  open: [id: number, replace: boolean]
+  /** A proxy was created, changed or duplicated (the list behind should reload). */
+  changed: []
+}>()
+/** The proxy's id as a string, undefined for a new one ("new" in the sheet's URL). */
+const recordId = computed(() => (props.id && props.id !== 'new' ? props.id : undefined))
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -627,7 +661,7 @@ const toast = useToast()
 const { promptParentEnable } = useParentEnablePrompt()
 const enableSwitchEpoch = ref(0)
 
-const isNew = computed(() => route.name === 'custom-proxy-new' || !props.id)
+const isNew = computed(() => (!props.embedded && route.name === 'custom-proxy-new') || !recordId.value)
 const isBuiltin = computed(() => Boolean(form.is_builtin) && !isNew.value)
 const isCommonProxy = computed(() => Boolean(form.is_common_proxy) && !isNew.value && showCommonProxy.value)
 const isCustomizedBuiltin = computed(
@@ -1614,7 +1648,7 @@ async function runExport(excludeBuiltin: boolean) {
   try {
     const bundle = await customProxiesApi.exportBundle({
       ...form,
-      id: props.id ? Number(props.id) : undefined,
+      id: recordId.value ? Number(recordId.value) : undefined,
       exclude_builtin_templates: excludeBuiltin,
     })
     const name = (form.slug || form.name || 'custom-proxy').replace(/[^a-z0-9_-]+/gi, '-')
@@ -1625,6 +1659,8 @@ async function runExport(excludeBuiltin: boolean) {
 }
 
 async function runImport() {
+  // the file's content replaces this form's: unsaved changes here would be lost, so ask first
+  if (dirty.value && !(await discardConfirm(t('proxy.discardMessage')))) return
   const file = await pickFile()
   if (!file) return
   try {
@@ -1677,11 +1713,39 @@ function removeCore(idx: number) {
   }
 }
 
+/* --- loading state and unsaved changes --- */
+const loaded = ref(false)
+/** The proxy could not be loaded (deleted, no network): a notice with Try Again instead of the placeholder. */
+const loadFailed = ref(false)
+const duplicating = ref(false)
+const discardConfirm = useDiscardConfirm()
+/** The form as last loaded or saved (after the watchers that fill in defaults have run). */
+const snapshot = ref('')
+const savedState = () => JSON.stringify(form)
+const dirty = computed(() => loaded.value && savedState() !== snapshot.value)
+async function markClean() {
+  // the watchers that fill in defaults after a load (transport, XHTTP download, domain modes) run first
+  await nextTick()
+  await nextTick()
+  snapshot.value = savedState()
+}
+let loadSeq = 0
+
 async function load() {
+  const seq = ++loadSeq
+  loaded.value = false
+  loadFailed.value = false
+  validation.value = null
+  if (props.embedded) {
+    // another proxy in the same sheet: nothing of the previous one stays (fields the empty form does not have too)
+    const empty = defaultForm()
+    for (const key of Object.keys(form)) if (!(key in empty)) delete (form as Record<string, unknown>)[key]
+    Object.assign(form, empty)
+  }
   try {
     meta.value = await customProxiesApi.meta()
-    if (!isNew.value && props.id) {
-      const data = await customProxiesApi.get(Number(props.id))
+    if (!isNew.value && recordId.value) {
+      const data = await customProxiesApi.get(Number(recordId.value))
       Object.assign(form, data)
       form.server_config = { ...defaultForm().server_config, ...data.server_config }
       if (!form.server_config.inbound_tcp_ports?.length && data.server_config?.inbound_port) {
@@ -1728,14 +1792,18 @@ async function load() {
       }
     }
   } catch {
-    toast.add({ severity: 'error', summary: t('common.loadFailed'), life: 5000 })
+    if (seq === loadSeq) loadFailed.value = true
+    return
   }
+  if (seq !== loadSeq) return
+  await markClean()
+  loaded.value = true
 }
 
 async function runValidate() {
-  const payload = { ...form, id: props.id ? Number(props.id) : undefined }
-  validation.value = props.id
-    ? await customProxiesApi.validateById(Number(props.id), payload)
+  const payload = { ...form, id: recordId.value ? Number(recordId.value) : undefined }
+  validation.value = recordId.value
+    ? await customProxiesApi.validateById(Number(recordId.value), payload)
     : await customProxiesApi.validate(payload)
   if (validation.value && !validation.value.ok) {
     toast.add({
@@ -1785,8 +1853,8 @@ async function runProxyPreview(
   try {
     previewResult.value = await customProxiesApi.preview({
       ...params,
-      proxy: { ...form, id: props.id ? Number(props.id) : undefined },
-      proxy_id: props.id ? Number(props.id) : undefined,
+      proxy: { ...form, id: recordId.value ? Number(recordId.value) : undefined },
+      proxy_id: recordId.value ? Number(recordId.value) : undefined,
       side,
       core,
       template,
@@ -1893,36 +1961,59 @@ function buildBuiltinPatch(): Partial<CustomProxy> {
 }
 
 async function duplicateBuiltin() {
-  if (!props.id) return
+  if (!recordId.value || duplicating.value) return
+  // the copy is made of the saved proxy: unsaved changes here would be lost, so ask first
+  if (dirty.value && !(await discardConfirm(t('proxy.discardMessage')))) return
+  duplicating.value = true
   let copy
   try {
-    copy = await customProxiesApi.duplicate(Number(props.id))
+    copy = await customProxiesApi.duplicate(Number(recordId.value))
   } catch (err) {
     toast.add({ severity: 'error', summary: t('common.saveFailed'), detail: apiErrorMessage(err), life: 6000 })
     return
+  } finally {
+    duplicating.value = false
   }
   toast.add({ severity: 'success', summary: t('common.duplicate'), life: 3000 })
-  await router.push({ name: 'custom-proxy-edit', params: { id: String(copy.id) } })
+  emit('changed')
+  if (props.embedded) emit('open', Number(copy.id), false)
+  else await router.push({ name: 'custom-proxy-edit', params: { id: String(copy.id) } })
 }
 
 async function save() {
+  if (saving.value || !loaded.value) return
   // The name is the label of every link of this proxy: a nameless one makes a link that says nothing
   if (!isBuiltin.value && !form.name?.trim()) {
     toast.add({ severity: 'warn', summary: t('proxy.nameRequired'), life: 5000 })
     return
   }
+  // busy from the first moment (the check included): a second Save or Ctrl+S waits
+  saving.value = true
+  try {
+    await saveNow()
+  } finally {
+    saving.value = false
+  }
+}
+async function saveNow() {
   // A tag-only override does not touch the rendered body.
   const needsBodyValidation =
     !isBuiltin.value
     || Object.entries(form.builtin_overrides ?? {}).some(([key, on]) => on && key !== 'name')
   if (needsBodyValidation) {
     ensureClientCores()
-    await runValidate()
+    try {
+      await runValidate()
+    } catch (err) {
+      // the check itself failed: no result to show (an older one would read as this one's)
+      validation.value = null
+      toast.add({ severity: 'error', summary: t('common.validationFailed'), detail: apiErrorMessage(err), life: 6000 })
+      return
+    }
     if (validation.value && !validation.value.ok) {
       return
     }
   }
-  saving.value = true
   try {
     const payload = isBuiltin.value ? buildBuiltinPatch() : { ...form }
     if (isBlockedByParent(form)) {
@@ -1931,17 +2022,20 @@ async function save() {
     if (isNew.value) {
       const created = await customProxiesApi.create(payload as CustomProxy)
       toast.add({ severity: 'success', summary: t('common.saved'), life: 3000 })
-      await router.replace({ name: 'custom-proxy-edit', params: { id: created.id } })
+      await markClean()
+      emit('changed')
+      if (props.embedded) emit('open', Number(created.id), true)
+      else await router.replace({ name: 'custom-proxy-edit', params: { id: created.id } })
     } else {
-      const updated = await customProxiesApi.update(Number(props.id), payload)
+      const updated = await customProxiesApi.update(Number(recordId.value), payload)
       Object.assign(form, updated)
+      await markClean()
       toast.add({ severity: 'success', summary: t('common.saved'), life: 3000 })
+      emit('changed')
     }
   } catch (err) {
     // e.g. a custom path or port already used by another proxy (HTTP 400)
     toast.add({ severity: 'error', summary: t('common.saveFailed'), detail: apiErrorMessage(err), life: 6000 })
-  } finally {
-    saving.value = false
   }
 }
 
@@ -2041,12 +2135,80 @@ watch(
   { immediate: true },
 )
 
+defineExpose({
+  form,
+  isNew,
+  isBuiltin,
+  isCommonProxy,
+  isCustomizedBuiltin,
+  loaded,
+  saving,
+  duplicating,
+  dirty,
+  recordId,
+  canImport: computed(() => !structureLocked.value || Boolean(form.server_override || form.client_override)),
+  save,
+  duplicate: duplicateBuiltin,
+  runValidate: () => runValidate().catch((err) => toast.add({ severity: 'error', summary: t('common.validationFailed'), detail: apiErrorMessage(err), life: 6000 })),
+  runImport,
+  openExport: () => (exportDialogVisible.value = true),
+  openExample: () => (exampleDialogVisible.value = true),
+})
+
 onMounted(() => {
   ensureClientCores()
 })
 </script>
 
 <style scoped>
+/* the placeholder while the proxy loads (or the sheet glides in): tabs and a card of fields */
+.pxe-skel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.pxe-skel__tabs,
+.pxe-skel__row {
+  display: block;
+  border-radius: 10px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--p-text-color) 6%, transparent) 25%,
+    color-mix(in srgb, var(--p-text-color) 11%, transparent) 50%,
+    color-mix(in srgb, var(--p-text-color) 6%, transparent) 75%
+  );
+  background-size: 300% 100%;
+  animation: pxe-shimmer 1.4s ease-in-out infinite;
+}
+.pxe-skel__tabs {
+  width: 60%;
+  height: 2.4rem;
+}
+.pxe-skel__card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.1rem;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--p-content-border-color) 70%, transparent);
+}
+.pxe-skel__row {
+  height: 2.3rem;
+}
+@keyframes pxe-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pxe-skel__tabs,
+  .pxe-skel__row {
+    animation: none;
+  }
+}
 .builtin-locked {
   opacity: 0.72;
   pointer-events: none;
