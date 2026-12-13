@@ -46,7 +46,9 @@
 
   <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_19rem] gap-4 items-start">
     <div class="min-w-0">
-      <Tabs v-model:value="activeTab">
+      <!-- lazy: a tab's code editors are built when it is first shown (six Monaco editors at once made the editor
+           slow to open, all of them hidden) -->
+      <Tabs v-model:value="activeTab" lazy>
         <TabList>
           <Tab value="0">{{ t('proxy.tabGeneral') }}</Tab>
           <Tab v-if="!isNoInbound" value="1">{{ t('proxy.tabServer') }}</Tab>
@@ -420,7 +422,7 @@
                 @click="openAddClientDialog"
               />
             </div>
-            <Tabs v-if="clientCoreTabs.length" v-model:value="activeClientCoreTab">
+            <Tabs v-if="clientCoreTabs.length" v-model:value="activeClientCoreTab" lazy>
               <TabList>
                 <Tab v-for="core in clientCoreTabs" :key="core" :value="core">{{ core }}</Tab>
               </TabList>
@@ -2107,6 +2109,7 @@ watch(clientCoreTabs, () => {
 })
 
 watch(activeClientCoreTab, (core) => {
+  activeInsertTarget.value = null
   if (!core || !expandedClientPanel.value) return
   const idx = Number(expandedClientPanel.value)
   if (Number.isNaN(idx)) return
@@ -2123,6 +2126,9 @@ watch(isNoInbound, (noInbound) => {
 })
 
 watch(activeTab, (tab) => {
+  // the tabs are lazy: the code editor that was focused is gone with its tab; a template picked now goes to the
+  // shown tab's own fields (onInsertTemplate's fallback) until an editor there is focused
+  activeInsertTarget.value = null
   if (tab === '2') {
     syncActiveClientCoreTab()
     if (expandedClientPanel.value == null && clientCoreTabs.value.length) {
