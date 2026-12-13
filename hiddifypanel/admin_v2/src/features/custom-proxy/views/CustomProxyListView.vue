@@ -135,7 +135,13 @@
             :style="{ '--px-accent': rowColor(row) }"
           >
             <RouterLink v-slot="{ href }" :to="{ name: 'custom-proxy-edit', params: { id: row.id } }" custom>
-              <a :href="href" class="px-row__main" @click="onLinkClick($event, row.id)">
+              <a
+                :href="href"
+                class="px-row__main"
+                @click="onLinkClick($event, row.id)"
+                @pointerdown="prefetchProxy(row.id)"
+                @focus="prefetchProxy(row.id)"
+              >
                 <span class="px-tile"><PxGlyph :name="rowGlyph(row)" :size="19" /></span>
                 <span class="px-row__text">
                   <span class="px-row__title">{{ row.name || row.slug }}</span>
@@ -277,6 +283,7 @@ import ParentEnableDialog from '@/features/custom-proxy/components/ParentEnableD
 import ProxyEditorSheet from '@/features/custom-proxy/components/ProxyEditorSheet.vue'
 import PxGlyph from '@/features/custom-proxy/components/PxGlyph.vue'
 import { modeGlyph, tlsShort, transportName } from '@/features/custom-proxy/proxy-labels'
+import { prefetchProxy, proxyMeta } from '@/features/custom-proxy/proxy-cache'
 import { customProxiesApi, type CustomProxy, type CustomProxyMeta } from '@/core/api/generated'
 import { isEffectivelyEnabled, blockedParentEnables, isBlockedByParent, parentEnableConflict, useParentEnablePrompt } from '@/features/custom-proxy/parent-enable'
 
@@ -742,7 +749,8 @@ async function load() {
   loading.value = true
   loadFailed.value = false
   try {
-    const [list, metaRes] = await Promise.all([customProxiesApi.list(), customProxiesApi.meta()])
+    // the lists fresh (the editor sheet then finds them cached)
+    const [list, metaRes] = await Promise.all([customProxiesApi.list(), proxyMeta(true)])
     if (gen !== loadGen) return
     proxies.value = list
     meta.value = metaRes

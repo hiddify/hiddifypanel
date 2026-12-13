@@ -574,6 +574,7 @@
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useDiscardConfirm } from '@/shared/composables/useDiscardConfirm'
 import EditorLoadFailed from '@/shared/components/EditorLoadFailed.vue'
+import { proxyDetail, proxyMeta } from '../proxy-cache'
 import { coreName, protocolName } from '@/shared/utils/protocols'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -1743,9 +1744,12 @@ async function load() {
     Object.assign(form, empty)
   }
   try {
-    meta.value = await customProxiesApi.meta()
-    if (!isNew.value && recordId.value) {
-      const data = await customProxiesApi.get(Number(recordId.value))
+    // the lists (cached a few minutes) and the proxy (prefetched when its row was touched), together
+    const [metaRes, fetched] = await Promise.all([proxyMeta(), !isNew.value && recordId.value ? proxyDetail(Number(recordId.value)) : Promise.resolve(null)])
+    if (seq !== loadSeq) return
+    meta.value = metaRes
+    if (fetched) {
+      const data = fetched
       Object.assign(form, data)
       form.server_config = { ...defaultForm().server_config, ...data.server_config }
       if (!form.server_config.inbound_tcp_ports?.length && data.server_config?.inbound_port) {
