@@ -9,6 +9,21 @@
     class="w-full"
     :placeholder="t('proxy.categoriesPlaceholder')"
   >
+    <!-- each category in its own colour, as the Proxies list showed it (categoryColor / categoryTagStyle) -->
+    <template #chip="{ value, removeCallback }">
+      <span class="pcm-chip" :style="categoryTagStyle(value)">
+        <span class="pcm-chip__label">{{ categoryName(value) }}</span>
+        <button type="button" class="pcm-chip__remove" :aria-label="`${t('common.delete')}: ${categoryName(value)}`" @click.stop="removeCallback($event, value)">
+          <i class="pi pi-times-circle" aria-hidden="true" />
+        </button>
+      </span>
+    </template>
+    <template #option="{ option }">
+      <span class="pcm-option">
+        <span class="pcm-option__dot" :style="{ background: categoryColor(option.value) }" aria-hidden="true" />
+        <span>{{ option.label }}</span>
+      </span>
+    </template>
     <template #dropdownicon>
       <i class="pi pi-list" />
     </template>
@@ -52,6 +67,7 @@ import MultiSelect from 'primevue/multiselect'
 import InputText from 'primevue/inputtext'
 import Button from 'primevue/button'
 import { categoryName } from '@/shared/utils/protocols'
+import { categoryColor, categoryTagStyle } from '@/shared/utils/proto-color'
 
 const props = defineProps<{
   modelValue: string[]
@@ -108,3 +124,47 @@ function clearAll() {
   selected.value = []
 }
 </script>
+
+<style scoped>
+.pcm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 1.6rem;
+  padding-inline: 0.6rem 0.3rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pcm-chip__remove {
+  display: grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: inherit;
+  background: transparent;
+  opacity: 0.75;
+  cursor: pointer;
+}
+.pcm-chip__remove:hover {
+  opacity: 1;
+}
+.pcm-chip__remove i {
+  font-size: 0.85rem;
+}
+.pcm-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.pcm-option__dot {
+  flex: none;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+}
+</style>
