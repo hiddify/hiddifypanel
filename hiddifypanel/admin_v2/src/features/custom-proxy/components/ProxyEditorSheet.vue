@@ -68,7 +68,9 @@
       </template>
     </template>
     <template #default="{ entered }">
-      <CustomProxyEditorView ref="editor" :id="id" embedded :editor-ready="entered" @open="(n: number, replace: boolean) => emit('open', n, replace)" @changed="emit('changed')" />
+      <div class="pxs-body">
+        <CustomProxyEditorView ref="editor" :id="id" embedded :editor-ready="entered" @open="(n: number, replace: boolean) => emit('open', n, replace)" @changed="emit('changed')" />
+      </div>
     </template>
   </EditorSheet>
 </template>
@@ -117,3 +119,31 @@ defineExpose({
   isDirty: () => Boolean(editor.value?.dirty),
 })
 </script>
+
+<style>
+/*
+ * The glass themes (Smart Caddy, Liquid Glass), the frosted sheet on phones: the editor's tabs and cards are light
+ * glass on it, not the themes' dense page cards (the sheet already blurs what is behind: no second blur here).
+ * Not scoped: the cards are PrimeVue's own parts.
+ */
+html.theme-glass .es-glass .pxs-body :is(.p-tabpanels, .p-tablist, .p-tablist-content, .p-tabs) {
+  background: transparent;
+}
+html.theme-glass .es-glass .pxs-body .p-tablist {
+  border-bottom: 1px solid color-mix(in srgb, var(--p-content-border-color) 70%, transparent);
+}
+html.theme-glass .es-glass .pxs-body .p-panel {
+  background: color-mix(in srgb, var(--p-surface-0, #fff) 38%, transparent);
+  border-color: color-mix(in srgb, #fff 45%, transparent);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+}
+html.theme-glass.app-dark .es-glass .pxs-body .p-panel {
+  background: color-mix(in srgb, #fff 6%, transparent);
+  border-color: color-mix(in srgb, #fff 10%, transparent);
+}
+html.theme-glass .es-glass .pxs-body :is(.p-panel-header, .p-panel-content) {
+  background: transparent;
+}
+</style>
