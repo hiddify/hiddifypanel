@@ -74,7 +74,13 @@ export function useMenuSwipe(options: { wrapper: Ref<HTMLElement | null>; isOpen
 
   /** +1 when "open" is towards the right of the screen (LTR), -1 in RTL */
   const sign = () => (document.documentElement.dir === 'rtl' ? -1 : 1)
-  const menuWidth = () => (document.querySelector<HTMLElement>('.layout-sidebar')?.offsetWidth || 320)
+  /** How far the menu travels from closed to open: its width, plus the gap on both sides of the floating phone menu */
+  const menuWidth = () => {
+    const menu = document.querySelector<HTMLElement>('.layout-sidebar')
+    if (!menu) return 320
+    const gap = parseFloat(getComputedStyle(menu).insetInlineStart) || 0
+    return menu.offsetWidth + 2 * gap
+  }
 
   function begin(x: number, y: number, pointerId: number | null, edge = false) {
     const open = options.isOpen()
