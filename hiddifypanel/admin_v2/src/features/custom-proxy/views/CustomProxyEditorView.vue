@@ -280,7 +280,16 @@
             <PxSection :title="t('proxy.sectionServer')" icon="server" tint="#34c759">
               <div class="pxe-rows" :class="{ 'builtin-locked': serverLocked }">
                 <PxField :label="t('proxy.serverCore')" input-id="server-core">
-                  <Select id="server-core" v-model="form.server_config!.core" :options="meta?.server_cores ?? []" :option-label="coreName" class="w-full" />
+                  <!-- each core with its colour dot, as on the client core pills -->
+                  <Select id="server-core" v-model="form.server_config!.core" :options="meta?.server_cores ?? []" :option-label="coreName" class="w-full">
+                    <template #value="{ value, placeholder }">
+                      <span v-if="value" class="pxe-core-opt"><span class="pxe-core-opt__dot" :style="{ background: protoColor(value) }" aria-hidden="true" />{{ coreName(value) }}</span>
+                      <span v-else>{{ placeholder }}</span>
+                    </template>
+                    <template #option="{ option }">
+                      <span class="pxe-core-opt"><span class="pxe-core-opt__dot" :style="{ background: protoColor(option) }" aria-hidden="true" />{{ coreName(option) }}</span>
+                    </template>
+                  </Select>
                 </PxField>
                 <PxField v-if="showDirectPortAccess" :label="t('proxy.directPortAccess')" input-id="server-direct-port" :hint="t('proxy.directPortAccessHint')" inline>
                   <ToggleSwitch id="server-direct-port" v-model="form.server_config!.direct_port_access" class="pxe-switch" />
@@ -368,7 +377,15 @@
                         <div v-if="expandedClientPanel === String(item.globalIndex) || closingConfigs.has(String(item.globalIndex))" class="pxe-config__content">
                           <div class="pxe-rows" :class="{ 'builtin-locked': clientLocked }">
                             <PxField :label="t('proxy.core')" :input-id="`cc-core-${item.globalIndex}`">
-                              <Select :id="`cc-core-${item.globalIndex}`" v-model="item.config.core" :options="clientCoreOptions" :option-label="coreName" class="w-full" @update:model-value="onClientCoreChange(item.globalIndex, $event)" />
+                              <Select :id="`cc-core-${item.globalIndex}`" v-model="item.config.core" :options="clientCoreOptions" :option-label="coreName" class="w-full" @update:model-value="onClientCoreChange(item.globalIndex, $event)">
+                              <template #value="{ value, placeholder }">
+                                <span v-if="value" class="pxe-core-opt"><span class="pxe-core-opt__dot" :style="{ background: protoColor(value) }" aria-hidden="true" />{{ coreName(value) }}</span>
+                                <span v-else>{{ placeholder }}</span>
+                              </template>
+                              <template #option="{ option }">
+                                <span class="pxe-core-opt"><span class="pxe-core-opt__dot" :style="{ background: protoColor(option) }" aria-hidden="true" />{{ coreName(option) }}</span>
+                              </template>
+                              </Select>
                             </PxField>
                             <PxField :label="t('proxy.version')" :input-id="`cc-ver-${item.globalIndex}`">
                               <InputText :id="`cc-ver-${item.globalIndex}`" v-model="item.config.version" class="w-full" dir="ltr" placeholder="1.10.20" />
@@ -468,7 +485,15 @@
         option-label="label"
         option-value="value"
         class="w-full"
-      />
+      >
+        <template #value="{ value, placeholder }">
+          <span v-if="value" class="pxe-core-opt"><span class="pxe-core-opt__dot" :style="{ background: protoColor(value) }" aria-hidden="true" />{{ coreName(value) }}</span>
+          <span v-else>{{ placeholder }}</span>
+        </template>
+        <template #option="{ option }">
+          <span class="pxe-core-opt"><span class="pxe-core-opt__dot" :style="{ background: protoColor(option.value) }" aria-hidden="true" />{{ option.label }}</span>
+        </template>
+      </Select>
     </HorizontalField>
     <!-- In the content, stuck to the bottom (as in the user form), not the dialog's footer -->
     <div class="dialog-actions flex flex-wrap items-center justify-end gap-2">
@@ -2616,6 +2641,19 @@ onBeforeUnmount(() => {
   color: var(--p-primary-color);
   background: transparent;
   cursor: pointer;
+}
+
+/* a core in a select (its list and the chosen one): its colour dot before its name */
+.pxe-core-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.pxe-core-opt__dot {
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
 }
 
 /* the on / off switches: green, like the lists */
