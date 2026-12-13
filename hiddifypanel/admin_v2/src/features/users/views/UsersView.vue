@@ -478,7 +478,7 @@ import { useDangerConfirm } from '@/shared/composables/useDangerConfirm'
 import { apiErrorMessage } from '@/core/api/client'
 import { liveWatch, type Subscription } from '@/core/live/live'
 import { formatCount } from '@/shared/utils/format-metrics'
-import { matchesTags, NOTE_TAG, PIN_TAG, useTags } from '@/features/tags/useTags'
+import { matchesTags, NOTE_TAG, PIN_TAG, pendingTags, useTags } from '@/features/tags/useTags'
 import { tagsApi } from '@/features/tags/api'
 import TagDots from '@/features/tags/components/TagDots.vue'
 import TagFilter from '@/features/tags/components/TagFilter.vue'
@@ -790,9 +790,14 @@ const bulkTagState = computed(() => {
   const all = [...seen].filter(([, n]) => n === users.length).map(([id]) => id)
   return { all, some: [...seen.keys()].filter((id) => !all.includes(id)) }
 })
-async function bulkTag(id: number, on: boolean) {
+/** Tag changes on many users, one after the other: a click while one runs waits its turn (it was dropped). */
+let bulkTags: Promise<void> = Promise.resolve()
+function bulkTag(id: number, on: boolean) {
   const uuids = selected.value.map((s) => s.uuid)
-  if (!uuids.length || bulkBusy.value) return
+  if (!uuids.length) return
+  bulkTags = bulkTags.then(() => bulkTagNow(uuids, id, on)).catch(() => undefined)
+}
+async function bulkTagNow(uuids: string[], id: number, on: boolean) {
   await whileBulk('tag', uuids.length, async () => {
     try {
       await tagsApi.bulk('user', uuids, on ? [id] : [], on ? [] : [id])
@@ -1086,7 +1091,7 @@ async function load(silent = false) {
   if (!silent) loading.value = true
   loadError.value = null
   try {
-    state.value = await usersApi.list()
+    state.value = keepPendingTags(await usersApi.list())
     const keep = new Set(state.value.users.map((u) => u.uuid))
     selected.value = selected.value.filter((s) => keep.has(s.uuid))
     now.value = Date.now()
@@ -1347,13 +1352,20 @@ function bulk(action: BulkAction) {
 let feed: Subscription | null = null
 let held: UsersState | null = null
 
+/** An account whose tags are being saved keeps the ones wanted: a list read before the save would bring the old ones
+ *  back (and the next click would save from them). */
+function keepPendingTags(next: UsersState): UsersState {
+  if (!next.users.some((u) => pendingTags(u.uuid))) return next
+  return { ...next, users: next.users.map((u) => { const ids = pendingTags(u.uuid); return ids ? { ...u, tags: ids } : u }) }
+}
+
 function takeLive(next: UsersState) {
   if (formVisible.value || bulkCreateVisible.value || inlineEdit.value) {
     held = next
     return
   }
   held = null
-  state.value = next
+  state.value = keepPendingTags(next)
   const keep = new Set(next.users.map((u) => u.uuid))
   selected.value = selected.value.filter((s) => keep.has(s.uuid))
   now.value = Date.now()

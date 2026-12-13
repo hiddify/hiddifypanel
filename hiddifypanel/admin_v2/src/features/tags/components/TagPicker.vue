@@ -33,9 +33,15 @@ const error = ref('')
 const editing = ref<number | null>(null)
 const editName = ref('')
 const editColor = ref<TagColor>('blue')
+/** The edited tag as it reads here and as it is stored: a default tag left with its translated name keeps its stored
+ *  one (else changing only its color would rename it to this language's word for everyone). */
+let editShown = ''
+let editStored = ''
 function startEdit(tag: Tag) {
   editing.value = tag.id
   editName.value = label(tag)
+  editShown = editName.value
+  editStored = tag.name
   editColor.value = tag.color
   error.value = ''
 }
@@ -44,7 +50,8 @@ async function saveEdit() {
   busy.value = true
   error.value = ''
   try {
-    await update(editing.value, editName.value.trim(), editColor.value)
+    const name = editName.value.trim()
+    await update(editing.value, name === editShown ? editStored : name, editColor.value)
     editing.value = null
   } catch (err) {
     error.value = (err as { response?: { data?: { message?: string } } }).response?.data?.message ?? t('tags.saveFailed')
