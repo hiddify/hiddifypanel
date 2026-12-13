@@ -157,6 +157,8 @@ export function prettyTemplateTitle(title: string): string {
   const text = title.trim()
   // one word
   if (/^[A-Za-z0-9_+.-]+$/.test(text)) return termName(text) ?? title
+  // a few words, no label ("Telegram Faketls" → "Telegram FakeTLS"): each known word by its name, the others as they are
+  if (/^[A-Za-z0-9_+.-]+( [A-Za-z0-9_+.-]+){1,3}$/.test(text)) return text.split(' ').map((w) => termName(w) ?? w).join(' ')
   const m = /^([^:]{1,24}):\s*([A-Za-z0-9_+.-]+)$/.exec(text)
   if (!m) return title
   const [, label, raw] = m
