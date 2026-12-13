@@ -349,6 +349,7 @@
                     :key="item.globalIndex"
                     class="pxe-config"
                     :class="{ 'is-open': expandedClientPanel === String(item.globalIndex) }"
+                    :data-config="item.globalIndex"
                   >
                     <button
                       type="button"
@@ -362,7 +363,7 @@
                       <span v-if="isBuiltin && clientCoreOverridden(item.config.core)" class="pxe-chip" style="--pxe-chip: #ff9f0a">{{ t('proxy.fieldOverride') }}</span>
                       <PxGlyph name="down" :size="16" class="pxe-config__chev" />
                     </button>
-                    <div class="pxe-config__body" @transitionend.self="onConfigBodyTransitionEnd(String(item.globalIndex))">
+                    <div class="pxe-config__body" @transitionend.self="onConfigBodyTransitionEnd(String(item.globalIndex), $event)">
                       <div class="pxe-config__inner">
                         <div v-if="expandedClientPanel === String(item.globalIndex) || closingConfigs.has(String(item.globalIndex))" class="pxe-config__content">
                           <div class="pxe-rows" :class="{ 'builtin-locked': clientLocked }">
@@ -1638,24 +1639,49 @@ watch(tabsEl, (el) => {
   void nextTick(placeTabThumb)
 })
 /*
- * A client config's card: it opens (and closes) smoothly; when it closes, its content stays until the card has
- * folded, so the fold is seen (the content would otherwise vanish at once).
+ * A client config's card opens and closes smoothly: its height goes from what it is to what it will be (measured),
+ * then back to "auto". When it closes, its content stays until the card has folded, so the fold is seen.
  */
 const closingConfigs = ref(new Set<string>())
-function toggleClientConfig(key: string) {
+const configBody = (key: string) => document.querySelector<HTMLElement>(`.pxe-config[data-config="${key}"] .pxe-config__body`)
+async function toggleClientConfig(key: string) {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const open = expandedClientPanel.value
-  if (open != null && open !== '') {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (!reduce) {
-      closingConfigs.value = new Set([...closingConfigs.value, open])
-      // no transition seen (a hidden tab, a fast second tap): dropped anyway once the fold would be over
-      window.setTimeout(() => onConfigBodyTransitionEnd(open), 600)
-    }
+  const closing = open != null && open !== '' ? open : null
+  // the card being closed: from its height now down to 0, its content kept meanwhile
+  const closingEl = closing ? configBody(closing) : null
+  if (closing && closingEl && !reduce) {
+    closingEl.style.height = `${closingEl.getBoundingClientRect().height}px`
+    closingConfigs.value = new Set([...closingConfigs.value, closing])
+    window.setTimeout(() => onConfigBodyTransitionEnd(closing), 600)
   }
   onClientAccordionChange(open === key ? null : key)
+  await nextTick()
+  if (closingEl && !reduce) {
+    void closingEl.offsetHeight
+    closingEl.style.height = '0px'
+  }
+  // the card being opened: from 0 up to its content's height
+  if (open !== key && !reduce) {
+    const el = configBody(key)
+    if (el) {
+      el.style.height = '0px'
+      void el.offsetHeight
+      el.style.height = `${el.scrollHeight}px`
+      window.setTimeout(() => onConfigBodyTransitionEnd(key), 600)
+    }
+  }
 }
-function onConfigBodyTransitionEnd(key: string) {
-  if (expandedClientPanel.value === key || !closingConfigs.value.has(key)) return
+function onConfigBodyTransitionEnd(key: string, event?: TransitionEvent) {
+  if (event && event.propertyName !== 'height') return
+  const el = configBody(key)
+  if (expandedClientPanel.value === key) {
+    // opened: back to its own height (the content can grow, e.g. the code editor)
+    if (el) el.style.height = ''
+    return
+  }
+  if (el) el.style.height = ''
+  if (!closingConfigs.value.has(key)) return
   const next = new Set(closingConfigs.value)
   next.delete(key)
   closingConfigs.value = next
@@ -2541,18 +2567,14 @@ onBeforeUnmount(() => {
 .pxe-config.is-open .pxe-config__chev {
   transform: rotate(180deg);
 }
-/* opens and closes smoothly: a grid row from 0fr to 1fr */
+/* opens and closes smoothly: its height animates (toggleClientConfig measures it) */
 .pxe-config__body {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 0.4s var(--pxe-ease);
+  height: 0;
+  overflow: hidden;
+  transition: height 0.38s var(--pxe-ease);
 }
 .pxe-config.is-open .pxe-config__body {
-  grid-template-rows: 1fr;
-}
-.pxe-config__inner {
-  min-height: 0;
-  overflow: hidden;
+  height: auto;
 }
 .pxe-config__content {
   border-top: 1px solid color-mix(in srgb, var(--p-content-border-color) 65%, transparent);
