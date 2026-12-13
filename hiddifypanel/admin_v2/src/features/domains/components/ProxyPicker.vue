@@ -2,12 +2,14 @@
 /**
  * Custom proxies for a domain. Nothing picked = automatic: every proxy that fits this domain (SNI proxies
  * only when picked). The rule: one SNI gateway proxy, or L7 proxies, never both; IP-based ones go with either.
+ * `dns`: the domain is a DNS tunnel's zone: only DNS tunnels are offered, one of them, and nothing is automatic
+ * (a DNS tunnel runs only on the domains that picked it).
  */
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { DomainProxy } from '@/features/domains/api'
 
-const props = defineProps<{ proxies: DomainProxy[]; compatibleIds: number[]; reality: boolean }>()
+const props = defineProps<{ proxies: DomainProxy[]; compatibleIds: number[]; reality: boolean; dns?: boolean }>()
 const model = defineModel<number[]>({ required: true })
 /** "Choose" is kept open while nothing is ticked yet. */
 const choosing = defineModel<boolean>('choosing', { default: false })
@@ -23,12 +25,17 @@ const GROUPS: { kind: Kind; icon: string }[] = [
   { kind: 'sni', icon: 'pi pi-directions' },
   { kind: 'ip', icon: 'pi pi-server' },
   { kind: 'l7', icon: 'pi pi-sitemap' },
+  { kind: 'dns', icon: 'pi pi-database' },
 ]
+/** Kinds of which a domain takes one proxy only. */
+const ONE: Kind[] = ['sni', 'dns']
 const groups = computed(() =>
-  GROUPS.map((g) => ({ ...g, items: compatible.value.filter((p) => p.kind === g.kind && !(props.reality && g.kind === 'sni')) })).filter((g) => g.items.length),
+  GROUPS.filter((g) => (g.kind === 'dns') === !!props.dns)
+    .map((g) => ({ ...g, items: compatible.value.filter((p) => p.kind === g.kind && !(props.reality && g.kind === 'sni')) }))
+    .filter((g) => g.items.length),
 )
 
-const mode = computed<'auto' | 'pick'>(() => (model.value.length || choosing.value ? 'pick' : 'auto'))
+const mode = computed<'auto' | 'pick'>(() => (props.dns || model.value.length || choosing.value ? 'pick' : 'auto'))
 const picked = computed(() => model.value.map((id) => byId.value.get(id)).filter(Boolean) as DomainProxy[])
 const hasSni = computed(() => picked.value.some((p) => p.kind === 'sni'))
 
@@ -42,7 +49,7 @@ function toggle(p: DomainProxy) {
   let ids = model.value.filter((id) => id !== p.id)
   if (!on) {
     // An SNI proxy is alone on its domain (the domain's TLS is its): picking it drops the others, and the others drop it.
-    if (p.kind === 'sni') ids = []
+    if (ONE.includes(p.kind)) ids = []
     else ids = ids.filter((id) => byId.value.get(id)?.kind !== 'sni')
     ids.push(p.id)
   }
@@ -70,6 +77,7 @@ function toggleAll(items: DomainProxy[]) {
 /** Not combinable with what is picked: anything with an SNI proxy, and an SNI proxy with anything. */
 function blocked(p: DomainProxy): boolean {
   if (model.value.includes(p.id)) return false
+  if (p.kind === 'dns') return false // picking another DNS tunnel replaces the one picked
   return p.kind === 'sni' ? model.value.length > 0 : hasSni.value
 }
 </script>
@@ -77,7 +85,7 @@ function blocked(p: DomainProxy): boolean {
 <template>
   <div class="pp">
     <div class="pp__choices" role="radiogroup">
-      <button type="button" role="radio" class="pp__choice" :class="{ 'pp__choice--on': mode === 'auto' }" :aria-checked="mode === 'auto'" @click="setMode('auto')">
+      <button v-if="!dns" type="button" role="radio" class="pp__choice" :class="{ 'pp__choice--on': mode === 'auto' }" :aria-checked="mode === 'auto'" @click="setMode('auto')">
         <i class="pi pi-sparkles" />
         <span class="pp__choice-text">
           <b>{{ t('domains.proxies.auto') }}</b>
@@ -104,8 +112,8 @@ function blocked(p: DomainProxy): boolean {
     <div v-if="mode === 'pick'" class="pp__groups">
       <div v-for="g in groups" :key="g.kind" class="pp__group">
         <div class="pp__group-head">
-          <span class="pp__group-title"><i :class="g.icon" />{{ t(`domains.proxies.group.${g.kind}`) }}<small v-if="g.kind === 'sni'">{{ t('domains.proxies.sniOne') }}</small></span>
-          <button v-if="g.kind !== 'sni' && g.items.length > 1" type="button" class="pp__all" @click="toggleAll(g.items)">
+          <span class="pp__group-title"><i :class="g.icon" />{{ t(`domains.proxies.group.${g.kind}`) }}<small v-if="ONE.includes(g.kind)">{{ t('domains.proxies.sniOne') }}</small></span>
+          <button v-if="!ONE.includes(g.kind) && g.items.length > 1" type="button" class="pp__all" @click="toggleAll(g.items)">
             {{ allOn(g.items) ? t('domains.proxies.selectNone') : t('domains.proxies.selectAll') }}
           </button>
         </div>
@@ -114,20 +122,20 @@ function blocked(p: DomainProxy): boolean {
             v-for="p in g.items"
             :key="p.id"
             type="button"
-            :role="g.kind === 'sni' ? 'radio' : 'checkbox'"
+            :role="ONE.includes(g.kind) ? 'radio' : 'checkbox'"
             class="pp__item"
             :class="{ 'pp__item--on': model.includes(p.id), 'pp__item--off': !p.enabled, 'pp__item--blocked': blocked(p) }"
             :aria-checked="model.includes(p.id)"
             v-tooltip.top="blocked(p) ? t('domains.proxies.rule') : undefined"
             @click="toggle(p)"
           >
-            <i class="pi" :class="g.kind === 'sni' ? (model.includes(p.id) ? 'pi-circle-fill' : 'pi-circle') : model.includes(p.id) ? 'pi-check-square' : 'pi-stop'" />
+            <i class="pi" :class="ONE.includes(g.kind) ? (model.includes(p.id) ? 'pi-circle-fill' : 'pi-circle') : model.includes(p.id) ? 'pi-check-square' : 'pi-stop'" />
             <span class="pp__name">{{ p.name }}</span>
             <span v-if="!p.enabled" class="pp__tag pp__tag--off">{{ t('domains.proxies.off') }}</span>
           </button>
         </div>
       </div>
-      <p v-if="!model.length" class="pp__note"><i class="pi pi-info-circle" />{{ t('domains.proxies.noneTicked') }}</p>
+      <p v-if="!model.length" class="pp__note"><i class="pi pi-info-circle" />{{ t(dns ? 'domains.proxies.dnsNone' : 'domains.proxies.noneTicked') }}</p>
     </div>
     <p v-if="!props.reality && groups.some((g) => g.kind === 'sni')" class="pp__rule"><i class="pi pi-shield" />{{ t('domains.proxies.rule') }}</p>
     <p v-if="!groups.length" class="pp__note"><i class="pi pi-info-circle" />{{ t('domains.proxies.noneFit') }}</p>

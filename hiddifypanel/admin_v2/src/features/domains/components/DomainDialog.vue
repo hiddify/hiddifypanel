@@ -116,7 +116,7 @@ const kind = computed<DomainKind>({
   set: (k) => {
     mode.value = KIND_META[k].mode
     // CDN, worker and subscription domains always use a real certificate.
-    if (!tlsModeSelectable(mode.value)) fakeMode.value = 'valid'
+    if (!tlsModeSelectable(mode.value) || (mode.value !== 'direct' && fakeMode.value === 'dns')) fakeMode.value = 'valid'
   },
 })
 const isSublink = computed(() => mode.value === 'sub_link_only')
@@ -131,7 +131,10 @@ const takenFakeModes = computed(() => others.value.map((d) => d.fake_mode).filte
 const compatibleIds = computed(() => (props.options ? (props.options.compatible[`${mode.value}:${fakeMode.value}`] ?? []) : (meta.value?.proxies ?? []).map((p) => p.id)))
 // Another mode: drop the proxies that do not fit it (the server would drop them too).
 watch(compatibleIds, (ids) => {
-  if (visible.value) proxyIds.value = proxyIds.value.filter((id) => ids.includes(id))
+  // A DNS tunnel's zone keeps only DNS tunnels, and other domains none of them.
+  const dns = fakeMode.value === 'dns'
+  const kindOf = (id: number) => meta.value?.proxies.find((p) => p.id === id)?.kind
+  if (visible.value) proxyIds.value = proxyIds.value.filter((id) => ids.includes(id) && (kindOf(id) === 'dns') === dns)
 })
 
 /** Whose configs this domain shows: sub-link domains, or every domain while there is no sub-link domain. */
@@ -252,7 +255,7 @@ async function save() {
 
       <section class="dd__section">
         <h3 class="dd__h">{{ t('domains.field.tlsMode') }}</h3>
-        <TlsPicker v-model="fakeMode" :locked="!tlsModeSelectable(mode)" :taken="takenFakeModes" />
+        <TlsPicker v-model="fakeMode" :dns="mode === 'direct'" :locked="!tlsModeSelectable(mode)" :taken="takenFakeModes" />
         <Message v-if="isFakeProxy" severity="info" size="small" :closable="false">{{ t('domains.tlsMode.fakeProxyNote') }}</Message>
         <Message v-if="relayNeedsIp" severity="warn" size="small" :closable="false">{{ t('domains.field.relayNeedsIp') }}</Message>
       </section>
@@ -267,7 +270,7 @@ async function save() {
 
       <section v-if="!isSublink && !isFakeProxy" class="dd__section">
         <h3 class="dd__h">{{ t('domains.field.proxies') }}</h3>
-        <ProxyPicker v-model="proxyIds" v-model:choosing="choosingL7" :proxies="meta?.proxies ?? []" :compatible-ids="compatibleIds" :reality="isReality" />
+        <ProxyPicker v-model="proxyIds" v-model:choosing="choosingL7" :proxies="meta?.proxies ?? []" :compatible-ids="compatibleIds" :reality="isReality" :dns="fakeMode === 'dns'" />
       </section>
 
       <section v-if="showDomainsAllowed" class="dd__section">
