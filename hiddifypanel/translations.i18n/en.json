@@ -990,8 +990,30 @@
             "title": "Backup & Restore"
         },
         "baseConfig": {
+            "deleteFailed": "Could not delete {name}",
+            "allCores": "All Cores",
+            "builtinAlwaysOn": "Built-in base configs are always on",
+            "all": "All",
+            "clearSearch": "Clear Search",
+            "duplicateFailed": "Could not duplicate the base config",
+            "enableLabel": "Use {name}",
+            "off": "Off",
+            "on": "On",
+            "refresh": "Reload",
+            "searchPlaceholder": "Search name, description, core or version",
+            "status": "Status",
+            "subtitle": "The full config each core starts from; proxies and templates fill it in. Tap one to edit it.",
+            "toggleFailed": "Could not switch {name}",
+            "sides": {
+                "client": "Client",
+                "server": "Server"
+            },
+            "sideHints": {
+                "client": "The shell of the configs users get in their apps",
+                "server": "What the server itself runs"
+            },
             "builtinDefaultHint": "Built-in base config synced from catalog. Enable custom content to edit it.",
-            "builtinReadOnly": "Built-in base config — only name and enabled state can be changed. Duplicate to edit fully.",
+            "builtinReadOnly": "Built-in base config — always on; only the name can be changed. Duplicate to edit fully.",
             "content": "Full Config",
             "core": "Core",
             "description": "Description",
@@ -999,7 +1021,12 @@
             "name": "Name",
             "new": "New Base Config",
             "side": "Side",
-            "version": "Version"
+            "version": "Version",
+            "discardMessage": "Your changes to this base config are not saved yet.",
+            "editTitle": "Edit Base Config",
+            "more": "More",
+            "saveFailed": "Could not save the base config",
+            "importOtherKind": "This file is for a {side} / {core} base config. Import it from New Base Config."
         },
         "broadcast": {
             "audience": {
@@ -4265,6 +4292,22 @@
             "stepUsers": "See your users and their usage"
         },
         "template": {
+            "details": "Details",
+            "discardMessage": "Your changes to this template are not saved yet.",
+            "editTitle": "Edit Template",
+            "saveFailed": "Could not save the template",
+            "allCategories": "All",
+            "allCores": "All Cores",
+            "clearSearch": "Clear Search",
+            "duplicateFailed": "Could not duplicate the template",
+            "refresh": "Reload",
+            "searchPlaceholder": "Search description, slug or core",
+            "subtitle": "Config templates of every core. Tap one to edit it; built-in ones can be duplicated and customized.",
+            "categories": {
+                "base_config": "Base Config",
+                "client_outbound": "Client Outbound",
+                "server_inbound": "Server Inbound"
+            },
             "builtin": "Built-in",
             "builtinCustomized": "Customized built-in",
             "builtinDefault": "Using Catalog Default",
@@ -4931,6 +4974,12 @@
                 },
                 "missing": "Plain for now:"
             }
+        },
+        "editorSheet": {
+            "unsaved": "Not Saved",
+            "discardTitle": "Discard Changes?",
+            "discard": "Discard",
+            "keepEditing": "Keep Editing"
         }
     },
     "adminuser": {

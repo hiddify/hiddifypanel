@@ -53,7 +53,7 @@ watch(visible, (open) => {
     v-model:visible="visible"
     modal
     :header="t('editor.insertVariable')"
-    class="variable-insert-dialog"
+    class="variable-insert-dialog es-glass"
     :style="{ width: 'min(42rem, 96vw)' }"
   >
     <IconField class="mb-3 w-full">
