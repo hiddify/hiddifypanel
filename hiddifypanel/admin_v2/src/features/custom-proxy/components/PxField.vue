@@ -19,8 +19,8 @@
     </div>
     <div class="pxf__control">
       <slot />
-      <p v-if="hint" class="pxf__hint">{{ hint }}</p>
     </div>
+    <p v-if="hint" class="pxf__hint">{{ hint }}</p>
   </div>
 </template>
 
@@ -48,59 +48,77 @@ const { t } = useI18n()
 </script>
 
 <style scoped>
+/*
+ * Three parts, each in its own grid area: the label, the control and the hint under them. A phone: one column. A wide
+ * card: the label in its own column, the control and the hint beside it. Inline (a switch): the label and the switch
+ * on one line, the hint under both.
+ */
 .pxf {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'label'
+    'control'
+    'hint';
   gap: 0.45rem;
   padding: 0.75rem 0.95rem;
-}
-/* the hairline under each row (the section card hides the last one) */
-.pxf {
+  /* the hairline under each row (the section card hides the last one) */
   border-bottom: 1px solid color-mix(in srgb, var(--p-content-border-color) 65%, transparent);
 }
-/* a wide card: the label beside the control */
-@container (min-width: 560px) {
-  .pxf:not(.is-stacked) {
-    grid-template-columns: 11.5rem minmax(0, 1fr);
-    align-items: start;
-    gap: 1rem;
-  }
-  .pxf:not(.is-stacked) .pxf__label {
-    padding-top: 0.55rem;
-    flex-direction: column;
-    align-items: flex-start;
-  }
-}
-.pxf.is-inline {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-}
-.pxf.is-inline .pxf__label {
-  padding-top: 0;
-}
 .pxf__label {
+  grid-area: label;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem 0.55rem;
   min-width: 0;
 }
+.pxf__control {
+  grid-area: control;
+  min-width: 0;
+}
+.pxf__hint {
+  grid-area: hint;
+  margin: 0;
+  min-width: 0;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--p-text-muted-color);
+  overflow-wrap: anywhere;
+}
+.pxf.is-inline {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'label control'
+    'hint hint';
+  align-items: center;
+  column-gap: 1rem;
+}
+.pxf.is-inline .pxf__control {
+  justify-self: end;
+}
+/* a wide card: the label in its own column, the control and the hint beside it */
+@container (min-width: 560px) {
+  .pxf:not(.is-stacked):not(.is-inline) {
+    grid-template-columns: 11.5rem minmax(0, 1fr);
+    grid-template-areas:
+      'label control'
+      '. hint';
+    align-items: start;
+    column-gap: 1rem;
+    row-gap: 0.35rem;
+  }
+  .pxf:not(.is-stacked):not(.is-inline) .pxf__label {
+    padding-top: 0.55rem;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
 .pxf__title {
   font-size: 0.9rem;
   font-weight: 600;
   color: var(--p-text-color);
-}
-.pxf__control {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-.pxf__hint {
-  margin: 0;
-  font-size: 0.76rem;
-  line-height: 1.4;
-  color: var(--p-text-muted-color);
+  overflow-wrap: anywhere;
 }
 /* the Override switch: grey and locked (the catalog's value), orange when the admin's own value is used */
 .pxf__override {
