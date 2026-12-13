@@ -72,14 +72,25 @@
             padding-inline-start: 2rem;
         }
 
+        // A floating panel, like iOS 26's: a small gap to the screen's edges, round on all corners, from the top of the
+        // screen to its bottom. Part of the page (absolute, at the scroll position AppLayout keeps in --menu-scroll-y),
+        // not fixed: Safari (iOS 26) draws fixed parts only down to its glass bottom bar, page content runs under it.
         .layout-sidebar {
-            transform: translateX(calc(-100% * var(--layout-dir-sign)));
-            inset-inline-start: 0;
-            top: 0;
-            height: 100vh;
-            padding-top: calc(0.5rem + var(--safe-top));
-            border-start-start-radius: 0;
-            border-end-start-radius: 0;
+            --menu-float: 0.6rem;
+            position: absolute;
+            overscroll-behavior: contain;
+            transform: translateX(calc(-100% * var(--layout-dir-sign) - var(--menu-float) * 2 * var(--layout-dir-sign)));
+            inset-inline-start: var(--menu-float);
+            top: calc(var(--menu-scroll-y, 0px) + var(--safe-top) + var(--menu-float));
+            bottom: auto;
+            // the whole screen, under Safari's bar too (the page clips what would pass its end, see below); the last
+            // items keep clear of Safari's bar and the home indicator (100lvh - 100svh: the bars' height)
+            height: calc(100lvh - var(--safe-top) - var(--menu-float) * 2);
+            padding-bottom: calc(100lvh - 100svh + env(safe-area-inset-bottom, 0px) + 0.75rem);
+            max-width: calc(100vw - 3.5rem);
+            padding-top: 0.5rem;
+            border-radius: 1.6rem;
+            box-shadow: 0 18px 50px -12px rgb(0 0 0 / 35%);
             // Hidden once slid out so it can't be panned into view or focused.
             visibility: hidden;
             transition:
@@ -88,16 +99,27 @@
                 visibility 0s linear 0.4s;
         }
 
+        // The dark layer behind the menu is part of the page (absolute, as tall as the whole page), not fixed to the
+        // screen: Safari (iOS 26) paints its glass bottom bar solid in the colour of a fixed layer at the screen's
+        // edge, and draws fixed layers only down to its bar. Page content runs on under the glass bar, so the page
+        // there is dimmed too and the bar stays glass.
         .layout-mask {
             display: none;
-            position: fixed;
+            position: absolute;
             top: 0;
             inset-inline-start: 0;
             z-index: 998;
             width: 100%;
             height: 100%;
+            min-height: 100lvh;
             background-color: var(--maskbg);
+            // the page behind does not scroll while the menu is open (the menu stays where it was put)
+            touch-action: none;
         }
+        // the menu and its layer are placed against the whole page, which clips them at its end: a menu opened at
+        // the end of the page never makes it longer
+        position: relative;
+        overflow-y: clip;
 
         &.layout-mobile-active {
             .layout-sidebar {
@@ -115,7 +137,7 @@
         // transition; on release the class goes and the open / closed transition finishes the move from there
         &.layout-menu-dragging {
             .layout-sidebar {
-                transform: translateX(calc((var(--menu-drag, 0) - 1) * 100% * var(--layout-dir-sign)));
+                transform: translateX(calc((var(--menu-drag, 0) - 1) * (100% + var(--menu-float) * 2) * var(--layout-dir-sign)));
                 visibility: visible;
                 transition: none;
             }

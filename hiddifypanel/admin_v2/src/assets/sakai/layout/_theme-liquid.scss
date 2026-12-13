@@ -561,6 +561,11 @@ html.theme-liquid {
     &.app-dark :is(.p-dialog-mask.p-overlay-mask, .p-drawer-mask, .layout-mask) {
         background: rgb(0 0 0 / 0.45);
     }
+    /* the phone menu's dark layer is as tall as the whole page (_responsive.scss): a blur that size would cost frames */
+    .layout-mask {
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
     /* inside a floating window the fields are denser too */
     :is(.p-dialog, .p-popover, .p-drawer) {
         --p-form-field-background: rgb(var(--lg-tint) / calc(0.92 - 0.22 * var(--lg-strength)));
