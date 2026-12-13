@@ -338,7 +338,7 @@
                     @click="activeClientCoreTab = core"
                   >
                     <span class="pxe-core__dot" aria-hidden="true" />
-                    <span>{{ core }}</span>
+                    <span>{{ coreName(core) }}</span>
                     <span class="pxe-core__count">{{ clientConfigsForCore(core).length }}</span>
                   </button>
                 </div>
@@ -368,7 +368,7 @@
                         <div v-if="expandedClientPanel === String(item.globalIndex) || closingConfigs.has(String(item.globalIndex))" class="pxe-config__content">
                           <div class="pxe-rows" :class="{ 'builtin-locked': clientLocked }">
                             <PxField :label="t('proxy.core')" :input-id="`cc-core-${item.globalIndex}`">
-                              <Select :id="`cc-core-${item.globalIndex}`" v-model="item.config.core" :options="clientCoreOptions" class="w-full" @update:model-value="onClientCoreChange(item.globalIndex, $event)" />
+                              <Select :id="`cc-core-${item.globalIndex}`" v-model="item.config.core" :options="clientCoreOptions" :option-label="coreName" class="w-full" @update:model-value="onClientCoreChange(item.globalIndex, $event)" />
                             </PxField>
                             <PxField :label="t('proxy.version')" :input-id="`cc-ver-${item.globalIndex}`">
                               <InputText :id="`cc-ver-${item.globalIndex}`" v-model="item.config.version" class="w-full" dir="ltr" placeholder="1.10.20" />
@@ -1179,19 +1179,20 @@ function formatVersionLabel(version?: string | null): string {
 function clientCoreTitle(index: number) {
   const cc = clientCoreAt(index)
   const core = cc.core ?? ''
-  return `${core}${formatVersionLabel(cc.version)}`
+  return `${coreName(core)}${formatVersionLabel(cc.version)}`
 }
 
 function clientConfigLabel(index: number) {
   const cc = clientCoreAt(index)
   const ver = cc.version?.trim()
-  if (ver) return `${cc.core} ≥ ${ver.replace(/^v/i, '')}`
+  // the core by its name (SubLink, XRay, SingBox, Hiddify Core, Clash), not its key
+  if (ver) return `${coreName(cc.core)} ≥ ${ver.replace(/^v/i, '')}`
   const sameCore = clientConfigsForCore(cc.core)
   if (sameCore.length > 1) {
     const pos = sameCore.findIndex((item) => item.globalIndex === index) + 1
-    return `${cc.core} #${pos}`
+    return `${coreName(cc.core)} #${pos}`
   }
-  return cc.core || t('proxy.clientConfigDefault')
+  return coreName(cc.core) || t('proxy.clientConfigDefault')
 }
 
 function defaultVersionForCore(core: string): string {
@@ -1313,7 +1314,7 @@ const templatePanelSlugs = computed(() => {
 })
 
 const templatePanelSectionLabel = computed(() => {
-  if (activeTab.value === '1') return form.server_config?.core ?? ''
+  if (activeTab.value === '1') return coreName(form.server_config?.core ?? '')
   return clientCoreTitle(activeClientIndex.value)
 })
 
