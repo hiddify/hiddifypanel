@@ -354,7 +354,7 @@
                       type="button"
                       class="pxe-config__head"
                       :aria-expanded="expandedClientPanel === String(item.globalIndex)"
-                      @click="onClientAccordionChange(expandedClientPanel === String(item.globalIndex) ? null : String(item.globalIndex))"
+                      @click="toggleClientConfig(String(item.globalIndex))"
                     >
                       <span class="pxe-config__tile" :style="{ '--pxe-chip': protoColor(item.config.core) }"><PxGlyph name="client" :size="16" /></span>
                       <span class="pxe-config__title">{{ clientConfigLabel(item.globalIndex) }}</span>
@@ -362,9 +362,9 @@
                       <span v-if="isBuiltin && clientCoreOverridden(item.config.core)" class="pxe-chip" style="--pxe-chip: #ff9f0a">{{ t('proxy.fieldOverride') }}</span>
                       <PxGlyph name="down" :size="16" class="pxe-config__chev" />
                     </button>
-                    <div class="pxe-config__body">
+                    <div class="pxe-config__body" @transitionend.self="onConfigBodyTransitionEnd(String(item.globalIndex))">
                       <div class="pxe-config__inner">
-                        <div v-if="expandedClientPanel === String(item.globalIndex)" class="pxe-config__content">
+                        <div v-if="expandedClientPanel === String(item.globalIndex) || closingConfigs.has(String(item.globalIndex))" class="pxe-config__content">
                           <div class="pxe-rows" :class="{ 'builtin-locked': clientLocked }">
                             <PxField :label="t('proxy.core')" :input-id="`cc-core-${item.globalIndex}`">
                               <Select :id="`cc-core-${item.globalIndex}`" v-model="item.config.core" :options="clientCoreOptions" class="w-full" @update:model-value="onClientCoreChange(item.globalIndex, $event)" />
@@ -1637,6 +1637,30 @@ watch(tabsEl, (el) => {
   tabsObserver.observe(el)
   void nextTick(placeTabThumb)
 })
+/*
+ * A client config's card: it opens (and closes) smoothly; when it closes, its content stays until the card has
+ * folded, so the fold is seen (the content would otherwise vanish at once).
+ */
+const closingConfigs = ref(new Set<string>())
+function toggleClientConfig(key: string) {
+  const open = expandedClientPanel.value
+  if (open != null && open !== '') {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!reduce) {
+      closingConfigs.value = new Set([...closingConfigs.value, open])
+      // no transition seen (a hidden tab, a fast second tap): dropped anyway once the fold would be over
+      window.setTimeout(() => onConfigBodyTransitionEnd(open), 600)
+    }
+  }
+  onClientAccordionChange(open === key ? null : key)
+}
+function onConfigBodyTransitionEnd(key: string) {
+  if (expandedClientPanel.value === key || !closingConfigs.value.has(key)) return
+  const next = new Set(closingConfigs.value)
+  next.delete(key)
+  closingConfigs.value = next
+}
+
 /** A tab further right slides in from the right (from the left in RTL), one further left from the left */
 const tabDir = ref<'fwd' | 'back'>('fwd')
 watch(activeTab, (now, before) => {
