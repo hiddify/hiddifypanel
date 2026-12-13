@@ -590,6 +590,7 @@
                 "advancedHint": "Sous {name}",
                 "alias": "Nom d'utilisateur de connexion",
                 "aliasHint": "Avec un nom d'utilisateur, ils se connectent avec nom d'utilisateur + mot de passe, et les liens partagés ne contiennent aucun identifiant.",
+                "atLeast": "Au moins {min} (déjà utilisé)",
                 "canAddAdmin": "Peut ajouter des sous-administrateurs",
                 "canAddAdminHint": "Permet à cet administrateur de créer ses propres agents, dans la limite des siennes.",
                 "capabilities": "Autorisations",
@@ -624,6 +625,7 @@
                 "passwordInfo": "Un mot de passe sécurisé est créé automatiquement. Vous pourrez le copier avec le lien de connexion juste après l'enregistrement.",
                 "placement": "Place dans l'équipe",
                 "superNoLimits": "Les super administrateurs n'ont aucune limite.",
+                "trafficUnit": "Unité de trafic",
                 "upTo": "Jusqu'à {max} (votre limite)",
                 "used": "Trafic utilisé",
                 "uuidHint": "Généré automatiquement. Ne le modifiez que pour réutiliser un identifiant connu.",
@@ -647,13 +649,33 @@
             "messageTitle": "Message à {name}",
             "meter": {
                 "active": "Actifs",
-                "activeHint": "Utilisateurs activés qui ont encore des jours et du trafic, sur le nombre autorisé",
+                "given": "Donné aux sous-admins",
+                "onlineNote": "Utilisateurs vus au cours des dernières 24 heures. Le nombre d'utilisateurs en ligne n'est pas limité.",
+                "activeNote": "Utilisateurs activés à qui il reste des jours et du trafic.",
+                "totalNote": "Tous les utilisateurs, activés ou non.",
+                "trafficNote": "Trafic utilisé par ces utilisateurs depuis la dernière réinitialisation.",
+                "factUsed": "Utilisé",
+                "factLimit": "Limite",
+                "factLeft": "Restant",
+                "factNextReset": "Prochaine réinitialisation",
+                "giftTitle": "Cadeau du super admin",
+                "giftOf": "{gift} sur {limit}",
+                "giftNote": "Donné en plus par le super admin : non déduit du quota de son agent parent.",
+                "sharedTitle": "Quota partagé",
+                "sharedLeft": "{left} restant",
+                "sharedNote": "Pas de limite propre : il consomme le quota de {name}, avec ceux qui le partagent.",
+                "sharedUnlimitedNote": "Pas de limite propre : il partage avec les autres le quota de {name}, qui n'a pas de limite non plus.",
+                "sharedNoteAbove": "Pas de limite propre : il consomme, avec les autres, le quota d'un agent au-dessus de vous.",
+                "givenNote": "Ce que cet agent a donné à ses sous-admins sur son propre quota : leurs limites, ou leur usage s'ils n'en ont pas. Sa jauge ci-dessus ne compte que le reste. Les cadeaux du super admin n'y sont pas.",
+                "superGivenNote": "Ce que le super admin a distribué : les limites entières des agents juste en dessous (∞ : sans limite) et ses cadeaux aux agents plus bas.",
+                "giftTag": "Cadeau",
+                "byUse": "son usage",
+                "more": "+{n} autres",
+                "quotaOwner": "Titulaire du quota",
+                "thisAgent": "Cet agent",
                 "online": "En ligne",
-                "onlineHint": "Utilisateurs vus au cours des dernières 24 heures, sur le nombre autorisé",
                 "total": "Total",
-                "totalHint": "Tous les utilisateurs, sur le nombre autorisé",
-                "traffic": "Trafic",
-                "trafficHint": "Trafic utilisé par tous ces utilisateurs depuis la dernière réinitialisation, sur le total autorisé"
+                "traffic": "Trafic"
             },
             "mode": {
                 "admin": "Administrateur",
@@ -767,9 +789,16 @@
                 "sub": "Ce que chaque action a fait, depuis le serveur.",
                 "title": "Journaux",
                 "view": "Voir",
-                "part": {
-                    "err": "Erreurs",
-                    "out": "Sortie"
+                "issues": {
+                    "count": "{n} erreur | {n} erreurs"
+                },
+                "named": {
+                    "err": "Erreur {title}",
+                    "out": "Sortie {title}"
+                },
+                "label": {
+                    "err": "journal d'erreurs de {title}",
+                    "out": "journal de sortie de {title}"
                 }
             },
             "minutes": "~{n} min",
@@ -910,6 +939,8 @@
                 "change": "Choisir un autre",
                 "confirmMessage": "Ces parties du panneau sont remplacées : {parts}. Faites d'abord une sauvegarde si vous pensez en avoir besoin plus tard.",
                 "confirmTitle": "Restaurer cette sauvegarde ?",
+                "domainsLeft": "Domaines précédents",
+                "domainsRight": "Plus de domaines",
                 "drop": "Déposez un fichier de sauvegarde ici",
                 "dropHint": "ou cliquez pour choisir une sauvegarde .json",
                 "fromFile": "Depuis votre appareil",
@@ -918,6 +949,8 @@
                 "part": {
                     "domains": "Domaines",
                     "domainsHint": "Domaines, leurs certificats et proxys personnalisés",
+                    "nodes": "Nœuds",
+                    "nodesHint": "Les panneaux enfants, avec leur part de ce que vous restaurez",
                     "settings": "Paramètres",
                     "settingsHint": "Paramètres du panneau, proxys et leurs configurations",
                     "users": "Utilisateurs",
@@ -1890,6 +1923,7 @@
                 "location": "Emplacement",
                 "map": {
                     "approximate": "Emplacement approximatif, d'après l'adresse IP.",
+                    "countryOnly": "L'emplacement exact de cette adresse est inconnu : seul son pays est affiché.",
                     "openInMaps": "Ouvrir dans Maps",
                     "show": "Afficher sur la carte",
                     "title": "Emplacement du serveur"
@@ -4246,15 +4280,8 @@
             "sysTooltip": "Élément intégré (système)"
         },
         "templateVariables": {
-            "access": "Accès",
-            "currentValue": "Valeur actuelle",
-            "description": "Description",
             "group": "Groupe",
-            "label": "Libellé",
-            "listTitle": "Variables de modèle",
-            "loadValues": "Charger les valeurs actuelles",
-            "name": "Nom",
-            "skipHint": "Produisez SKIP ou appelez skip() pour ignorer le rendu de ce proxy lorsqu'une condition n'est pas remplie"
+            "listTitle": "Variables de modèle"
         },
         "theme": {
             "caddy": "Thème Smart Caddy",
@@ -6628,7 +6655,9 @@
         "reality_sni_spares": {
             "description": "SNI REALITY vers lesquels basculer lorsqu'un SNI est filtré, un par ligne",
             "label": "SNI REALITY de secours"
-        }
+        },
+        "not-saved-here": "Non enregistré : %(names)s. Ces paramètres ne figurent plus sur cette page ; rechargez-la.",
+        "invalid_icon_sets": "Les noms des jeux d'icônes ne contiennent que des lettres latines (A-Z), des chiffres et _, séparés par des virgules (1000 caractères au maximum au total)."
     },
     "copy": "Copier",
     "daily": "⏰ Quotidien",

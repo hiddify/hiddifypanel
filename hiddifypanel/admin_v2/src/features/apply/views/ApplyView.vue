@@ -2,7 +2,19 @@
   <div class="ap-page">
     <PageHeader :title="t('apply.title')" :subtitle="t('apply.subtitle')" />
 
-    <div v-if="loading" class="ap-cards"><Skeleton v-for="i in 4" :key="i" height="11rem" border-radius="18px" /></div>
+    <div v-if="loading" class="ap-cards-box">
+      <!-- one placeholder per card, in the cards' own places -->
+      <div class="ap-cards">
+        <Skeleton
+          v-for="key in CARD_ORDER"
+          :key="key"
+          :class="[`ap-card--${key}`, { 'ap-card--main': key === 'apply' }]"
+          :height="key === 'update' ? '100%' : '11rem'"
+          border-radius="18px"
+          class="ap-skel"
+        />
+      </div>
+    </div>
     <Message v-else-if="loadError" severity="error" :closable="false">{{ loadError }}</Message>
 
     <template v-else-if="state">
@@ -12,10 +24,11 @@
       </Transition>
 
       <Message v-if="!run && busyOutside" severity="info" :closable="false" class="ap-busy">
-        <span class="ap-busy__row"><i class="pi pi-spin pi-cog" />{{ t('apply.busyOutside') }}<Button :label="t('apply.watch')" size="small" text @click="watchRunning(); showRunPanel()" /></span>
+        <span class="ap-busy__row"><i class="pi pi-spin pi-cog" />{{ t('apply.busyOutside') }}<Button :label="t('apply.watch')" size="small" text @click="watchRunning(); showRunPanel(true)" /></span>
       </Message>
 
       <!-- Actions -->
+      <div class="ap-cards-box">
       <div class="ap-cards">
         <article v-for="a in cards" :key="a.key" class="ap-card" :class="[`ap-card--${a.key}`, { 'ap-card--main': a.key === 'apply', 'ap-card--busy': a.running }]" :style="{ '--ap-color': a.meta.color }">
           <header class="ap-card__head">
@@ -55,6 +68,7 @@
             </Button>
           </div>
         </article>
+      </div>
       </div>
 
       <!-- Tools -->
@@ -100,9 +114,19 @@
             <button type="button" class="ap-file__main" @click="openLog(f)">
               <span class="ap-file__text" :title="f.name">
                 <span class="ap-file__name">
-                  <b>{{ title }}</b>
-                  <!-- the errors or the output part of a log pair (name.err.log / name.out.log) -->
-                  <span v-if="part" class="ap-part" :class="`ap-part--${part}`">{{ t(`apply.logs.part.${part}`) }}</span>
+                  <!-- "Hiddify Panel Error" / "Hiddify Panel Output" (word order per language: "خطای Hiddify Panel"): the
+                       part of a log pair (name.err.log / name.out.log) is a quieter word of the title, never cut off; it
+                       and a count turn red when the log has real errors from the last 24 hours (any log, paired or not) -->
+                  <template v-if="part">
+                    <span
+                      v-for="(seg, si) in namedTitle(part, title)"
+                      :key="si"
+                      :class="seg.title ? 'ap-file__title' : ['ap-file__part', { 'ap-file__part--bad': f.issues?.recent }]"
+                      >{{ seg.text }}</span
+                    >
+                  </template>
+                  <span v-else class="ap-file__title">{{ title }}</span>
+                  <span v-if="f.issues?.recent" class="ap-file__count">{{ t('apply.logs.issues.count', { n: f.issues.recent }, f.issues.recent) }}</span>
                 </span>
                 <small>
                   {{ ago(f.mtime) }}
@@ -141,7 +165,7 @@
             <LogTile glyph="inbox" tone="gray" />{{ t('apply.logs.empty') }}
           </li>
         </ul>
-        <Menu ref="fileMenu" :model="fileMenuItems" popup class="ap-menu" />
+        <Menu ref="fileMenu" :model="fileMenuItems" popup class="ios-menu" />
       </section>
     </template>
 
@@ -164,6 +188,7 @@ import Menu from 'primevue/menu'
 import type { MenuItem } from 'primevue/menuitem'
 import PageHeader from '@/shared/components/PageHeader.vue'
 import { useDangerConfirm } from '@/shared/composables/useDangerConfirm'
+import { glideToTop } from '@/shared/utils/glide-to-top'
 import { apiErrorMessage, getHttp } from '@/core/api/client'
 import LogViewerDialog from '@/features/apply/components/LogViewerDialog.vue'
 import LogTile from '@/features/apply/components/LogTile.vue'
@@ -200,8 +225,11 @@ let latest: ApplyState | null = null
 
 const files = computed(() => state.value?.files ?? [])
 const busyOutside = computed(() => !!state.value?.running.length)
+/** The cards in page order, Update last (also its keyboard / screen reader order); on desktop the grid puts it in its
+ *  own last column beside the two rows (see .ap-cards). */
+const CARD_ORDER: ApplyAction[] = [...ACTIONS.filter((key) => key !== 'update'), 'update']
 const cards = computed(() =>
-  ACTIONS.map((key) => {
+  CARD_ORDER.map((key) => {
     const last = state.value?.last[key]
     return { key, meta: ACTION_META[key], last, when: last ? ago(last.mtime) : '', running: liveRunning.value.includes(key) }
   }),
@@ -283,48 +311,22 @@ function ask(key: ApplyAction) {
   confirming.value = key
 }
 
-/** Jump to the absolute top of the page so the run panel (under the title) is on screen after a click far down. */
 /** The glide to the top under way, if any: showRunPanel runs twice when an action starts (the click, then the
  *  running-action check); a second call joins the glide instead of starting a rival one. */
-let gliding = false
-function showRunPanel() {
-  if (gliding) return
-  void nextTick(() => {
-    // The page's scroller: the window, or a layout ancestor that scrolls itself
-    let box: HTMLElement | null = null
-    for (let el = document.querySelector('.ap-page')?.parentElement; el; el = el.parentElement) {
-      if (!(el instanceof HTMLElement)) continue
-      const oy = getComputedStyle(el).overflowY
-      if ((oy === 'auto' || oy === 'scroll') && el.scrollTop) box = el
-    }
-    const read = () => (box ? box.scrollTop : window.scrollY)
-    const write = (y: number) => (box ? (box.scrollTop = y) : window.scrollTo(0, y))
-    if (read() <= 0) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return void write(0)
-    gliding = true
-    // A glide of our own, frame by frame: the browser's smooth scroll stopped short while the run panel appeared
-    // above (the page moved under it). Each frame sets where the page should be, so it always ends at the top.
-    const ease = (x: number) => 1 - Math.pow(1 - x, 3)
-    // where it starts is read in the first frame, once the run panel above is laid out
-    let from = 0
-    let duration = 0
-    // the glide's own clock: a frame moves it at most 20ms on, so a slow frame (the run panel being built) pauses
-    // the glide for a moment instead of making it leap
-    let clock = 0
-    let last = 0
-    const step = (now: number) => {
-      if (!last) {
-        from = read()
-        duration = Math.min(700, 300 + from * 0.25)
-      } else clock += Math.min(now - last, 20)
-      last = now
-      const p = duration ? Math.min(1, clock / duration) : 1
-      write(Math.round(from * (1 - ease(p))))
-      if (p < 1) return void requestAnimationFrame(step)
-      gliding = false
-    }
-    requestAnimationFrame(step)
-  })
+let gliding: 'auto' | 'user' | null = null
+/** Up to the run panel (under the title), so it is on screen after a click far down. `byUser`: the admin pressed
+ *  something (the trackpad's momentum is then held, see glideToTop); a run that opens by itself never holds the wheel.
+ *  A press while a glide of its own runs takes it over (from where the page is), so the press always holds it. */
+function showRunPanel(byUser = false) {
+  if (gliding === 'user' || (gliding === 'auto' && !byUser)) return
+  const mine = (gliding = byUser ? 'user' : 'auto')
+  // after the run panel is laid out (the shared glide: its own clock, at most 20 ms a frame, so the frame that builds
+  // the run panel pauses it instead of making it leap)
+  void nextTick(() =>
+    glideToTop(document.querySelector('.ap-page'), { maxMs: 700, minMs: 300, msPerPx: 0.25, holdWheel: byUser, maxStepMs: 20 }).finally(() => {
+      if (gliding === mine) gliding = null
+    }),
+  )
 }
 
 /** A running action the admin closed: not opened again by itself until another one runs. */
@@ -363,7 +365,7 @@ async function start(key: ApplyAction) {
     if (seq === liveSeq) liveRunning.value = run.value.running
     ownSeen.value = run.value.running.includes(key) || liveRunning.value.includes(key)
     closedRunning = ''
-    showRunPanel()
+    showRunPanel(true)
   } catch (err) {
     toast.add({ severity: 'warn', summary: t('apply.notStarted'), detail: apiErrorMessage(err), life: 7000 })
   } finally {
@@ -412,7 +414,18 @@ function clearAll() {
 }
 
 /** A log's readable name for a message (WARP (Errors)), not its file name. */
-const label = (name: string) => logLabel(name, (part) => t(`apply.logs.part.${part}`))
+const label = (name: string) => logLabel(name, (part, title) => t(`apply.logs.label.${part}`, { title }))
+/** A paired log's title in the language's order ("Hiddify Panel Error", "خطای Hiddify Panel"): the name and the part
+ *  word as separate pieces, so the word can be styled (and never cut off). */
+function namedTitle(part: 'err' | 'out', title: string): { text: string; title: boolean }[] {
+  const MARK = '\u0001'
+  const [before = '', after = ''] = t(`apply.logs.named.${part}`, { title: MARK }).split(MARK)
+  return [
+    { text: before.trim(), title: false },
+    { text: title, title: true },
+    { text: after.trim(), title: false },
+  ].filter((s) => s.text)
+}
 
 const sending = ref<string | null>(null)
 async function sendToTelegram(f: LogFile) {
@@ -436,7 +449,7 @@ function openLog(f: LogFile) {
 const BIG_LOG = 10 * 1024 * 1024
 const totalSize = computed(() => files.value.reduce((sum, f) => sum + (f.size || 0), 0))
 /** Each log with its readable name and its tile, worked out once per list (not several times per row and render). */
-const logRows = computed(() => files.value.map((f) => ({ f, ...logTitle(f.name), look: logLook(f.name) })))
+const logRows = computed(() => files.value.map((f) => ({ f, ...logTitle(f.name), look: logLook(f) })))
 
 const refreshing = ref(false)
 async function refreshLogs() {
@@ -548,11 +561,55 @@ onBeforeUnmount(() => feed?.stop())
   align-items: center;
   gap: 0.6rem;
 }
+/* The action cards. Update is about as tall as two rows of the others (its version box), so on desktop it takes the
+   last column beside both rows (placed there: it is last in the page, and in the keyboard order), and the cards of a
+   row are as tall as each other. The columns follow the width the cards have (the side menu takes some), in rem so a
+   larger font gets fewer columns, as before (cards at least 20rem):
+   - 4 columns: Apply (2), Reinstall | Restart, Check Status (2) | Update, both rows
+   - 3 columns: Apply, Reinstall | Restart, Check Status | Update, both rows
+   - 2 columns and 1: in page order, Update last across the row
+   Without container queries (old browsers): as many 20rem columns as fit, in page order. */
+/* the Update placeholder fills its place beside the two rows; alone on a row it keeps a card's height */
+.ap-skel.ap-card--update {
+  min-height: 11rem;
+}
+.ap-cards-box {
+  container-type: inline-size;
+  margin-bottom: 1rem;
+}
 .ap-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
   gap: 1rem;
-  margin-bottom: 1rem;
+}
+@container (min-width: 41rem) {
+  .ap-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ap-cards .ap-card--update {
+    grid-column: 1 / -1;
+  }
+}
+@container (min-width: 62rem) {
+  .ap-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ap-cards .ap-card--update {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+}
+@container (min-width: 83rem) {
+  .ap-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .ap-cards .ap-card--main,
+  .ap-cards .ap-card--status {
+    grid-column: span 2;
+  }
+  .ap-cards .ap-card--update {
+    grid-column: 4;
+  }
 }
 .ap-card {
   display: flex;
@@ -573,7 +630,6 @@ onBeforeUnmount(() => feed?.stop())
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.07);
 }
 .ap-card--main {
-  grid-column: span 2;
   background: linear-gradient(135deg, color-mix(in srgb, var(--ap-color) 9%, transparent), transparent 70%), var(--p-content-background);
 }
 .ap-card__head {
@@ -633,6 +689,19 @@ onBeforeUnmount(() => feed?.stop())
   line-height: 1.5;
   color: var(--p-text-muted-color);
 }
+/* Update: the room left (it is as tall as the two rows beside it) goes above its last run and buttons, so they sit
+   at the bottom in line with the cards beside it, not under its description */
+.ap-card--update .ap-card__desc {
+  flex: none;
+}
+.ap-card--update .ap-card__last,
+.ap-card--update .ap-card__btns {
+  margin-top: auto;
+}
+/* with a last run: the room goes above it, and it stays right above the buttons */
+.ap-card--update .ap-card__last ~ .ap-card__btns {
+  margin-top: 0;
+}
 .ap-card__last {
   display: flex;
   align-items: center;
@@ -665,6 +734,31 @@ onBeforeUnmount(() => feed?.stop())
 }
 .ap-card__btn {
   align-self: flex-start;
+}
+/* Apply Now: Apple's system blue (light / dark), whatever the theme's primary colour */
+.ap-card__btn--apple {
+  --ap-blue: #007aff;
+  --ap-blue-hover: #0a6fe6;
+  --ap-blue-active: #0062cc;
+  --p-button-primary-background: var(--ap-blue);
+  --p-button-primary-border-color: var(--ap-blue);
+  --p-button-primary-hover-background: var(--ap-blue-hover);
+  --p-button-primary-hover-border-color: var(--ap-blue-hover);
+  --p-button-primary-active-background: var(--ap-blue-active);
+  --p-button-primary-active-border-color: var(--ap-blue-active);
+  --p-button-primary-color: #fff;
+  --p-button-primary-hover-color: #fff;
+  --p-button-primary-active-color: #fff;
+  /* the Liquid theme's glow and every focus ring read the primary colour: blue too */
+  --p-primary-color: var(--ap-blue);
+  --p-primary-600: var(--ap-blue-active);
+  font-weight: 600;
+  box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--ap-blue) 70%, transparent);
+}
+html.app-dark .ap-card__btn--apple {
+  --ap-blue: #0a84ff;
+  --ap-blue-hover: #2b95ff;
+  --ap-blue-active: #0071e3;
 }
 .ap-tools {
   display: flex;
@@ -918,34 +1012,36 @@ html.app-dark .ap-logs {
 }
 .ap-file__name {
   display: flex;
-  align-items: center;
-  gap: 0.4rem;
+  align-items: baseline;
+  gap: 0.3em;
   min-width: 0;
 }
-.ap-part {
-  flex-shrink: 0;
-  padding: 0.05rem 0.42rem;
-  border-radius: 999px;
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  line-height: 1.5;
-}
-.ap-part--err {
-  color: var(--ap-red);
-  background: color-mix(in srgb, var(--ap-red) 12%, transparent);
-}
-.ap-part--out {
-  color: var(--p-text-muted-color);
-  background: var(--ap-fill);
-}
-.ap-file__text b {
+/* The part word of the title ("Error" / "Output"): quieter than the name; "Error" red when the log has recent errors */
+/* The title's pieces: the name may be cut off (ellipsis), the part word and the count never are */
+.ap-file__title {
   min-width: 0;
   font-size: 0.9rem;
   font-weight: 600;
   letter-spacing: -0.01em;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ap-file__part {
+  flex-shrink: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--p-text-muted-color);
+  white-space: nowrap;
+}
+.ap-file__part--bad,
+.ap-file__count {
+  font-weight: 700;
+  color: var(--ap-red);
+}
+.ap-file__count {
+  flex-shrink: 0;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 .ap-file__text small {
@@ -1054,9 +1150,6 @@ html.app-dark .ap-logs {
     white-space: normal;
     overflow-wrap: anywhere;
   }
-  .ap-card--main {
-    grid-column: auto;
-  }
   .ap-card__btns > .ap-card__btn {
     flex: 1 1 100%;
   }
@@ -1079,34 +1172,5 @@ html.app-dark .ap-logs {
   .ap-round--busy i {
     animation: none;
   }
-}
-</style>
-
-<style>
-/* The ⋯ menu (teleported to <body>, so not scoped): an iOS context menu, frosted */
-.ap-menu.p-menu {
-  min-width: 13.5rem;
-  padding: 0.3rem;
-  border-radius: 14px;
-  border: 0.5px solid rgba(60, 60, 67, 0.18);
-  background: color-mix(in srgb, var(--p-content-background) 80%, transparent);
-  -webkit-backdrop-filter: blur(24px) saturate(1.8);
-  backdrop-filter: blur(24px) saturate(1.8);
-  box-shadow: 0 16px 44px -10px rgba(0, 0, 0, 0.28);
-}
-.ap-menu .p-menu-item-link {
-  gap: 0.75rem;
-  padding: 0.68rem 0.8rem;
-  border-radius: 10px;
-  font-weight: 500;
-}
-.ap-menu .p-menu-item + .p-menu-item {
-  border-top: 0.5px solid rgba(60, 60, 67, 0.14);
-}
-.ap-menu .p-menu-item-icon {
-  color: var(--p-primary-color);
-}
-html.app-dark .ap-menu.p-menu {
-  border-color: rgba(84, 84, 88, 0.6);
 }
 </style>

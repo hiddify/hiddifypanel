@@ -23,8 +23,9 @@ class FakeRedis:
     def set(self, key, value, ex=None):
         self.data[key] = value
 
-    def delete(self, key):
-        self.data.pop(key, None)
+    def delete(self, *keys):
+        for key in keys:
+            self.data.pop(key, None)
 
 
 def telegram_error(code):
@@ -132,7 +133,8 @@ class IconsApiTests(PageApiTestCase):
             mock.patch.object(api, "set_hconfig", lambda key, value, commit=True: self.saved.__setitem__(key.name, value) or self.config.__setitem__(key.name, value)),
             mock.patch.object(api, "db"),
             mock.patch.object(api, "_forget", lambda *keys: self.saved.__setitem__("forgotten", [k.name for k in keys])),
-            mock.patch.object(api, "_icons", lambda load: {"enabled": self.config["telegram_bot_animated_icons"], "sets": self.config["telegram_bot_icon_sets"]}),
+            mock.patch.object(api, "_icons", lambda load: self.saved.__setitem__("load", load) or {"enabled": self.config["telegram_bot_animated_icons"], "sets": self.config["telegram_bot_icon_sets"]}),
+            mock.patch("hiddifypanel.panel.commercial.telegrambot.icons.redis_client", self.redis),
         ]
         for p in patches:
             p.start()
@@ -150,11 +152,28 @@ class IconsApiTests(PageApiTestCase):
         self.assertIsNone(self.redis.get(icons._REFUSED_KEY))
         self.assertEqual(self.saved["forgotten"], ["telegram_bot_animated_icons", "telegram_bot_icon_sets"])
 
+    def test_the_save_never_asks_getme_and_a_failed_check_is_still_saved(self):
+        with mock.patch.object(api, "_call") as telegram:
+            self.assertEqual(self.put({"enabled": True})["enabled"], True)
+        telegram.assert_not_called()  # how many icons the sets have comes from icons._load_map (short, bounded)
+        self.assertTrue(self.saved["load"])
+
+        def broken(load):
+            if load:
+                raise RuntimeError("redis down")
+            self.saved["load"] = load
+            return {"enabled": True, "sets": ""}
+
+        with mock.patch.object(api, "_icons", broken):
+            self.assertEqual(self.put({"enabled": True}), {"enabled": True, "sets": ""})
+        self.assertFalse(self.saved["load"])
+        self.assertTrue(self.config["telegram_bot_animated_icons"])
+
     def test_set_names_are_cleaned_and_checked(self):
         self.assertEqual(self.put({"sets": " PremiumIcons ,\nRestrictedEmoji ,"})["sets"], "PremiumIcons,RestrictedEmoji")
         from apiflask.exceptions import HTTPError as HTTPException
 
-        for bad in ({"sets": "bad name!"}, {"enabled": "yes"}, {"sets": "a" * 2000}):
+        for bad in ({"sets": "bad name!"}, {"enabled": "yes"}, {"sets": "a" * 2000}, {"sets": ["A"]}):
             with self.assertRaises(HTTPException):
                 self.put(bad)
 

@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { isIos, isStandalone } from '@/shared/composables/usePwaInstall'
+import { holdScroll } from '@/shared/utils/scroll-hold'
 
 /**
  * Saving a file: every download in the panel goes through here.
@@ -43,8 +44,8 @@ export async function saveBlob(blob: Blob, filename: string, title = filename): 
   }
   const url = URL.createObjectURL(blob)
   click(url, filename)
-  // Some browsers start reading the blob only after the click returns: keep it a moment
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  // Some browsers read the blob only after the click returns, Safari a large one for a while: keep it a minute
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
 /** Save a file the server sends (a download link of the panel's API). */
@@ -102,10 +103,15 @@ async function share(file: File, title: string): Promise<void> {
   }
 }
 
+/** A plain download through a link that is never seen and never moves the page: it is fixed in the corner (not added
+ *  at the end of the page, where a browser may scroll to it), and the page is held where it is meanwhile. */
 function click(href: string, filename: string) {
+  holdScroll()
   const a = document.createElement('a')
   a.href = href
   a.download = filename
+  a.tabIndex = -1
+  a.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none'
   document.body.appendChild(a)
   a.click()
   a.remove()

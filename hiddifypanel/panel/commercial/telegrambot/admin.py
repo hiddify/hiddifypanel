@@ -383,25 +383,25 @@ def user_action(ctx: Ctx, args: list[str]) -> None:
         case "renew", _:
             # Renewing turns a disabled user on: the same active-user limit as "on"
             assert ctx.admin
-            if not user.enable and not AdminUser.owner_of(user).can_activate_more_users():
+            if not user.enable and not AdminUser.can_turn_on(user):
                 return ctx.toast(ctx.tr(T.limit_reached), alert=True)
-            if not accounts.traffic_fits(user, (user.current_usage or 0) / 1024**3):
+            if not accounts.traffic_fits(user, User.reset_cost(user) / 1024**3):
                 return ctx.toast(ctx.tr(T.limit_reached), alert=True)
             accounts.renew(user)
             note = ctx.tr(T.renewed)
         case "reset", _:
             # A user out of data is turned on again by it: the same active-user limit as "on"
             assert ctx.admin
-            if accounts.status(user) is accounts.Status.no_data and not AdminUser.owner_of(user).can_activate_more_users():
+            if accounts.status(user) is accounts.Status.no_data and not AdminUser.can_turn_on(user):
                 return ctx.toast(ctx.tr(T.limit_reached), alert=True)
             # What it used stays given out by its admin: the reset gives that much again
-            if not accounts.traffic_fits(user, (user.current_usage or 0) / 1024**3):
+            if not accounts.traffic_fits(user, User.reset_cost(user) / 1024**3):
                 return ctx.toast(ctx.tr(T.limit_reached), alert=True)
             user.reset_usage_by_admin()
             note = ctx.tr(T.usage_reset)
         case "on", _:
             assert ctx.admin
-            if not AdminUser.owner_of(user).can_activate_more_users():
+            if not AdminUser.can_turn_on(user):
                 return ctx.toast(ctx.tr(T.limit_reached), alert=True)
             user.enable = True
             note = ctx.tr(T.enabled)

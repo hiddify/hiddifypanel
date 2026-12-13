@@ -185,14 +185,14 @@
                 </div>
               </div>
               <!-- The users column moves here on small screens, using the full width -->
-              <UsageMeters class="admins-who__meters" :stats="row(node).stats" :limits="row(node).limits" :days-to-reset="row(node).days_to_reset" />
+              <UsageMeters class="admins-who__meters" :stats="row(node).stats" :limits="row(node).limits" :days-to-reset="row(node).days_to_reset" :sub-admins="row(node).sub_admins" />
             </div>
           </template>
         </Column>
 
         <Column :header="t('admins.col.users')" header-class="admins-col--md" body-class="admins-col--md admins-col--users">
           <template #body="{ node }">
-            <UsageMeters :stats="row(node).stats" :limits="row(node).limits" :days-to-reset="row(node).days_to_reset" />
+            <UsageMeters :stats="row(node).stats" :limits="row(node).limits" :days-to-reset="row(node).days_to_reset" :sub-admins="row(node).sub_admins" />
           </template>
         </Column>
       </TreeTable>
@@ -788,6 +788,12 @@ onMounted(() => load())
 }
 .admins-table :deep(.admins-col--users) {
   width: 30rem;
+}
+/* the meters fill the whole cell in every row (not their content's width): their columns line up row to row */
+.admins-table :deep(td.admins-col--users .p-treetable-body-cell-content > .meters) {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
 }
 
 .admins-actions {

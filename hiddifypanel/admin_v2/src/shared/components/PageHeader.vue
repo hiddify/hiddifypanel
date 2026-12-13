@@ -33,7 +33,9 @@ const color = computed(() => menuIconColor(icon.value))
 <template>
   <div class="mb-5">
     <h2 class="page-title text-2xl font-semibold m-0">
-      <span v-if="icon" class="page-title__icon" :style="color ? { '--mi': color } : undefined" aria-hidden="true"><i :class="icon" /></span>
+      <span v-if="icon || $slots.icon" class="page-title__icon" :style="color ? { '--mi': color } : undefined" aria-hidden="true"
+        ><!-- a page may put its own (live) glyph here, in the menu icon's tile and colour --><slot name="icon"><i :class="icon" /></slot
+      ></span>
       <span>{{ title }}</span>
     </h2>
     <p v-if="subtitle" class="text-muted-color mt-2 mb-0">{{ subtitle }}</p>
@@ -61,5 +63,8 @@ const color = computed(() => menuIconColor(icon.value))
 }
 .page-title__icon .pi {
   font-size: 1.2rem;
+}
+.page-title__icon :slotted(.bg) {
+  font-size: 1.1rem;
 }
 </style>

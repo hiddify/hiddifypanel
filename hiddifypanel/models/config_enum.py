@@ -209,7 +209,8 @@ class ConfigEnum(metaclass=FastEnum):
     utls = _StrConfigDscr(ConfigCategory.advanced)
     telegram_bot_token = _StrConfigDscr(ConfigCategory.telegram, hide_in_virtual_child=True)
     # Animated custom emoji as the bot's button icons (needs the bot owner's Telegram Premium), and the custom emoji
-    # sets they come from (comma separated, empty: the built-in list in telegrambot/icons.py)
+    # sets they come from (comma separated, empty: the built-in list in telegrambot/icons.py). Set on the Telegram Bot
+    # page, and in the settings form only where that page is not (TELEGRAM_BOT_PAGE_SETTINGS).
     telegram_bot_animated_icons = _BoolConfigDscr(ConfigCategory.telegram, hide_in_virtual_child=True)
     telegram_bot_icon_sets = _StrConfigDscr(ConfigCategory.telegram, hide_in_virtual_child=True)
 
@@ -276,7 +277,7 @@ class ConfigEnum(metaclass=FastEnum):
     kcp_enable = _BoolConfigDscr(ConfigCategory.hidden, ApplyMode.apply_config)
     decoy_domain = _StrConfigDscr(ConfigCategory.general, ApplyMode.apply_config, hide_in_virtual_child=True)
 
-    dnstt_enable = _BoolConfigDscr(ConfigCategory.dnstt, ApplyMode.apply_config, hide_in_virtual_child=True)
+    dnstt_enable = _BoolConfigDscr(ConfigCategory.dnstt, ApplyMode.reinstall, hide_in_virtual_child=True)
     dnstt_resolvers = _StrConfigDscr(ConfigCategory.dnstt, ApplyMode.apply_config, hide_in_virtual_child=True)
     dnstt_private_key = _StrConfigDscr(ConfigCategory.dnstt, ApplyMode.apply_config, hide_in_virtual_child=True)
     dnstt_public_key = _StrConfigDscr(ConfigCategory.dnstt, ApplyMode.apply_config, hide_in_virtual_child=True)
@@ -455,6 +456,11 @@ class ConfigEnum(metaclass=FastEnum):
 
     def startswith(self, other):
         return self.name.startswith(other)  # type: ignore
+
+
+#: Settings edited on admin_v2's Telegram Bot page instead of in the settings form. A node keeps them in its form: its
+#: admin UI has no such page, and it may run a bot of its own (settings_form.on_telegram_bot_page).
+TELEGRAM_BOT_PAGE_SETTINGS = frozenset({ConfigEnum.telegram_bot_animated_icons, ConfigEnum.telegram_bot_icon_sets})
 
 
 def config_enum_members() -> list["ConfigEnum"]:

@@ -590,6 +590,7 @@
         "advancedHint": "{name} ostida",
         "alias": "Kirish uchun foydalanuvchi nomi",
         "aliasHint": "Foydalanuvchi nomi bilan ular foydalanuvchi nomi + parol orqali kiradi, ulashilgan havolalarda esa ID boʻlmaydi.",
+        "atLeast": "Kamida {min} (allaqachon ishlatilmoqda)",
         "canAddAdmin": "Quyi admin qoʻsha oladi",
         "canAddAdminHint": "Bu adminga oʻz limitlari doirasida oʻz agentlarini yaratishga ruxsat beradi.",
         "capabilities": "Ruxsatlar",
@@ -624,6 +625,7 @@
         "passwordInfo": "Xavfsiz parol avtomatik yaratiladi. Uni saqlagandan soʻng, kirish havolasi bilan birga nusxalashingiz mumkin.",
         "placement": "Jamoadagi oʻrni",
         "superNoLimits": "Super adminlarda limit yoʻq.",
+        "trafficUnit": "Trafik birligi",
         "upTo": "{max} gacha (sizning limitingiz)",
         "used": "Ishlatilgan trafik",
         "uuidHint": "Avtomatik yaratiladi. Faqat maʼlum ID dan qayta foydalanish uchun oʻzgartiring.",
@@ -647,13 +649,33 @@
       "messageTitle": "{name} uchun xabar",
       "meter": {
         "active": "Faol",
-        "activeHint": "Yoqilgan va kunlari hamda trafigi qolgan foydalanuvchilar, ruxsat etilgan sondan",
+        "given": "Quyi adminlarga berilgan",
+        "onlineNote": "So'nggi 24 soatda ko'rilgan foydalanuvchilar. Onlayn soniga cheklov yo'q.",
+        "activeNote": "Yoqilgan va hali kuni hamda trafigi qolgan foydalanuvchilar.",
+        "totalNote": "Barcha foydalanuvchilar, yoqilgan yoki yo'q.",
+        "trafficNote": "So'nggi nollashdan beri bu foydalanuvchilar trafigi.",
+        "factUsed": "Ishlatilgan",
+        "factLimit": "Limit",
+        "factLeft": "Qoldi",
+        "factNextReset": "Keyingi nollash",
+        "giftTitle": "Super adminning sovg'asi",
+        "giftOf": "{limit} dan {gift}",
+        "giftNote": "Super admin qo'shimcha bergan: yuqori agent kvotasidan ayirilmaydi.",
+        "sharedTitle": "Umumiy kvota",
+        "sharedLeft": "{left} qoldi",
+        "sharedNote": "O'z limiti yo'q: boshqalar bilan birga {name} kvotasini sarflaydi.",
+        "sharedUnlimitedNote": "O'z limiti yo'q: boshqalar bilan birga {name} kvotasini bo'lishadi, uning ham limiti yo'q.",
+        "sharedNoteAbove": "O'z limiti yo'q: boshqalar bilan birga sizdan yuqoridagi agent kvotasini sarflaydi.",
+        "givenNote": "Bu agent o'z kvotasidan sub-adminlariga bergani: ularning limitlari, limit bo'lmasa sarfi. Yuqoridagi o'lchagich faqat qolganini sanaydi. Super admin sovg'alari kirmaydi.",
+        "superGivenNote": "Super admin bergani: bevosita ostidagi agentlarning to'liq limitlari (∞: cheksiz) va pastroqdagi agentlarga sovg'alari.",
+        "giftTag": "Sovg'a",
+        "byUse": "sarfi",
+        "more": "yana +{n}",
+        "quotaOwner": "Kvota egasi",
+        "thisAgent": "Shu agent",
         "online": "Onlayn",
-        "onlineHint": "Oxirgi 24 soatda koʻrilgan foydalanuvchilar, ruxsat etilgan sondan",
         "total": "Jami",
-        "totalHint": "Barcha foydalanuvchilar, ruxsat etilgan sondan",
-        "traffic": "Trafik",
-        "trafficHint": "Shu foydalanuvchilar oxirgi tiklashdan beri ishlatgan trafik, ruxsat etilgan jamidan"
+        "traffic": "Trafik"
       },
       "mode": {
         "admin": "Admin",
@@ -767,9 +789,16 @@
         "sub": "Serverda har bir amal nima qilgani.",
         "title": "Jurnallar",
         "view": "Koʻrish",
-        "part": {
-          "err": "Xatolar",
-          "out": "Chiqish"
+        "issues": {
+          "count": "{n} ta xato | {n} ta xato"
+        },
+        "named": {
+          "err": "{title} xatosi",
+          "out": "{title} chiqishi"
+        },
+        "label": {
+          "err": "{title} xato jurnali",
+          "out": "{title} chiqish jurnali"
         }
       },
       "minutes": "~{n} daq",
@@ -855,6 +884,8 @@
         "change": "Boshqasini tanlash",
         "confirmMessage": "Panelning bu qismlari almashtiriladi: {parts}. Ularni qaytarishni xohlasangiz, avval zaxira nusxa yarating.",
         "confirmTitle": "Bu zaxira nusxa tiklansinmi?",
+        "domainsLeft": "Oldingi domenlar",
+        "domainsRight": "Yana domenlar",
         "drop": "Zaxira nusxa faylini bu yerga tashlang",
         "dropHint": "yoki .json zaxira nusxasini tanlash uchun bosing",
         "fromFile": "Qurilmangizdan",
@@ -863,6 +894,8 @@
         "part": {
           "domains": "Domenlar",
           "domainsHint": "Domenlar, ularning sertifikatlari va maxsus proksilar",
+          "nodes": "Tugunlar",
+          "nodesHint": "Bola panellar, tiklanayotgan qismlardagi o‘z ulushi bilan",
           "settings": "Sozlamalar",
           "settingsHint": "Panel sozlamalari, proksilar va ularning konfiguratsiyalari",
           "users": "Foydalanuvchilar",
@@ -1835,6 +1868,7 @@
         "location": "Joylashuv",
         "map": {
           "approximate": "Taxminiy joylashuv, IP manzil boʻyicha.",
+          "countryOnly": "Bu manzilning aniq joyi nomaʼlum, faqat davlati koʻrsatilgan.",
           "openInMaps": "Xaritada ochish",
           "show": "Xaritada koʻrsatish",
           "title": "Server joylashuvi"
@@ -6564,7 +6598,9 @@
     "reality_sni_spares": {
       "description": "Biri filtrlanganda oʻtiladigan REALITY SNI lar, har qatorda bittadan",
       "label": "Zaxira REALITY SNI lar"
-    }
+    },
+    "not-saved-here": "Saqlanmadi: %(names)s. Bu sozlamalar endi bu sahifada yo‘q; sahifani qayta yuklang.",
+    "invalid_icon_sets": "Ikonlar toʻplami nomlarida faqat lotin harflari, raqamlar va _ boʻladi, vergul bilan ajratiladi (jami koʻpi bilan 1000 belgi)."
   },
   "copy": "Nusxalash",
   "daily": "⏰ Kunlik",

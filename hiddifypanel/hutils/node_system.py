@@ -77,7 +77,8 @@ def _fetch_child(child: Child, process_limit: int, parent_key: str) -> Dashboard
     if not base:
         return _failed_node(child.id, name, mode, "no_url")
     try:
-        client = NodeApiClient(base, timeout=_NODE_TIMEOUT, max_retry=_NODE_RETRIES, apikey=parent_key)
+        # fail_fast: the dashboard asks every few seconds; a node that is gone answers "down" at once until it is tried again.
+        client = NodeApiClient(base, timeout=_NODE_TIMEOUT, max_retry=_NODE_RETRIES, apikey=parent_key, fail_fast=True)
         res = client.get(f"/api/v2/admin/dashboard/?include=system&processes={process_limit}", DashboardOutputSchema)
         if isinstance(res, NodeApiErrorSchema):
             return _failed_node(child.id, name, mode, res)

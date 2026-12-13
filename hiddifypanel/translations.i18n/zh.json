@@ -573,6 +573,7 @@
                 "advancedHint": "在 {name} 之下",
                 "alias": "登录用户名",
                 "aliasHint": "设置用户名后，他们使用用户名 + 密码登录，分享的链接中不包含 ID。",
+                "atLeast": "至少 {min}（已在使用）",
                 "canAddAdmin": "可添加子管理员",
                 "canAddAdminHint": "允许该管理员在其限制范围内创建自己的代理。",
                 "configs": "该管理员用户的配置",
@@ -601,6 +602,7 @@
                 "passwordInfo": "安全密码会自动创建。保存后您可以将其与登录链接一起复制。",
                 "placement": "在团队中的位置",
                 "superNoLimits": "超级管理员没有限制。",
+                "trafficUnit": "流量单位",
                 "upTo": "最多 {max}（您的限制）",
                 "used": "已用流量",
                 "uuidHint": "自动生成。仅在需要重用已知 ID 时才修改。",
@@ -630,13 +632,33 @@
             "messageTitle": "发送给 {name} 的消息",
             "meter": {
                 "active": "活跃",
-                "activeHint": "已启用且仍有剩余天数和流量的用户数，占允许数量",
+                "given": "已分给子管理员",
+                "onlineNote": "过去 24 小时内出现过的用户。在线人数没有限制。",
+                "activeNote": "已启用且仍有剩余天数和流量的用户。",
+                "totalNote": "所有用户,无论是否启用。",
+                "trafficNote": "这些用户自上次重置以来使用的流量。",
+                "factUsed": "已用",
+                "factLimit": "限额",
+                "factLeft": "剩余",
+                "factNextReset": "下次重置",
+                "giftTitle": "超级管理员赠送",
+                "giftOf": "{limit} 中的 {gift}",
+                "giftNote": "由超级管理员额外赠送:不占用上级代理的配额。",
+                "sharedTitle": "共享配额",
+                "sharedLeft": "剩余 {left}",
+                "sharedNote": "没有自己的限额:与其他共享者一起使用 {name} 的配额。",
+                "sharedUnlimitedNote": "没有自己的限额:与其他人共享 {name} 的配额,该配额同样没有限制。",
+                "sharedNoteAbove": "没有自己的限额:与其他人一起使用您上级某个代理的配额。",
+                "givenNote": "该代理从自己的配额中分给下级管理员的部分:他们的限额,没有限额时为其用量。上方的仪表只计算剩余部分。不含超级管理员的赠送。",
+                "superGivenNote": "超级管理员分出的:直属代理的完整限额(∞:无限制),以及赠给更下层代理的部分。",
+                "giftTag": "赠送",
+                "byUse": "按用量",
+                "more": "还有 {n} 个",
+                "quotaOwner": "配额所有者",
+                "thisAgent": "此代理",
                 "online": "在线",
-                "onlineHint": "过去 24 小时内出现过的用户数，占允许数量",
                 "total": "总计",
-                "totalHint": "全部用户，占允许数量",
-                "traffic": "流量",
-                "trafficHint": "所有这些用户自上次重置以来已用的流量，占允许总量"
+                "traffic": "流量"
             },
             "mode": {
                 "admin": "管理员",
@@ -768,9 +790,16 @@
                 "sub": "服务器上每个操作的执行情况。",
                 "title": "日志",
                 "view": "查看",
-                "part": {
-                    "err": "错误",
-                    "out": "输出"
+                "issues": {
+                    "count": "{n} 个错误 | {n} 个错误"
+                },
+                "named": {
+                    "err": "{title} 错误",
+                    "out": "{title} 输出"
+                },
+                "label": {
+                    "err": "{title} 错误日志",
+                    "out": "{title} 输出日志"
                 }
             },
             "minutes": "约 {n} 分钟",
@@ -911,6 +940,8 @@
                 "change": "选择其他",
                 "confirmMessage": "面板的以下部分将被替换：{parts}。如果之后可能需要恢复，请先做一次备份。",
                 "confirmTitle": "恢复此备份？",
+                "domainsLeft": "上一组域名",
+                "domainsRight": "更多域名",
                 "drop": "将备份文件拖放到此处",
                 "dropHint": "或点击选择 .json 备份文件",
                 "fromFile": "来自您的设备",
@@ -919,6 +950,8 @@
                 "part": {
                     "domains": "域名",
                     "domainsHint": "域名、其证书和自定义代理",
+                    "nodes": "节点",
+                    "nodesHint": "子面板，以及它们在所恢复部分中的那一份",
                     "settings": "设置",
                     "settingsHint": "面板设置、代理及其配置",
                     "users": "用户",
@@ -1434,6 +1467,7 @@
                 "location": "位置",
                 "map": {
                     "approximate": "根据 IP 地址得出的大致位置。",
+                    "countryOnly": "无法确定此地址的确切位置，仅显示其所在国家。",
                     "openInMaps": "在地图中打开",
                     "show": "在地图上显示",
                     "title": "服务器位置"
@@ -3369,15 +3403,8 @@
             "sysTooltip": "内置（系统）项"
         },
         "templateVariables": {
-            "access": "访问",
-            "currentValue": "当前值",
-            "description": "描述",
             "group": "分组",
-            "label": "标签",
-            "listTitle": "模板变量",
-            "loadValues": "加载当前值",
-            "name": "名称",
-            "skipHint": "输出 SKIP 或调用 skip()，可在条件不满足时跳过渲染此代理"
+            "listTitle": "模板变量"
         },
         "theme": {
             "caddy": "Smart Caddy 主题",
@@ -6629,7 +6656,9 @@
         "telegram_bot_icon_sets": {
             "description": "动画图标来源的自定义表情集，用逗号分隔，按顺序排列（t.me/addemoji/<name> 中的名称）。留空则使用内置列表。",
             "label": "🎨 机器人图标集"
-        }
+        },
+        "not-saved-here": "未保存：%(names)s。这些设置已不在此页面上；请刷新页面。",
+        "invalid_icon_sets": "图标集名称只能包含英文（拉丁）字母、数字和 _，用逗号分隔（总共最多 1000 个字符）。"
     },
     "copy": "复制",
     "daily": "⏰ 每日",

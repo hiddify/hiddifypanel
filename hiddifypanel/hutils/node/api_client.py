@@ -30,6 +30,11 @@ GATEWAY_STATUSES = frozenset({502, 503, 520, 521, 522, 523, 525, 526, 527, 530})
 GATEWAY_RETRIES = 5
 #: In the message of an answer that is a page of a CDN or proxy (a challenge, an error page) and not the panel's JSON.
 NOT_THE_PANEL = "not JSON"
+#: Connecting is quick or not at all: a server that is gone (e.g. the old one after a move to new servers) drops the
+#: packets, and waiting the whole timeout for it held a request of the panel for 30 seconds.
+CONNECT_TIMEOUT = 5.0
+#: The reason of an error answered without asking: every address of the panel failed in the last minute.
+DOWN_REASON = "down"
 
 
 def _dump_payload(payload: BaseModel) -> dict:
@@ -50,7 +55,16 @@ def _load_output(output_schema: type[T], data: object) -> T:
 
 
 class NodeApiClient:
-    def __init__(self, base_url: str, apikey: str | None = None, max_retry: int = 3, timeout: float = 8, retry_on_timeout: bool = True, extra_headers: dict[str, str] | None = None):
+    def __init__(
+        self,
+        base_url: str,
+        apikey: str | None = None,
+        max_retry: int = 3,
+        timeout: float = 8,
+        retry_on_timeout: bool = True,
+        extra_headers: dict[str, str] | None = None,
+        fail_fast: bool = False,
+    ):
         self.base_url = base_url if base_url.endswith("/") else base_url + "/"
         # The panel may have several domains: direct first, then relay, then CDN (see endpoints.py).
         self.bases = endpoints.alternates(self.base_url)
@@ -58,10 +72,15 @@ class NodeApiClient:
         self.timeout = timeout
         # False for a call that may still be running on the other side when it times out: asking again would run it twice, at once.
         self.retry_on_timeout = retry_on_timeout
+        # For what a page or a user waits on: a panel none of whose addresses could be connected to in the last minute
+        # is not asked again until then (a background job or the admin's own action still tries).
+        self.fail_fast = fail_fast
         self.headers = {"Hiddify-API-Key": apikey or hconfig(ConfigEnum.unique_id), **(extra_headers or {})}
 
     def __call(self, method: str, path: str, payload: BaseModel | None, output_schema: type[T]) -> T | NodeApiErrorSchema:
         """Call the panel on its best address; when that address cannot be connected to, on the next one (direct, relay, CDN)."""
+        if self.fail_fast and endpoints.all_down(self.bases):
+            return NodeApiErrorSchema(msg="Not reachable: it could not be connected to in the last minute", code=0, reason=DOWN_REASON)
         bases = endpoints.live_first(self.bases)
         result: T | NodeApiErrorSchema | None = None
         for i, base in enumerate(bases):
@@ -89,9 +108,9 @@ class NodeApiClient:
                 logger.trace(f"Attempting {method} request to node at {full_url}")
 
                 if payload is not None:
-                    response = requests.request(method, full_url, json=_dump_payload(payload), headers=self.headers, timeout=self.timeout)
+                    response = requests.request(method, full_url, json=_dump_payload(payload), headers=self.headers, timeout=(min(CONNECT_TIMEOUT, self.timeout), self.timeout))
                 else:
-                    response = requests.request(method, full_url, headers=self.headers, timeout=self.timeout)
+                    response = requests.request(method, full_url, headers=self.headers, timeout=(min(CONNECT_TIMEOUT, self.timeout), self.timeout))
 
                 response.raise_for_status()
                 try:

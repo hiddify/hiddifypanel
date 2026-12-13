@@ -590,6 +590,7 @@
         "advancedHint": "{name} altında",
         "alias": "Giriş istifadəçi adı",
         "aliasHint": "İstifadəçi adı olduqda istifadəçi adı + parolla daxil olurlar və paylaşılan keçidlərdə ID olmur.",
+        "atLeast": "Ən azı {min} (artıq istifadədədir)",
         "canAddAdmin": "Alt admin əlavə edə bilər",
         "canAddAdminHint": "Bu adminə öz limitləri daxilində öz agentlərini yaratmağa imkan verir.",
         "capabilities": "İcazələr",
@@ -624,6 +625,7 @@
         "passwordInfo": "Təhlükəsiz parol avtomatik yaradılır. Yadda saxladıqdan dərhal sonra onu giriş keçidi ilə kopyalaya bilərsiniz.",
         "placement": "Komandada yerləşdir",
         "superNoLimits": "Super adminlərin limiti yoxdur.",
+        "trafficUnit": "Trafik vahidi",
         "upTo": "{max} qədər (sizin limitiniz)",
         "used": "İstifadə olunan trafik",
         "uuidHint": "Avtomatik yaradılır. Yalnız məlum ID'ni yenidən istifadə etmək üçün dəyişin.",
@@ -647,13 +649,33 @@
       "messageTitle": "{name} adminə mesaj",
       "meter": {
         "active": "Aktiv",
-        "activeHint": "Aktiv olan, günü və trafiki qalan istifadəçilər, icazə verilən saydan",
+        "given": "Alt adminlərə verilən",
+        "onlineNote": "Son 24 saatda görünən istifadəçilər. Onlayn sayına limit yoxdur.",
+        "activeNote": "Aktiv olan və hələ günü və trafiki qalan istifadəçilər.",
+        "totalNote": "Bütün istifadəçilər, aktiv olub-olmamasından asılı olmayaraq.",
+        "trafficNote": "Bu istifadəçilərin son sıfırlamadan bəri istifadə etdiyi trafik.",
+        "factUsed": "İstifadə olunub",
+        "factLimit": "Limit",
+        "factLeft": "Qalıb",
+        "factNextReset": "Növbəti sıfırlama",
+        "giftTitle": "Super admindən hədiyyə",
+        "giftOf": "{limit} içindən {gift}",
+        "giftNote": "Super admin əlavə olaraq verib: üst agentin kvotasından çıxılmır.",
+        "sharedTitle": "Ortaq kvota",
+        "sharedLeft": "{left} qalıb",
+        "sharedNote": "Öz limiti yoxdur: digərləri ilə birlikdə {name} kvotasından istifadə edir.",
+        "sharedUnlimitedNote": "Öz limiti yoxdur: digərləri ilə birlikdə {name} kvotasını bölüşür, onun da limiti yoxdur.",
+        "sharedNoteAbove": "Öz limiti yoxdur: digərləri ilə birlikdə sizdən yuxarıdakı agentin kvotasından istifadə edir.",
+        "givenNote": "Bu agentin öz kvotasından alt adminlərinə verdiyi: onların limitləri, limit yoxdursa istifadələri. Yuxarıdakı göstərici yalnız qalanı sayır. Super adminin hədiyyələri daxil deyil.",
+        "superGivenNote": "Super adminin verdikləri: birbaşa altındakı agentlərin tam limitləri (∞: limitsiz) və daha aşağıdakı agentlərə hədiyyələri.",
+        "giftTag": "Hədiyyə",
+        "byUse": "istifadəsi",
+        "more": "+{n} daha",
+        "quotaOwner": "Kvota sahibi",
+        "thisAgent": "Bu agent",
         "online": "Onlayn",
-        "onlineHint": "Son 24 saatda görünən istifadəçilər, icazə verilən saydan",
         "total": "Cəmi",
-        "totalHint": "Bütün istifadəçilər, icazə verilən saydan",
-        "traffic": "Trafik",
-        "trafficHint": "Bütün bu istifadəçilərin son sıfırlamadan bəri istifadə etdiyi trafik, icazə verilən cəmdən"
+        "traffic": "Trafik"
       },
       "mode": {
         "admin": "Admin",
@@ -767,9 +789,16 @@
         "sub": "Serverdən hər əməliyyatın nə etdiyi.",
         "title": "Jurnallar",
         "view": "Bax",
-        "part": {
-          "err": "Xətalar",
-          "out": "Çıxış"
+        "issues": {
+          "count": "{n} xəta | {n} xəta"
+        },
+        "named": {
+          "err": "{title} Xəta",
+          "out": "{title} Çıxış"
+        },
+        "label": {
+          "err": "{title} xəta jurnalı",
+          "out": "{title} çıxış jurnalı"
         }
       },
       "minutes": "~{n} dəq",
@@ -855,6 +884,8 @@
         "change": "Başqasını seçin",
         "confirmMessage": "Panelin bu hissələri əvəz olunur: {parts}. Onları geri istəyə bilərsinizsə, əvvəlcə ehtiyat nüsxə çıxarın.",
         "confirmTitle": "Bu ehtiyat nüsxə bərpa edilsin?",
+        "domainsLeft": "Əvvəlki domenlər",
+        "domainsRight": "Daha çox domen",
         "drop": "Ehtiyat nüsxə faylını bura sürükləyin",
         "dropHint": "və ya .json ehtiyat nüsxəsini seçmək üçün klikləyin",
         "fromFile": "Cihazınızdan",
@@ -863,6 +894,8 @@
         "part": {
           "domains": "Domenlər",
           "domainsHint": "Domenlər, onların sertifikatları və fərdi proksilər",
+          "nodes": "Düyünlər",
+          "nodesHint": "Alt panellər, bərpa etdiyiniz hissələrdəki öz payları ilə",
           "settings": "Ayarlar",
           "settingsHint": "Panel ayarları, proksilər və onların konfiqurasiyaları",
           "users": "İstifadəçilər",
@@ -1835,6 +1868,7 @@
         "location": "Yerləşmə",
         "map": {
           "approximate": "Təxmini yer, IP ünvanına görə.",
+          "countryOnly": "Bu ünvanın dəqiq yeri məlum deyil, yalnız ölkəsi göstərilir.",
           "openInMaps": "Xəritədə aç",
           "show": "Xəritədə göstər",
           "title": "Serverin yeri"
@@ -6564,7 +6598,9 @@
     "reality_sni_spares": {
       "description": "Biri filtrlənəndə keçiləcək REALITY SNI-lər, hər sətirdə bir dənə",
       "label": "Ehtiyat REALITY SNI-lər"
-    }
+    },
+    "not-saved-here": "Saxlanmadı: %(names)s. Bu parametrlər artıq bu səhifədə yoxdur; səhifəni yenidən yükləyin.",
+    "invalid_icon_sets": "İkon dəstlərinin adlarında yalnız latın hərfləri, rəqəmlər və _ ola bilər, vergüllə ayrılır (cəmi ən çox 1000 simvol)."
   },
   "copy": "Kopyala",
   "daily": "⏰ Gündəlik",

@@ -590,6 +590,7 @@
         "advancedHint": "Sotto {name}",
         "alias": "Nome utente di accesso",
         "aliasHint": "Con un nome utente si accede con nome utente + password e i link condivisi non contengono l'ID.",
+        "atLeast": "Almeno {min} (già in uso)",
         "canAddAdmin": "Può aggiungere sub-amministratori",
         "canAddAdminHint": "Consente a questo amministratore di creare propri agenti, entro i suoi limiti.",
         "capabilities": "Permessi",
@@ -624,6 +625,7 @@
         "passwordInfo": "Una password sicura viene creata automaticamente. È possibile copiarla insieme al link di accesso subito dopo il salvataggio.",
         "placement": "Posizione nel team",
         "superNoLimits": "I super amministratori non hanno limiti.",
+        "trafficUnit": "Unità di traffico",
         "upTo": "Fino a {max} (il tuo limite)",
         "used": "Traffico utilizzato",
         "uuidHint": "Generato automaticamente. Modificarlo solo per riutilizzare un ID noto.",
@@ -647,13 +649,33 @@
       "messageTitle": "Messaggio a {name}",
       "meter": {
         "active": "Attivi",
-        "activeHint": "Utenti abilitati che hanno ancora giorni e traffico, sul numero consentito",
+        "given": "Dato ai sotto-admin",
+        "onlineNote": "Utenti visti nelle ultime 24 ore. Non c'è limite al numero di utenti online.",
+        "activeNote": "Utenti abilitati a cui restano ancora giorni e traffico.",
+        "totalNote": "Tutti gli utenti, abilitati o no.",
+        "trafficNote": "Traffico usato da questi utenti dall'ultimo azzeramento.",
+        "factUsed": "Usato",
+        "factLimit": "Limite",
+        "factLeft": "Rimasto",
+        "factNextReset": "Prossimo azzeramento",
+        "giftTitle": "Regalo del super admin",
+        "giftOf": "{gift} su {limit}",
+        "giftNote": "Dato in più dal super admin: non sottratto dalla quota del suo agente superiore.",
+        "sharedTitle": "Quota condivisa",
+        "sharedLeft": "{left} rimasti",
+        "sharedNote": "Nessun limite proprio: consuma la quota di {name} insieme agli altri che la condividono.",
+        "sharedUnlimitedNote": "Nessun limite proprio: condivide con gli altri la quota di {name}, che non ha limite neppure lei.",
+        "sharedNoteAbove": "Nessun limite proprio: consuma, insieme agli altri, la quota di un agente sopra di te.",
+        "givenNote": "Ciò che questo agente ha dato ai suoi sub-admin dalla propria quota: i loro limiti, o il loro uso se non ne hanno. Il suo indicatore sopra conta solo ciò che resta. I regali del super admin non sono inclusi.",
+        "superGivenNote": "Ciò che il super admin ha distribuito: i limiti interi degli agenti subito sotto (∞: senza limite) e i suoi regali agli agenti più in basso.",
+        "giftTag": "Regalo",
+        "byUse": "suo uso",
+        "more": "+{n} altri",
+        "quotaOwner": "Titolare della quota",
+        "thisAgent": "Questo agente",
         "online": "Online",
-        "onlineHint": "Utenti visti nelle ultime 24 ore, sul numero consentito",
         "total": "Totale",
-        "totalHint": "Tutti gli utenti, sul numero consentito",
-        "traffic": "Traffico",
-        "trafficHint": "Traffico usato da tutti questi utenti dall'ultimo azzeramento, sul totale consentito"
+        "traffic": "Traffico"
       },
       "mode": {
         "admin": "Amministratore",
@@ -767,9 +789,16 @@
         "sub": "Cosa ha fatto ogni azione, dal server.",
         "title": "Log",
         "view": "Visualizza",
-        "part": {
-          "err": "Errori",
-          "out": "Output"
+        "issues": {
+          "count": "{n} errore | {n} errori"
+        },
+        "named": {
+          "err": "Errore {title}",
+          "out": "Output {title}"
+        },
+        "label": {
+          "err": "log degli errori di {title}",
+          "out": "log di output di {title}"
         }
       },
       "minutes": "~{n} min",
@@ -855,6 +884,8 @@
         "change": "Scegline un altro",
         "confirmMessage": "Queste parti del pannello vengono sostituite: {parts}. Fare prima un backup se potrebbe servire recuperarle.",
         "confirmTitle": "Ripristinare questo backup?",
+        "domainsLeft": "Domini precedenti",
+        "domainsRight": "Altri domini",
         "drop": "Trascina qui un file di backup",
         "dropHint": "oppure clicca per scegliere un backup .json",
         "fromFile": "Dal tuo dispositivo",
@@ -863,6 +894,8 @@
         "part": {
           "domains": "Domini",
           "domainsHint": "Domini, relativi certificati e proxy personalizzati",
+          "nodes": "Nodi",
+          "nodesHint": "I pannelli figli, con la loro parte di ciò che ripristini",
           "settings": "Impostazioni",
           "settingsHint": "Impostazioni del pannello, proxy e relative configurazioni",
           "users": "Utenti",
@@ -1835,6 +1868,7 @@
         "location": "Posizione",
         "map": {
           "approximate": "Posizione approssimativa, in base all'indirizzo IP.",
+          "countryOnly": "La posizione esatta di questo indirizzo è sconosciuta: viene mostrato solo il paese.",
           "openInMaps": "Apri in Mappe",
           "show": "Mostra sulla mappa",
           "title": "Posizione del server"
@@ -6564,7 +6598,9 @@
     "reality_sni_spares": {
       "description": "SNI REALITY a cui passare quando uno viene filtrato, uno per riga",
       "label": "SNI REALITY di riserva"
-    }
+    },
+    "not-saved-here": "Non salvato: %(names)s. Queste impostazioni non sono più in questa pagina; ricaricala.",
+    "invalid_icon_sets": "I nomi dei set di icone contengono solo lettere latine (A-Z), cifre e _, separati da virgole (al massimo 1000 caratteri in totale)."
   },
   "copy": "Copia",
   "daily": "⏰ Giornaliero",

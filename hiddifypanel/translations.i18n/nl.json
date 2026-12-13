@@ -590,6 +590,7 @@
         "advancedHint": "Onder {name}",
         "alias": "Gebruikersnaam voor aanmelden",
         "aliasHint": "Met een gebruikersnaam melden ze zich aan met gebruikersnaam + wachtwoord en bevatten gedeelde links geen ID.",
+        "atLeast": "Minstens {min} (al in gebruik)",
         "canAddAdmin": "Kan subbeheerders toevoegen",
         "canAddAdminHint": "Laat deze beheerder eigen agenten aanmaken, binnen zijn limieten.",
         "capabilities": "Machtigingen",
@@ -624,6 +625,7 @@
         "passwordInfo": "Er wordt automatisch een veilig wachtwoord aangemaakt. U kunt het direct na het opslaan samen met de inloglink kopiëren.",
         "placement": "Plaats in het team",
         "superNoLimits": "Superbeheerders hebben geen limieten.",
+        "trafficUnit": "Verkeerseenheid",
         "upTo": "Tot {max} (uw limiet)",
         "used": "Gebruikt verkeer",
         "uuidHint": "Automatisch gegenereerd. Wijzig het alleen om een bekende ID opnieuw te gebruiken.",
@@ -647,13 +649,33 @@
       "messageTitle": "Bericht aan {name}",
       "meter": {
         "active": "Actief",
-        "activeHint": "Gebruikers die zijn ingeschakeld en nog dagen en verkeer over hebben, van het toegestane aantal",
+        "given": "Gegeven aan subbeheerders",
+        "onlineNote": "Gebruikers die in de afgelopen 24 uur zijn gezien. Er is geen limiet op het aantal online.",
+        "activeNote": "Ingeschakelde gebruikers die nog dagen en verkeer over hebben.",
+        "totalNote": "Alle gebruikers, ingeschakeld of niet.",
+        "trafficNote": "Verkeer van deze gebruikers sinds de laatste reset.",
+        "factUsed": "Gebruikt",
+        "factLimit": "Limiet",
+        "factLeft": "Over",
+        "factNextReset": "Volgende reset",
+        "giftTitle": "Cadeau van de superbeheerder",
+        "giftOf": "{gift} van {limit}",
+        "giftNote": "Extra gegeven door de superbeheerder: niet afgetrokken van het quotum van de bovenliggende agent.",
+        "sharedTitle": "Gedeeld quotum",
+        "sharedLeft": "{left} over",
+        "sharedNote": "Geen eigen limiet: verbruikt samen met de anderen het quotum van {name}.",
+        "sharedUnlimitedNote": "Geen eigen limiet: deelt met de anderen het quotum van {name}, dat ook geen limiet heeft.",
+        "sharedNoteAbove": "Geen eigen limiet: verbruikt samen met de anderen het quotum van een agent boven u.",
+        "givenNote": "Wat deze agent zijn subbeheerders uit het eigen quotum gaf: hun limieten, of hun verbruik als ze er geen hebben. De eigen meter hierboven telt alleen de rest. Cadeaus van de superbeheerder tellen niet mee.",
+        "superGivenNote": "Wat de superbeheerder uitdeelde: de volledige limieten van de agenten direct eronder (∞: geen limiet) en cadeaus aan agenten verder omlaag.",
+        "giftTag": "Cadeau",
+        "byUse": "verbruik",
+        "more": "+{n} meer",
+        "quotaOwner": "Eigenaar van het quotum",
+        "thisAgent": "Deze agent",
         "online": "Online",
-        "onlineHint": "Gebruikers die de afgelopen 24 uur zijn gezien, van het toegestane aantal",
         "total": "Totaal",
-        "totalHint": "Alle gebruikers, van het toegestane aantal",
-        "traffic": "Verkeer",
-        "trafficHint": "Verkeer dat al deze gebruikers sinds de laatste reset hebben gebruikt, van het toegestane totaal"
+        "traffic": "Verkeer"
       },
       "mode": {
         "admin": "Beheerder",
@@ -767,9 +789,16 @@
         "sub": "Wat elke actie deed, vanaf de server.",
         "title": "Logboeken",
         "view": "Bekijken",
-        "part": {
-          "err": "Fouten",
-          "out": "Uitvoer"
+        "issues": {
+          "count": "{n} fout | {n} fouten"
+        },
+        "named": {
+          "err": "{title} Fout",
+          "out": "{title} Uitvoer"
+        },
+        "label": {
+          "err": "foutlog van {title}",
+          "out": "uitvoerlog van {title}"
         }
       },
       "minutes": "~{n} min",
@@ -855,6 +884,8 @@
         "change": "Een andere kiezen",
         "confirmMessage": "Deze onderdelen van het paneel worden vervangen: {parts}. Maak eerst een back-up als u ze mogelijk terug wilt.",
         "confirmTitle": "Deze back-up herstellen?",
+        "domainsLeft": "Vorige domeinen",
+        "domainsRight": "Meer domeinen",
         "drop": "Sleep een back-upbestand hierheen",
         "dropHint": "of klik om een .json-back-up te kiezen",
         "fromFile": "Vanaf uw apparaat",
@@ -863,6 +894,8 @@
         "part": {
           "domains": "Domeinen",
           "domainsHint": "Domeinen, hun certificaten en aangepaste proxy's",
+          "nodes": "Nodes",
+          "nodesHint": "De subpanelen, met hun deel van wat je terugzet",
           "settings": "Instellingen",
           "settingsHint": "Instellingen van het paneel, proxy's en hun configuraties",
           "users": "Gebruikers",
@@ -1835,6 +1868,7 @@
         "location": "Locatie",
         "map": {
           "approximate": "Bij benadering, op basis van het IP-adres.",
+          "countryOnly": "De exacte locatie van dit adres is onbekend; alleen het land wordt getoond.",
           "openInMaps": "Openen in Kaarten",
           "show": "Op kaart tonen",
           "title": "Serverlocatie"
@@ -6564,7 +6598,9 @@
     "reality_sni_spares": {
       "description": "REALITY-SNI's om naar over te schakelen wanneer er een wordt gefilterd, één per regel",
       "label": "Reserve-REALITY-SNI's"
-    }
+    },
+    "not-saved-here": "Niet opgeslagen: %(names)s. Deze instellingen staan niet meer op deze pagina; laad de pagina opnieuw.",
+    "invalid_icon_sets": "Namen van pictogrammensets bevatten alleen Latijnse letters (A-Z), cijfers en _, gescheiden door komma's (in totaal maximaal 1000 tekens)."
   },
   "copy": "Kopiëren",
   "daily": "⏰ Dagelijks",

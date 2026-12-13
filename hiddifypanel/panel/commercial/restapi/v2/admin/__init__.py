@@ -429,9 +429,13 @@ def validate_admin_write_payload(payload: dict, *, target: AdminUser | None = No
 
     # Quotas (users, active users, traffic) leave the parent's at once: they must fit what it has left, and an
     # existing sub-admin's can not go below what it already uses (as the Admins page).
+    # The super admin has no limits: what it raises is the agent's gift (AdminUser.note_quota_change): only the rest
+    # must fit what the parent has left.
     if not self_target and _as_admin_mode(out.get("mode") or getattr(target, "mode", None) or AdminMode.agent) != AdminMode.super_admin:
         parent_uuid = out.get("parent_admin_uuid")
         parent = AdminUser.by_uuid(parent_uuid, create=False) if parent_uuid else (target.parent_admin if target is not None else actor)
+        if parent is not None and (target is None or target.parent_admin_id != parent.id) and (problem := AdminUser.placing_problem(parent)):
+            abort(400, problem)
         moved = target is not None and parent is not None and target.parent_admin_id != parent.id
         if parent is not None:
             for key in AdminUser.QUOTA_KEYS:
@@ -440,7 +444,9 @@ def validate_admin_write_payload(payload: dict, *, target: AdminUser | None = No
                 value = out.get(key) if out.get(key) is not None else (getattr(target, key) if target is not None else None)
                 if value is None and key != "max_total_usage_GB":
                     value = AdminUser.__table__.c[key].default.arg  # what a new row gets
-                if problem := parent.sub_quota_problem(key, value, child=target):
+                by_super = actor_mode == AdminMode.super_admin
+                gift = AdminUser.gift_if(target, key, value, by_super=by_super, moved=moved)
+                if problem := parent.sub_quota_problem(key, value, child=target, gift=gift, by_super=by_super):
                     abort(400, problem)
 
     return out

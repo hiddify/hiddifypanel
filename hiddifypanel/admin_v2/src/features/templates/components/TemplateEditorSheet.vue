@@ -1,0 +1,74 @@
+<template>
+  <EditorSheet
+    ref="sheet"
+    :open="open"
+    :title="title"
+    :dirty="Boolean(editor?.dirty)"
+    :discard-message="t('template.discardMessage')"
+    :saving="editor?.saving"
+    :can-save="Boolean(editor?.loaded)"
+    :reset-key="id"
+    @close="emit('close')"
+    @closed="emit('closed')"
+    @save="editor?.save()"
+  >
+    <template #meta>
+      <span v-if="editor?.loaded && editor.form.core" class="es-chip" :style="{ '--es-chip': protoColor(editor.form.core) }">{{ coreName(editor.form.core) }}</span>
+      <span v-if="editor?.loaded && editor.form.category" class="es-chip" :style="{ '--es-chip': templateCategoryColor(editor.form.category) }">{{ categoryLabel(editor.form.category) }}</span>
+      <SysBadge v-if="editor?.loaded && editor.isBuiltin" :customized="editor?.form.builtin_override" icon-only class="es-sys" />
+    </template>
+    <template #actions>
+      <button
+        v-if="editor?.isBuiltin"
+        type="button"
+        class="es-btn"
+        :disabled="editor?.duplicating"
+        :title="t('common.duplicate')"
+        @click="editor?.duplicate()"
+      >
+        <i class="pi pi-copy" aria-hidden="true" />
+        <span class="es-btn__label">{{ t('common.duplicate') }}</span>
+      </button>
+    </template>
+    <template #default="{ entered }">
+      <TemplateEditorForm ref="editor" :id="id" fill :editor-ready="entered" @open="(n: number, replace: boolean) => emit('open', n, replace)" @changed="emit('changed')" />
+    </template>
+  </EditorSheet>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { coreName } from '@/shared/utils/protocols'
+import { useTemplateCategoryLabel } from '../category-label'
+import { protoColor, templateCategoryColor } from '@/shared/utils/proto-color'
+import EditorSheet from '@/shared/components/EditorSheet.vue'
+import SysBadge from '@/shared/components/SysBadge.vue'
+import TemplateEditorForm from './TemplateEditorForm.vue'
+
+/** A template opened from the Templates list, in the shared editor sheet over it. */
+defineProps<{ id: string; open: boolean }>()
+const emit = defineEmits<{
+  /** The user asked to close (and confirmed when needed). */
+  close: []
+  /** The closing animation ended. */
+  closed: []
+  open: [id: number, replace: boolean]
+  changed: []
+}>()
+const { t } = useI18n()
+const categoryLabel = useTemplateCategoryLabel()
+
+const sheet = ref<InstanceType<typeof EditorSheet> | null>(null)
+const editor = ref<InstanceType<typeof TemplateEditorForm> | null>(null)
+
+const title = computed(() => {
+  if (!editor.value || editor.value.isNew) return t('template.new')
+  return editor.value.form.description || editor.value.form.slug || t('template.editTitle')
+})
+
+defineExpose({
+  askDiscard: () => sheet.value?.askDiscard() ?? Promise.resolve(true),
+  isDirty: () => Boolean(editor.value?.dirty),
+})
+</script>

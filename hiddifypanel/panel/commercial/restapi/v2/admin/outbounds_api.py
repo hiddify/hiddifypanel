@@ -109,15 +109,17 @@ def _list_out(child_id: int) -> dict[str, Any]:
     rows = ob.ordered_rows(child_id)
     default = ob.default_row(rows)
     used_single = {str(r.mode) for r in rows if r.mode not in MULTI_MODES}
-    var = ob.build_outbounds_var(child_id)
-    domestic = (ob.load_defaults().get("domestic") or {}).get(var.region) or {}
+    # (only the region: not the whole routing build, which reads every user and domain and may look the server's IPs up
+    # on the internet; every list and every change waited for it)
+    region = ob.REGION_BY_COUNTRY.get(str(hconfig(ConfigEnum.country, child_id) or ""), "cn")
+    domestic = (ob.load_defaults().get("domestic") or {}).get(region) or {}
     from hiddifypanel import hutils
 
     return {
         # A node only shows the parent's outbounds.
         "managed_by_parent": hutils.node.is_child(),
         "outbounds": [_row_out(r, default) for r in rows],
-        "region": var.region,
+        "region": region,
         "domestic": {k: list(domestic.get(k) or []) for k in ("sites", "geosites", "rule_sets")},
         "warp_mode": str(hconfig(ConfigEnum.warp_mode, child_id) or "disable"),
         # False until an admin accepts Cloudflare's terms. Routing and the WARP service stay off until then.

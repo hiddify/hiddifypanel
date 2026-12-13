@@ -13,6 +13,8 @@ export interface LogFile {
   name: string
   size: number
   mtime: number
+  /** Real error lines near its end (the server reads them): how many, how many in the last 24 hours, the last one's time. */
+  issues?: { errors: number; recent: number; last: number | null }
 }
 
 /** One admin panel URL after apply/install: HTTPS only when the domain has a real certificate. */
@@ -230,17 +232,19 @@ export function logTitle(name: string): { title: string; part: 'err' | 'out' | n
   return { title: title || name, part }
 }
 
-/** A log's readable name in one line for messages: "WARP (Errors)", "Redis Server". `partLabel` gives the translated
- *  word for the errors / output part of a pair. */
-export function logLabel(name: string, partLabel: (part: 'err' | 'out') => string): string {
+/** A log's readable name in one line for messages: "WARP error log", "Redis Server". `named` gives the translated name
+ *  of a pair's part with its title (a log file, not a status). */
+export function logLabel(name: string, named: (part: 'err' | 'out', title: string) => string): string {
   const { title, part } = logTitle(name)
-  return part ? `${title} (${partLabel(part)})` : title
+  return part ? named(part, title) : title
 }
 
-/** How a log looks in the list: by what it is, and red for an error log (.err.log). */
-export function logLook(name: string): LogLook {
-  const look = LOG_LOOKS.find(([re]) => re.test(name))?.[1] ?? { glyph: 'file' as LogGlyph, tone: 'gray' as LogTone }
-  return /\.err\.log$/.test(name) ? { glyph: look.glyph, tone: 'red' } : look
+/**
+ * How a log looks in the list: by what it is (the service's own colour), never red just for being a service's
+ * ".err.log" (its stderr, where warnings and ordinary messages go too): real recent errors turn the title's "Error" red.
+ */
+export function logLook(file: Pick<LogFile, 'name'>): LogLook {
+  return LOG_LOOKS.find(([re]) => re.test(file.name))?.[1] ?? { glyph: 'file' as LogGlyph, tone: 'gray' as LogTone }
 }
 
 export function formatSize(bytes: number): string {

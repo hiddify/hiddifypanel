@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Pages of a long list: a bar to drag through them (far left: the first page, far right: the last, in every
- * language), the page numbers around the current one, Previous / Next and a "page [n] of N" field to jump to.
+ * Pages of a long list: a bar to drag through them (the first page at the start of the reading direction: left in
+ * English, right in Persian), the page numbers around the current one, Previous / Next and a "page [n] of N" field to jump to.
  * `first` is the index of the first row shown (as PrimeVue's paginators keep it).
  */
 import { computed, nextTick, ref, watch } from 'vue'
@@ -95,8 +95,8 @@ function commitTyped() {
   <nav class="pager" :aria-label="t('pager.label')">
     <div class="pager__report">{{ t('pager.report', { first: shownFrom, last: shownTo, total: totalRecords }) }}</div>
 
-    <!-- Left to right in every language: the first page on the left, the last on the right -->
-    <div class="pager__scrub" dir="ltr">
+    <!-- In the reading direction: the first page at the start (left in English, right in Persian), the last at the end -->
+    <div class="pager__scrub">
       <button type="button" class="pager__end" :disabled="page === 1" :aria-label="t('pager.first')" :title="t('pager.first')" @click="go(1)">
         <i class="pi pi-angle-double-left" />
       </button>
@@ -346,13 +346,13 @@ html[dir='rtl'] .pager__dir {
 .pager__fill {
   content: '';
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   height: 0.4rem;
   border-radius: 999px;
   pointer-events: none;
 }
 .pager__track::before {
-  right: 0;
+  inset-inline-end: 0;
   background: var(--pager-sunken);
   box-shadow: inset 0 0 0 1px var(--pager-border);
 }
@@ -420,7 +420,7 @@ html[dir='rtl'] .pager__dir {
 .pager__bubble {
   position: absolute;
   bottom: calc(100% + 0.2rem);
-  left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--pager-p));
+  inset-inline-start: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--pager-p));
   min-width: 2rem;
   padding: 0.2rem 0.5rem;
   border-radius: 8px;
@@ -448,6 +448,20 @@ html[dir='rtl'] .pager__dir {
 .pager__range:focus-visible + .pager__bubble {
   opacity: 1;
   transform: translate(-50%, 0) scale(1);
+}
+/* right to left (Persian, Arabic, …): the bar runs from the right; the fill, the bubble and « » follow */
+html[dir='rtl'] .pager__fill {
+  background: linear-gradient(270deg, color-mix(in srgb, var(--p-primary-color) 55%, transparent), var(--p-primary-color));
+}
+html[dir='rtl'] .pager__bubble {
+  transform: translate(50%, 4px) scale(0.9);
+}
+html[dir='rtl'] .pager__track--drag .pager__bubble,
+html[dir='rtl'] .pager__range:focus-visible + .pager__bubble {
+  transform: translate(50%, 0) scale(1);
+}
+html[dir='rtl'] .pager__end i {
+  transform: scaleX(-1);
 }
 
 /* Medium: the report and the steps on top, the bar (still a quarter of the window) centred under them */

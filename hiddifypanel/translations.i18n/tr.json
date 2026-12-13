@@ -590,6 +590,7 @@
         "advancedHint": "{name} altında",
         "alias": "Giriş kullanıcı adı",
         "aliasHint": "Kullanıcı adıyla kullanıcı adı + parola ile giriş yaparlar ve paylaşılan bağlantılarda kimlik bulunmaz.",
+        "atLeast": "En az {min} (zaten kullanımda)",
         "canAddAdmin": "Alt yönetici ekleyebilir",
         "canAddAdminHint": "Bu yöneticinin, sınırları dahilinde kendi temsilcilerini oluşturmasına izin verir.",
         "capabilities": "İzinler",
@@ -624,6 +625,7 @@
         "passwordInfo": "Güvenli bir parola otomatik olarak oluşturulur. Kaydettikten hemen sonra giriş bağlantısıyla birlikte kopyalayabilirsiniz.",
         "placement": "Ekipteki yeri",
         "superNoLimits": "Süper yöneticilerin sınırı yoktur.",
+        "trafficUnit": "Trafik birimi",
         "upTo": "En çok {max} (sınırınız)",
         "used": "Kullanılan trafik",
         "uuidHint": "Otomatik oluşturulur. Yalnızca bilinen bir kimliği yeniden kullanmak için değiştirin.",
@@ -647,13 +649,33 @@
       "messageTitle": "{name} için mesaj",
       "meter": {
         "active": "Etkin",
-        "activeHint": "Etkin, süresi ve trafiği kalan kullanıcılar (izin verilen sayı içinde)",
+        "given": "Alt yöneticilere verilen",
+        "onlineNote": "Son 24 saatte görülen kullanıcılar. Çevrimiçi sayısında limit yoktur.",
+        "activeNote": "Etkin olan ve hâlâ günü ve trafiği kalan kullanıcılar.",
+        "totalNote": "Etkin olsun olmasın tüm kullanıcılar.",
+        "trafficNote": "Bu kullanıcıların son sıfırlamadan beri kullandığı trafik.",
+        "factUsed": "Kullanılan",
+        "factLimit": "Limit",
+        "factLeft": "Kalan",
+        "factNextReset": "Sonraki Sıfırlama",
+        "giftTitle": "Süper yöneticinin hediyesi",
+        "giftOf": "{limit} içinden {gift}",
+        "giftNote": "Süper yönetici ayrıca verdi: üst ajanın kotasından düşülmez.",
+        "sharedTitle": "Paylaşılan kota",
+        "sharedLeft": "{left} kaldı",
+        "sharedNote": "Kendi limiti yok: paylaşan diğerleriyle birlikte {name} kotasını harcar.",
+        "sharedUnlimitedNote": "Kendi limiti yok: diğerleriyle birlikte {name} kotasını paylaşır, onun da limiti yok.",
+        "sharedNoteAbove": "Kendi limiti yok: diğerleriyle birlikte sizin üstünüzdeki bir ajanın kotasını harcar.",
+        "givenNote": "Bu ajanın kendi kotasından alt yöneticilerine verdiği: limitleri, limitleri yoksa kullanımları. Yukarıdaki göstergesi yalnızca kalanı sayar. Süper yöneticinin hediyeleri dahil değildir.",
+        "superGivenNote": "Süper yöneticinin dağıttıkları: hemen altındaki ajanların tüm limitleri (∞: limitsiz) ve daha alttaki ajanlara hediyeleri.",
+        "giftTag": "Hediye",
+        "byUse": "kullanımı",
+        "more": "+{n} daha",
+        "quotaOwner": "Kota sahibi",
+        "thisAgent": "Bu ajan",
         "online": "Çevrimiçi",
-        "onlineHint": "Son 24 saatte görülen kullanıcılar (izin verilen sayı içinde)",
         "total": "Toplam",
-        "totalHint": "Tüm kullanıcılar (izin verilen sayı içinde)",
-        "traffic": "Trafik",
-        "trafficHint": "Bu kullanıcıların son sıfırlamadan beri kullandığı trafik (izin verilen toplam içinde)"
+        "traffic": "Trafik"
       },
       "mode": {
         "admin": "Yönetici",
@@ -767,9 +789,16 @@
         "sub": "Her işlemin sunucuda ne yaptığı.",
         "title": "Günlükler",
         "view": "Görüntüle",
-        "part": {
-          "err": "Hatalar",
-          "out": "Çıktı"
+        "issues": {
+          "count": "{n} Hata | {n} Hata"
+        },
+        "named": {
+          "err": "{title} Hata",
+          "out": "{title} Çıktı"
+        },
+        "label": {
+          "err": "{title} hata günlüğü",
+          "out": "{title} çıktı günlüğü"
         }
       },
       "minutes": "~{n} dk",
@@ -855,6 +884,8 @@
         "change": "Başka birini seç",
         "confirmMessage": "Panelin şu bölümleri değiştirilir: {parts}. Geri istemeniz ihtimaline karşı önce bir yedek alın.",
         "confirmTitle": "Bu yedek geri yüklensin mi?",
+        "domainsLeft": "Önceki alan adları",
+        "domainsRight": "Diğer alan adları",
         "drop": "Yedek dosyasını buraya bırakın",
         "dropHint": "veya bir .json yedeği seçmek için tıklayın",
         "fromFile": "Cihazınızdan",
@@ -863,6 +894,8 @@
         "part": {
           "domains": "Alan adları",
           "domainsHint": "Alan adları, sertifikaları ve özel proxy'ler",
+          "nodes": "Düğümler",
+          "nodesHint": "Alt paneller, geri yüklediğiniz bölümlerdeki kendi paylarıyla",
           "settings": "Ayarlar",
           "settingsHint": "Panel ayarları, proxy'ler ve yapılandırmaları",
           "users": "Kullanıcılar",
@@ -1835,6 +1868,7 @@
         "location": "Konum",
         "map": {
           "approximate": "Yaklaşık konum, IP adresinden.",
+          "countryOnly": "Bu adresin tam konumu bilinmiyor, yalnızca ülkesi gösteriliyor.",
           "openInMaps": "Haritalarda Aç",
           "show": "Haritada Göster",
           "title": "Sunucu Konumu"
@@ -6564,7 +6598,9 @@
     "reality_sni_spares": {
       "description": "Biri filtrelenince geçilecek REALITY SNI'leri, her satıra bir tane",
       "label": "Yedek REALITY SNI'ler"
-    }
+    },
+    "not-saved-here": "Kaydedilmedi: %(names)s. Bu ayarlar artık bu sayfada yok; sayfayı yeniden yükleyin.",
+    "invalid_icon_sets": "Simge seti adları yalnızca Latin harfleri (A-Z), rakamlar ve _ içerir, virgülle ayrılır (toplamda en fazla 1000 karakter)."
   },
   "copy": "Kopyala",
   "daily": "⏰ Günlük",
