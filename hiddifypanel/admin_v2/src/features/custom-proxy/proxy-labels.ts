@@ -1,36 +1,21 @@
-/** Short names for a proxy's transport, mode family and TLS layer, as the Proxies list and its sheet show them. */
+import { useI18n } from 'vue-i18n'
 
-const TRANSPORTS: Record<string, string> = {
-  xhttp: 'XHTTP',
-  ws: 'WebSocket',
-  httpupgrade: 'HTTPUpgrade',
-  tcp: 'RAW',
-  http: 'RawHTTP',
-  grpc: 'gRPC',
-}
-export function transportName(transport: string | null | undefined): string {
-  if (!transport || transport === 'other') return ''
-  return TRANSPORTS[transport] ?? transport
-}
-
-const TLS_SHORT: Record<string, string> = {
-  http: 'HTTP',
-  tls_h1: 'TLS H1',
-  tls_h2: 'TLS H2',
-  tls: 'TLS H2 H1',
-  quic_tls: 'QUIC',
-  quic_tcp_tls: 'QUIC+TLS',
-}
-export function tlsShort(layer: string | null | undefined): string {
-  if (!layer) return ''
-  return TLS_SHORT[layer] ?? layer
+/**
+ * A proxy's transport and TLS layer as the editor names them (proxy.transportLabels / proxy.tlsLayerLabels), for the
+ * Proxies list and its sheet; plain HTTP (no TLS) reads "HTTP" in a row instead of the editor's "-".
+ */
+export function useProxyLabels() {
+  const { t, te } = useI18n()
+  const label = (key: string, fallback: string) => (te(key) || te(key, 'en') ? t(key) : fallback)
+  return {
+    transportName: (transport: string | null | undefined) => (!transport || transport === 'other' ? '' : label(`proxy.transportLabels.${transport}`, transport)),
+    tlsShort: (layer: string | null | undefined) => (!layer ? '' : layer === 'http' ? 'HTTP' : label(`proxy.tlsLayerLabels.${layer}`, layer.toUpperCase())),
+  }
 }
 
 /** The glyph of a proxy's mode (PxGlyph names). */
 export function modeGlyph(mode: string | null | undefined): string {
   switch (mode) {
-    case 'domains_l7_gateway':
-      return 'mode_l7'
     case 'domains_sni_gateway':
       return 'mode_sni'
     case 'domains_dns_gateway':

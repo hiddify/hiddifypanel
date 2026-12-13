@@ -82,7 +82,7 @@ import { categoryColor, protoColor } from '@/shared/utils/proto-color'
 import EditorSheet from '@/shared/components/EditorSheet.vue'
 import SysBadge from '@/shared/components/SysBadge.vue'
 import CustomProxyEditorView from '../views/CustomProxyEditorView.vue'
-import { transportName } from '../proxy-labels'
+import { useProxyLabels } from '../proxy-labels'
 
 /** A proxy opened from the Proxies list, in the shared editor sheet over it (the same editor as its own page). */
 defineProps<{ id: string; open: boolean }>()
@@ -95,6 +95,7 @@ const emit = defineEmits<{
   changed: []
 }>()
 const { t } = useI18n()
+const { transportName } = useProxyLabels()
 
 const sheet = ref<InstanceType<typeof EditorSheet> | null>(null)
 const editor = ref<InstanceType<typeof CustomProxyEditorView> | null>(null)

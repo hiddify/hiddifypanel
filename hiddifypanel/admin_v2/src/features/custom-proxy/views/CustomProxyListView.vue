@@ -139,8 +139,7 @@
                 :href="href"
                 class="px-row__main"
                 @click="onLinkClick($event, row.id)"
-                @pointerdown="prefetchProxy(row.id)"
-                @focus="prefetchProxy(row.id)"
+                @pointerdown="$event.pointerType === 'mouse' && prefetchProxy(row.id)"
               >
                 <span class="px-tile"><PxGlyph :name="rowGlyph(row)" :size="19" /></span>
                 <span class="px-row__text">
@@ -282,12 +281,13 @@ import GenerateBundleDialog from '@/features/custom-proxy/components/GenerateBun
 import ParentEnableDialog from '@/features/custom-proxy/components/ParentEnableDialog.vue'
 import ProxyEditorSheet from '@/features/custom-proxy/components/ProxyEditorSheet.vue'
 import PxGlyph from '@/features/custom-proxy/components/PxGlyph.vue'
-import { modeGlyph, tlsShort, transportName } from '@/features/custom-proxy/proxy-labels'
-import { prefetchProxy, proxyMeta } from '@/features/custom-proxy/proxy-cache'
+import { modeGlyph, useProxyLabels } from '@/features/custom-proxy/proxy-labels'
+import { forgetProxy, prefetchProxy, proxyMeta } from '@/features/custom-proxy/proxy-cache'
 import { customProxiesApi, type CustomProxy, type CustomProxyMeta } from '@/core/api/generated'
 import { isEffectivelyEnabled, blockedParentEnables, isBlockedByParent, parentEnableConflict, useParentEnablePrompt } from '@/features/custom-proxy/parent-enable'
 
 const { t, te } = useI18n()
+const { transportName, tlsShort } = useProxyLabels()
 const dangerConfirm = useDangerConfirm()
 const toast = useToast()
 const { promptParentEnable } = useParentEnablePrompt()
@@ -384,14 +384,7 @@ const quickGroups = computed<QuickGroup[]>(() => [
     key: 'transport',
     title: t('proxy.transport'),
     options: listedOptions(
-      [
-        ['xhttp', 'XHTTP', ['xhttp']],
-        ['ws', 'WebSocket', ['ws']],
-        ['httpupgrade', 'HTTPUpgrade', ['httpupgrade']],
-        ['tcp', 'RAW', ['tcp']],
-        ['http', 'RawHTTP', ['http']],
-        ['grpc', 'gRPC', ['grpc']],
-      ],
+      (['xhttp', 'ws', 'httpupgrade', 'tcp', 'http', 'grpc'] as const).map((tr) => [tr, transportName(tr), [tr]] as [string, string, string[]]),
       (row) => row.transport ?? undefined,
     ),
   },
@@ -475,9 +468,11 @@ function matches(row: CustomProxy, skip?: string): boolean {
   if (filterMode.value && rowMode(row) !== filterMode.value) return false
   if (filterCore.value && row.server_core !== filterCore.value) return false
   const q = filterSearch.value.trim().toLowerCase()
-  if (q && !searchHaystack(row).includes(q)) return false
+  if (q && !(haystacks.value.get(row) ?? '').includes(q)) return false
   return true
 }
+/** Each row's search text, built once per load (and language), not on every count of every filter */
+const haystacks = computed(() => new Map(proxies.value.map((row) => [row, searchHaystack(row)])))
 
 function searchHaystack(row: CustomProxy): string {
   const mode = rowMode(row)
@@ -675,6 +670,10 @@ useHashState({
   dir: { ref: legacyDir, codec: optionalNumberCodec },
 })
 
+// an old link with both on / off and "changed" (the old list had them apart): the state control shows one, so the
+// changed filter wins and on / off is dropped (no filter the control cannot show)
+if (filterModified.value && filterEnabled.value !== null) filterEnabled.value = null
+
 /* ---------- sections: one per mode ---------- */
 const MODE_ORDER = ['domains_l7_gateway', 'domains_sni_gateway', 'domains_dns_gateway', 'ip', 'domains_auto_public_ports', 'domains_single_public_port', 'no_inbound']
 const MODE_COLOR: Record<string, string> = {
@@ -773,6 +772,7 @@ function rejectBlockedEnable(row: CustomProxy) {
 /** The blocking settings were just saved from the prompt: enable the proxy itself. */
 async function enableAfterSettings(row: CustomProxy) {
   if (!row.id) return
+  forgetProxy(row.id)
   Object.assign(row, await customProxiesApi.enable(row.id, true))
 }
 async function toggleEnable(row: CustomProxy, enable: boolean) {
@@ -787,6 +787,8 @@ async function toggleEnable(row: CustomProxy, enable: boolean) {
     return
   }
   busy.add(id)
+  // a copy prefetched before the change would open in the sheet with the old state
+  forgetProxy(id)
   try {
     const updated = await customProxiesApi.enable(id, enable)
     if (enable && isBlockedByParent(updated)) {
@@ -831,6 +833,7 @@ function confirmDelete(row: CustomProxy) {
       const id = row.id
       if (!id || busy.has(id)) return
       busy.add(id)
+      forgetProxy(id)
       try {
         await customProxiesApi.delete(id)
         toast.add({ severity: 'success', summary: t('common.deleted'), life: 3000 })

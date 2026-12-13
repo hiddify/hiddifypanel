@@ -573,7 +573,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useDiscardConfirm } from '@/shared/composables/useDiscardConfirm'
 import EditorLoadFailed from '@/shared/components/EditorLoadFailed.vue'
 import { proxyDetail, proxyMeta } from '../proxy-cache'
@@ -1722,20 +1722,74 @@ const loaded = ref(false)
 const loadFailed = ref(false)
 const duplicating = ref(false)
 const discardConfirm = useDiscardConfirm()
-/** The form as last loaded or saved (after the watchers that fill in defaults have run). */
-const snapshot = ref('')
+/**
+ * Unsaved changes: on at the first change (closing right after a key still asks); the exact comparison with the state
+ * as last loaded or saved (the form holds whole config templates) runs a moment after the typing stops, and turns it
+ * off again when the change was undone.
+ */
+let snapshot = ''
 const savedState = () => JSON.stringify(form)
-const dirty = computed(() => loaded.value && savedState() !== snapshot.value)
-async function markClean() {
-  // the watchers that fill in defaults after a load (transport, XHTTP download, domain modes) run first
-  await nextTick()
-  await nextTick()
-  snapshot.value = savedState()
+const dirty = ref(false)
+let dirtyTimer = 0
+function checkDirty() {
+  window.clearTimeout(dirtyTimer)
+  dirty.value = loaded.value && savedState() !== snapshot
 }
+watch(
+  form,
+  () => {
+    if (!loaded.value) return
+    dirty.value = true
+    window.clearTimeout(dirtyTimer)
+    dirtyTimer = window.setTimeout(checkDirty, 250)
+  },
+  { deep: true },
+)
+/** The form as it is now is the saved state (after the watchers that fill in defaults have run). */
+async function markClean() {
+  await nextTick()
+  await nextTick()
+  snapshot = savedState()
+  checkDirty()
+}
+/*
+ * A field shown for the first time can normalize its value (a select, a tab built lazily): that is not the user's
+ * change. While nothing was changed yet, the state after the form (or a tab) is built is the saved state too.
+ */
+async function settleIfClean() {
+  if (!loaded.value) return
+  // what the user changed before this stays unsaved
+  checkDirty()
+  if (dirty.value) return
+  await markClean()
+}
+watch(
+  () => loaded.value && props.editorReady,
+  (shown) => {
+    if (shown) void settleIfClean()
+  },
+)
+/** Set by a first save: the next load (the new id) refreshes the form in place, no placeholder, editors kept */
+let quietReload = false
 let loadSeq = 0
 
 async function load() {
   const seq = ++loadSeq
+  // the code editor focused for "insert template" goes with the form being reloaded
+  activeInsertTarget.value = null
+  if (quietReload && loaded.value) {
+    quietReload = false
+    try {
+      const data = await proxyDetail(Number(recordId.value))
+      if (seq !== loadSeq) return
+      Object.assign(form, data)
+      await markClean()
+    } catch {
+      // the saved proxy is already in the form; a failed refresh changes nothing
+    }
+    return
+  }
+  quietReload = false
   loaded.value = false
   loadFailed.value = false
   validation.value = null
@@ -2030,6 +2084,8 @@ async function saveNow() {
       toast.add({ severity: 'success', summary: t('common.saved'), life: 3000 })
       await markClean()
       emit('changed')
+      // the new id reloads the form: in place (the same proxy, now saved)
+      quietReload = true
       if (props.embedded) emit('open', Number(created.id), true)
       else await router.replace({ name: 'custom-proxy-edit', params: { id: created.id } })
     } else {
@@ -2110,6 +2166,7 @@ watch(clientCoreTabs, () => {
 
 watch(activeClientCoreTab, (core) => {
   activeInsertTarget.value = null
+  void settleIfClean()
   if (!core || !expandedClientPanel.value) return
   const idx = Number(expandedClientPanel.value)
   if (Number.isNaN(idx)) return
@@ -2129,6 +2186,8 @@ watch(activeTab, (tab) => {
   // the tabs are lazy: the code editor that was focused is gone with its tab; a template picked now goes to the
   // shown tab's own fields (onInsertTemplate's fallback) until an editor there is focused
   activeInsertTarget.value = null
+  // a tab built now may normalize its fields: not the user's change
+  void settleIfClean()
   if (tab === '2') {
     syncActiveClientCoreTab()
     if (expandedClientPanel.value == null && clientCoreTabs.value.length) {
@@ -2168,6 +2227,7 @@ defineExpose({
 onMounted(() => {
   ensureClientCores()
 })
+onBeforeUnmount(() => window.clearTimeout(dirtyTimer))
 </script>
 
 <style scoped>
