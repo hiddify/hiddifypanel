@@ -63,8 +63,24 @@ def own_hosts(child_id: int | None = None) -> list[PanelHost]:
 
 
 def best_own_host() -> str | None:
+    """The address a new node is given to call this panel back. A direct domain only when its DNS points at this
+    server: after a restore on new servers, a domain still pointing at the old server has a valid certificate too, and a
+    node given it registered with the old panel (or waited for a dead one). A relay or CDN domain cannot be checked.
+    None when no domain fits (the caller then takes the address the admin is using)."""
+    from hiddifypanel import hutils
+
     hosts = own_hosts()
-    return hosts[0].domain if hosts else None
+    own = set(hutils.network.get_ips())
+    for host in hosts:
+        if host.mode != "direct":
+            return host.domain
+        try:
+            if not own or hutils.network.get_domain_ips_cached(host.domain) & own:
+                return host.domain
+        except Exception:
+            continue
+        logger.warning(f"{host.domain} does not point at this server: not given to nodes as the panel's address")
+    return None
 
 
 def base_url(host: str, admin_path: str) -> str:
@@ -161,21 +177,50 @@ def _node_at(host: str) -> Child | None:
 
 _down_until: dict[str, float] = {}
 _lock = threading.Lock()
+#: Shared by every worker of the panel (each one used to find a dead node on its own, with a timeout of its own).
+DOWN_KEY = "node:down:"
+
+
+def _host(url: str) -> str:
+    """The host:port an address is reached at (a panel's bases share it)."""
+    return urlparse(url if "//" in url else f"https://{url}").netloc.lower() or url
 
 
 def mark_down(base: str) -> None:
     with _lock:
-        _down_until[base] = time.monotonic() + DOWN_SECONDS
+        _down_until[_host(base)] = time.monotonic() + DOWN_SECONDS
+    try:
+        redis_client.set(DOWN_KEY + _host(base), "1", ex=int(DOWN_SECONDS))
+    except Exception:  # Redis is only a hint here
+        pass
 
 
 def mark_up(base: str) -> None:
     with _lock:
-        _down_until.pop(base, None)
+        _down_until.pop(_host(base), None)
+    try:
+        redis_client.delete(DOWN_KEY + _host(base))
+    except Exception:
+        pass
+
+
+def is_down(url: str) -> bool:
+    """Whether ``url``'s host could not be connected to in the last DOWN_SECONDS (by any worker)."""
+    host = _host(url)
+    with _lock:
+        if _down_until.get(host, 0.0) > time.monotonic():
+            return True
+    try:
+        return bool(redis_client.exists(DOWN_KEY + host))
+    except Exception:
+        return False
+
+
+def all_down(bases: list[str]) -> bool:
+    return bool(bases) and all(is_down(b) for b in bases)
 
 
 def live_first(bases: list[str]) -> list[str]:
     """``bases`` in their order, with the ones that failed in the last minute after the others."""
-    now = time.monotonic()
-    with _lock:
-        down = {b for b in bases if _down_until.get(b, 0.0) > now}
+    down = {b for b in bases if is_down(b)}
     return [b for b in bases if b not in down] + [b for b in bases if b in down]

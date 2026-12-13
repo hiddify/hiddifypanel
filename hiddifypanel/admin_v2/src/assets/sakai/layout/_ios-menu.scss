@@ -1,0 +1,30 @@
+/* An iOS context menu, frosted: the ⋯ menus of list rows (Apply page logs, Backup page backups). Popup menus are
+   teleported to <body>, so this is global; a page sets --ios-menu-tint for the icons. */
+.ios-menu.p-menu {
+    min-width: 13.5rem;
+    padding: 0.3rem;
+    border-radius: 14px;
+    border: 0.5px solid rgba(60, 60, 67, 0.18);
+    background: color-mix(in srgb, var(--p-content-background) 80%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(1.8);
+    backdrop-filter: blur(24px) saturate(1.8);
+    box-shadow: 0 16px 44px -10px rgba(0, 0, 0, 0.28);
+}
+.ios-menu .p-menu-item-link {
+    gap: 0.75rem;
+    padding: 0.68rem 0.8rem;
+    border-radius: 10px;
+    font-weight: 500;
+}
+.ios-menu .p-menu-item + .p-menu-item {
+    border-top: 0.5px solid rgba(60, 60, 67, 0.14);
+}
+.ios-menu .p-menu-item-icon {
+    color: var(--ios-menu-tint, var(--p-primary-color));
+}
+.app-dark .ios-menu.p-menu {
+    border-color: rgba(84, 84, 88, 0.6);
+}
+.app-dark .ios-menu .p-menu-item + .p-menu-item {
+    border-top-color: rgba(84, 84, 88, 0.5);
+}

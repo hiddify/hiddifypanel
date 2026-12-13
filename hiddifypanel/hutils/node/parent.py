@@ -1,5 +1,6 @@
 import json
 import threading
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 from flask import has_request_context
@@ -70,7 +71,8 @@ def request_child_to_sync(child: Child) -> bool:
     path = "/api/v2/child/sync-parent/"
     # No retries: the node answers at once and syncs in the background; a retry would only
     # start another full sync there.
-    res = NodeApiClient(base_url, max_retry=1).post(path, payload=None, output=dict)
+    # fail_fast: asked after every change of a user; a node that is gone must not hold a thread each time.
+    res = NodeApiClient(base_url, max_retry=1, fail_fast=True).post(path, payload=None, output=dict)
     if isinstance(res, NodeApiErrorSchema):
         logger.error(f"Error while requesting child {child.name} to sync: {res.msg}")
         return False
@@ -217,6 +219,7 @@ def register_node(node_admin_link: str, name: str = "") -> Child | None:
         raise NodeRegisterError("unreachable", f"{node_host}: {error}", "between", reg)
 
     before = {c.id for c in Child.query.filter(Child.mode == ChildMode.remote).all()}
+    started = datetime.now() - timedelta(seconds=5)
     payload = RegisterWithParentInputSchema(
         parent_panel=parent_base,
         name=(name or "").strip() or base_url.split("://", 1)[-1].split("/", 1)[0],
@@ -234,7 +237,19 @@ def register_node(node_admin_link: str, name: str = "") -> Child | None:
 
     db.session.expire_all()
     remotes = Child.query.filter(Child.mode == ChildMode.remote).order_by(Child.id.desc()).all()
-    child = next((c for c in remotes if c.id not in before), None) or next((c for c in remotes if c.name == payload.name), None)
+    # The node's row: a new one, the one the node's registration just touched or the one at the node's address (it was a
+    # node of this panel already). Not one with
+    # just the same name: a node of the old servers restored from a backup may have it, while the node registered with
+    # another panel (one its parent address leads to).
+    host = node_host.lower()
+    child = (
+        next((c for c in remotes if c.id not in before), None)
+        or next((c for c in remotes if c.last_node_to_parent_time and c.last_node_to_parent_time >= started), None)
+        or next((c for c in remotes if steplog.host_of(c.node_base_url or "").lower() == host), None)
+    )
+    if child is None:
+        logger.error(f"[register {reg} parent] node {node_host} answered, but did not register with this panel")
+        raise NodeRegisterError("registered_elsewhere", f"{node_host}: no node row here after it registered with {parent_base}", "between", reg)
     cache.invalidate_all_cached_functions()
     logger.success(f"[register {reg} parent] node {payload.name} ({node_host}) registered")
     return child

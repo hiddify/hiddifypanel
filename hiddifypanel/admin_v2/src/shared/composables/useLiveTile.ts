@@ -1,4 +1,5 @@
 import { onBeforeUnmount, ref } from 'vue'
+import { pageGliding } from '@/shared/utils/page-glide'
 
 /** A tap plays it for about two cycles. */
 const TAP_MS = 1900
@@ -89,7 +90,8 @@ export function useLiveTile(hold?: () => boolean) {
 
   // A mouse brings it alive while over it; touch and pen use the tap
   function onEnter(e: PointerEvent) {
-    if (e.pointerType === 'mouse' && !ghostHover(e)) {
+    // the page gliding under a still mouse is not a hover
+    if (e.pointerType === 'mouse' && !ghostHover(e) && !pageGliding()) {
       hovered = true
       start()
     }

@@ -104,10 +104,11 @@ class Child(db.Model):  # type: ignore
 
     @staticmethod
     def upsert(data: ChildModel, *, commit: bool = True) -> Child:
-        dbchild = Child.query.filter(Child.id == data.id).first() if data.id is not None else None
-        if not dbchild:
-            # Ids differ between panels; fall back to the stable unique_id so re-restores update in place.
-            dbchild = Child.query.filter(Child.unique_id == data.unique_id).first()
+        # By the stable unique_id first: ids differ between panels, and another node may have this row's id here (its
+        # row was overwritten with this one's unique_id). The id only for a row without a unique_id.
+        dbchild = Child.query.filter(Child.unique_id == data.unique_id).first() if data.unique_id else None
+        if not dbchild and not data.unique_id and data.id is not None:
+            dbchild = Child.query.filter(Child.id == data.id).first()
         if not dbchild:
             dbchild = Child()
             db.session.add(dbchild)
