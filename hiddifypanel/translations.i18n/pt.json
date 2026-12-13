@@ -632,13 +632,33 @@
             "messageTitle": "Mensagem para {name}",
             "meter": {
                 "active": "Ativos",
-                "activeHint": "Usuários ativados e com dias e tráfego restantes, do número permitido",
+                "given": "Dado aos subadmins",
+                "onlineNote": "Usuários vistos nas últimas 24 horas. Não há limite de usuários online.",
+                "activeNote": "Usuários ativados que ainda têm dias e tráfego.",
+                "totalNote": "Todos os usuários, ativados ou não.",
+                "trafficNote": "Tráfego usado por estes usuários desde a última redefinição.",
+                "factUsed": "Usado",
+                "factLimit": "Limite",
+                "factLeft": "Restante",
+                "factNextReset": "Próxima redefinição",
+                "giftTitle": "Presente do super admin",
+                "giftOf": "{gift} de {limit}",
+                "giftNote": "Dado à parte pelo super admin: não é descontado da cota do agente acima.",
+                "sharedTitle": "Cota compartilhada",
+                "sharedLeft": "Restam {left}",
+                "sharedNote": "Sem limite próprio: gasta a cota de {name} junto com os outros que a compartilham.",
+                "sharedUnlimitedNote": "Sem limite próprio: divide com os outros a cota de {name}, que também não tem limite.",
+                "sharedNoteAbove": "Sem limite próprio: gasta, junto com os outros, a cota de um agente acima de você.",
+                "givenNote": "O que este agente deu aos seus sub-admins da própria cota: os limites deles, ou o uso se não tiverem. O medidor acima conta só o que resta. Presentes do super admin não entram aqui.",
+                "superGivenNote": "O que o super admin distribuiu: os limites inteiros dos agentes logo abaixo (∞: sem limite) e seus presentes a agentes mais abaixo.",
+                "giftTag": "Presente",
+                "byUse": "seu uso",
+                "more": "+{n} mais",
+                "quotaOwner": "Dono da cota",
+                "thisAgent": "Este agente",
                 "online": "Online",
-                "onlineHint": "Usuários vistos nas últimas 24 horas, do número permitido",
                 "total": "Total",
-                "totalHint": "Todos os usuários, do número permitido",
-                "traffic": "Tráfego",
-                "trafficHint": "Tráfego usado por todos esses usuários desde o último reinício, do total permitido"
+                "traffic": "Tráfego"
             },
             "mode": {
                 "admin": "Administrador",
@@ -770,9 +790,16 @@
                 "sub": "O que cada ação fez, direto do servidor.",
                 "title": "Logs",
                 "view": "Ver",
-                "part": {
-                    "err": "Erros",
-                    "out": "Saída"
+                "issues": {
+                    "count": "{n} erro | {n} erros"
+                },
+                "named": {
+                    "err": "Erro de {title}",
+                    "out": "Saída de {title}"
+                },
+                "label": {
+                    "err": "log de erros de {title}",
+                    "out": "log de saída de {title}"
                 }
             },
             "minutes": "~{n} min",
@@ -913,6 +940,8 @@
                 "change": "Escolher outro",
                 "confirmMessage": "Estas partes do painel serão substituídas: {parts}. Faça um backup antes se puder querer recuperá-las.",
                 "confirmTitle": "Restaurar este backup?",
+                "domainsLeft": "Domínios anteriores",
+                "domainsRight": "Mais domínios",
                 "drop": "Solte um arquivo de backup aqui",
                 "dropHint": "ou clique para escolher um backup .json",
                 "fromFile": "Do seu dispositivo",
@@ -921,6 +950,8 @@
                 "part": {
                     "domains": "Domínios",
                     "domainsHint": "Domínios, seus certificados e proxies personalizados",
+                    "nodes": "Nós",
+                    "nodesHint": "Os painéis filhos, com sua parte do que você restaura",
                     "settings": "Configurações",
                     "settingsHint": "Configurações do painel, proxies e suas configs",
                     "users": "Usuários",
@@ -1436,6 +1467,7 @@
                 "location": "Localização",
                 "map": {
                     "approximate": "Localização aproximada, a partir do endereço IP.",
+                    "countryOnly": "A localização exata deste endereço é desconhecida; apenas o país é mostrado.",
                     "openInMaps": "Abrir no Maps",
                     "show": "Mostrar no mapa",
                     "title": "Localização do servidor"
@@ -3330,15 +3362,8 @@
             "sysTooltip": "Item integrado (do sistema)"
         },
         "templateVariables": {
-            "access": "Acesso",
-            "currentValue": "Valor atual",
-            "description": "Descrição",
             "group": "Grupo",
-            "label": "Rótulo",
-            "listTitle": "Variáveis de template",
-            "loadValues": "Carregar valores atuais",
-            "name": "Nome",
-            "skipHint": "Emita SKIP ou chame skip() para pular a renderização deste proxy quando uma condição não for atendida"
+            "listTitle": "Variáveis de template"
         },
         "theme": {
             "caddy": "Tema Smart Caddy",
@@ -6637,7 +6662,9 @@
         "telegram_bot_icon_sets": {
             "description": "Conjuntos de emojis personalizados de onde vêm os ícones animados, separados por vírgula, em ordem (o nome em t.me/addemoji/<name>). Deixe vazio para usar a lista integrada.",
             "label": "🎨 Conjuntos de ícones do bot"
-        }
+        },
+        "not-saved-here": "Não guardado: %(names)s. Estas definições já não estão nesta página; recarregue-a.",
+        "invalid_icon_sets": "Os nomes dos conjuntos de ícones têm apenas letras latinas (A-Z), dígitos e _, separados por vírgulas (no máximo 1000 caracteres no total)."
     },
     "copy": "cópia de",
     "daily": "⏰ Diariamente",

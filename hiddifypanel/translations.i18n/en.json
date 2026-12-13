@@ -334,13 +334,13 @@
             "aliasSaved": "You can now sign in as {alias}",
             "aliasSuper": "Super admins sign in with their admin link only, so they have no username.",
             "aliasTitle": "Sign-in Username",
-            "canAddAdmins": "Can Add Sub-admins",
+            "canAddAdmins": "Can Add Sub-Agents",
             "changePassword": "Change Password",
             "configsCount": "{n} config for all my users | {n} configs for all my users",
             "configsEmpty": "No configs yet. Add a subscription link or paste a config: all your users get it.",
             "configsSave": "Save Configs",
             "configsSaved": "Configs saved",
-            "configsSub": "Added to the subscription of all your users and your sub-admins' users, on top of each user's own.",
+            "configsSub": "Added to the subscription of all your users and your sub-agents' users, on top of each user's own.",
             "configsTitle": "Configs for My Users",
             "configsUnsaved": "Not saved yet",
             "copyLink": "Copy My Admin Link",
@@ -352,7 +352,7 @@
             "languageDefault": "Panel Default ({name})",
             "languageHint": "The language of your admin pages",
             "languageTitle": "Language",
-            "limitsSub": "Your users and all your sub-admins' users count toward these.",
+            "limitsSub": "Your users and all your sub-agents' users count toward these.",
             "limitsTitle": "My Limits",
             "loginHint": "After saving, sign in with your admin link and this password.",
             "minLength": "At Least {n} Characters",
@@ -365,7 +365,7 @@
             "outboundNone": "No outbounds yet. A super admin sets them up.",
             "outboundReadOnly": "Set by an admin above you; you can see it but not change it.",
             "outboundSaved": "Default outbound saved",
-            "outboundSub": "Where my users, and my sub-admins' users, leave through unless a user (or a nearer admin) chooses another.",
+            "outboundSub": "Where my users, and my sub-agents' users, leave through unless a user (or a nearer admin) chooses another.",
             "outboundTitle": "Default Outbound",
             "passkeys": {
                 "add": "Add Passkey",
@@ -447,7 +447,7 @@
                 "strong": "Strong",
                 "weak": "Weak"
             },
-            "subAdmins": "Sub-admins",
+            "subAdmins": "Sub-Agents",
             "subtitle": "Your limits, how much of them you use, and your password.",
             "superText": "You can add as many users and admins as you need.",
             "tabs": {
@@ -474,7 +474,7 @@
                 "langHint": "For users who have not chosen their own.",
                 "none": "Nothing changed: your users see the panel's page.",
                 "saved": "User page saved",
-                "sub": "What your users (and your sub-admins' users) see on their page. Empty fields use the panel's settings.",
+                "sub": "What your users (and your sub-agents' users) see on their page. Empty fields use the panel's settings.",
                 "supportLink": "Support Link",
                 "supportLinkHint": "Shown in the support box, e.g. your Telegram channel or chat.",
                 "supportText": "Support Box Text",
@@ -518,11 +518,11 @@
         },
         "admins": {
             "add": "Add Admin",
-            "canAddHint": "This admin can create its own sub-admins",
-            "canAddShort": "Adds Sub-admins",
+            "canAddHint": "This agent can create its own sub-agents",
+            "canAddShort": "Adds Sub-Agents",
             "capability": {
                 "add_extra_sublinks": "Add Extra Subscription Links",
-                "add_sub_admins": "Add Sub-admins",
+                "add_sub_admins": "Add Sub-Agents",
                 "modify_domains": "Manage Domains",
                 "modify_free_package": "Define the Free Test",
                 "modify_outbounds": "Manage Outbounds",
@@ -544,15 +544,15 @@
                 "mode": "Mode",
                 "name": "Name",
                 "note": "Note",
-                "subAdmins": "Sub-admins",
+                "subAdmins": "Sub-Agents",
                 "users": "Users"
             },
-            "collapse": "Hide Sub-admins of {name}",
+            "collapse": "Hide Sub-Agents of {name}",
             "copyLink": "Copy Link",
             "credentials": {
-                "copyMessage": "Copy message",
+                "copyMessage": "Copy Message",
                 "copyMessageHint": "Copies the message together with the QR code image",
-                "createdTitle": "{name} is ready",
+                "createdTitle": "{name} Is Ready",
                 "done": "Done",
                 "lead": "Send these to the admin. They open the link and sign in with the password.",
                 "link": "Admin Link",
@@ -566,42 +566,42 @@
                 "username": "Username"
             },
             "deleteMessage": "This admin is deleted and its users move to you.",
-            "deleteMessageWithSubs": "This admin and its {count} sub-admin are deleted, and their users move to you. | This admin and its {count} sub-admins are deleted, and their users move to you.",
+            "deleteMessageWithSubs": "This admin and its {count} sub-agent are deleted, and their users move to you. | This admin and its {count} sub-agents are deleted, and their users move to you.",
             "deleteTitle": "Delete {name}?",
             "deleted": "{name} deleted",
             "empty": {
                 "cta": "Add Your First Admin",
                 "text": "Add agents to share the work. Each one gets their own link, password and limits.",
                 "textNoPermission": "You don't have permission to add admins. Ask the admin above you if you need it.",
-                "title": "No sub-admins yet"
+                "title": "No Sub-Agents Yet"
             },
-            "expand": "Show Sub-admins of {name}",
+            "expand": "Show Sub-Agents of {name}",
             "filter": {
                 "anyMode": "Any Mode",
-                "anySub": "Any permission",
-                "canAdd": "Can Add Sub-admins",
-                "cannotAdd": "Can't Add Sub-admins",
+                "anySub": "Any Permission",
+                "canAdd": "Can Add Sub-Agents",
+                "cannotAdd": "Can't Add Sub-Agents",
                 "clear": "Clear Filters",
                 "mode": "Filter by Mode",
-                "sub": "Filter by sub-admin permission"
+                "sub": "Filter by Sub-Agent Permission"
             },
             "form": {
                 "advanced": "Advanced",
                 "advancedHint": "Under {name}",
-                "alias": "Sign-in Username",
+                "alias": "Sign-In Username",
                 "aliasHint": "With a username they sign in with username + password, and shared links carry no ID.",
                 "atLeast": "At least {min} (already in use)",
                 "canAddAdmin": "Can Add Sub-admins",
                 "canAddAdminHint": "Lets this admin create agents of its own, within its limits.",
                 "capabilities": "Permissions",
-                "capabilitiesCount": "{n} permission | {n} permissions",
+                "capabilitiesCount": "{n} Permission | {n} Permissions",
                 "capabilitiesDone": "Done",
                 "capabilitiesEdit": "Edit Permissions",
                 "capabilitiesHint": "Tap to change what this admin is allowed to do. You can only grant permissions you have.",
-                "capabilitiesNone": "No special permissions",
-                "configs": "Configs for this admin's users",
-                "configsCount": "{n} config | {n} configs",
-                "configsHint": "Added to the subscription of every user of this admin and of its sub-admins.",
+                "capabilitiesNone": "No Special Permissions",
+                "configs": "Configs for This Admin's Users",
+                "configsCount": "{n} Config | {n} Configs",
+                "configsHint": "Added to the subscription of every user of this admin and of its sub-agents.",
                 "create": "Create Admin",
                 "createSubtitle": "Creates an agent. A secure password is generated for them.",
                 "createTitle": "New Admin",
@@ -609,17 +609,17 @@
                 "editTitle": "Edit {name}",
                 "emptyNoLimit": "Leave empty for no limit",
                 "limits": "Limits",
-                "limitsHint": "Counted over this admin's users and all of its sub-admins' users. When one is reached, no new users can be added.",
+                "limitsHint": "Counted over this admin's users and all of its sub-agents' users. When one is reached, no new users can be added.",
                 "name": "Name",
                 "namePlaceholder": "e.g. Sales team",
                 "nameRequired": "A name is required",
                 "newUuid": "New UUID",
-                "noLimit": "No limit",
+                "noLimit": "No Limit",
                 "note": "Note",
                 "notePlaceholder": "Only visible to admins above them",
-                "optional": "optional",
+                "optional": "Optional",
                 "outbound": "Default Outbound",
-                "outboundHint": "Where this admin's users (and its sub-admins' users) leave through, unless a user chooses another.",
+                "outboundHint": "Where this admin's users (and its sub-agents' users) leave through, unless a user chooses another.",
                 "parent": "Parent Admin",
                 "parentHint": "The new admin, its users and its limits sit under this admin.",
                 "passwordInfo": "A secure password is created automatically. You can copy it with the login link right after saving.",
@@ -649,13 +649,33 @@
             "messageTitle": "Message to {name}",
             "meter": {
                 "active": "Active",
-                "activeHint": "Users that are enabled and have days and traffic left, out of the allowed number",
+                "given": "Given to Sub-Agents",
+                "onlineNote": "Users seen in the last 24 hours. There is no limit on how many can be online.",
+                "activeNote": "Users that are enabled and still have days and traffic left.",
+                "totalNote": "All users, enabled or not.",
+                "trafficNote": "Traffic used by these users since the last reset.",
+                "factUsed": "Used",
+                "factLimit": "Limit",
+                "factLeft": "Left",
+                "factNextReset": "Next Reset",
+                "giftTitle": "Gift From the Super Admin",
+                "giftOf": "{gift} of {limit}",
+                "giftNote": "Given by the super admin on top: it is not taken from its parent agent's quota.",
+                "sharedTitle": "Shared Quota",
+                "sharedLeft": "{left} left",
+                "sharedNote": "No limit of its own: it spends {name}'s quota, together with the others that share it.",
+                "sharedUnlimitedNote": "No limit of its own: it shares {name}'s traffic, which has no limit either, with the others under it.",
+                "sharedNoteAbove": "No limit of its own: it spends the quota of an agent above you, together with the others that share it.",
+                "givenNote": "What this agent gave its sub-agents out of its own quota: their limits, or their use where they have none. Its own meter above counts only what is left. Gifts from the super admin are not in it.",
+                "superGivenNote": "What the super admin handed out: the whole limits of the agents right under it (∞: no limit), and its gifts to agents further down.",
+                "giftTag": "Gift",
+                "byUse": "its use",
+                "more": "+{n} more",
+                "quotaOwner": "Quota Owner",
+                "thisAgent": "This Agent",
                 "online": "Online",
-                "onlineHint": "Users seen in the last 24 hours, out of the allowed number",
                 "total": "Total",
-                "totalHint": "All users, out of the allowed number",
-                "traffic": "Traffic",
-                "trafficHint": "Traffic used by all these users since the last reset, out of the allowed total"
+                "traffic": "Traffic"
             },
             "mode": {
                 "admin": "Admin",
@@ -670,7 +690,7 @@
             },
             "more": "More Actions",
             "myConfigs": "Configs for My Users",
-            "myConfigsHint": "Configs for my users: added to the subscription of all your users and your sub-admins' users",
+            "myConfigsHint": "Configs for my users: added to the subscription of all your users and your sub-agents' users",
             "noMatch": "No admin matches these filters",
             "outbound": {
                 "auto": "Automatic",
@@ -684,12 +704,12 @@
             "saved": "{name} saved",
             "search": "Search Name or UUID",
             "showLink": "Admin Link",
-            "subCount": "{n} sub-admin | {n} sub-admins",
+            "subCount": "{n} Sub-Agent | {n} Sub-Agents",
             "subtitle": "Your admin team as a tree. Each admin's limits cover their own users and everyone below them.",
             "summary": {
-                "admins": "admin | admins",
-                "online": "online",
-                "users": "user | users"
+                "admins": "Admin | Admins",
+                "online": "Online",
+                "users": "User | Users"
             },
             "telegramMessage": "Send a Telegram message to this admin",
             "title": "Admins",
@@ -793,9 +813,16 @@
                 "sub": "What each action did, from the server.",
                 "title": "Logs",
                 "view": "View",
-                "part": {
-                    "err": "Errors",
-                    "out": "Output"
+                "issues": {
+                    "count": "{n} error | {n} errors"
+                },
+                "named": {
+                    "err": "{title} Error",
+                    "out": "{title} Output"
+                },
+                "label": {
+                    "err": "{title} error log",
+                    "out": "{title} output log"
                 }
             },
             "minutes": "~{n} min",
@@ -912,6 +939,8 @@
                 "change": "Choose Another",
                 "confirmMessage": "These parts of the panel are replaced: {parts}. Make a backup first if you may want them back.",
                 "confirmTitle": "Restore this backup?",
+                "domainsLeft": "Earlier domains",
+                "domainsRight": "More domains",
                 "drop": "Drop a backup file here",
                 "dropHint": "or click to choose a .json backup",
                 "fromFile": "From Your Device",
@@ -919,15 +948,27 @@
                 "notJson": "Choose a .json backup file",
                 "part": {
                     "domains": "Domains",
-                    "domainsHint": "Domains, their certificates and custom proxies",
+                    "domainsHint": "Domains and their certificates",
+                    "nodes": "Nodes",
+                    "nodesHint": "The child panels, with their share of the settings and domains you restore",
                     "settings": "Settings",
-                    "settingsHint": "Panel settings, proxies and their configs",
+                    "settingsHint": "Panel settings, routing (outbounds), proxies and their configs",
                     "users": "Users",
-                    "usersHint": "Users, their usage and limits, and the admins"
+                    "usersHint": "Users, their usage, limits and tags, and the admins"
                 },
                 "pathChanges": "This backup comes from another panel: after restoring, the admin link changes. The new links are shown when it finishes.",
                 "replaceOwner": "Keep the backup owner's GUID",
                 "replaceOwnerHint": "This panel's owner takes the GUID of the backup's owner, so the old admin links keep working. Works without restoring users. Your current admin link changes.",
+                "keepPanelId": "Keep the Panel ID of the Backup",
+                "keepPanelIdHint": "For moving a panel together with its nodes: the backup's nodes keep working with this panel. Off by default.",
+                "keepPanelIdTitle": "Keep the Panel ID of the Backup?",
+                "keepPanelIdIntro": "Each panel has an ID. Its nodes know their panel by it, and accept orders only from a panel with that ID.",
+                "keepPanelIdOff": "Off (recommended in most cases): this panel keeps its own ID. The nodes in the backup do not accept it, so after the restore add each node again from the Nodes page and remove the old ones. If your nodes also moved to new servers, they are new nodes anyway: keep this off.",
+                "keepPanelIdOn": "On: this panel takes the ID of the backup's panel. The old nodes, if they still run and this panel's domain now points at this server, keep working with it without adding them again.",
+                "keepPanelIdWarn": "Turn it on only if the old panel is off for good. Two panels with one ID both control the same nodes, and the nodes mix their users and usage.",
+                "keepPanelIdConfirm": "Turn On",
+                "keepPanelIdCancel": "Keep Off",
+                "otherServerNodes": "This backup is from another server. Its nodes come back as waiting: this panel does not wait for them until they connect. If your nodes moved to new servers too, add them from the Nodes page after the restore and remove the old ones.",
                 "run": "Restore",
                 "running": "Restoring the Backup",
                 "sub": "Bring back a backup from this panel or from another one.",
@@ -951,8 +992,30 @@
             "title": "Backup & Restore"
         },
         "baseConfig": {
+            "deleteFailed": "Could not delete {name}",
+            "allCores": "All Cores",
+            "builtinAlwaysOn": "Built-in base configs are always on",
+            "all": "All",
+            "clearSearch": "Clear Search",
+            "duplicateFailed": "Could not duplicate the base config",
+            "enableLabel": "Use {name}",
+            "off": "Off",
+            "on": "On",
+            "refresh": "Reload",
+            "searchPlaceholder": "Search name, description, core or version",
+            "status": "Status",
+            "subtitle": "The full config each core starts from; proxies and templates fill it in. Tap one to edit it.",
+            "toggleFailed": "Could not switch {name}",
+            "sides": {
+                "client": "Client",
+                "server": "Server"
+            },
+            "sideHints": {
+                "client": "The shell of the configs users get in their apps",
+                "server": "What the server itself runs"
+            },
             "builtinDefaultHint": "Built-in base config synced from catalog. Enable custom content to edit it.",
-            "builtinReadOnly": "Built-in base config — only name and enabled state can be changed. Duplicate to edit fully.",
+            "builtinReadOnly": "Built-in base config — always on; only the name can be changed. Duplicate to edit fully.",
             "content": "Full Config",
             "core": "Core",
             "description": "Description",
@@ -960,7 +1023,12 @@
             "name": "Name",
             "new": "New Base Config",
             "side": "Side",
-            "version": "Version"
+            "version": "Version",
+            "discardMessage": "Your changes to this base config are not saved yet.",
+            "editTitle": "Edit Base Config",
+            "more": "More",
+            "saveFailed": "Could not save the base config",
+            "importOtherKind": "This file is for a {side} / {core} base config. Import it from New Base Config."
         },
         "broadcast": {
             "audience": {
@@ -1803,6 +1871,7 @@
                 "location": "Location",
                 "map": {
                     "approximate": "Approximate location, from the IP address.",
+                    "countryOnly": "The exact location of this address is unknown, so only its country is shown.",
                     "openInMaps": "Open in Maps",
                     "show": "Show on Map",
                     "title": "Server Location"
@@ -2252,12 +2321,14 @@
                 "autoHint": "Every proxy that fits this domain",
                 "autoShort": "automatic",
                 "group": {
+                    "dns": "DNS Tunnel",
                     "ip": "IP Based",
                     "l7": "L7 Gateway",
                     "sni": "SNI Gateway"
                 },
                 "noneFit": "No custom proxy fits this kind of domain; the built-in proxies are used.",
                 "noneTicked": "Nothing picked: works like Automatic.",
+                "dnsNone": "Pick the DNS tunnel that answers for this domain: none runs on it until you pick one.",
                 "off": "off",
                 "pick": "Choose",
                 "pickHint": "Only the proxies you pick",
@@ -2932,6 +3003,7 @@
                 "node_parent_rejected": "Copy the technical details below: they say why this panel refused. Fix that here and try again.",
                 "node_parent_timeout": "Wait a minute and try again.",
                 "node_timeout": "The node may be busy or restarting. Wait a minute and try again.",
+                "registered_elsewhere": "This panel's domain may still point at another server (e.g. the old one after moving to new servers). Point the domain at this server, or open this panel through a domain that points here, then try again.",
                 "rejected": "The node may already belong to another panel, or its panel is old. Update the node's panel; if it belongs to another panel, remove it there first. Then try again.",
                 "self": "Enter the admin link of the other server (the node).",
                 "timeout": "The node may be busy or restarting. Wait a minute and try again.",
@@ -2960,6 +3032,7 @@
                 "node_parent_rejected": "The node reached this panel, but this panel refused it.",
                 "node_parent_timeout": "This panel did not answer the node in time (it was probably busy saving the node's data).",
                 "node_timeout": "The node took too long to answer.",
+                "registered_elsewhere": "The node answered, but it did not join this panel: it probably reached another panel at this panel's address.",
                 "rejected": "The node refused to join this panel.",
                 "self": "This is the link of this same panel, not of the node.",
                 "timeout": "The node took too long to answer.",
@@ -4221,6 +4294,22 @@
             "stepUsers": "See your users and their usage"
         },
         "template": {
+            "details": "Details",
+            "discardMessage": "Your changes to this template are not saved yet.",
+            "editTitle": "Edit Template",
+            "saveFailed": "Could not save the template",
+            "allCategories": "All",
+            "allCores": "All Cores",
+            "clearSearch": "Clear Search",
+            "duplicateFailed": "Could not duplicate the template",
+            "refresh": "Reload",
+            "searchPlaceholder": "Search description, slug or core",
+            "subtitle": "Config templates of every core. Tap one to edit it; built-in ones can be duplicated and customized.",
+            "categories": {
+                "base_config": "Base Config",
+                "client_outbound": "Client Outbound",
+                "server_inbound": "Server Inbound"
+            },
             "builtin": "Built-in",
             "builtinCustomized": "Customized built-in",
             "builtinDefault": "Using Catalog Default",
@@ -4253,15 +4342,32 @@
             "sysTooltip": "Built-in (system) item"
         },
         "templateVariables": {
-            "access": "Access",
-            "currentValue": "Current Value",
-            "description": "Description",
+            "valuesFailed": "The current values could not be loaded.",
+            "loadFailed": "The variables could not be loaded.",
+            "all": "All",
+            "clear": "Clear Search",
+            "copyFailed": "Could not copy, select the text instead",
+            "copySnippet": "Copy {snippet}",
+            "refresh": "Reload",
+            "searchPlaceholder": "Search name, value or description",
+            "subtitle": "Everything a template can read. Copy a variable to get it ready to paste.",
+            "groups": {
+                "context": "Template Context",
+                "custom_proxy": "Custom Proxy",
+                "domain": "Domain",
+                "hconfig": "Panel Settings",
+                "loop": "Loops and Inbounds",
+                "platform": "Client Platform",
+                "proxy": "Proxy",
+                "user": "User",
+                "users": "Users List"
+            },
+            "sample": {
+                "domain": "Values from the first domain",
+                "user": "Values from the first active user"
+            },
             "group": "Group",
-            "label": "Label",
-            "listTitle": "Template Variables",
-            "loadValues": "Load Current Values",
-            "name": "Name",
-            "skipHint": "Output SKIP or call skip() to skip rendering this proxy when a condition is not met"
+            "listTitle": "Template Variables"
         },
         "theme": {
             "caddy": "Smart Caddy Theme",
@@ -4471,13 +4577,13 @@
                 "notStartedHint": "Starts at the first connection",
                 "note": "Note",
                 "notePlaceholder": "Only admins see this",
-                "optional": "optional",
+                "optional": "Optional",
                 "outbound": "Preferred Outbound",
                 "outboundAuto": "Automatic (follow the outbound rules)",
                 "outboundHint": "All of this user's traffic leaves through this outbound (Outbounds page). A turned-off outbound is ignored.",
                 "outboundOff": "Turned Off",
                 "outboundReadOnly": "You can see the preferred outbound but only an admin with permission can change it.",
-                "owner": "Sub-admin",
+                "owner": "Sub-Agent",
                 "ownerMe": "{name} (you)",
                 "packageDays": "Package Days",
                 "packageLength": "Package Length",
@@ -4887,6 +4993,12 @@
                 },
                 "missing": "Plain for now:"
             }
+        },
+        "editorSheet": {
+            "unsaved": "Not Saved",
+            "discardTitle": "Discard Changes?",
+            "discard": "Discard",
+            "keepEditing": "Keep Editing"
         }
     },
     "adminuser": {
@@ -6636,7 +6748,9 @@
         "xtls_enable": {
             "description": "Enables XTLS Protocol",
             "label": "🟢 XTLS"
-        }
+        },
+        "not-saved-here": "Not saved: %(names)s. These settings are not on this page any more; reload it.",
+        "invalid_icon_sets": "Icon set names have only letters, digits and _, separated by commas (1000 characters at most in all)."
     },
     "copy": "Copy",
     "daily": "⏰ Daily",

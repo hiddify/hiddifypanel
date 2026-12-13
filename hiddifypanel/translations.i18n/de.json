@@ -649,13 +649,33 @@
       "messageTitle": "Nachricht an {name}",
       "meter": {
         "active": "Aktiv",
-        "activeHint": "Benutzer, die aktiviert sind und noch Tage und Datenvolumen übrig haben, von der erlaubten Anzahl",
+        "given": "An Unteradmins vergeben",
+        "onlineNote": "Nutzer, die in den letzten 24 Stunden gesehen wurden. Für die Zahl der Online-Nutzer gibt es kein Limit.",
+        "activeNote": "Aktivierte Nutzer, die noch Tage und Traffic übrig haben.",
+        "totalNote": "Alle Nutzer, aktiviert oder nicht.",
+        "trafficNote": "Traffic dieser Nutzer seit dem letzten Zurücksetzen.",
+        "factUsed": "Verbraucht",
+        "factLimit": "Limit",
+        "factLeft": "Übrig",
+        "factNextReset": "Nächstes Zurücksetzen",
+        "giftTitle": "Geschenk des Super-Admins",
+        "giftOf": "{gift} von {limit}",
+        "giftNote": "Zusätzlich vom Super-Admin vergeben: nicht vom Kontingent des übergeordneten Agenten abgezogen.",
+        "sharedTitle": "Geteiltes Kontingent",
+        "sharedLeft": "{left} übrig",
+        "sharedNote": "Kein eigenes Limit: verbraucht zusammen mit den anderen das Kontingent von {name}.",
+        "sharedUnlimitedNote": "Kein eigenes Limit: teilt sich mit den anderen das Kontingent von {name}, das ebenfalls kein Limit hat.",
+        "sharedNoteAbove": "Kein eigenes Limit: verbraucht zusammen mit den anderen das Kontingent eines Agenten über Ihnen.",
+        "givenNote": "Was dieser Agent seinen Sub-Admins aus dem eigenen Kontingent gegeben hat: ihre Limits, oder ihren Verbrauch, wenn sie keins haben. Die eigene Anzeige oben zählt nur den Rest. Geschenke des Super-Admins sind nicht enthalten.",
+        "superGivenNote": "Was der Super-Admin vergeben hat: die ganzen Limits der Agenten direkt unter ihm (∞: kein Limit) und seine Geschenke an Agenten weiter unten.",
+        "giftTag": "Geschenk",
+        "byUse": "Verbrauch",
+        "more": "+{n} weitere",
+        "quotaOwner": "Kontingentinhaber",
+        "thisAgent": "Dieser Agent",
         "online": "Online",
-        "onlineHint": "In den letzten 24 Stunden gesehene Benutzer, von der erlaubten Anzahl",
         "total": "Gesamt",
-        "totalHint": "Alle Benutzer, von der erlaubten Anzahl",
-        "traffic": "Datenverkehr",
-        "trafficHint": "Von all diesen Benutzern seit dem letzten Zurücksetzen verbrauchter Datenverkehr, vom erlaubten Gesamtwert"
+        "traffic": "Datenverkehr"
       },
       "mode": {
         "admin": "Admin",
@@ -769,9 +789,16 @@
         "sub": "Was jede Aktion getan hat, vom Server.",
         "title": "Protokolle",
         "view": "Ansehen",
-        "part": {
-          "err": "Fehler",
-          "out": "Ausgabe"
+        "issues": {
+          "count": "{n} Fehler | {n} Fehler"
+        },
+        "named": {
+          "err": "{title} Fehler",
+          "out": "{title} Ausgabe"
+        },
+        "label": {
+          "err": "Fehlerprotokoll von {title}",
+          "out": "Ausgabeprotokoll von {title}"
         }
       },
       "minutes": "~{n} Min.",
@@ -857,6 +884,8 @@
         "change": "Anderes wählen",
         "confirmMessage": "Diese Teile des Panels werden ersetzt: {parts}. Erstellen Sie zuerst ein Backup, falls Sie sie eventuell zurückhaben möchten.",
         "confirmTitle": "Dieses Backup wiederherstellen?",
+        "domainsLeft": "Vorherige Domains",
+        "domainsRight": "Weitere Domains",
         "drop": "Backup-Datei hier ablegen",
         "dropHint": "oder klicken, um ein .json-Backup zu wählen",
         "fromFile": "Von Ihrem Gerät",
@@ -865,6 +894,8 @@
         "part": {
           "domains": "Domains",
           "domainsHint": "Domains, ihre Zertifikate und benutzerdefinierte Proxys",
+          "nodes": "Knoten",
+          "nodesHint": "Die Unterpanels, mit ihrem Anteil an den wiederhergestellten Teilen",
           "settings": "Einstellungen",
           "settingsHint": "Panel-Einstellungen, Proxys und ihre Konfigurationen",
           "users": "Benutzer",
@@ -1837,6 +1868,7 @@
         "location": "Standort",
         "map": {
           "approximate": "Ungefährer Standort, anhand der IP-Adresse.",
+          "countryOnly": "Der genaue Standort dieser Adresse ist unbekannt, nur das Land wird angezeigt.",
           "openInMaps": "In Karten öffnen",
           "show": "Auf Karte zeigen",
           "title": "Serverstandort"
@@ -6571,7 +6603,9 @@
     "reality_sni_spares": {
       "description": "REALITY-SNIs, auf die gewechselt wird, wenn einer gefiltert wird, einer pro Zeile",
       "label": "Ersatz-REALITY-SNIs"
-    }
+    },
+    "not-saved-here": "Nicht gespeichert: %(names)s. Diese Einstellungen sind nicht mehr auf dieser Seite; laden Sie die Seite neu.",
+    "invalid_icon_sets": "Namen von Icon-Sets enthalten nur lateinische Buchstaben (A-Z), Ziffern und _, durch Kommas getrennt (insgesamt höchstens 1000 Zeichen)."
   },
   "copy": "Kopieren",
   "daily": "⏰ Täglich",

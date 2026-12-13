@@ -5,5 +5,5 @@
   forward_ip='127.0.0.1',
   forward_port=2001,
 ) %}
-{{ include_path(ctx, 'dns_proxy/masterdns/server_config.toml', 'dns_proxy/masterdns/' ~ (ctx.domain.name|slugify)) }}
+{{ include_path(ctx, 'dns_proxy/masterdns/server_config.toml', 'dns_proxy/masterdns/' ~ (ctx.domain.name|slugify), params=params) }}
 {% endfor %}

@@ -54,3 +54,12 @@
 .p-dialog-mask > .p-dialog.p-dialog-maximized {
     height: 100% !important;
 }
+
+/* The frosted glass of the editor sheet on phones (shared/components/EditorSheet.vue) and of the dialogs that open
+   over it (Insert Variable, Template Preview): the glass themes only (Smart Caddy, Liquid Glass), one look for all,
+   lighter than the themes' dense dialog surface. The other themes keep their solid surfaces. */
+html.theme-glass :is(.p-dialog, .es-panel).es-glass {
+    background: color-mix(in srgb, var(--lg-base) 60%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+}

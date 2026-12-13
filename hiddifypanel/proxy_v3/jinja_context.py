@@ -170,8 +170,10 @@ def _chown_generated_path(path: str) -> None:
         pass
 
 
-def include_path(ctx: Any, slug: str, output_dir: str = "") -> str:
-    """Render a template slug to a sidecar file and return its deployed absolute path."""
+def include_path(ctx: Any, slug: str, output_dir: str = "", **variables: Any) -> str:
+    """Render a template slug to a sidecar file and return its deployed absolute path.
+
+    ``variables`` are passed to that template next to ``ctx`` (e.g. the ``params`` a server template sets)."""
     rel = (output_dir or f"include/{slug}").strip().lstrip("/")
     abs_path = f"{HIDDIFY_MANAGER_ROOT}/generated/{rel}"
     parent_dir = os.path.dirname(abs_path)
@@ -181,7 +183,7 @@ def include_path(ctx: Any, slug: str, output_dir: str = "") -> str:
 
     from hiddifypanel.proxy_v3.config_builder.jinja_render import render_slug_template
 
-    rendered = render_slug_template(slug, 0, {"ctx": ctx})
+    rendered = render_slug_template(slug, 0, {"ctx": ctx, **variables})
     try:
         with open(abs_path, "w", encoding="utf-8") as handle:
             handle.write(rendered)

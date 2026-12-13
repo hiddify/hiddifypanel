@@ -34,7 +34,7 @@ async function onDownload(e: MouseEvent) {
   if ((await saveUrl(applyApi.downloadUrl(f.name), f.name, fileLabel.value)) === 'failed') toast.add({ severity: 'error', summary: t('common.loadFailed'), detail: fileLabel.value, life: 5000 })
 }
 /** The log's readable name for messages ("WARP (Errors)"), not its file name. */
-const fileLabel = computed(() => (props.file ? logLabel(props.file.name, (part) => t(`apply.logs.part.${part}`)) : ''))
+const fileLabel = computed(() => (props.file ? logLabel(props.file.name, (part, title) => t(`apply.logs.label.${part}`, { title })) : ''))
 
 const spans = ref<AnsiSpan[]>([])
 const loading = ref(false)

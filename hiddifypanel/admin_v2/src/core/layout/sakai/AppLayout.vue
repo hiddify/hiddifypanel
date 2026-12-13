@@ -31,7 +31,7 @@
     </button>
   </div>
   <!-- top centre, like an iOS banner (styles: _toast.scss) -->
-  <Toast position="top-center" />
+  <AppToast position="top-center" />
   <ConfirmDialog />
   <PasskeySuggest />
   <DonationDialog />
@@ -41,14 +41,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ConfirmDialog from 'primevue/confirmdialog'
 import PasskeySuggest from '@/features/admins/components/PasskeySuggest.vue'
 import DonationDialog from '@/shared/components/DonationDialog.vue'
 import LegacyActionDialog from '@/shared/components/LegacyActionDialog.vue'
 import PwaInstallDialog from '@/shared/components/PwaInstallDialog.vue'
-import Toast from 'primevue/toast'
+import AppToast from '@/shared/components/AppToast.vue'
 import AppFooter from './AppFooter.vue'
 import AppSidebar from './AppSidebar.vue'
 const pwaVisible = ref(false)
@@ -71,6 +71,68 @@ function onTabClick() {
   if (tabClickToggles()) toggleMenu()
 }
 
+/*
+ * Phones: the menu and its dark layer are part of the page (absolute, _responsive.scss), not fixed to the screen, so
+ * they reach under Safari's glass bottom bar (iOS 26 draws fixed layers only down to it, and paints the bar solid in
+ * the colour of a fixed layer at its edge). The menu is placed at the current scroll position (--menu-scroll-y on the
+ * menu), kept while it is open or sliding out (a page that scrolls then, e.g. after picking another page, must not
+ * move it), and the page behind does not scroll while it is open.
+ */
+const phoneLayout = window.matchMedia('(max-width: 991px)')
+let scrollFrame = 0
+let frozenUntil = 0
+const menuShown = () => layoutState.mobileMenuActive || dragging.value || settling.value || performance.now() < frozenUntil
+function placeMenu(force = false) {
+  if (!phoneLayout.matches || (!force && menuShown())) return
+  document.querySelector<HTMLElement>('.layout-sidebar')?.style.setProperty('--menu-scroll-y', `${Math.max(0, Math.round(window.scrollY))}px`)
+}
+function trackScroll() {
+  if (scrollFrame) return
+  scrollFrame = requestAnimationFrame(() => {
+    scrollFrame = 0
+    placeMenu()
+  })
+}
+let lockedOverflow: string | null = null
+function lockPage(lock: boolean) {
+  const root = document.documentElement
+  if (lock && lockedOverflow === null && phoneLayout.matches) {
+    lockedOverflow = root.style.overflow
+    root.style.overflow = 'hidden'
+  } else if (!lock && lockedOverflow !== null) {
+    root.style.overflow = lockedOverflow
+    lockedOverflow = null
+  }
+}
+let thawTimer = 0
+watch(
+  () => layoutState.mobileMenuActive,
+  (open) => {
+    // opened (a tap, or a drag let go): placed at the page's scroll position of now
+    if (open && !dragging.value && !settling.value) placeMenu(true)
+    lockPage(open)
+    window.clearTimeout(thawTimer)
+    if (!open) {
+      // sliding out takes 0.4 s: the menu stays where it is meanwhile, then follows the page again
+      frozenUntil = performance.now() + 450
+      thawTimer = window.setTimeout(() => placeMenu(), 460)
+    }
+  },
+)
+// a drag from the edge or the tab starts: the menu comes in at the page's scroll position of now
+watch(dragging, (now) => {
+  if (now && !layoutState.mobileMenuActive) placeMenu(true)
+})
+onMounted(() => {
+  placeMenu()
+  window.addEventListener('scroll', trackScroll, { passive: true })
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', trackScroll)
+  cancelAnimationFrame(scrollFrame)
+  window.clearTimeout(thawTimer)
+  lockPage(false)
+})
 /** Keep list filters/search when navigating to editor and back. */
 const keptViews = ['CustomProxyListView']
 
@@ -133,7 +195,8 @@ const containerClass = computed(() => ({
   /* Dragged: at the menu's edge wherever the finger has it, without the slide */
   .layout-menu-dragging .menu-tab {
     transition: none;
-    inset-inline-start: calc(var(--menu-drag, 0) * min(20rem, 100vw - 1.4rem));
+    /* the floating menu's edge: its 0.6rem gap + its width; dragged, the menu moves by its width + both gaps */
+    inset-inline-start: max(0px, calc(var(--menu-drag, 0) * (min(20rem, 100vw - 3.5rem) + 1.2rem) - 0.6rem));
   }
   .layout-menu-dragging .menu-tab i {
     transform: rotate(calc(var(--menu-drag, 0) * 180deg));
@@ -150,7 +213,7 @@ const containerClass = computed(() => ({
     transform: scaleX(-1);
   }
   .menu-tab--open {
-    inset-inline-start: min(20rem, 100vw - 1.4rem);
+    inset-inline-start: calc(0.6rem + min(20rem, 100vw - 3.5rem));
   }
   .menu-tab--open i {
     transform: rotate(180deg);

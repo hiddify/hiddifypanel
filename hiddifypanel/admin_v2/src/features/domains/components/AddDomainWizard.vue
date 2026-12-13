@@ -121,6 +121,10 @@ async function detect() {
 }
 
 const tlsShown = computed(() => tlsModeSelectable(KIND_META[kind.value].mode))
+// Only a direct domain can be a DNS tunnel's zone.
+watch(kind, (k) => {
+  if (k !== 'direct' && tls.value === 'dns') tls.value = 'valid'
+})
 /** The TLS mode that is saved: CDN, worker and subscription domains always use a real certificate. */
 const tlsMode = computed<TlsMode>(() => (tlsShown.value ? tls.value : 'valid'))
 /** Which TLS mode DNS suggests for this mode. */
@@ -294,7 +298,7 @@ async function copyIp(ip: string) {
         </section>
         <section class="wz__part">
           <h3 class="wz__part-title"><span class="wz__part-n">2</span>{{ t('domains.wizard.tlsQ') }}</h3>
-          <TlsPicker v-model="tls" :locked="!tlsShown" :fit="tlsFit" :taken="takenFakeModes" />
+          <TlsPicker v-model="tls" :dns="kind === 'direct'" :locked="!tlsShown" :fit="tlsFit" :taken="takenFakeModes" />
         </section>
         <Message v-if="fit[kind] === 'bad'" severity="warn" size="small" :closable="false">{{ t(decoy && tlsMode === 'reality' ? 'domains.wizard.mismatch.reality' : `domains.wizard.mismatch.${kind}`) }}</Message>
         <div class="wz__actions dialog-actions">

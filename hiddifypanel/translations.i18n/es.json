@@ -649,13 +649,33 @@
       "messageTitle": "Mensaje para {name}",
       "meter": {
         "active": "Activos",
-        "activeHint": "Usuarios habilitados que aún tienen días y tráfico, del número permitido",
+        "given": "Dado a subadmins",
+        "onlineNote": "Usuarios vistos en las últimas 24 horas. No hay límite de usuarios en línea.",
+        "activeNote": "Usuarios habilitados a los que aún les quedan días y tráfico.",
+        "totalNote": "Todos los usuarios, habilitados o no.",
+        "trafficNote": "Tráfico usado por estos usuarios desde el último reinicio.",
+        "factUsed": "Usado",
+        "factLimit": "Límite",
+        "factLeft": "Restante",
+        "factNextReset": "Próximo reinicio",
+        "giftTitle": "Regalo del superadministrador",
+        "giftOf": "{gift} de {limit}",
+        "giftNote": "Dado aparte por el superadministrador: no se descuenta de la cuota de su agente superior.",
+        "sharedTitle": "Cuota compartida",
+        "sharedLeft": "Quedan {left}",
+        "sharedNote": "Sin límite propio: gasta la cuota de {name} junto con los demás que la comparten.",
+        "sharedUnlimitedNote": "Sin límite propio: comparte con los demás la cuota de {name}, que tampoco tiene límite.",
+        "sharedNoteAbove": "Sin límite propio: gasta, junto con los demás, la cuota de un agente por encima de usted.",
+        "givenNote": "Lo que este agente dio a sus subadministradores de su propia cuota: sus límites, o su uso si no tienen. Su medidor de arriba cuenta solo lo que queda. Los regalos del superadministrador no se incluyen.",
+        "superGivenNote": "Lo que repartió el superadministrador: los límites completos de los agentes justo debajo (∞: sin límite) y sus regalos a agentes más abajo.",
+        "giftTag": "Regalo",
+        "byUse": "su uso",
+        "more": "+{n} más",
+        "quotaOwner": "Dueño de la cuota",
+        "thisAgent": "Este agente",
         "online": "En línea",
-        "onlineHint": "Usuarios vistos en las últimas 24 horas, del número permitido",
         "total": "Total",
-        "totalHint": "Todos los usuarios, del número permitido",
-        "traffic": "Tráfico",
-        "trafficHint": "Tráfico usado por todos estos usuarios desde el último restablecimiento, del total permitido"
+        "traffic": "Tráfico"
       },
       "mode": {
         "admin": "Administrador",
@@ -769,9 +789,16 @@
         "sub": "Lo que hizo cada acción, desde el servidor.",
         "title": "Registros",
         "view": "Ver",
-        "part": {
-          "err": "Errores",
-          "out": "Salida"
+        "issues": {
+          "count": "{n} error | {n} errores"
+        },
+        "named": {
+          "err": "Error de {title}",
+          "out": "Salida de {title}"
+        },
+        "label": {
+          "err": "registro de errores de {title}",
+          "out": "registro de salida de {title}"
         }
       },
       "minutes": "~{n} min",
@@ -857,6 +884,8 @@
         "change": "Elegir otra",
         "confirmMessage": "Estas partes del panel se reemplazan: {parts}. Haga primero una copia de seguridad si podría querer recuperarlas.",
         "confirmTitle": "¿Restaurar esta copia de seguridad?",
+        "domainsLeft": "Dominios anteriores",
+        "domainsRight": "Más dominios",
         "drop": "Suelte aquí un archivo de copia de seguridad",
         "dropHint": "o haga clic para elegir una copia .json",
         "fromFile": "Desde su dispositivo",
@@ -865,6 +894,8 @@
         "part": {
           "domains": "Dominios",
           "domainsHint": "Dominios, sus certificados y proxies personalizados",
+          "nodes": "Nodos",
+          "nodesHint": "Los paneles hijos, con su parte de lo que restauras",
           "settings": "Ajustes",
           "settingsHint": "Ajustes del panel, proxies y sus configuraciones",
           "users": "Usuarios",
@@ -1837,6 +1868,7 @@
         "location": "Ubicación",
         "map": {
           "approximate": "Ubicación aproximada, según la dirección IP.",
+          "countryOnly": "Se desconoce la ubicación exacta de esta dirección; solo se muestra su país.",
           "openInMaps": "Abrir en Mapas",
           "show": "Mostrar en el mapa",
           "title": "Ubicación del servidor"
@@ -6571,7 +6603,9 @@
     "reality_sni_spares": {
       "description": "SNI de REALITY a los que cambiar cuando uno se filtra, uno por línea",
       "label": "SNI de REALITY de reserva"
-    }
+    },
+    "not-saved-here": "No guardado: %(names)s. Estos ajustes ya no están en esta página; vuelva a cargarla.",
+    "invalid_icon_sets": "Los nombres de los conjuntos de iconos solo llevan letras latinas (A-Z), dígitos y _, separados por comas (1000 caracteres como máximo en total)."
   },
   "copy": "Copiar",
   "daily": "⏰ Diario",

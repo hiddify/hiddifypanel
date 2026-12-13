@@ -120,6 +120,8 @@ class ProxyBaseConfigApi(MethodView):
         merged = row.to_dict()
         merged.update(data or {})
         merged["id"] = config_id
+        # the row's own child goes in as add_or_update's child_id argument, not twice
+        merged.pop("child_id", None)
         if not row.is_builtin:
             side = merged.get("side", row.side.value)
             core = merged.get("core", row.core)

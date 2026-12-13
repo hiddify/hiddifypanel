@@ -10,11 +10,14 @@ from __future__ import annotations
 
 import json
 import re
+import time
 
 from loguru import logger
 
 from hiddifypanel.cache import redis_client
 from hiddifypanel.models import ConfigEnum, hconfig
+
+from . import panel_api
 
 #: Telegram's own animated versions of the standard emoji first (the same Apple-style faces and objects as the
 #: labels), then animated icon sets for what it lacks.
@@ -65,8 +68,25 @@ ALIASES: dict[str, tuple[str, ...]] = {
 
 _MAP_KEY = "tgbot:icons:map:{}"
 _MAP_TTL = 24 * 3600
+#: A map short of a set that failed for a while (rate limit, a Telegram error) or with no icon: tried again sooner
+_PARTIAL_TTL = 300
+#: Telegram could not be asked for the sets (unreachable, or the token rejected): not asked again for a minute
+_FAILED_KEY = "tgbot:icons:failed"
+_FAILED_TTL = 60
+#: All the sets' requests together (s, about: the last one gets what is left): a slow Telegram neither holds a bot reply
+#: nor the panel's page for long
+_FETCH_BUDGET = 20
+#: One request loads the sets at a time; the others show plain emoji meanwhile
+_LOADING_KEY = "tgbot:icons:loading"
+#: The map read from redis, kept in this process for a few seconds (a keyboard asks it once per button)
+_MEMO_SECONDS = 10
+_memo: dict = {}
 _REFUSED_KEY = "tgbot:icons:refused"
 _REFUSED_TTL = 24 * 3600
+
+#: The icon sets setting: names of t.me/addemoji/<name>, comma (or line) separated
+MAX_SETS_LENGTH = 1000
+_SET_NAME = re.compile(r"^[A-Za-z0-9_]{1,64}$")
 
 #: A label's leading emoji (with its variation selector / joiners), then a space.
 _LEADING_EMOJI = re.compile(r"^((?:[\U0001F000-\U0001FAFF←-⯿⌀-⏿☀-➿⬀-⯿][️‍⃣]*)+)\s+(.*)$", re.S)
@@ -76,11 +96,47 @@ def _norm(emoji: str) -> str:
     return emoji.replace("️", "")
 
 
+def _names(text: str) -> tuple[str, ...]:
+    """The set names in the setting's text (comma or line separated)."""
+    return tuple(n.strip() for n in text.replace("\n", ",").split(",") if n.strip())
+
+
 def sets() -> tuple[str, ...]:
     """The custom emoji sets to take icons from, in order: the panel setting (comma separated) or the defaults."""
-    configured = str(hconfig(ConfigEnum.telegram_bot_icon_sets) or "").strip()
-    names = tuple(n.strip() for n in configured.replace("\n", ",").split(",") if n.strip())
-    return names or DEFAULT_SETS
+    return _names(str(hconfig(ConfigEnum.telegram_bot_icon_sets) or "")) or DEFAULT_SETS
+
+
+class BadSets(ValueError):
+    """The icon sets setting is not one Telegram can have: ``reason`` is "type" (not text), "long" or "name"."""
+
+    def __init__(self, reason: str):
+        super().__init__(reason)
+        self.reason = reason
+
+
+def clean_sets(text: str) -> str:
+    """The icon sets setting as saved: the names, comma separated. BadSets when it is not one Telegram can have."""
+    if not isinstance(text, str):
+        raise BadSets("type")
+    if len(text) > MAX_SETS_LENGTH:
+        raise BadSets("long")
+    names = _names(text)
+    if any(not _SET_NAME.match(n) for n in names):
+        raise BadSets("name")
+    return ",".join(names)
+
+
+def settings_changed() -> None:
+    """After either icon setting was saved (on the Telegram Bot page or in the settings form): the bot tries the icons
+    again at once (a refusal from before no longer holds)."""
+    redis_client.delete(_REFUSED_KEY)
+    _memo.clear()
+
+
+def token_changed() -> None:
+    """After the bot's token changed: a refusal or a failed check with the old token no longer holds."""
+    redis_client.delete(_REFUSED_KEY, _FAILED_KEY)
+    _memo.clear()
 
 
 def enabled() -> bool:
@@ -94,8 +150,25 @@ def enabled() -> bool:
         return False
 
 
-def _load_map(names: tuple[str, ...]) -> dict[str, str]:
-    """emoji → custom emoji id over ``names``, the first set that has an emoji wins (kept a day in redis)."""
+def _fetch_set(name: str, timeout: float) -> list[dict]:
+    """One set's stickers, asked with the panel bot's token (panel_api)."""
+    return (panel_api.call("getStickerSet", timeout, name=name) or {}).get("stickers") or []
+
+
+def _load_map(names: tuple[str, ...]) -> dict[str, str] | None:
+    """emoji → custom emoji id over ``names``, the first set that has an emoji wins (kept a day in redis). None: not
+    known now (plain emoji meanwhile).
+
+    - No such set: the next one. A set that fails for a while (a Telegram error, a reply that cannot be read): the next
+      one. The time running out, or a rate limit (more requests would only make it longer): stop. Such a map is kept
+      only a few minutes.
+    - Telegram cannot be asked (unreachable, or the panel bot's token rejected) before any icon was found: None, and it
+      is not asked again for a minute (the first such failure stops: a blocked Telegram costs one timeout, not one per
+      set). A new token lifts that (token_changed).
+    - Another request is loading them already: None (one load at a time, not one per bot update).
+    """
+    import requests
+
     key = _MAP_KEY.format(",".join(names))
     cached = redis_client.get(key)
     if cached:
@@ -103,32 +176,70 @@ def _load_map(names: tuple[str, ...]) -> dict[str, str]:
             return json.loads(cached)
         except ValueError:
             pass
-    from . import bot
+    try:
+        has_token = bool(panel_api.token())
+    except Exception:  # no panel settings to read here (outside the app)
+        return None
+    if not has_token or redis_client.get(_FAILED_KEY):
+        return None
+    if not redis_client.set(_LOADING_KEY, "1", ex=_FETCH_BUDGET + 2 * panel_api.TIMEOUT, nx=True):
+        return None
+    try:
+        found: dict[str, str] = {}
+        complete = True
+        deadline = time.monotonic() + _FETCH_BUDGET
+        for name in names:
+            left = deadline - time.monotonic()
+            if left < 1:
+                complete = False
+                break
+            try:
+                # connecting and reading may each take the timeout: half of what is left, so the whole stays near the budget
+                stickers = _fetch_set(name, max(1.0, min(panel_api.TIMEOUT, left / 2)))
+            except Exception as e:
+                code = getattr(e, "error_code", None)
+                if code == 400:  # no such set (STICKERSET_INVALID)
+                    logger.debug(f"tgbot: icon set {name} unavailable: {panel_api.safe(e)}")
+                    continue
+                if panel_api.token_rejected(e) or isinstance(e, (requests.ConnectionError, requests.Timeout)):
+                    logger.info(f"tgbot: icon sets not loaded: {panel_api.safe(e)}")
+                    if not found:
+                        redis_client.set(_FAILED_KEY, "1", ex=_FAILED_TTL)
+                        return None
+                    complete = False
+                    break
+                logger.info(f"tgbot: icon set {name} not loaded now: {panel_api.safe(e)}")
+                complete = False
+                if code == 429:
+                    break
+                continue
+            for sticker in stickers:
+                emoji = _norm(sticker.get("emoji") or "")
+                custom_id = sticker.get("custom_emoji_id")
+                if emoji and custom_id and emoji not in found:
+                    found[emoji] = custom_id
+        redis_client.set(key, json.dumps(found), ex=_MAP_TTL if found and complete else _PARTIAL_TTL)
+        return found
+    finally:
+        redis_client.delete(_LOADING_KEY)
 
-    found: dict[str, str] = {}
-    for name in names:
-        try:
-            sticker_set = bot.get_sticker_set(name)
-        except Exception as e:
-            logger.debug(f"tgbot: icon set {name} unavailable: {e}")
-            continue
-        for sticker in sticker_set.stickers:
-            emoji = _norm(getattr(sticker, "emoji", "") or "")
-            custom_id = getattr(sticker, "custom_emoji_id", None)
-            if emoji and custom_id and emoji not in found:
-                found[emoji] = custom_id
-    # An empty map is kept for less time: a set that failed to load is tried again soon.
-    redis_client.set(key, json.dumps(found), ex=_MAP_TTL if found else 300)
+
+def icon_map() -> dict[str, str] | None:
+    """The icons of the configured sets, or None when not known now (kept a few seconds in this process)."""
+    names = sets()
+    now = time.monotonic()
+    # the redis client is part of the key (it is one in the panel; tests give each case its own)
+    if _memo.get("of") == (names, id(redis_client)) and now - _memo.get("at", 0) < _MEMO_SECONDS:
+        return _memo["map"]
+    found = _load_map(names)
+    _memo.update(of=(names, id(redis_client)), at=now, map=found)
     return found
 
 
-def icon_map() -> dict[str, str]:
-    return _load_map(sets())
-
-
-def icon_for(emoji: str) -> str | None:
-    """The animated icon for ``emoji`` (or for the first of its aliases a set has)."""
-    found = icon_map()
+def icon_for(emoji: str, found: dict[str, str] | None = None) -> str | None:
+    """The animated icon for ``emoji`` (or for the first of its aliases a set has), from ``found`` or the sets."""
+    if found is None:
+        found = icon_map() or {}
     key = _norm(emoji)
     for candidate in (key, *ALIASES.get(key, ())):
         if custom_id := found.get(_norm(candidate)):
@@ -162,7 +273,7 @@ def animate_html(text: str, limit: int = MAX_TEXT_ICONS) -> str:
         emoji = m.group(0)
         if done >= limit or "\U0001F1E6" <= emoji[0] <= "\U0001F1FF":
             return emoji
-        custom_id = icon_for(emoji)
+        custom_id = icon_for(emoji, found)
         if not custom_id:
             return emoji
         done += 1
@@ -199,7 +310,7 @@ def install_text_icons() -> None:
                     if isinstance(params.get(field), str):
                         params = {**params, field: animate_html(params[field])}
             except Exception as e:  # never in the way of the message itself
-                logger.debug(f"tgbot: emoji not animated: {e}")
+                logger.debug(f"tgbot: emoji not animated: {panel_api.safe(e)}")
         return original(token, method_name, method, params, files)
 
     animated._hiddify_text_icons = True  # type: ignore[attr-defined]
@@ -222,10 +333,11 @@ def split(label: str) -> tuple[str | None, str]:
 
 def _emoji_for(custom_id: str) -> str | None:
     """The label emoji an icon stands for: an aliased one first (🗑 shown with ❌'s icon gets 🗑 back)."""
+    found = icon_map() or {}
     for emoji in ALIASES:
-        if icon_for(emoji) == custom_id:
+        if icon_for(emoji, found) == custom_id:
             return emoji
-    for emoji, cid in icon_map().items():
+    for emoji, cid in found.items():
         if cid == custom_id:
             return emoji
     return None
@@ -278,7 +390,7 @@ def install_refusal_guard() -> None:
         except apihelper.ApiTelegramException as e:
             if not with_icons or not _is_icon_refusal(e):
                 raise
-            logger.warning(f"tgbot: Telegram refused the animated button icons ({e}); they stay off for a day")
+            logger.warning(f"tgbot: Telegram refused the animated button icons ({panel_api.safe(e)}); they stay off for a day")
             redis_client.set(_REFUSED_KEY, "1", ex=_REFUSED_TTL)
             params = {**params, "reply_markup": strip_icons(markup)}
             return original(token, method_name, method, params, files)
@@ -290,7 +402,7 @@ def install_refusal_guard() -> None:
             try:
                 original(token, "editMessageReplyMarkup", "post", {"chat_id": result["chat"]["id"], "message_id": result["message_id"], "reply_markup": strip_icons(markup)}, None)
             except Exception as e:
-                logger.debug(f"tgbot: plain emoji not put back: {e}")
+                logger.debug(f"tgbot: plain emoji not put back: {panel_api.safe(e)}")
         return result
 
     guarded._hiddify_icon_guard = True  # type: ignore[attr-defined]

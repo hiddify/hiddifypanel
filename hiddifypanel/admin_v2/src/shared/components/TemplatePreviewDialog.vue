@@ -45,7 +45,7 @@ const displayText = computed(() => {
   <Dialog
     v-model:visible="visible"
     modal
-    class="w-full max-w-3xl"
+    class="w-full max-w-3xl es-glass"
     :header="t('editor.previewTitle')"
   >
     <div v-if="loading" class="flex justify-center py-8">

@@ -649,13 +649,33 @@
       "messageTitle": "{name} üçin habar",
       "meter": {
         "active": "Işjeň",
-        "activeHint": "Işjeň, günleri we trafigi galan ulanyjylar, rugsat berlen sandan",
+        "given": "Kömekçi adminlere berlen",
+        "onlineNote": "Soňky 24 sagatda görlen ulanyjylar. Onlaýn sanyna çäk ýok.",
+        "activeNote": "Işjeň we entek güni hem trafigi galan ulanyjylar.",
+        "totalNote": "Ähli ulanyjylar, işjeň ýa-da däl.",
+        "trafficNote": "Soňky nollamadan bäri bu ulanyjylaryň trafigi.",
+        "factUsed": "Ulanyldy",
+        "factLimit": "Çäk",
+        "factLeft": "Galdy",
+        "factNextReset": "Indiki nollama",
+        "giftTitle": "Super adminiň sowgady",
+        "giftOf": "{limit} içinden {gift}",
+        "giftNote": "Super admin goşmaça berdi: ýokarky agentiň kwotasyndan aýrylmady.",
+        "sharedTitle": "Umumy kwota",
+        "sharedLeft": "{left} galdy",
+        "sharedNote": "Öz çägi ýok: beýlekiler bilen bilelikde {name} kwotasyny harçlaýar.",
+        "sharedUnlimitedNote": "Öz çägi ýok: beýlekiler bilen {name} kwotasyny paýlaşýar, onuň hem çägi ýok.",
+        "sharedNoteAbove": "Öz çägi ýok: beýlekiler bilen bilelikde sizden ýokarky agentiň kwotasyny harçlaýar.",
+        "givenNote": "Bu agentiň öz kwotasyndan kiçi adminlerine berenleri: olaryň çäkleri, çägi ýok bolsa ulanyşy. Ýokarky ölçeg diňe galanyny sanaýar. Super adminiň sowgatlary girmeýär.",
+        "superGivenNote": "Super adminiň berenleri: göni aşagyndaky agentleriň doly çäkleri (∞: çäksiz) we has aşakdaky agentlere sowgatlary.",
+        "giftTag": "Sowgat",
+        "byUse": "ulanyşy",
+        "more": "ýene +{n}",
+        "quotaOwner": "Kwota eýesi",
+        "thisAgent": "Şu agent",
         "online": "Onlaýn",
-        "onlineHint": "Soňky 24 sagatda görlen ulanyjylar, rugsat berlen sandan",
         "total": "Jemi",
-        "totalHint": "Ähli ulanyjylar, rugsat berlen sandan",
-        "traffic": "Trafik",
-        "trafficHint": "Soňky nollamadan bäri şu ulanyjylaryň ähli ulanan trafigi, rugsat berlen jemden"
+        "traffic": "Trafik"
       },
       "mode": {
         "admin": "Admin",
@@ -769,9 +789,16 @@
         "sub": "Serwerden her amalyň näme edendigi.",
         "title": "Žurnallar",
         "view": "Gör",
-        "part": {
-          "err": "Ýalňyşlar",
-          "out": "Çykyş"
+        "issues": {
+          "count": "{n} ýalňyşlyk | {n} ýalňyşlyk"
+        },
+        "named": {
+          "err": "{title} Ýalňyşlyk",
+          "out": "{title} Çykyş"
+        },
+        "label": {
+          "err": "{title} ýalňyşlyk logy",
+          "out": "{title} çykyş logy"
         }
       },
       "minutes": "~{n} min",
@@ -857,6 +884,8 @@
         "change": "Başgasyny saýla",
         "confirmMessage": "Paneliň şu bölekleri çalşylýar: {parts}. Yzyna gerek bolup biljek bolsa, ilki ätiýaçlyk nusga ediň.",
         "confirmTitle": "Bu ätiýaçlyk nusga dikeldilsinmi?",
+        "domainsLeft": "Öňki domenler",
+        "domainsRight": "Başga domenler",
         "drop": "Ätiýaçlyk nusga faýlyny şu ýere taşlaň",
         "dropHint": "ýa-da .json ätiýaçlyk nusgany saýlamak üçin basyň",
         "fromFile": "Enjamyňyzdan",
@@ -865,6 +894,8 @@
         "part": {
           "domains": "Domenler",
           "domainsHint": "Domenler, olaryň sertifikatlary we ýörite proksiler",
+          "nodes": "Düwünler",
+          "nodesHint": "Çagalyk panelleri, dikeldýän bölekleriňizdäki öz paýy bilen",
           "settings": "Sazlamalar",
           "settingsHint": "Panel sazlamalary, proksiler we olaryň konfigleri",
           "users": "Ulanyjylar",
@@ -1837,6 +1868,7 @@
         "location": "Ýerleşýän ýeri",
         "map": {
           "approximate": "Takmynan ýerleşýän ýeri, IP salgysyna görä.",
+          "countryOnly": "Bu salgynyň takyk ýeri belli däl, diňe ýurdy görkezilýär.",
           "openInMaps": "Kartada aç",
           "show": "Kartada görkez",
           "title": "Serweriň ýerleşýän ýeri"
@@ -6571,7 +6603,9 @@
     "reality_sni_spares": {
       "description": "Biri süzülende geçiljek REALITY SNI-ler, her setirde bir sany",
       "label": "Ätiýaçdaky REALITY SNI-ler"
-    }
+    },
+    "not-saved-here": "Ýatda saklanmady: %(names)s. Bu sazlamalar indi bu sahypada ýok; sahypany täzeden ýükläň.",
+    "invalid_icon_sets": "Nyşan toplumlarynyň atlarynda diňe latyn harplary, sanlar we _ bolýar, otur bilen aýrylýar (jemi iň köp 1000 belgi)."
   },
   "copy": "Göçür",
   "daily": "⏰ Gündelik",
