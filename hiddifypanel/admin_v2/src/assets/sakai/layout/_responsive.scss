@@ -87,6 +87,11 @@
             // items keep clear of Safari's bar and the home indicator (100lvh - 100svh: the bars' height)
             height: calc(100lvh - var(--safe-top) - var(--menu-float) * 2);
             padding-bottom: calc(100lvh - 100svh + env(safe-area-inset-bottom, 0px) + 0.75rem);
+            // the installed app has no Safari bar (and iOS still reports a gap between lvh and svh there): only the
+            // home indicator's room
+            @media (display-mode: standalone) {
+                padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem);
+            }
             max-width: calc(100vw - 3.5rem);
             padding-top: 0.5rem;
             border-radius: 1.6rem;
