@@ -348,7 +348,7 @@
                     v-for="item in clientConfigsForCore(activeClientCoreTab)"
                     :key="item.globalIndex"
                     class="pxe-config"
-                    :class="{ 'is-open': expandedClientPanel === String(item.globalIndex) }"
+                    :class="{ 'is-open': expandedClientPanel === String(item.globalIndex) && pendingClose !== String(item.globalIndex) }"
                     :data-config="item.globalIndex"
                   >
                     <button
@@ -1643,38 +1643,55 @@ watch(tabsEl, (el) => {
  * then back to "auto". When it closes, its content stays until the card has folded, so the fold is seen.
  */
 const closingConfigs = ref(new Set<string>())
+/** A card folding shut whose "closed" state is applied once the fold is over (that state change re-renders the side
+ * panel: done before the fold, it held the fold back a few hundred milliseconds) */
+const pendingClose = ref<string | null>(null)
 const configBody = (key: string) => document.querySelector<HTMLElement>(`.pxe-config[data-config="${key}"] .pxe-config__body`)
+function foldShut(key: string, el: HTMLElement) {
+  el.style.height = `${el.getBoundingClientRect().height}px`
+  closingConfigs.value = new Set([...closingConfigs.value, key])
+  void el.offsetHeight
+  el.style.height = '0px'
+  window.setTimeout(() => onConfigBodyTransitionEnd(key), 600)
+}
 async function toggleClientConfig(key: string) {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const open = expandedClientPanel.value
-  const closing = open != null && open !== '' ? open : null
-  // the card being closed: from its height now down to 0, its content kept meanwhile
-  const closingEl = closing ? configBody(closing) : null
-  if (closing && closingEl && !reduce) {
-    closingEl.style.height = `${closingEl.getBoundingClientRect().height}px`
-    closingConfigs.value = new Set([...closingConfigs.value, closing])
-    window.setTimeout(() => onConfigBodyTransitionEnd(closing), 600)
+  const openEl = open ? configBody(open) : null
+  if (reduce) {
+    onClientAccordionChange(open === key ? null : key)
+    return
   }
-  onClientAccordionChange(open === key ? null : key)
+  if (open === key) {
+    // a tap on the open card: it folds first, then it is closed
+    if (pendingClose.value === key) return
+    if (openEl) {
+      pendingClose.value = key
+      foldShut(key, openEl)
+    } else onClientAccordionChange(null)
+    return
+  }
+  // another card: the open one folds while the new one opens from 0 to its content's height
+  pendingClose.value = null
+  if (open && openEl) foldShut(open, openEl)
+  onClientAccordionChange(key)
   await nextTick()
-  if (closingEl && !reduce) {
-    void closingEl.offsetHeight
-    closingEl.style.height = '0px'
-  }
-  // the card being opened: from 0 up to its content's height
-  if (open !== key && !reduce) {
-    const el = configBody(key)
-    if (el) {
-      el.style.height = '0px'
-      void el.offsetHeight
-      el.style.height = `${el.scrollHeight}px`
-      window.setTimeout(() => onConfigBodyTransitionEnd(key), 600)
-    }
+  const el = configBody(key)
+  if (el) {
+    el.style.height = '0px'
+    void el.offsetHeight
+    el.style.height = `${el.scrollHeight}px`
+    window.setTimeout(() => onConfigBodyTransitionEnd(key), 600)
   }
 }
 function onConfigBodyTransitionEnd(key: string, event?: TransitionEvent) {
   if (event && event.propertyName !== 'height') return
   const el = configBody(key)
+  if (pendingClose.value === key) {
+    // the fold of the open card is over: now it is closed
+    pendingClose.value = null
+    onClientAccordionChange(null)
+  }
   if (expandedClientPanel.value === key) {
     // opened: back to its own height (the content can grow, e.g. the code editor)
     if (el) el.style.height = ''
