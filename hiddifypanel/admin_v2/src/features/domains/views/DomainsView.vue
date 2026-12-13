@@ -79,8 +79,8 @@
                 aria-keyshortcuts="ArrowUp ArrowDown"
                 v-tooltip.top="t('domains.drag')"
                 @pointerdown="!busy && rowDrag.start($event, d.id, rows.map((r) => r.id))"
-                @keydown.up.prevent="!busy && position(d) > 0 && move(d, -1)"
-                @keydown.down.prevent="!busy && position(d) < state.domains.length - 1 && move(d, 1)"
+                @keydown.up.prevent="!busy && rowDrag.lifted.value === null && position(d) > 0 && move(d, -1)"
+                @keydown.down.prevent="!busy && rowDrag.lifted.value === null && position(d) < state.domains.length - 1 && move(d, 1)"
               ><i class="pi pi-bars" /></span>
               <span
                 class="dm-row__n"
@@ -605,6 +605,8 @@ function move(d: DomainRow, delta: number) {
   ids.splice(from, 1)
   ids.splice(to, 0, d.id)
   void reorder(ids, d.id)
+  // the row moved in the page (taken out and put back): the browser lost the focus on its handle
+  void nextTick(() => document.querySelector<HTMLElement>(`[data-domain-id="${d.id}"] .dm-row__handle`)?.focus({ preventScroll: true }))
 }
 
 /**

@@ -60,6 +60,9 @@ export function useWindowSlice(
     pump()
   }
 
+  // A drag held the window still (it may have scrolled the page meanwhile): read the scroll again once it lets go
+  if (options.hold) watch(options.hold, (on) => !on && remeasure())
+
   /** Record an item's element. A height that differs from the estimate (or the last measurement) rebuilds the offsets. */
   function measure(key: string, el: Element | null) {
     if (!(el instanceof HTMLElement)) {

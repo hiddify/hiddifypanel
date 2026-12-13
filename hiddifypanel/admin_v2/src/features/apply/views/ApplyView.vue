@@ -51,7 +51,7 @@
               :loading="starting === a.key"
               :disabled="blocked && (!a.meta.confirm || busyAction === a.key || liveRunning.includes(a.key))"
               class="ap-card__btn"
-              :class="{ 'ap-card__btn--apple': a.key === 'apply' }"
+              v-haptic="a.key === 'apply'"
               @click="ask(a.key)"
             />
             <!-- beside Update: is there a newer panel? -->

@@ -933,6 +933,8 @@ function setPinned(u: Row, on: boolean) {
  * page, or one admin's group), to the place of `keys[to]`.
  */
 const userDrag = useDragSort({
+  // (moved straight on the rows/cards: the card window holds still while an item moves, useWindowSlice `hold`; the
+  // virtual table's own wheel is held meanwhile; only the rows/cards on screen take part)
   // A card carries the key; in the table the handle does, and the row moves.
   item: (key) => {
     const el = document.querySelector<HTMLElement>(`[data-drag-key="${key}"]`)
@@ -944,7 +946,10 @@ const userDrag = useDragSort({
     const b = moved.findIndex((u) => u.uuid === keys[to])
     if (a < 0 || b < 0) return false
     moved.splice(b, 0, ...moved.splice(a, 1))
-    return applyReorder(moved, b)
+    const taken = applyReorder(moved, b)
+    // users that came live during the drag carry the old order: the next push brings the new one
+    if (taken) held = null
+    return taken
   },
 })
 const cardKeys = computed(() => cardItems.value.map((item) => item.key))
@@ -991,7 +996,17 @@ function cardDragKeys(user: Row): string[] {
 /** A table row's handle: the rows of this page (of the same admin, when grouped), in their order on screen. */
 function startRowDrag(e: PointerEvent, u: Row) {
   const owner = new Map(rows.value.map((r) => [r.uuid, r.owner_key]))
+  // only the rows on screen (the virtual table also mounts some above and below its box, out of sight)
+  // (and not those under its sticky header)
+  const scroller = (e.currentTarget as HTMLElement).closest<HTMLElement>('.p-virtualscroller')
+  const box = scroller?.getBoundingClientRect()
+  const top = Math.max(box?.top ?? 0, scroller?.querySelector('thead')?.getBoundingClientRect().bottom ?? 0)
   const keys = [...document.querySelectorAll<HTMLElement>('.users-table [data-drag-key]')]
+    .filter((el) => {
+      if (!box) return true
+      const r = el.getBoundingClientRect()
+      return r.bottom > top && r.top < box.bottom
+    })
     .map((el) => el.dataset.dragKey!)
     .filter((k) => !groupByOwner.value || owner.get(k) === u.owner_key)
   userDrag.start(e, u.uuid, keys)
@@ -1348,7 +1363,7 @@ function bulk(action: BulkAction) {
 }
 
 /** Users from the live channel: pushed when users or admins change (usage too), at least every `autoRefresh` seconds. While a user is
- * being edited the latest is kept aside and shown when the editing ends. */
+ * being edited, or one is dragged (its rows measured at the pick-up), the latest is kept aside and shown afterwards. */
 let feed: Subscription | null = null
 let held: UsersState | null = null
 
@@ -1360,7 +1375,7 @@ function keepPendingTags(next: UsersState): UsersState {
 }
 
 function takeLive(next: UsersState) {
-  if (formVisible.value || bulkCreateVisible.value || inlineEdit.value) {
+  if (formVisible.value || bulkCreateVisible.value || inlineEdit.value || userDrag.lifted.value !== null) {
     held = next
     return
   }
@@ -1372,7 +1387,7 @@ function takeLive(next: UsersState) {
 }
 
 watch(
-  () => !formVisible.value && !bulkCreateVisible.value && !inlineEdit.value,
+  () => !formVisible.value && !bulkCreateVisible.value && !inlineEdit.value && userDrag.lifted.value === null,
   (free) => {
     if (free && held) takeLive(held)
   },
@@ -2076,6 +2091,8 @@ onBeforeUnmount(() => {
   position: relative;
   z-index: 5;
   cursor: grabbing;
+  /* its own layer while it follows the pointer: the table is not repainted each frame */
+  will-change: translate;
   box-shadow: 0 14px 30px -12px rgb(15 23 42 / 40%);
 }
 .users-table--moving :deep(tr.u-row--lifted > td) {
@@ -2128,6 +2145,7 @@ onBeforeUnmount(() => {
 .u-cards--moving .u-card--lifted {
   z-index: 5;
   cursor: grabbing;
+  will-change: translate;
   box-shadow: 0 18px 36px -14px rgb(15 23 42 / 45%);
 }
 .u-cards--moving .u-card--lifted .u-card__drag {
