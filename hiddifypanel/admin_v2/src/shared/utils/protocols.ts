@@ -111,22 +111,65 @@ export const TRANSPORT_NAMES: Record<string, string> = {
   xhttp: 'xHTTP',
 }
 
+/** The words of a security / TLS value ("tls_http", "tls_h1", "reality"), by their names. */
+const SECURITY_WORDS: Record<string, string> = {
+  tls: 'TLS',
+  http: 'HTTP',
+  h1: 'H1',
+  h2: 'H2',
+  h3: 'H3',
+  quic: 'QUIC',
+  reality: 'Reality',
+  xtls: 'XTLS',
+  vision: 'Vision',
+  none: 'None',
+  tcp: 'TCP',
+  udp: 'UDP',
+}
+function securityName(raw: string): string | undefined {
+  const words = raw.toLowerCase().split(/[_+-]/).filter(Boolean)
+  if (!words.length || !words.every((w) => SECURITY_WORDS[w])) return undefined
+  // "tls_h1" → "TLS H1" (a version of the one before); "tls_http" → "TLS + HTTP" (two layers)
+  return words.reduce((out, w, i) => (i === 0 ? SECURITY_WORDS[w] : /^h\d$/.test(w) ? `${out} ${SECURITY_WORDS[w]}` : `${out} + ${SECURITY_WORDS[w]}`), '')
+}
+
+/** One word by its name, from the transports, protocols, categories and cores (in that order). */
+function termName(raw: string): string | undefined {
+  const key = raw.toLowerCase()
+  return TRANSPORT_NAMES[key] ?? PROTOCOL_NAMES[key] ?? CATEGORY_NAMES[key] ?? CORE_NAMES[key] ?? EXTRA_WORDS[key]
+}
+const EXTRA_WORDS: Record<string, string> = { ss: 'SS', none: 'None' }
+/** A value made of known words ("ss_faketls" → "SS FakeTLS", "ss_v2ray" → "SS V2Ray"); undefined when one is unknown. */
+function wordsName(raw: string): string | undefined {
+  const parts = raw.split(/[_+]/).filter(Boolean)
+  if (parts.length < 2) return undefined
+  const names = parts.map(termName)
+  return names.every(Boolean) ? names.join(' ') : undefined
+}
+
 /**
- * A catalog template's title, whose value is written as it comes ("Protocol: TROJAN", "Stream: httpupgrade",
- * "TLS: tls"): the value by its name ("Protocol: Trojan", "Stream: HTTPUpgrade", "TLS: TLS"); other titles as they are.
+ * A catalog template's title, written as it comes: one word ("Httpupgrade", "Ws", "Vless", "Wireguard") or
+ * "Label: value" ("Protocol: TROJAN", "Stream: httpupgrade", "Security: tls_http"). The words by their names
+ * ("HTTPUpgrade", "WebSocket", "VLess", "WireGuard", "Protocol: Trojan", "Security: TLS + HTTP"); any other title as
+ * it is.
  */
 export function prettyTemplateTitle(title: string): string {
-  const m = /^([^:]{1,24}):\s*([A-Za-z0-9_+.-]+)$/.exec(title.trim())
+  const text = title.trim()
+  // one word
+  if (/^[A-Za-z0-9_+.-]+$/.test(text)) return termName(text) ?? title
+  const m = /^([^:]{1,24}):\s*([A-Za-z0-9_+.-]+)$/.exec(text)
   if (!m) return title
   const [, label, raw] = m
   const key = raw.toLowerCase()
   const kind = label.trim().toLowerCase()
   const name =
     kind === 'stream' || kind === 'transport'
-      ? TRANSPORT_NAMES[key]
+      ? (TRANSPORT_NAMES[key] ?? EXTRA_WORDS[key])
       : kind === 'protocol'
-        ? PROTOCOL_NAMES[key]
-        : (CATEGORY_NAMES[key] ?? PROTOCOL_NAMES[key] ?? TRANSPORT_NAMES[key])
+        ? (PROTOCOL_NAMES[key] ?? termName(key) ?? wordsName(raw))
+        : kind === 'security' || kind === 'tls'
+          ? securityName(raw)
+          : termName(raw)
   return name ? `${label}: ${name}` : title
 }
 
