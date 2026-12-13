@@ -138,13 +138,23 @@ function termName(raw: string): string | undefined {
   const key = raw.toLowerCase()
   return TRANSPORT_NAMES[key] ?? PROTOCOL_NAMES[key] ?? CATEGORY_NAMES[key] ?? CORE_NAMES[key] ?? EXTRA_WORDS[key]
 }
-const EXTRA_WORDS: Record<string, string> = { ss: 'SS', none: 'None' }
+const EXTRA_WORDS: Record<string, string> = { ss: 'SS', none: 'None', dns: 'DNS', ip: 'IP', udp: 'UDP', cdn: 'CDN', api: 'API', id: 'ID', url: 'URL', mtu: 'MTU' }
 /** A value made of known words ("ss_faketls" → "SS FakeTLS", "ss_v2ray" → "SS V2Ray"); undefined when one is unknown. */
 function wordsName(raw: string): string | undefined {
   const parts = raw.split(/[_+]/).filter(Boolean)
   if (parts.length < 2) return undefined
   const names = parts.map(termName)
   return names.every(Boolean) ? names.join(' ') : undefined
+}
+
+/** A snake-case name read as words ("stream_sockopt" → "Stream Sockopt", "builtin_inbounds" → "Builtin Inbounds"),
+ * the known ones by their names ("dns" → "DNS", "shared_cert_tls" → "Shared Cert TLS"). */
+function readableName(raw: string): string {
+  return raw
+    .split(/[_-]/)
+    .filter(Boolean)
+    .map((w) => termName(w) ?? w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ')
 }
 
 /**
@@ -170,8 +180,8 @@ export function prettyTemplateTitle(title: string): string {
       : kind === 'protocol'
         ? (PROTOCOL_NAMES[key] ?? termName(key) ?? wordsName(raw))
         : kind === 'security' || kind === 'tls'
-          ? securityName(raw)
-          : termName(raw)
+          ? (securityName(raw) ?? readableName(raw))
+          : (termName(raw) ?? readableName(raw))
   return name ? `${label}: ${name}` : title
 }
 
