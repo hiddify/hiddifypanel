@@ -3647,7 +3647,18 @@
                 "domains_single_public_port": "All domains on one public port",
                 "other": ""
             },
-            "otherMode": "Other"
+            "otherMode": "Other",
+            "overrideOn": "Your own value is used (tap to go back to the catalog's)",
+            "overrideOff": "The catalog's value is used (tap to use your own)",
+            "sectionIdentity": "Identity",
+            "sectionConnection": "Connection",
+            "sectionRouting": "Routing and Ports",
+            "sectionServer": "Server",
+            "sectionInbound": "Inbound Template",
+            "sectionClients": "Client Configs",
+            "builtinBadge": "Built-in",
+            "customBadge": "Custom",
+            "routingFooter": "How clients reach this proxy: through the panel's gateway, or straight to its ports."
         },
         "pwa": {
             "bannerText": "Open it from your home screen or desktop, in its own window, like an app.",

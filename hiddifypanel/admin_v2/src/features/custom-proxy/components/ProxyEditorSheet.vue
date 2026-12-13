@@ -132,14 +132,14 @@ html.theme-glass .es-glass .pxs-body :is(.p-tabpanels, .p-tablist, .p-tablist-co
 html.theme-glass .es-glass .pxs-body .p-tablist {
   border-bottom: 1px solid color-mix(in srgb, var(--p-content-border-color) 70%, transparent);
 }
-html.theme-glass .es-glass .pxs-body .p-panel {
+html.theme-glass .es-glass .pxs-body :is(.p-panel, .pxs__card, .pxe-hero) {
   background: color-mix(in srgb, var(--p-surface-0, #fff) 38%, transparent);
   border-color: color-mix(in srgb, #fff 45%, transparent);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
 }
-html.theme-glass.app-dark .es-glass .pxs-body .p-panel {
+html.theme-glass.app-dark .es-glass .pxs-body :is(.p-panel, .pxs__card, .pxe-hero) {
   background: color-mix(in srgb, #fff 6%, transparent);
   border-color: color-mix(in srgb, #fff 10%, transparent);
 }

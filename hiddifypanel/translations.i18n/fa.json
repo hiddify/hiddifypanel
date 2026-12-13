@@ -3649,7 +3649,18 @@
                 "domains_single_public_port": "همه دامنه‌ها روی یک پورت عمومی",
                 "other": ""
             },
-            "otherMode": "سایر"
+            "otherMode": "سایر",
+            "overrideOn": "مقدار خودتان استفاده می‌شود (برای برگشت به مقدار کاتالوگ بزنید)",
+            "overrideOff": "مقدار کاتالوگ استفاده می‌شود (برای مقدار خودتان بزنید)",
+            "sectionIdentity": "شناسه",
+            "sectionConnection": "اتصال",
+            "sectionRouting": "مسیریابی و پورت‌ها",
+            "sectionServer": "سرور",
+            "sectionInbound": "قالب ورودی",
+            "sectionClients": "کانفیگ‌های کلاینت",
+            "builtinBadge": "داخلی",
+            "customBadge": "سفارشی",
+            "routingFooter": "کلاینت‌ها چطور به این پروکسی می‌رسند: از درگاه پنل، یا مستقیم به پورت‌هایش."
         },
         "pwa": {
             "bannerText": "از صفحهٔ اصلی گوشی یا دسکتاپ، در پنجرهٔ خودش و مثل یک برنامه بازش کنید.",
