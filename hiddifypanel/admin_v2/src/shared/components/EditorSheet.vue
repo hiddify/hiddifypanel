@@ -223,6 +223,7 @@ const FIELDS = '.p-select, .p-multiselect, .p-autocomplete, .p-treeselect, .p-ca
 let overlayObserver: MutationObserver | null = null
 /** One watcher per list that is open: PrimeVue placing it again (its style) is followed by pinning it again */
 let listObserver: MutationObserver | null = null
+let sizeObserver: ResizeObserver | null = null
 const pinned = new WeakMap<HTMLElement, string>()
 function pinOverlay(list: HTMLElement) {
   if (!list.isConnected) return
@@ -234,19 +235,32 @@ function pinOverlay(list: HTMLElement) {
   const below = vh - r.bottom
   const top = below >= h + 8 || below >= r.top ? r.bottom + 2 : Math.max(8, r.top - h - 2)
   const left = Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - list.offsetWidth - 8))
-  const place = `${Math.round(top)}:${Math.round(left)}`
+  // Safari on an iPhone may not place a fixed list against the screen (a containing layer, a shifted viewport): a
+  // probe at the screen's corner, beside the list, shows how far off "fixed" lands (the list itself is mid-animation)
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none'
+  list.parentElement?.appendChild(probe)
+  const origin = probe.getBoundingClientRect()
+  probe.remove()
+  const y = Math.round(top - origin.top)
+  const x = Math.round(left - origin.left)
+  const place = `${y}:${x}:${Math.round(r.width)}`
   if (pinned.get(list) === place && list.style.position === 'fixed') return
   pinned.set(list, place)
   list.style.position = 'fixed'
-  list.style.top = `${top}px`
-  list.style.left = `${left}px`
+  list.style.top = `${y}px`
+  list.style.left = `${x}px`
   list.style.minWidth = `${r.width}px`
 }
 function watchOverlays(on: boolean) {
   overlayObserver?.disconnect()
   listObserver?.disconnect()
-  overlayObserver = listObserver = null
+  sizeObserver?.disconnect()
+  overlayObserver = listObserver = sizeObserver = null
   if (!on) return
+  sizeObserver = new ResizeObserver((entries) => {
+    for (const e of entries) if (e.target instanceof HTMLElement && e.target.isConnected) pinOverlay(e.target)
+  })
   listObserver = new MutationObserver((records) => {
     for (const rec of records) if (rec.target instanceof HTMLElement) requestAnimationFrame(() => pinOverlay(rec.target as HTMLElement))
   })
@@ -258,6 +272,8 @@ function watchOverlays(on: boolean) {
         const list = n.matches(OVERLAYS_OF_FIELDS) ? n : n.querySelector<HTMLElement>(OVERLAYS_OF_FIELDS)
         if (!list) continue
         listObserver?.observe(list, { attributes: true, attributeFilter: ['style'] })
+        // the list grows after its first frame (options, the filter): place it again against its field
+        sizeObserver?.observe(list)
         requestAnimationFrame(() => pinOverlay(list))
       }
     }
