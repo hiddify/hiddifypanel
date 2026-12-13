@@ -228,9 +228,11 @@ onMounted(() => load())
         </template>
         <TelegramConnect v-else :connected="false" show-qr @check="onConnectCheck" />
       </section>
+    </div>
 
-      <!-- Animated icons -->
-      <BotIconsCard v-if="state.bot" class="tb-span" :icons="state.icons" @saved="onIcons" />
+    <!-- Animated icons: whatever the bot's state (before a token, Telegram out of reach, a rejected token): only settings -->
+    <div v-if="state && !loading && !loadError" class="tb-grid tb-grid--next">
+      <BotIconsCard class="tb-span" :icons="state.icons" @saved="onIcons" />
     </div>
   </div>
 </template>
@@ -247,6 +249,9 @@ onMounted(() => load())
 }
 .tb-span {
   grid-column: 1 / -1;
+}
+.tb-grid--next {
+  margin-top: 1rem;
 }
 @media (max-width: 860px) {
   .tb-grid {
