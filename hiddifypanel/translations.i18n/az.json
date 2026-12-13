@@ -767,9 +767,16 @@
         "sub": "Serverdən hər əməliyyatın nə etdiyi.",
         "title": "Jurnallar",
         "view": "Bax",
-        "part": {
-          "err": "Xətalar",
-          "out": "Çıxış"
+        "issues": {
+          "count": "{n} xəta | {n} xəta"
+        },
+        "named": {
+          "err": "{title} Xəta",
+          "out": "{title} Çıxış"
+        },
+        "label": {
+          "err": "{title} xəta jurnalı",
+          "out": "{title} çıxış jurnalı"
         }
       },
       "minutes": "~{n} dəq",

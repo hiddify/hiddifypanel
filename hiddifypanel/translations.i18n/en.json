@@ -791,9 +791,16 @@
                 "sub": "What each action did, from the server.",
                 "title": "Logs",
                 "view": "View",
-                "part": {
-                    "err": "Errors",
-                    "out": "Output"
+                "issues": {
+                    "count": "{n} error | {n} errors"
+                },
+                "named": {
+                    "err": "{title} Error",
+                    "out": "{title} Output"
+                },
+                "label": {
+                    "err": "{title} error log",
+                    "out": "{title} output log"
                 }
             },
             "minutes": "~{n} min",

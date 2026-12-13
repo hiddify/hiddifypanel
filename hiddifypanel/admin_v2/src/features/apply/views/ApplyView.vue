@@ -99,9 +99,19 @@
             <button type="button" class="ap-file__main" @click="openLog(f)">
               <span class="ap-file__text" :title="f.name">
                 <span class="ap-file__name">
-                  <b>{{ title }}</b>
-                  <!-- the errors or the output part of a log pair (name.err.log / name.out.log) -->
-                  <span v-if="part" class="ap-part" :class="`ap-part--${part}`">{{ t(`apply.logs.part.${part}`) }}</span>
+                  <!-- "Hiddify Panel Error" / "Hiddify Panel Output" (word order per language: "خطای Hiddify Panel"): the
+                       part of a log pair (name.err.log / name.out.log) is a quieter word of the title, never cut off; it
+                       and a count turn red when the log has real errors from the last 24 hours (any log, paired or not) -->
+                  <template v-if="part">
+                    <span
+                      v-for="(seg, si) in namedTitle(part, title)"
+                      :key="si"
+                      :class="seg.title ? 'ap-file__title' : ['ap-file__part', { 'ap-file__part--bad': f.issues?.recent }]"
+                      >{{ seg.text }}</span
+                    >
+                  </template>
+                  <span v-else class="ap-file__title">{{ title }}</span>
+                  <span v-if="f.issues?.recent" class="ap-file__count">{{ t('apply.logs.issues.count', { n: f.issues.recent }, f.issues.recent) }}</span>
                 </span>
                 <small>
                   {{ ago(f.mtime) }}
@@ -411,7 +421,18 @@ function clearAll() {
 }
 
 /** A log's readable name for a message (WARP (Errors)), not its file name. */
-const label = (name: string) => logLabel(name, (part) => t(`apply.logs.part.${part}`))
+const label = (name: string) => logLabel(name, (part, title) => t(`apply.logs.label.${part}`, { title }))
+/** A paired log's title in the language's order ("Hiddify Panel Error", "خطای Hiddify Panel"): the name and the part
+ *  word as separate pieces, so the word can be styled (and never cut off). */
+function namedTitle(part: 'err' | 'out', title: string): { text: string; title: boolean }[] {
+  const MARK = '\u0001'
+  const [before = '', after = ''] = t(`apply.logs.named.${part}`, { title: MARK }).split(MARK)
+  return [
+    { text: before.trim(), title: false },
+    { text: title, title: true },
+    { text: after.trim(), title: false },
+  ].filter((s) => s.text)
+}
 
 const sending = ref<string | null>(null)
 async function sendToTelegram(f: LogFile) {
@@ -435,7 +456,7 @@ function openLog(f: LogFile) {
 const BIG_LOG = 10 * 1024 * 1024
 const totalSize = computed(() => files.value.reduce((sum, f) => sum + (f.size || 0), 0))
 /** Each log with its readable name and its tile, worked out once per list (not several times per row and render). */
-const logRows = computed(() => files.value.map((f) => ({ f, ...logTitle(f.name), look: logLook(f.name) })))
+const logRows = computed(() => files.value.map((f) => ({ f, ...logTitle(f.name), look: logLook(f) })))
 
 const refreshing = ref(false)
 async function refreshLogs() {
@@ -917,34 +938,36 @@ html.app-dark .ap-logs {
 }
 .ap-file__name {
   display: flex;
-  align-items: center;
-  gap: 0.4rem;
+  align-items: baseline;
+  gap: 0.3em;
   min-width: 0;
 }
-.ap-part {
-  flex-shrink: 0;
-  padding: 0.05rem 0.42rem;
-  border-radius: 999px;
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  line-height: 1.5;
-}
-.ap-part--err {
-  color: var(--ap-red);
-  background: color-mix(in srgb, var(--ap-red) 12%, transparent);
-}
-.ap-part--out {
-  color: var(--p-text-muted-color);
-  background: var(--ap-fill);
-}
-.ap-file__text b {
+/* The part word of the title ("Error" / "Output"): quieter than the name; "Error" red when the log has recent errors */
+/* The title's pieces: the name may be cut off (ellipsis), the part word and the count never are */
+.ap-file__title {
   min-width: 0;
   font-size: 0.9rem;
   font-weight: 600;
   letter-spacing: -0.01em;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ap-file__part {
+  flex-shrink: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--p-text-muted-color);
+  white-space: nowrap;
+}
+.ap-file__part--bad,
+.ap-file__count {
+  font-weight: 700;
+  color: var(--ap-red);
+}
+.ap-file__count {
+  flex-shrink: 0;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 .ap-file__text small {

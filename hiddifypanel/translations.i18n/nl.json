@@ -767,9 +767,16 @@
         "sub": "Wat elke actie deed, vanaf de server.",
         "title": "Logboeken",
         "view": "Bekijken",
-        "part": {
-          "err": "Fouten",
-          "out": "Uitvoer"
+        "issues": {
+          "count": "{n} fout | {n} fouten"
+        },
+        "named": {
+          "err": "{title} Fout",
+          "out": "{title} Uitvoer"
+        },
+        "label": {
+          "err": "foutlog van {title}",
+          "out": "uitvoerlog van {title}"
         }
       },
       "minutes": "~{n} min",

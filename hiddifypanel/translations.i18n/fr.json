@@ -767,9 +767,16 @@
                 "sub": "Ce que chaque action a fait, depuis le serveur.",
                 "title": "Journaux",
                 "view": "Voir",
-                "part": {
-                    "err": "Erreurs",
-                    "out": "Sortie"
+                "issues": {
+                    "count": "{n} erreur | {n} erreurs"
+                },
+                "named": {
+                    "err": "Erreur {title}",
+                    "out": "Sortie {title}"
+                },
+                "label": {
+                    "err": "journal d'erreurs de {title}",
+                    "out": "journal de sortie de {title}"
                 }
             },
             "minutes": "~{n} min",

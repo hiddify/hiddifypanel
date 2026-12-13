@@ -767,9 +767,16 @@
         "sub": "Serwerden her amalyň näme edendigi.",
         "title": "Žurnallar",
         "view": "Gör",
-        "part": {
-          "err": "Ýalňyşlar",
-          "out": "Çykyş"
+        "issues": {
+          "count": "{n} ýalňyşlyk | {n} ýalňyşlyk"
+        },
+        "named": {
+          "err": "{title} Ýalňyşlyk",
+          "out": "{title} Çykyş"
+        },
+        "label": {
+          "err": "{title} ýalňyşlyk logy",
+          "out": "{title} çykyş logy"
         }
       },
       "minutes": "~{n} min",

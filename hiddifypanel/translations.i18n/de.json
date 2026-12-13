@@ -767,9 +767,16 @@
         "sub": "Was jede Aktion getan hat, vom Server.",
         "title": "Protokolle",
         "view": "Ansehen",
-        "part": {
-          "err": "Fehler",
-          "out": "Ausgabe"
+        "issues": {
+          "count": "{n} Fehler | {n} Fehler"
+        },
+        "named": {
+          "err": "{title} Fehler",
+          "out": "{title} Ausgabe"
+        },
+        "label": {
+          "err": "Fehlerprotokoll von {title}",
+          "out": "Ausgabeprotokoll von {title}"
         }
       },
       "minutes": "~{n} Min.",

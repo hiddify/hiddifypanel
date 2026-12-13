@@ -767,9 +767,16 @@
         "sub": "Her işlemin sunucuda ne yaptığı.",
         "title": "Günlükler",
         "view": "Görüntüle",
-        "part": {
-          "err": "Hatalar",
-          "out": "Çıktı"
+        "issues": {
+          "count": "{n} Hata | {n} Hata"
+        },
+        "named": {
+          "err": "{title} Hata",
+          "out": "{title} Çıktı"
+        },
+        "label": {
+          "err": "{title} hata günlüğü",
+          "out": "{title} çıktı günlüğü"
         }
       },
       "minutes": "~{n} dk",
