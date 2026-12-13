@@ -14,8 +14,10 @@ defineEmits<{ refresh: [] }>()
 const { t, locale } = useI18n()
 
 const known = computed(() => !!props.net && props.net.short_name !== 'unknown')
+/** An operator Hiddify has no name for: the company the network belongs to, as its AS registry names it */
+const orgName = computed(() => (!known.value && props.net?.org && props.net.org !== 'unknown' ? props.net.org.trim() : ''))
 // The name alone: the AS number has its own chip (shown always, detected operator or not)
-const operatorName = computed(() => (props.net ? operatorLabel(t, props.net.short_name) : ''))
+const operatorName = computed(() => (props.net ? orgName.value || operatorLabel(t, props.net.short_name) : ''))
 const asKnown = computed(() => !!props.net && /^\d+$/.test(props.net.asn))
 // Another country than the panel's: a VPN is on, so the scan would test the VPN, not the users' operator
 const vpnOn = computed(() => !!props.net?.panel_country && props.net.country !== 'unknown' && props.net.country !== props.net.panel_country)
@@ -69,7 +71,7 @@ const logo = computed(() => {
             <span v-if="known" class="net__code">{{ net.short_name }}</span>
             <span class="net__code net__code--as" dir="ltr" v-tooltip.bottom="asKnown ? net.org : t('cleanIp.asUnknown')">AS{{ asKnown ? net.asn : ' ?' }}</span>
           </div>
-          <div v-if="net.asn && net.asn !== 'unknown'" class="net__meta"><span class="ltr">AS{{ net.asn }} · {{ net.org }} · {{ net.country.toUpperCase() }}</span></div>
+          <div v-if="net.asn && net.asn !== 'unknown'" class="net__meta"><span class="ltr">AS{{ net.asn }}<template v-if="!orgName"> · {{ net.org }}</template> · {{ net.country.toUpperCase() }}</span></div>
         </template>
         <div v-else-if="error" class="net__error">{{ error }}</div>
         <template v-else>
