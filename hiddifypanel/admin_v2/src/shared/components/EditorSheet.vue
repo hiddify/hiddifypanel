@@ -210,6 +210,66 @@ watch(
   () => props.resetKey,
   () => body.value?.scrollTo({ top: 0 }),
 )
+
+/*
+ * The lists of the sheet's selects (Select, MultiSelect…) open against their field, fixed to the screen. PrimeVue puts
+ * them on the page's body at the field's place plus the page's scroll; with the page behind locked and the sheet
+ * scrolling on its own, Safari on an iPhone reported that scroll late or off and the list opened far from its field
+ * (the first time). Here the list is placed from the field's place on the screen only: under it when it fits, else
+ * right above it.
+ */
+const OVERLAYS_OF_FIELDS = '.p-select-overlay, .p-multiselect-overlay, .p-autocomplete-overlay, .p-treeselect-overlay, .p-cascadeselect-overlay'
+const FIELDS = '.p-select, .p-multiselect, .p-autocomplete, .p-treeselect, .p-cascadeselect'
+let overlayObserver: MutationObserver | null = null
+/** One watcher per list that is open: PrimeVue placing it again (its style) is followed by pinning it again */
+let listObserver: MutationObserver | null = null
+const pinned = new WeakMap<HTMLElement, string>()
+function pinOverlay(list: HTMLElement) {
+  if (!list.isConnected) return
+  const field = panel.value?.querySelector<HTMLElement>('[aria-expanded="true"]')?.closest<HTMLElement>(FIELDS)
+  if (!field) return
+  const r = field.getBoundingClientRect()
+  const h = list.offsetHeight
+  const vh = window.innerHeight
+  const below = vh - r.bottom
+  const top = below >= h + 8 || below >= r.top ? r.bottom + 2 : Math.max(8, r.top - h - 2)
+  const left = Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - list.offsetWidth - 8))
+  const place = `${Math.round(top)}:${Math.round(left)}`
+  if (pinned.get(list) === place && list.style.position === 'fixed') return
+  pinned.set(list, place)
+  list.style.position = 'fixed'
+  list.style.top = `${top}px`
+  list.style.left = `${left}px`
+  list.style.minWidth = `${r.width}px`
+}
+function watchOverlays(on: boolean) {
+  overlayObserver?.disconnect()
+  listObserver?.disconnect()
+  overlayObserver = listObserver = null
+  if (!on) return
+  listObserver = new MutationObserver((records) => {
+    for (const rec of records) if (rec.target instanceof HTMLElement) requestAnimationFrame(() => pinOverlay(rec.target as HTMLElement))
+  })
+  // only the body's own children: the lists are appended there
+  overlayObserver = new MutationObserver((records) => {
+    for (const rec of records) {
+      for (const n of rec.addedNodes) {
+        if (!(n instanceof HTMLElement)) continue
+        const list = n.matches(OVERLAYS_OF_FIELDS) ? n : n.querySelector<HTMLElement>(OVERLAYS_OF_FIELDS)
+        if (!list) continue
+        listObserver?.observe(list, { attributes: true, attributeFilter: ['style'] })
+        requestAnimationFrame(() => pinOverlay(list))
+      }
+    }
+  })
+  overlayObserver.observe(document.body, { childList: true })
+}
+watch(
+  () => props.open,
+  (isOpen) => watchOverlays(isOpen),
+  { immediate: true },
+)
+
 onMounted(() => {
   document.addEventListener('keydown', onKey)
   phoneQuery.addEventListener('change', onPhoneChange)
@@ -219,6 +279,7 @@ onBeforeUnmount(() => {
   phoneQuery.removeEventListener('change', onPhoneChange)
   lockPage(false)
   holdBack(false)
+  watchOverlays(false)
 })
 </script>
 
