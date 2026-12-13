@@ -110,9 +110,11 @@
           </div>
 
           <div class="ob-row__side">
+            <!-- (keyed: when a change is refused or cancelled the switch is rebuilt, showing the server's state) -->
             <ToggleSwitch
+              :key="`on-${o.id}-${switchKey}`"
               :model-value="o.enabled"
-              :disabled="busy"
+              :disabled="saving.has(o.id)"
               :aria-label="t('outbounds.enabled')"
               v-tooltip.left="o.enabled ? t('outbounds.disable') : t('outbounds.enable')"
               @update:model-value="(v: boolean) => toggleEnabled(o, v)"
@@ -163,8 +165,21 @@ const state = ref<OutboundsState | null>(null)
 const loading = ref(true)
 const loadError = ref<string | null>(null)
 const pendingApply = ref<RestartMode>('nothing')
-const busy = ref(false)
+/*
+ * Changes go one after the other (a queue): their answers come back in order, so the last one shown is the newest;
+ * nothing overlaps on the server. Only the row being changed waits (its switch greys out); the rest of the page stays
+ * usable. Drags and keyboard moves wait while anything is on the way (they read the order on screen).
+ */
+let queue: Promise<void> = Promise.resolve()
+const queued = ref(0)
+const busy = computed(() => queued.value > 0)
+/** Rows with a change waiting or on the way. */
+const saving = ref(new Set<number>())
+/** Bumped to rebuild the switches when they must show the server's state again (a change refused or cancelled: a
+ *  switch keeps its own flipped value otherwise). */
+const switchKey = ref(0)
 const justChanged = ref<number | null>(null)
+let flashTimer = 0
 
 const dialogVisible = ref(false)
 const termsOpen = ref(false)
@@ -221,7 +236,9 @@ function apply(next: OutboundsState) {
 function flash(id: number | null | undefined) {
   if (!id) return
   justChanged.value = id
-  window.setTimeout(() => (justChanged.value = null), 2200)
+  // (a newer change keeps its highlight its full time)
+  window.clearTimeout(flashTimer)
+  flashTimer = window.setTimeout(() => (justChanged.value = null), 2200)
 }
 
 async function load() {
@@ -237,35 +254,52 @@ async function load() {
   }
 }
 
-/** Runs a change; on refusal (e.g. "Block can not be last") the server's state stays as it was. */
-async function run(action: () => Promise<OutboundsState>, flashId?: number, done?: string) {
-  busy.value = true
+/**
+ * Runs a change after the ones before it. On refusal (e.g. "Block can not be last") or an error (it may still have
+ * been stored) the list is read again from the server, and the switches show it. `rowId`: the row it changes.
+ */
+function run(action: () => Promise<OutboundsState>, flashId?: number, done?: string, rowId?: number): Promise<void> {
+  queued.value++
+  if (rowId) saving.value = new Set(saving.value).add(rowId)
+  const job = queue.then(async () => {
+    try {
+      apply(await action())
+      flash(flashId)
+      if (done) toast.add({ severity: 'success', summary: done, life: 3000 })
+    } catch (err) {
+      toast.add({ severity: 'warn', summary: t('outbounds.notChanged'), detail: apiErrorMessage(err), life: 6000 })
+      await reloadQuietly()
+    } finally {
+      queued.value--
+      if (rowId) {
+        const left = new Set(saving.value)
+        left.delete(rowId)
+        saving.value = left
+      }
+    }
+  })
+  queue = job.catch(() => undefined)
+  return job
+}
+
+/** The server's list again (after a refused or failed change), the switches rebuilt to show it. */
+async function reloadQuietly() {
   try {
-    apply(await action())
-    flash(flashId)
-    if (done) toast.add({ severity: 'success', summary: done, life: 3000 })
-  } catch (err) {
-    toast.add({ severity: 'warn', summary: t('outbounds.notChanged'), detail: apiErrorMessage(err), life: 6000 })
-  } finally {
-    busy.value = false
+    state.value = await outboundsApi.list()
+  } catch {
+    /* the page keeps what it has */
   }
+  switchKey.value++
 }
 
 function reorder(ids: number[], flashId?: number) {
-  const before = state.value
-  // Show the new order right away; the server answer replaces it (or the old one comes back on refusal).
-  if (before) {
-    const byId = new Map(before.outbounds.map((o) => [o.id, o]))
-    state.value = { ...before, outbounds: ids.map((id) => byId.get(id)!).filter(Boolean) }
+  // Show the new order right away; the server's answer replaces it (on refusal its list is read again)
+  const now = state.value
+  if (now) {
+    const byId = new Map(now.outbounds.map((o) => [o.id, o]))
+    state.value = { ...now, outbounds: ids.map((id) => byId.get(id)!).filter(Boolean) }
   }
-  return run(async () => {
-    try {
-      return await outboundsApi.reorder(ids)
-    } catch (err) {
-      if (before) state.value = before
-      throw err
-    }
-  }, flashId)
+  return run(() => outboundsApi.reorder(ids), flashId)
 }
 
 function move(o: Outbound, delta: number) {
@@ -428,6 +462,8 @@ function openEdit(o: Outbound) {
 
 function onSaved(next: OutboundsState, name: string) {
   apply(next)
+  // the dialog saved beside the queue: once what was queued is done, the server's list (an older answer may have come)
+  if (busy.value) void queue.then(() => reloadQuietly())
   flash(editing.value?.id ?? next.created_id)
   toast.add({ severity: 'success', summary: t('outbounds.saved', { name }), life: 3000 })
 }
@@ -453,6 +489,8 @@ function onWarpTermsAccepted() {
 
 function onWarpTermsCancelled() {
   afterTerms.value = null
+  // a switch flipped on for WARP goes back off
+  switchKey.value++
 }
 
 function reviewWarpTerms() {
@@ -466,13 +504,13 @@ function maybeAskWarpTerms() {
 }
 
 function toggleEnabled(o: Outbound, enabled: boolean) {
-  const go = () => void run(() => outboundsApi.update(o.id, { enabled, accept_warp_tos: enabled && o.mode === 'warp' ? true : undefined }), o.id)
+  const go = () => void run(() => outboundsApi.update(o.id, { enabled, accept_warp_tos: enabled && o.mode === 'warp' ? true : undefined }), o.id, undefined, o.id)
   if (enabled && warpNeedsAcceptance(o)) requireWarpTerms(go)
   else go()
 }
 
 function makeDefault(o: Outbound) {
-  const go = () => void run(() => outboundsApi.makeDefault(o.id, o.mode === 'warp'), o.id, t('outbounds.nowDefault', { name: o.name }))
+  const go = () => void run(() => outboundsApi.makeDefault(o.id, o.mode === 'warp'), o.id, t('outbounds.nowDefault', { name: o.name }), o.id)
   if (warpNeedsAcceptance(o)) requireWarpTerms(go)
   else go()
 }
@@ -485,7 +523,7 @@ function confirmReset(o: Outbound) {
     defaultFocus: 'reject',
     rejectProps: { label: t('common.cancel'), severity: 'secondary', outlined: true },
     acceptProps: { label: t('outbounds.reset') },
-    accept: () => run(() => outboundsApi.reset(o.id), o.id, t('outbounds.resetDone', { name: o.name })),
+    accept: () => run(() => outboundsApi.reset(o.id), o.id, t('outbounds.resetDone', { name: o.name }), o.id),
   })
 }
 
@@ -494,7 +532,7 @@ function confirmDelete(o: Outbound) {
     header: t('outbounds.deleteTitle', { name: o.name }),
     message: o.is_default ? t('outbounds.deleteMessageDefault') : t('outbounds.deleteMessage'),
     acceptLabel: t('common.delete'),
-    accept: () => run(() => outboundsApi.remove(o.id), undefined, t('outbounds.deleted', { name: o.name })),
+    accept: () => run(() => outboundsApi.remove(o.id), undefined, t('outbounds.deleted', { name: o.name }), o.id),
   })
 }
 
