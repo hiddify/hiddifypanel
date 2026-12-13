@@ -853,7 +853,7 @@ const sections = computed(() =>
               </svg>
               <span>{{ company }}</span>
             </p>
-            <p v-if="place" class="ips__place"><IpLocationMap :lat="current?.geo.latitude" :lon="current?.geo.longitude" :place="place" :city="current?.geo.city" />{{ place }}</p>
+            <p v-if="place" class="ips__place"><IpLocationMap :lat="current?.geo.latitude" :lon="current?.geo.longitude" :place="place" :city="current?.geo.city" :country="countryCode" />{{ place }}</p>
           </div>
           <FlagIcon v-if="countryCode" class="ips__flag" :code="countryCode" :label="country" waving />
         </header>
