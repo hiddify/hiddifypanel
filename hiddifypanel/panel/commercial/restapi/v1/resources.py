@@ -63,7 +63,21 @@ class AdminUserResource(Resource):
 
         existing = AdminUser.by_uuid(uuid, create=False)
         before = quota_snapshot(existing) if existing else None
+        parent_before = existing.parent_admin_id if existing else None
+        counter_before = (existing.current_usage or 0) if existing else 0
         admin = AdminUser.add_or_update(commit=False, **data)
+        from hiddifypanel.models.admin import acting_super
+
+        # the super admin's raise is its gift; moved by it under another parent: all of its quotas
+        by_super = acting_super()
+        admin.note_quota_change(before, by_super=by_super, whole=by_super and existing is not None and admin.parent_admin_id != parent_before)
+        # Its traffic counter set to 0: the same usage reset as the Admins page and the v2 API
+        # (only a counter that was not 0: a client sending back what it read must not reset it)
+        if existing is not None and counter_before and "current_usage_GB" in data and data["current_usage_GB"] == 0 and admin.mode != AdminMode.super_admin:
+            try:
+                admin.reset_by_admin(by_super=by_super)
+            except ValueError as e:
+                abort(400, str(e))
         db.session.flush()
         record_quota_changes(admin, before, getattr(g, "account", None))  # the agent sees it in the bell
         db.session.commit()

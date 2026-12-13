@@ -55,7 +55,7 @@
             </div>
             <span class="account-chip" v-tooltip.top="t('account.subAdmins')"><i class="pi pi-sitemap" />{{ formatCount(me.sub_admins) }}</span>
           </header>
-          <UsageMeters :stats="me.stats" :limits="me.limits" :days-to-reset="me.days_to_reset" />
+          <UsageMeters :stats="me.stats" :limits="me.limits" :days-to-reset="me.days_to_reset" :sub-admins="me.sub_admins" />
           <Message v-if="nearLimit" severity="warn" :closable="false" size="small">{{ t('account.nearLimit') }}</Message>
         </section>
 

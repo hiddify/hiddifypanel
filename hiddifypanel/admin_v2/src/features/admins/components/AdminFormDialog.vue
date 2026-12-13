@@ -11,6 +11,7 @@ import ToggleSwitch from 'primevue/toggleswitch'
 import TreeSelect from 'primevue/treeselect'
 import type { TreeNode } from 'primevue/treenode'
 import { apiErrorMessage } from '@/core/api/client'
+import { isSuperAdmin } from '@/core/panelShell'
 import NumberStepper from '@/shared/components/NumberStepper.vue'
 import AdditionalConfigsEditor from '@/shared/components/AdditionalConfigsEditor.vue'
 import DefaultOutboundSelect from '@/features/admins/components/DefaultOutboundSelect.vue'
@@ -186,9 +187,12 @@ function room(key: QuotaField): number | null {
   const left = parentRow.value?.stats.quota_left?.[key]
   if (left == null) return null
   // What it already takes there: its limit (or, with none of its own, what it uses)
+  const own = props.admin?.limits
   const already =
     props.admin && props.admin.parent_uuid === parentRow.value?.uuid
-      ? (props.admin.limits?.[key] || props.admin.stats.quota_used?.[key] || 0)
+      ? key === 'max_total_usage_GB' && own?.unlimited_gift
+        ? (own.unlimited_share_GB ?? 0) // unlimited as the super admin's gift: the parent pays only its share
+        : (own?.[key] || props.admin.stats.quota_used?.[key] || 0)
       : 0
   return Math.max(0, Math.round((left + already) * 100) / 100)
 }
@@ -211,10 +215,14 @@ const limitFields = computed(() =>
   ).map((field) => {
     const quota = (QUOTA_KEYS as readonly string[]).includes(field.key)
     const mine = quota ? room(field.key as QuotaField) : (myLimits.value?.[field.key] ?? null)
-    const least = quota ? quotaFloor(field.key as QuotaField) : 0
+    // the super admin may set a quota below what is in use (its gift): no floor for it, in every field and button
+    const least = quota && !isSuperAdmin.value ? quotaFloor(field.key as QuotaField) : 0
     const value = limits.value[field.key]
-    const tooHigh = mine !== null && (value === null ? field.optional : value > mine + 1e-9)
-    const tooLow = value !== null && least > 0 && value + 1e-9 < least
+    // The super admin has no limits (what it gives is its gift); an agent unlimited as its gift stays saveable as it is
+    const keptUnlimited =
+      field.key === 'max_total_usage_GB' && value === null && !!props.admin?.limits?.unlimited_gift && props.admin?.parent_uuid === parentRow.value?.uuid
+    const tooHigh = !isSuperAdmin.value && !keptUnlimited && mine !== null && (value === null ? field.optional : value > mine + 1e-9)
+    const tooLow = !isSuperAdmin.value && value !== null && least > 0 && value + 1e-9 < least
     const missing = !field.optional && value === null
     return { ...field, mine, least, invalid: tooHigh || tooLow || missing }
   }),

@@ -12,7 +12,7 @@ from telebot.apihelper import ApiTelegramException
 from hiddifypanel.database import db
 from hiddifypanel.models import AdminMode, AdminUser, User
 
-from hiddifypanel import free_test
+from hiddifypanel import free_test, g
 
 from . import accounts, admin, admin_settings, admins, bulk, cfgfile, miniapp, openbutton, ops, resellers, updates, bandwidth, bot, broadcast, chart, chats, doctor, free, groups, guide, menukey, nav, servers, settings, status, support, user, usernames, widget  # noqa: F401  (they register their routes)
 from .texts import T, t
@@ -28,6 +28,7 @@ def context(chat_id: int, message_id: int | None = None, call_id: str | None = N
 
     found_admin = AdminUser.query.filter(AdminUser.telegram_id == chat_id, AdminUser.deleted.is_(False)).first()
     if found_admin and admin_in_scope(found_admin):
+        g.quota_actor = found_admin  # quota checks see who acts: the super admin has no limits (acting_super)
         return Ctx(chat_id, lang_of(found_admin, admin=True, telegram=telegram_lang), admin=found_admin, message_id=message_id, call_id=call_id)
     found_user = User.query.filter(User.telegram_id == chat_id, User.deleted.is_(False)).first()
     if found_user is not None and not user_in_scope(found_user):  # an agent's bot: not one of theirs

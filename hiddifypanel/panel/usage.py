@@ -296,7 +296,10 @@ def _add_users_usage_new_impl(usages: list[UsageData], child_id: int, batch_id: 
     usage_map = _merge_usages(usages)
     before_enabled_users = user_driver.get_enabled_users()
     daily_usage = _daily_usage_rows(child_id, cur_time.date())
-    apply_changes = _reset_priodic_usage()
+    from hiddifypanel.models.admin import quota_system_work
+
+    with quota_system_work():  # the panel's periodic resets: nobody's gift, even in the super admin's request
+        apply_changes = _reset_priodic_usage()
     try:
         users = _save_usage(usage_map, child_id, batch_id, cur_time, daily_usage, clear_unsynced)
     except Exception:

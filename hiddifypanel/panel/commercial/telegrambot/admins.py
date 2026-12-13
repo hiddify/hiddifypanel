@@ -104,7 +104,7 @@ def card_screen(ctx: Ctx, a: AdminUser, note: str | None = None) -> Screen:
         f"📏 {ctx.tr(T.am_limits, users=a.max_users, active=a.max_active_users)}",
         # With a traffic limit: the traffic given out, which is what the limit counts (as the panel's Admins page)
         f"📊 {ctx.tr(T.traffic_total)}: "
-        + (f"{fmt_gb(a.given_traffic_GB(), ctx.lang)} / {fmt_gb(a.max_total_usage_GB, ctx.lang)}" if a.max_total_usage_GB else fmt_gb(a.total_usage_GB(), ctx.lang)),
+        + (f"{fmt_gb(a.given_traffic_GB(), ctx.lang)} / {fmt_gb(limit, ctx.lang)}" if (limit := a.quota_limit("max_total_usage_GB")) else fmt_gb(a.total_usage_GB(), ctx.lang)),
     ]
     if parent and ctx.admin and parent.id != ctx.admin.id:
         lines.append(f"↖️ {ctx.tr(T.am_under, name=h(parent.name))}")
@@ -156,6 +156,9 @@ def create_agent(ctx: Ctx, name: str) -> AdminUser:
         max_total_usage_GB=None if (left_GB := admin.quota_left("max_total_usage_GB")) is None else min(10.0, round(left_GB, 2)),
     )
     db.session.add(agent)
+    from hiddifypanel.models.admin import acting_super
+
+    agent.note_quota_change(None, by_super=acting_super())  # the super admin's quotas are its gift
     db.session.flush()
     from hiddifypanel.models.quota_notice import record_quota_changes
 
@@ -204,9 +207,13 @@ def show_admin_card(ctx: Ctx, args: list[str]) -> None:
         case "users" | "active" if value in LIMIT_STEPS:
             key = "max_users" if action == "users" else "max_active_users"
             now = getattr(a, key) or 0
-            # The raise leaves its parent's quota at once: at most what the parent has left
+            # The raise leaves its parent's quota at once: at most what the parent has left. The super admin has no
+            # limits: its raise is its gift (AdminUser.note_quota_change)
+            from hiddifypanel.models.admin import acting_super
+
+            by_super = acting_super()
             parent = a.parent_admin
-            left = parent.quota_left(key) if parent is not None else None
+            left = parent.quota_left(key) if parent is not None and not by_super else None
             new = min(now + value, MAX_LIMIT, now + int(left) if left is not None else MAX_LIMIT)
             if new <= now:
                 return ctx.toast(ctx.tr(T.limit_reached), alert=True)
@@ -214,6 +221,7 @@ def show_admin_card(ctx: Ctx, args: list[str]) -> None:
 
             before = quota_snapshot(a)
             setattr(a, key, new)
+            a.note_quota_change(before, by_super=by_super)
             record_quota_changes(a, before, ctx.admin)  # the agent sees it in the panel's bell
             note = ctx.tr(T.am_limit_up, n=new - now)
         case _:
