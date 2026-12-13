@@ -99,6 +99,37 @@ export const CATEGORY_NAMES: Record<string, string> = {
   xhttp: 'XHTTP',
 }
 
+/** Transports (streams) by their names: "xhttp" → "xHTTP", "httpupgrade" → "HTTPUpgrade", "grpc" → "gRPC". */
+export const TRANSPORT_NAMES: Record<string, string> = {
+  grpc: 'gRPC',
+  http: 'HTTP',
+  httpupgrade: 'HTTPUpgrade',
+  kcp: 'mKCP',
+  quic: 'QUIC',
+  tcp: 'TCP',
+  ws: 'WebSocket',
+  xhttp: 'xHTTP',
+}
+
+/**
+ * A catalog template's title, whose value is written as it comes ("Protocol: TROJAN", "Stream: httpupgrade",
+ * "TLS: tls"): the value by its name ("Protocol: Trojan", "Stream: HTTPUpgrade", "TLS: TLS"); other titles as they are.
+ */
+export function prettyTemplateTitle(title: string): string {
+  const m = /^([^:]{1,24}):\s*([A-Za-z0-9_+.-]+)$/.exec(title.trim())
+  if (!m) return title
+  const [, label, raw] = m
+  const key = raw.toLowerCase()
+  const kind = label.trim().toLowerCase()
+  const name =
+    kind === 'stream' || kind === 'transport'
+      ? TRANSPORT_NAMES[key]
+      : kind === 'protocol'
+        ? PROTOCOL_NAMES[key]
+        : (CATEGORY_NAMES[key] ?? PROTOCOL_NAMES[key] ?? TRANSPORT_NAMES[key])
+  return name ? `${label}: ${name}` : title
+}
+
 export function categoryName(category: string): string {
   return CATEGORY_NAMES[category.toLowerCase()] ?? PROTOCOL_NAMES[category.toLowerCase()] ?? category
 }
