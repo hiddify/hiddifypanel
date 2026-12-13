@@ -159,12 +159,38 @@ function onKey(event: KeyboardEvent) {
 /* --- while open: the page behind does not scroll; focus goes in, and back where it was on close --- */
 let lastFocus: HTMLElement | null = null
 let lockedOverflow: string | null = null
+/*
+ * Safari on an iPhone ignores overflow: hidden when a field is focused from code (a select focuses its hidden input
+ * on a tap, and again when its list closes): it scrolls the page behind to "show" the field, and the whole sheet
+ * jumps down for a moment. While open, focus from code does not scroll, and a scroll of the page behind is undone.
+ */
+const nativeFocus = HTMLElement.prototype.focus
+function focusWithoutScroll(this: HTMLElement, options?: FocusOptions) {
+  nativeFocus.call(this, { ...options, preventScroll: true })
+}
+let lockedScroll: [number, number] | null = null
+/** A field the user types into: Safari may move the page so it stays above the keyboard. */
+function typingField(el: Element | null): boolean {
+  if (!(el instanceof HTMLElement) || el.closest('.p-hidden-accessible')) return false
+  if (el.isContentEditable || el instanceof HTMLTextAreaElement) return true
+  return el instanceof HTMLInputElement && !['checkbox', 'radio', 'button', 'submit', 'range', 'color', 'file'].includes(el.type) && !el.readOnly
+}
+function holdScroll() {
+  if (typingField(document.activeElement)) return
+  if (lockedScroll && (window.scrollX !== lockedScroll[0] || window.scrollY !== lockedScroll[1])) window.scrollTo(lockedScroll[0], lockedScroll[1])
+}
 function lockPage(lock: boolean) {
   const root = document.documentElement
   if (lock && lockedOverflow === null) {
     lockedOverflow = root.style.overflow
     root.style.overflow = 'hidden'
+    lockedScroll = [window.scrollX, window.scrollY]
+    window.addEventListener('scroll', holdScroll, { passive: true })
+    HTMLElement.prototype.focus = focusWithoutScroll
   } else if (!lock && lockedOverflow !== null) {
+    HTMLElement.prototype.focus = nativeFocus
+    window.removeEventListener('scroll', holdScroll)
+    lockedScroll = null
     root.style.overflow = lockedOverflow
     lockedOverflow = null
   }
