@@ -32,14 +32,35 @@
       window.deepLink = {{ ("hiddify://import/%s"|format(profile_url)) | tojson }};
       window.__USER_FRONT_STATIC__ = {{ static_prefix | tojson }};
     </script>
+    {% if static_css %}
+    <!-- The page's stylesheet, in <head>: MUI adds its components' styles at runtime at the end of <head>, after this,
+         so theirs win where they meet Tailwind's base rules (with this stylesheet after them, Tailwind's
+         "button { background: transparent }" turned the blue buttons into empty white boxes). media="print" only so it
+         does not hold up the launch screen: it is switched on as soon as it has loaded, and the app starts after it. -->
+    <link id="uf-css" rel="stylesheet" crossorigin href="{{ static_css }}" media="print" onload="this.media = 'all'; window.__ufStart && window.__ufStart()" onerror="this.media = 'all'; window.__ufStart && window.__ufStart()">
+    {% endif %}
+    <link rel="modulepreload" crossorigin href="{{ static_js }}">
   </head>
   <body>
     <div id="root"></div>
     {% with splash_color=hutils.flask.icon_color('user'), splash_root='root', splash_tile=true, splash_logo='#0a84ff', splash_bg='radial-gradient(130% 90% at 50% 38%, #f7faff 0%, #e6eefd 55%, #d3e0f9 100%)' %}{% include 'pwa_splash.html' %}{% endwith %}
-    <!-- After the launch screen, so it is drawn before this stylesheet has loaded (see admin_v2.html). -->
-    {% if static_css %}
-    <link rel="stylesheet" crossorigin href="{{ static_css }}">
-    {% endif %}
-    <script type="module" crossorigin src="{{ static_js }}"></script>
+    <!-- The app starts once its stylesheet is on (no unstyled flash), its code already fetched (modulepreload) -->
+    <script>
+      ;(function () {
+        var started = false
+        function start() {
+          if (started) return
+          started = true
+          var s = document.createElement('script')
+          s.type = 'module'
+          s.crossOrigin = ''
+          s.src = {{ static_js | tojson }}
+          document.body.appendChild(s)
+        }
+        var css = document.getElementById('uf-css')
+        if (!css || css.media === 'all') start()
+        else window.__ufStart = start
+      })()
+    </script>
   </body>
 </html>
