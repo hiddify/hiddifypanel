@@ -3654,7 +3654,6 @@
             "sectionConnection": "Connection",
             "sectionRouting": "Routing and Ports",
             "sectionServer": "Server",
-            "sectionInbound": "Inbound Template",
             "sectionClients": "Client Configs",
             "builtinBadge": "Built-in",
             "customBadge": "Custom",

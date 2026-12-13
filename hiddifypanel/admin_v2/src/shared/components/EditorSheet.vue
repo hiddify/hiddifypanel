@@ -54,6 +54,19 @@
   </Teleport>
 </template>
 
+<script lang="ts">
+/*
+ * Shared by every sheet (module scope, not per instance): the browser's own focus(), taken before any sheet replaces
+ * it, and how many open sheets hold the replacement. A sheet set up while another is open must not take the
+ * replacement for the original (it would put it back for good on close).
+ */
+const nativeFocus = HTMLElement.prototype.focus
+let focusHolds = 0
+function focusWithoutScroll(this: HTMLElement, options?: FocusOptions) {
+  nativeFocus.call(this, { ...options, preventScroll: true })
+}
+</script>
+
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -120,6 +133,9 @@ defineExpose({ askDiscard, isDirty: () => props.dirty })
  * into the sheet after a duplicate or a first save), and the keys must still work then.
  */
 const OVERLAYS = '.p-select-overlay, .p-confirmdialog, .p-dialog-mask, .p-menu-overlay, .p-popover'
+/** What opens from the sheet onto the page's body and takes the focus there (a multi-select's filter or its own field) */
+const FOCUS_OUTSIDE_OK =
+  '.p-confirmdialog, .p-dialog, .p-toast, .p-menu-overlay, .p-popover, .p-select-overlay, .p-multiselect-overlay, .p-autocomplete-overlay, .p-treeselect-overlay, .p-cascadeselect-overlay, .p-datepicker-panel'
 function focusables(): HTMLElement[] {
   return [...(panel.value?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]') ?? [])].filter(
     (el) => el.getClientRects().length,
@@ -128,7 +144,7 @@ function focusables(): HTMLElement[] {
 function onKey(event: KeyboardEvent) {
   if (!props.open) return
   // the focus fell out of the sheet (its field went away): back to the sheet first
-  if (panel.value && !panel.value.contains(document.activeElement) && !document.activeElement?.closest('.p-confirmdialog, .p-select-overlay, .p-dialog, .p-toast, .p-menu-overlay, .p-popover')) {
+  if (panel.value && !panel.value.contains(document.activeElement) && !document.activeElement?.closest(FOCUS_OUTSIDE_OK)) {
     panel.value.focus({ preventScroll: true })
   }
   // a PrimeVue overlay (a Select's list, a menu, the confirm dialog) handles its own Esc
@@ -164,10 +180,6 @@ let lockedOverflow: string | null = null
  * on a tap, and again when its list closes): it scrolls the page behind to "show" the field, and the whole sheet
  * jumps down for a moment. While open, focus from code does not scroll, and a scroll of the page behind is undone.
  */
-const nativeFocus = HTMLElement.prototype.focus
-function focusWithoutScroll(this: HTMLElement, options?: FocusOptions) {
-  nativeFocus.call(this, { ...options, preventScroll: true })
-}
 let lockedScroll: [number, number] | null = null
 /** A field the user types into: Safari may move the page so it stays above the keyboard. */
 function typingField(el: Element | null): boolean {
@@ -186,9 +198,9 @@ function lockPage(lock: boolean) {
     root.style.overflow = 'hidden'
     lockedScroll = [window.scrollX, window.scrollY]
     window.addEventListener('scroll', holdScroll, { passive: true })
-    HTMLElement.prototype.focus = focusWithoutScroll
+    if (focusHolds++ === 0) HTMLElement.prototype.focus = focusWithoutScroll
   } else if (!lock && lockedOverflow !== null) {
-    HTMLElement.prototype.focus = nativeFocus
+    if (--focusHolds === 0) HTMLElement.prototype.focus = nativeFocus
     window.removeEventListener('scroll', holdScroll)
     lockedScroll = null
     root.style.overflow = lockedOverflow
@@ -253,7 +265,10 @@ let sizeObserver: ResizeObserver | null = null
 const pinned = new WeakMap<HTMLElement, string>()
 function pinOverlay(list: HTMLElement) {
   if (!list.isConnected) return
-  const field = panel.value?.querySelector<HTMLElement>('[aria-expanded="true"]')?.closest<HTMLElement>(FIELDS)
+  // the open field's own expanded element: other expanded things (a client config card's header) come first in the sheet
+  const field = [...(panel.value?.querySelectorAll<HTMLElement>('[aria-expanded="true"]') ?? [])]
+    .map((el) => el.closest<HTMLElement>(FIELDS))
+    .find((el): el is HTMLElement => Boolean(el))
   if (!field) return
   const r = field.getBoundingClientRect()
   const h = list.offsetHeight

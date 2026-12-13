@@ -274,7 +274,7 @@ import ListNoMatch from '@/shared/components/ListNoMatch.vue'
 import PageHeader from '@/shared/components/PageHeader.vue'
 import SysBadge from '@/shared/components/SysBadge.vue'
 import { categoryName, coreName, protocolName } from '@/shared/utils/protocols'
-import { useHashState, triStateCodec, optionalNumberCodec, type HashCodec } from '@/shared/composables/useHashState'
+import { useHashState, triStateCodec, type HashCodec } from '@/shared/composables/useHashState'
 import { useEditorSheetRoute } from '@/shared/composables/useEditorSheetRoute'
 import { categoryColor, protoColor } from '@/shared/utils/proto-color'
 import GenerateBundleDialog from '@/features/custom-proxy/components/GenerateBundleDialog.vue'
@@ -320,9 +320,6 @@ const filterName = ref('')
 const filterProto = ref<string | null>(null)
 const filterMode = ref<string | null>(null)
 const filterCore = ref<string | null>(null)
-const legacyFirst = ref(0)
-const legacySort = ref<string | undefined>(undefined)
-const legacyDir = ref<number | undefined>(undefined)
 
 function rowProto(row: CustomProxy) {
   return row.proto ?? (row as { protocol?: string }).protocol
@@ -664,10 +661,8 @@ useHashState({
   mod: filterModified,
   qf: quick,
   dm: { ref: domainModes, codec: domainModesCodec },
-  // the old table's page and sort: read (and dropped) so old links still open
-  first: legacyFirst,
-  sort: legacySort,
-  dir: { ref: legacyDir, codec: optionalNumberCodec },
+  // the old table's page and sort (first, sort, dir) are not fields here: an old link still opens, and the hash
+  // written next leaves them out
 })
 
 // an old link with both on / off and "changed" (the old list had them apart): the state control shows one, so the
@@ -698,7 +693,7 @@ const sections = computed(() => {
       const hintKey = `proxy.modeHints.${mode}`
       return {
         mode,
-        label: MODE_ORDER.includes(mode) ? modeLabel(mode) : mode === 'other' ? t('proxy.otherMode') : modeLabel(mode),
+        label: mode === 'other' ? t('proxy.otherMode') : modeLabel(mode),
         hint: te(hintKey) || te(hintKey, 'en') ? t(hintKey) : '',
         glyph: modeGlyph(mode),
         color: MODE_COLOR[mode] ?? '#8e8e93',

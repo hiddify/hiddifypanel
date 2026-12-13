@@ -1678,7 +1678,20 @@ function foldShut(key: string, el: HTMLElement) {
   closingConfigs.value = new Set([...closingConfigs.value, key])
   void el.offsetHeight
   el.style.height = '0px'
-  window.setTimeout(() => onConfigBodyTransitionEnd(key), 600)
+  settleAfterFold(key)
+}
+/** The fold's end, should its transitionend not come: one timer per card, a newer fold of it replaces the older one
+ * (an older timer fired mid-fold and cut it short) */
+const foldTimers = new Map<string, number>()
+function settleAfterFold(key: string) {
+  window.clearTimeout(foldTimers.get(key))
+  foldTimers.set(
+    key,
+    window.setTimeout(() => {
+      foldTimers.delete(key)
+      onConfigBodyTransitionEnd(key)
+    }, 600),
+  )
 }
 async function toggleClientConfig(key: string) {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -1707,7 +1720,7 @@ async function toggleClientConfig(key: string) {
     el.style.height = '0px'
     void el.offsetHeight
     el.style.height = `${el.scrollHeight}px`
-    window.setTimeout(() => onConfigBodyTransitionEnd(key), 600)
+    settleAfterFold(key)
   }
 }
 function onConfigBodyTransitionEnd(key: string, event?: TransitionEvent) {
@@ -1795,6 +1808,41 @@ watch(
 let quietReload = false
 let loadSeq = 0
 
+/** A proxy from the server into the form, with the defaults the form needs filled in (older or partial records) */
+function applyLoaded(data: CustomProxy) {
+  Object.assign(form, data)
+  form.server_config = { ...defaultForm().server_config, ...data.server_config }
+  if (!form.server_config.inbound_tcp_ports?.length && data.server_config?.inbound_port) {
+    form.server_config.inbound_tcp_ports = [data.server_config.inbound_port]
+  }
+  if (!form.server_config.inbound_udp_ports?.length && form.server_config.inbound_tcp_ports?.length) {
+    form.server_config.inbound_udp_ports = [...form.server_config.inbound_tcp_ports]
+  }
+  if (!form.server_config.tcp_udp) {
+    form.server_config.tcp_udp = 'both'
+  }
+  if (showXhttpDownloadSettings.value) {
+    if (!form.server_config.download_tcp_udp) {
+      form.server_config.download_tcp_udp = 'tcp'
+    }
+  }
+  if (!form.categories) form.categories = []
+  if (!form.transport) {
+    form.transport = (inferTransportFromCategories(form.categories) || 'tcp') as ProxyTransport
+  }
+  if (!form.tls_layer && showTlsLayer.value) {
+    form.tls_layer = defaultTlsLayerForProxy()
+  }
+  form.client_config = {
+    core_configs: data.client_config?.core_configs?.length
+      ? data.client_config.core_configs
+      : [defaultSublinkCore()],
+  }
+  if (form.custom_path === '/random_auto') {
+    form.custom_path = generateCustomPath()
+  }
+}
+
 async function load() {
   const seq = ++loadSeq
   // the code editor focused for "insert template" goes with the form being reloaded
@@ -1804,7 +1852,10 @@ async function load() {
     try {
       const data = await proxyDetail(Number(recordId.value))
       if (seq !== loadSeq) return
-      Object.assign(form, data)
+      // the same fill-in as a full load (else the saved state differs from what a later open shows)
+      applyLoaded(data)
+      ensureClientCores()
+      ensureXhttpDownloadDefaults()
       await markClean()
     } catch {
       // the saved proxy is already in the form; a failed refresh changes nothing
@@ -1827,42 +1878,11 @@ async function load() {
     if (seq !== loadSeq) return
     meta.value = metaRes
     if (fetched) {
-      const data = fetched
-      Object.assign(form, data)
-      form.server_config = { ...defaultForm().server_config, ...data.server_config }
-      if (!form.server_config.inbound_tcp_ports?.length && data.server_config?.inbound_port) {
-        form.server_config.inbound_tcp_ports = [data.server_config.inbound_port]
-      }
-      if (!form.server_config.inbound_udp_ports?.length && form.server_config.inbound_tcp_ports?.length) {
-        form.server_config.inbound_udp_ports = [...form.server_config.inbound_tcp_ports]
-      }
-      if (!form.server_config.tcp_udp) {
-        form.server_config.tcp_udp = 'both'
-      }
-      if (showXhttpDownloadSettings.value) {
-        if (!form.server_config.download_tcp_udp) {
-          form.server_config.download_tcp_udp = 'tcp'
-        }
-      }
-      if (!form.categories) form.categories = []
-      if (!form.transport) {
-        form.transport = (inferTransportFromCategories(form.categories) || 'tcp') as ProxyTransport
-      }
-      if (!form.tls_layer && showTlsLayer.value) {
-        form.tls_layer = defaultTlsLayerForProxy()
-      }
-      form.client_config = {
-        core_configs: data.client_config?.core_configs?.length
-          ? data.client_config.core_configs
-          : [defaultSublinkCore()],
-      }
+      applyLoaded(fetched)
       ensureClientCores()
       syncActiveClientCoreTab()
       if (clientCoreTabs.value.length) {
         focusClientConfig(0)
-      }
-      if (form.custom_path === '/random_auto') {
-        form.custom_path = generateCustomPath()
       }
       ensureXhttpDownloadDefaults()
     } else {
@@ -2251,6 +2271,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   window.clearTimeout(dirtyTimer)
+  for (const timer of foldTimers.values()) window.clearTimeout(timer)
   tabsObserver?.disconnect()
 })
 </script>
