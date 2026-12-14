@@ -57,7 +57,7 @@
       </div>
 
       <!-- state: an iOS segmented control with a sliding thumb -->
-      <div class="px-seg-scroll">
+      <div v-edge-fade class="px-seg-scroll">
         <div ref="segEl" class="px-seg" role="radiogroup" :aria-label="t('common.enabled')">
           <span class="px-seg__thumb" :style="thumbStyle" aria-hidden="true" />
           <button
@@ -79,7 +79,7 @@
       </div>
 
       <!-- the filters: pills that open an iOS-style menu; a picked one shows what it is filtered by -->
-      <div class="px-pills">
+      <div v-edge-fade class="px-pills">
         <button
           v-for="pill in pills"
           :key="pill.key"
@@ -263,7 +263,7 @@
 import { apiErrorMessage } from '@/core/api/client'
 defineOptions({ name: 'CustomProxyListView' })
 
-import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, reactive, ref, watch, type Directive } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDangerConfirm } from '@/shared/composables/useDangerConfirm'
 import { useToast } from 'primevue/usetoast'
@@ -285,6 +285,36 @@ import { modeGlyph, useProxyLabels } from '@/features/custom-proxy/proxy-labels'
 import { forgetProxy, prefetchProxy, proxyMeta } from '@/features/custom-proxy/proxy-cache'
 import { customProxiesApi, type CustomProxy, type CustomProxyMeta } from '@/core/api/generated'
 import { isEffectivelyEnabled, blockedParentEnables, isBlockedByParent, parentEnableConflict, useParentEnablePrompt } from '@/features/custom-proxy/parent-enable'
+
+/*
+ * A row that scrolls sideways on a phone (the state segments, the filter pills): the edge with more behind it fades,
+ * so a pill cut by the card's edge reads as "more this way", not as something spilling out.
+ */
+type FadeEl = HTMLElement & { _fade?: { update: () => void; ro: ResizeObserver } }
+const vEdgeFade: Directive<FadeEl> = {
+  mounted(el) {
+    const update = () => {
+      const max = el.scrollWidth - el.clientWidth
+      const rtl = getComputedStyle(el).direction === 'rtl'
+      const fromLeft = rtl ? el.scrollLeft + max : el.scrollLeft
+      el.toggleAttribute('data-more-left', max > 1 && fromLeft > 1)
+      el.toggleAttribute('data-more-right', max > 1 && max - fromLeft > 1)
+    }
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    for (const child of el.children) ro.observe(child)
+    el.addEventListener('scroll', update, { passive: true })
+    el._fade = { update, ro }
+    update()
+  },
+  updated(el) {
+    el._fade?.update()
+  },
+  unmounted(el) {
+    el._fade?.ro.disconnect()
+    if (el._fade) el.removeEventListener('scroll', el._fade.update)
+  },
+}
 
 const { t, te } = useI18n()
 const { transportName, tlsShort } = useProxyLabels()
@@ -1055,6 +1085,19 @@ onActivated(() => {
 }
 .px-seg-scroll::-webkit-scrollbar {
   display: none;
+}
+/* the edge with more behind it fades (v-edge-fade sets the attributes) */
+:is(.px-seg-scroll, .px-pills) {
+  --fade-l: 0px;
+  --fade-r: 0px;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+}
+:is(.px-seg-scroll, .px-pills)[data-more-left] {
+  --fade-l: 1.75rem;
+}
+:is(.px-seg-scroll, .px-pills)[data-more-right] {
+  --fade-r: 1.75rem;
 }
 .px-seg {
   position: relative;
