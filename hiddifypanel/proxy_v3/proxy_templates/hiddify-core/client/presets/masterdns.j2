@@ -1,0 +1,23 @@
+{# MasterDNS (MasterDnsVPN) client. The server runs in SOCKS5 mode (it opens each connection itself), with
+   DATA_ENCRYPTION_METHOD 1 (XOR) and the panel's key cut to 32 characters, as services/dns_proxy writes
+   encrypt_key.txt. smart_pool lets the resolvers include "auto". #}
+{% block outbounds %}
+{# A DNS tunnel does not use the server's IP: one config per domain, not one per ip4/ip6 address. #}
+{% set seen = namespace(hosts=[]) %}
+{% for ctx in ctx.iter_ctx_domains() %}
+  {% set proxy = ctx.proxy %}
+  {% if proxy.domain.host not in seen.hosts %}
+  {% set seen.hosts = seen.hosts + [proxy.domain.host] %}
+  {% set tag |trim_no_line %}{%- include 'hiddify-core/client/tag' -%}{% endset %}
+    {
+      "tag": "{{ tag }}",
+      "type": "masterdns",
+      "domains": ["{{ proxy.domain.host }}"],
+      "resolvers": {{ (ctx.hconfig.dnstt_resolvers or 'auto').split(',') | map('trim') | select | list | tojson }},
+      "smart_pool": true,
+      "encryption": "xor",
+      "key": "{{ (ctx.hconfig.master_dns_encrypt_key or '')[:32] }}"
+    },
+  {% endif %}
+{% endfor %}
+{% endblock %}
