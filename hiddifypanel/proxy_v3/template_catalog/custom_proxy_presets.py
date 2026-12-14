@@ -728,6 +728,21 @@ def _dns_gateway_server_template(proto: str) -> str:
     return load_template_slug(f"dns_proxy/{proto}/server", normalize=False)
 
 
+# DNS tunnels the Hiddify app can dial (hiddify-core outbounds); Slipstream has no client there yet.
+DNS_GATEWAY_CLIENT_SLUGS = {
+    "dnstt": "hiddify-core/client/presets/dnstt",
+    "masterdns": "hiddify-core/client/presets/masterdns",
+}
+
+
+def _dns_gateway_client_cores(proto: str) -> tuple[PresetClientCore, ...]:
+    """Without a client core the subscription has no config for the tunnel. Only hiddify-core has these outbounds."""
+    slug = DNS_GATEWAY_CLIENT_SLUGS.get(proto)
+    if not slug:
+        return ()
+    return (PresetClientCore(core="hiddify-core", version="", slug="client-hiddify-core", outbounds_template=load_template_slug(slug)),)
+
+
 def _build_dns_gateway_preset(slot, child_id: int = 0) -> CustomProxyPreset:
     primary = slot.primary
     proto = primary.proto.lower()
@@ -756,7 +771,7 @@ def _build_dns_gateway_preset(slot, child_id: int = 0) -> CustomProxyPreset:
             inbound_tcp_ports=(),
             inbound_udp_ports=(),
         ),
-        client_cores=(),
+        client_cores=_dns_gateway_client_cores(proto),
         tcp_udp=InboundTcpUdp.udp,
         download_tcp_udp=None,
         is_common_proxy=False,

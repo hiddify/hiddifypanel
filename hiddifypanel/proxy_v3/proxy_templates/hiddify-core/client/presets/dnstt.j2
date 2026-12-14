@@ -1,0 +1,32 @@
+{# DNSTT (DNS tunnel) client: the dnstt outbound reaches the server's tunnel for this domain, and a SOCKS
+   outbound inside it logs in to the server's socks_for_proxies inbound (where dnstt-server forwards) as the user.
+   Resolvers: the panel's DNSTT setting (comma separated; "auto" = the app's built-in list). #}
+{% block outbounds %}
+{# A DNS tunnel does not use the server's IP: one config per domain, not one per ip4/ip6 address. #}
+{% set seen = namespace(hosts=[]) %}
+{% for ctx in ctx.iter_ctx_domains() %}
+  {% set proxy = ctx.proxy %}
+  {% if proxy.domain.host not in seen.hosts %}
+  {% set seen.hosts = seen.hosts + [proxy.domain.host] %}
+  {% set tag |trim_no_line %}{%- include 'hiddify-core/client/tag' -%}{% endset %}
+  {% set tunnel = tag ~ "_dnstt §hide§" %}
+    {
+      "tag": "{{ tunnel }}",
+      "type": "dnstt",
+      "domain": "{{ proxy.domain.host }}",
+      "pubkey": "{{ ctx.hconfig.dnstt_public_key }}",
+      "resolvers": {{ (ctx.hconfig.dnstt_resolvers or 'auto').split(',') | map('trim') | select | list | tojson }}
+    },
+    {
+      "tag": "{{ tag }}",
+      "type": "socks",
+      "server": "127.0.0.1",
+      "server_port": 2001,
+      "version": "5",
+      "username": "{{ ctx.user.uuid }}",
+      "password": "h",
+      "detour": "{{ tunnel }}"
+    },
+  {% endif %}
+{% endfor %}
+{% endblock %}
