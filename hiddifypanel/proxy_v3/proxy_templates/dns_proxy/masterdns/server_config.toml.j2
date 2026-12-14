@@ -206,7 +206,9 @@ DATA_ENCRYPTION_METHOD = {{ params.data_encryption_method | default(1) }}
 
 
 # Relative or absolute path to the encryption key file.
-ENCRYPTION_KEY_FILE = "{{include_path('dns_proxy/masterdns/encrypt_key.txt')}}"
+# The manager writes encrypt_key.txt next to this file (services/dns_proxy/utils.sh,
+# trimmed to the length DATA_ENCRYPTION_METHOD needs) and starts the server in this folder.
+ENCRYPTION_KEY_FILE = "encrypt_key.txt"
 
 # ------------------------------------------------------------------------------
 # 8) ARQ, Packing, and Setup-Control TTLs
