@@ -72,34 +72,32 @@
             padding-inline-start: 2rem;
         }
 
-        // A floating panel, like iOS 26's: a small gap to the screen's edges, round on all corners, from the top of the
-        // screen to its bottom. Part of the page (absolute, at the scroll position AppLayout keeps in --menu-scroll-y),
-        // not fixed: Safari (iOS 26) draws fixed parts only down to its glass bottom bar, page content runs under it.
+        // A floating panel, like iOS 26's: a small gap to the screen's sides, round on all corners, and the same gap
+        // (--menu-gap) above and below it in every browser and in the installed app. The gap is counted from the
+        // part of the screen the page may use: under the status bar, above the browser's bar or the home indicator.
+        // dvh follows the browser's bars as they show and hide and the window as it is resized, so the gap stays.
+        // Part of the page (absolute, at the scroll position AppLayout keeps in --menu-scroll-y), not fixed: Safari
+        // (iOS 26) draws fixed parts only down to its glass bottom bar, page content runs under it.
         .layout-sidebar {
             --menu-float: 0.6rem;
+            --menu-gap: 1.25rem;
+            // the home indicator's room, unless the browser's bottom bar already covers it (100lvh - 100dvh: the
+            // height of the bars shown now)
+            --menu-safe-bottom: max(0px, env(safe-area-inset-bottom, 0px) - (100lvh - 100dvh));
             position: absolute;
             overscroll-behavior: contain;
             transform: translateX(calc(-100% * var(--layout-dir-sign) - var(--menu-float) * 2 * var(--layout-dir-sign)));
             inset-inline-start: var(--menu-float);
-            top: calc(var(--menu-scroll-y, 0px) + var(--safe-top) + var(--menu-float));
+            top: calc(var(--menu-scroll-y, 0px) + var(--safe-top) + var(--menu-gap));
             bottom: auto;
-            // the screen the browser shows now (dvh: without Chrome's address bar), so the gap and the round corners
-            // at the bottom are always in sight
-            height: calc(100vh - var(--safe-top) - var(--menu-float) * 2);
-            height: calc(100dvh - var(--safe-top) - var(--menu-float) * 2);
-            padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem);
-            // iOS (WebKit): the whole screen, under Safari's glass bar too (the page clips what would pass its end,
-            // see below); the last items keep clear of Safari's bar and the home indicator (100lvh - 100svh: the
-            // bars' height)
-            @supports (-webkit-touch-callout: none) {
-                height: calc(100lvh - var(--safe-top) - var(--menu-float) * 2);
-                padding-bottom: calc(100lvh - 100svh + env(safe-area-inset-bottom, 0px) + 0.75rem);
-                // the installed app has no Safari bar (and iOS still reports a gap between lvh and svh there): only
-                // the home indicator's room
-                @media (display-mode: standalone) {
-                    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem);
-                }
+            height: calc(100vh - var(--safe-top) - var(--menu-gap) * 2);
+            height: calc(100dvh - var(--safe-top) - var(--menu-safe-bottom) - var(--menu-gap) * 2);
+            // the installed app has no browser bars: the whole screen, less the status bar and the home indicator
+            // (iOS still reports a gap between lvh and dvh there, so lvh)
+            @media (display-mode: standalone) {
+                height: calc(100lvh - var(--safe-top) - env(safe-area-inset-bottom, 0px) - var(--menu-gap) * 2);
             }
+            padding-bottom: 0.75rem;
             max-width: calc(100vw - 3.5rem);
             padding-top: 0.5rem;
             border-radius: 1.6rem;
