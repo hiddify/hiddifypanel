@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-3 mb-5">
+  <div v-if="!embedded" class="flex flex-col gap-3 mb-5">
     <div class="flex flex-wrap justify-between items-center gap-3">
       <div class="flex items-center gap-2 flex-wrap">
         <Button
@@ -23,359 +23,281 @@
         <Button v-if="!structureLocked || form.server_override || form.client_override" icon="pi pi-upload" :label="t('proxy.import')" severity="secondary" @click="runImport" />
         <Button icon="pi pi-download" :label="t('proxy.export')" severity="secondary" @click="exportDialogVisible = true" />
         <Button icon="pi pi-check-circle" :label="t('common.validate')" severity="secondary" @click="runValidate" />
-        <Button icon="pi pi-play" :label="t('proxy.generateExample')" severity="secondary" :disabled="!props.id" @click="exampleDialogVisible = true" />
+        <Button icon="pi pi-play" :label="t('proxy.generateExample')" severity="secondary" :disabled="!recordId" @click="exampleDialogVisible = true" />
         <Button icon="pi pi-save" :label="t('common.save')" :loading="saving" @click="save" />
       </div>
     </div>
   </div>
 
-  <Message v-if="isBuiltin" severity="info" :closable="false" class="mb-3">
-    {{ t('proxy.builtinDefaultHint') }}
-  </Message>
+  <EditorLoadFailed v-if="loadFailed" @retry="load" />
+  <!-- until the proxy is here (and, in the sheet, its opening glide ended): a light placeholder of the same layout -->
+  <div v-else-if="!loaded || !editorReady" class="pxe-skel" aria-busy="true">
+    <span class="pxe-skel__tabs" />
+    <div class="pxe-skel__card">
+      <span v-for="n in 6" :key="n" class="pxe-skel__row" />
+    </div>
+  </div>
+  <template v-else>
+  <div class="pxe">
+    <!-- the proxy at a glance: its mode's tile, name, slug, chips and the big on / off switch -->
+    <div class="pxe-hero" :style="{ '--pxe-accent': heroColor }">
+      <span class="pxe-hero__tile"><PxGlyph :name="modeGlyph(form.mode)" :size="26" /></span>
+      <div class="pxe-hero__text">
+        <span class="pxe-hero__name">{{ form.name || t('proxy.new') }}</span>
+        <code v-if="form.slug" class="pxe-hero__slug" dir="ltr">{{ form.slug }}</code>
+        <span class="pxe-hero__chips">
+          <span v-if="form.proto && !isNoInbound" class="pxe-chip" :style="{ '--pxe-chip': protoColor(form.proto) }">{{ protocolName(form.proto) }}</span>
+          <span v-if="transportName(form.transport)" class="pxe-chip" :style="{ '--pxe-chip': categoryColor(form.transport) }">{{ transportName(form.transport) }}</span>
+          <span v-if="form.tls_layer && showTlsLayer" class="pxe-chip pxe-chip--plain">{{ tlsShort(form.tls_layer) }}</span>
+          <span class="pxe-chip pxe-chip--plain">{{ isBuiltin ? t('proxy.builtinBadge') : t('proxy.customBadge') }}</span>
+        </span>
+      </div>
+      <ToggleSwitch
+        :key="enableSwitchEpoch"
+        id="proxy-enable"
+        class="pxe-switch pxe-hero__switch"
+        :model-value="displayedEnable"
+        :aria-label="t('common.enabled')"
+        @update:model-value="onEnableToggle"
+      />
+    </div>
 
-  <ValidationPanel :result="validation" />
+    <div v-if="isBuiltin" class="pxe-note">
+      <PxGlyph name="lock" :size="15" />
+      <span>{{ t('proxy.builtinDefaultHint') }}</span>
+    </div>
+    <div v-if="blockedParent.length" class="pxe-note pxe-note--warn">
+      <span>{{ t('proxy.needGlobalEnable', { names: blockedParent.map((item) => item.label).join(', ') }) }}</span>
+      <button v-if="meta?.parent_enable_settings_url" type="button" class="pxe-note__btn" @click="openParentSettings">{{ t('proxy.goToSettings') }}</button>
+    </div>
 
-  <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_19rem] gap-4 items-start">
-    <div class="min-w-0">
-      <Tabs v-model:value="activeTab">
-        <TabList>
-          <Tab value="0">{{ t('proxy.tabGeneral') }}</Tab>
-          <Tab v-if="!isNoInbound" value="1">{{ t('proxy.tabServer') }}</Tab>
-          <Tab value="2">{{ t('proxy.tabClient') }}</Tab>
-        </TabList>
-        <TabPanels>
-          <TabPanel value="0">
-            <Panel :header="t('proxy.tabGeneral')">
-              <HorizontalField :label="t('common.enabled')" input-id="proxy-enable">
-                <ToggleSwitch
-                  :key="enableSwitchEpoch"
-                  id="proxy-enable"
-                  :model-value="displayedEnable"
-                  @update:model-value="onEnableToggle"
-                />
-              </HorizontalField>
-              <HorizontalField
+    <ValidationPanel :result="validation" />
+
+    <!-- General / Server / Client: an iOS segmented control with a sliding thumb -->
+    <div ref="tabsEl" class="pxe-tabs" role="tablist">
+      <span class="pxe-tabs__thumb" :style="tabThumbStyle" aria-hidden="true" />
+      <button
+        v-for="tab in editorTabs"
+        :key="tab.value"
+        type="button"
+        role="tab"
+        class="pxe-tabs__opt"
+        :class="{ 'is-active': activeTab === tab.value }"
+        :aria-selected="activeTab === tab.value"
+        :data-tab="tab.value"
+        @click="activeTab = tab.value"
+      >
+        <PxGlyph :name="tab.icon" :size="15" />
+        <span>{{ tab.label }}</span>
+      </button>
+    </div>
+
+    <div class="pxe-layout">
+      <div class="pxe-main">
+        <Transition :name="`pxe-tab-${tabDir}`" mode="out-in">
+          <!-- ---------- General ---------- -->
+          <div v-if="activeTab === '0'" key="general" class="pxe-panel">
+            <PxSection :title="t('proxy.sectionIdentity')" icon="tag" tint="#0a84ff">
+              <PxField
                 v-if="!isNew && showCommonProxy"
                 :label="t('proxy.isCommonProxy')"
                 input-id="proxy-common"
                 :hint="t('proxy.isCommonProxyHint')"
+                inline
               >
-                <ToggleSwitch id="proxy-common" :model-value="Boolean(form.is_common_proxy)" disabled />
-              </HorizontalField>
-              <Message v-if="blockedParent.length" severity="warn" :closable="false" class="mb-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <span>{{ t('proxy.needGlobalEnable', { names: blockedParent.map((item) => item.label).join(', ') }) }}</span>
-                  <Button
-                    v-if="meta?.parent_enable_settings_url"
-                    size="small"
-                    :label="t('proxy.goToSettings')"
-                    @click="openParentSettings"
-                  />
+                <ToggleSwitch id="proxy-common" class="pxe-switch" :model-value="Boolean(form.is_common_proxy)" disabled />
+              </PxField>
+              <PxField
+                :label="t('proxy.name')"
+                input-id="proxy-name"
+                :hint="nameHint"
+                :overridable="isBuiltin"
+                :overridden="isFieldOverridden('name')"
+                @update:overridden="setFieldOverride('name', $event)"
+              >
+                <InputText id="proxy-name" :model-value="form.name" class="w-full" @update:model-value="onNameInput" @blur="onNameBlur" />
+              </PxField>
+              <PxField
+                v-if="showCustomPath"
+                :label="t('proxy.customPath')"
+                input-id="proxy-path"
+                :hint="t('proxy.customPathAuto')"
+                :overridable="isBuiltin"
+                :overridden="isFieldOverridden('custom_path')"
+                @update:overridden="setFieldOverride('custom_path', $event)"
+              >
+                <div class="pxe-inline">
+                  <InputText id="proxy-path" :model-value="form.custom_path" class="flex-1 min-w-0" dir="ltr" @update:model-value="onCustomPathInput" />
+                  <button type="button" class="pxe-icon-btn" :aria-label="t('proxy.regeneratePath')" :title="t('proxy.regeneratePath')" @click="regeneratePath">
+                    <PxGlyph name="refresh" :size="17" />
+                  </button>
                 </div>
-              </Message>
-              <HorizontalField :label="t('proxy.name')" input-id="proxy-name" :hint="nameHint">
-                <InputGroup>
-                  <InputGroupAddon><i class="pi pi-tag" /></InputGroupAddon>
-                  <InputText id="proxy-name" :model-value="form.name" class="w-full" @update:model-value="onNameInput" @blur="onNameBlur" />
-                  <InputGroupAddon v-if="isBuiltin">
-                    <div class="flex items-center gap-1 whitespace-nowrap px-1">
-                      <Checkbox
-                        input-id="override-name"
-                        :model-value="isFieldOverridden('name')"
-                        binary
-                        @update:model-value="setFieldOverride('name', $event)"
-                      />
-                      <label for="override-name" class="text-sm">{{ t('proxy.fieldOverride') }}</label>
-                    </div>
-                  </InputGroupAddon>
-                  <Button
-                    v-if="isBuiltin && isFieldOverridden('name')"
-                    icon="pi pi-undo"
-                    severity="secondary"
-                    :aria-label="t('proxy.resetTagName')"
-                    v-tooltip.top="t('proxy.resetTagName')"
-                    @click="setFieldOverride('name', false)"
-                  />
-                </InputGroup>
-              </HorizontalField>
-              <HorizontalField v-if="showCustomPath" :label="t('proxy.customPath')" input-id="proxy-path" :hint="t('proxy.customPathAuto')">
-                <InputGroup>
-                  <InputGroupAddon><i class="pi pi-link" /></InputGroupAddon>
-                  <InputText id="proxy-path" :model-value="form.custom_path" class="w-full" @update:model-value="onCustomPathInput" />
-                  <Button icon="pi pi-refresh" severity="secondary" :aria-label="t('proxy.regeneratePath')" @click="regeneratePath" />
-                  <InputGroupAddon v-if="isBuiltin">
-                    <div class="flex items-center gap-1 whitespace-nowrap px-1">
-                      <Checkbox
-                        input-id="override-custom-path"
-                        :model-value="isFieldOverridden('custom_path')"
-                        binary
-                        @update:model-value="setFieldOverride('custom_path', $event)"
-                      />
-                      <label for="override-custom-path" class="text-sm">{{ t('proxy.fieldOverride') }}</label>
-                    </div>
-                  </InputGroupAddon>
-                </InputGroup>
-              </HorizontalField>
-              <HorizontalField :label="t('proxy.slug')" input-id="proxy-slug">
-                <InputGroup>
-                  <InputGroupAddon><i class="pi pi-tag" /></InputGroupAddon>
-                  <InputText id="proxy-slug" v-model="form.slug" :readonly="structureLocked" />
-                </InputGroup>
-              </HorizontalField>
-              <HorizontalField :label="t('proxy.categories')" input-id="proxy-categories" :hint="t('proxy.categoriesHint')">
+              </PxField>
+              <PxField :label="t('proxy.slug')" input-id="proxy-slug">
+                <InputText id="proxy-slug" v-model="form.slug" class="w-full" dir="ltr" :readonly="structureLocked" />
+              </PxField>
+              <PxField :label="t('proxy.categories')" input-id="proxy-categories" :hint="t('proxy.categoriesHint')">
                 <ProxyCategoriesMultiSelect
                   id="proxy-categories"
                   v-model="form.categories!"
                   :suggested-categories="meta?.suggested_categories ?? []"
                 />
-              </HorizontalField>
+              </PxField>
+            </PxSection>
 
-              <div :class="{ 'builtin-locked': structureLocked }">
-                <HorizontalField v-if="!isNoInbound" :label="t('proxy.protocol')" input-id="proxy-proto">
-                  <Select
-                    id="proxy-proto"
-                    v-model="form.proto"
-                    :options="protoOptions"
-                    option-label="label"
-                    option-value="value"
-                    class="w-full"
-                    @change="onLinkSettingsChange"
-                  />
-                </HorizontalField>
-                <HorizontalField v-if="!isNoInbound" :label="t('proxy.transport')" input-id="proxy-transport">
-                  <Select
-                    id="proxy-transport"
-                    v-model="form.transport"
-                    :options="transportOptions"
-                    option-label="label"
-                    option-value="value"
-                    class="w-full"
-                    @change="onLinkSettingsChange"
-                  />
-                </HorizontalField>
-                <HorizontalField v-if="showTlsLayer" :label="t('proxy.tlsLayer')" input-id="proxy-tls-layer">
-                  <InputGroup class="w-full">
-                    <Select
-                      id="proxy-tls-layer"
-                      v-model="form.tls_layer"
-                      :options="tlsLayerOptions"
-                      option-label="label"
-                      option-value="value"
-                      class="flex-1 min-w-0"
-                      :disabled="isBuiltin && !isFieldOverridden('tls_layer')"
-                      @change="onTlsLayerChange"
-                    />
-                    <InputGroupAddon v-if="isBuiltin">
-                      <div class="flex items-center gap-1 whitespace-nowrap px-1">
-                        <Checkbox
-                          input-id="override-tls-layer"
-                          :model-value="isFieldOverridden('tls_layer')"
-                          binary
-                          @update:model-value="setFieldOverride('tls_layer', $event)"
-                        />
-                        <label for="override-tls-layer" class="text-sm">{{ t('proxy.fieldOverride') }}</label>
-                      </div>
-                    </InputGroupAddon>
-                  </InputGroup>
-                </HorizontalField>
-                <HorizontalField
-                  v-if="showTlsLayer && showXhttpDownloadSettings"
-                  :label="t('proxy.downloadTlsLayer')"
-                  input-id="proxy-download-tls-layer"
-                >
-                  <InputGroup class="w-full">
-                    <Select
-                      id="proxy-download-tls-layer"
-                      v-model="form.download_tls_layer"
-                      :options="tlsLayerOptions"
-                      option-label="label"
-                      option-value="value"
-                      class="flex-1 min-w-0"
-                      :disabled="isBuiltin && !isFieldOverridden('download_tls_layer')"
-                      @change="onDownloadTlsLayerChange"
-                    />
-                    <InputGroupAddon v-if="isBuiltin">
-                      <div class="flex items-center gap-1 whitespace-nowrap px-1">
-                        <Checkbox
-                          input-id="override-download-tls-layer"
-                          :model-value="isFieldOverridden('download_tls_layer')"
-                          binary
-                          @update:model-value="setFieldOverride('download_tls_layer', $event)"
-                        />
-                        <label for="override-download-tls-layer" class="text-sm">{{ t('proxy.fieldOverride') }}</label>
-                      </div>
-                    </InputGroupAddon>
-                  </InputGroup>
-                </HorizontalField>
+            <PxSection :title="t('proxy.sectionConnection')" icon="link" tint="#30b0c7">
+              <div class="pxe-rows" :class="{ 'builtin-locked': structureLocked }">
+                <PxField v-if="!isNoInbound" :label="t('proxy.protocol')" input-id="proxy-proto">
+                  <Select id="proxy-proto" v-model="form.proto" :options="protoOptions" option-label="label" option-value="value" class="w-full" @change="onLinkSettingsChange" />
+                </PxField>
+                <PxField v-if="!isNoInbound" :label="t('proxy.transport')" input-id="proxy-transport">
+                  <Select id="proxy-transport" v-model="form.transport" :options="transportOptions" option-label="label" option-value="value" class="w-full" @change="onLinkSettingsChange" />
+                </PxField>
               </div>
-            </Panel>
-
-            <Panel :header="t('proxy.linkSettings')" class="mt-3">
-              <div :class="{ 'builtin-locked': structureLocked }">
-                <HorizontalField :label="t('proxy.mode')" input-id="proxy-mode">
-                  <Select
-                    id="proxy-mode"
-                    v-model="form.mode"
-                    :options="modeOptions"
-                    option-label="label"
-                    option-value="value"
-                    class="w-full"
-                    @change="onModeChange"
-                  />
-                </HorizontalField>
-                <HorizontalField v-if="showL7Proto" :label="t('proxy.l7ReverseProto')" input-id="proxy-l7-reverse-proto">
-                  <Select
-                    id="proxy-l7-reverse-proto"
-                    v-model="form.l7_reverse_proto"
-                    :options="l7ReverseProtoOptions"
-                    option-label="label"
-                    option-value="value"
-                    class="w-full"
-                    @change="onL7ReverseProtoChange"
-                  />
-                </HorizontalField>
-                
-              </div>
-              <HorizontalField v-if="showStaticPorts" :label="t('proxy.inboundTcpPorts')" input-id="proxy-tcp-ports" :hint="t('proxy.inboundTcpPortsHint')">
-                <InputGroup>
-                  <InputGroupAddon><i class="pi pi-hashtag" /></InputGroupAddon>
-                  <InputText id="proxy-tcp-ports" v-model="tcpPortsText" class="w-full" placeholder="2080,2081" :disabled="portFieldLocked('server_inbound_tcp_ports')" />
-                  <InputGroupAddon v-if="isBuiltin">
-                    <div class="flex items-center gap-1 whitespace-nowrap px-1">
-                      <Checkbox
-                        input-id="override-tcp-ports"
-                        :model-value="isFieldOverridden('server_inbound_tcp_ports')"
-                        binary
-                        @update:model-value="setFieldOverride('server_inbound_tcp_ports', $event)"
-                      />
-                      <label for="override-tcp-ports" class="text-sm">{{ t('proxy.fieldOverride') }}</label>
-                    </div>
-                  </InputGroupAddon>
-                </InputGroup>
-              </HorizontalField>
-              <HorizontalField v-if="showStaticPorts" :label="t('proxy.inboundUdpPorts')" input-id="proxy-udp-ports" :hint="t('proxy.inboundUdpPortsHint')">
-                <InputGroup>
-                  <InputGroupAddon><i class="pi pi-hashtag" /></InputGroupAddon>
-                  <InputText id="proxy-udp-ports" v-model="udpPortsText" class="w-full" placeholder="2080,2081" :disabled="portFieldLocked('server_inbound_udp_ports')" />
-                  <InputGroupAddon v-if="isBuiltin">
-                    <div class="flex items-center gap-1 whitespace-nowrap px-1">
-                      <Checkbox
-                        input-id="override-udp-ports"
-                        :model-value="isFieldOverridden('server_inbound_udp_ports')"
-                        binary
-                        @update:model-value="setFieldOverride('server_inbound_udp_ports', $event)"
-                      />
-                      <label for="override-udp-ports" class="text-sm">{{ t('proxy.fieldOverride') }}</label>
-                    </div>
-                  </InputGroupAddon>
-                </InputGroup>
-              </HorizontalField>
-              <HorizontalField v-if="showAutoPortsHint" :label="t('proxy.inboundPort')" input-id="proxy-auto-ports">
-                <Message severity="info" :closable="false" class="w-full m-0">
-                  {{ t('proxy.inboundPortAutoCalculated') }}
-                </Message>
-              </HorizontalField>
-              <HorizontalField
-                v-if="showTcpUdp"
-                :label="showXhttpDownloadSettings ? t('proxy.uploadTcpUdp') : t('proxy.tcpUdp')"
-                input-id="proxy-tcp-udp"
-                :hint="t('proxy.tcpUdpHint')"
+              <PxField
+                v-if="showTlsLayer"
+                :label="t('proxy.tlsLayer')"
+                input-id="proxy-tls-layer"
+                :overridable="isBuiltin"
+                :overridden="isFieldOverridden('tls_layer')"
+                @update:overridden="setFieldOverride('tls_layer', $event)"
               >
                 <Select
-                  id="proxy-tcp-udp"
-                  v-model="form.server_config.tcp_udp"
-                  :options="tcpUdpOptions"
+                  id="proxy-tls-layer"
+                  v-model="form.tls_layer"
+                  :options="tlsLayerOptions"
                   option-label="label"
                   option-value="value"
                   class="w-full"
-                  :disabled="isBuiltin"
+                  :disabled="isBuiltin && !isFieldOverridden('tls_layer')"
+                  @change="onTlsLayerChange"
                 />
-              </HorizontalField>
-              <HorizontalField
-                v-if="showTcpUdp && showXhttpDownloadSettings"
-                :label="t('proxy.downloadTcpUdp')"
-                input-id="proxy-download-tcp-udp"
-                :hint="t('proxy.tcpUdpHint')"
+              </PxField>
+              <PxField
+                v-if="showTlsLayer && showXhttpDownloadSettings"
+                :label="t('proxy.downloadTlsLayer')"
+                input-id="proxy-download-tls-layer"
+                :overridable="isBuiltin"
+                :overridden="isFieldOverridden('download_tls_layer')"
+                @update:overridden="setFieldOverride('download_tls_layer', $event)"
               >
                 <Select
-                  id="proxy-download-tcp-udp"
-                  v-model="form.server_config.download_tcp_udp"
-                  :options="tcpUdpOptions"
+                  id="proxy-download-tls-layer"
+                  v-model="form.download_tls_layer"
+                  :options="tlsLayerOptions"
                   option-label="label"
                   option-value="value"
                   class="w-full"
-                  :disabled="isBuiltin"
+                  :disabled="isBuiltin && !isFieldOverridden('download_tls_layer')"
+                  @change="onDownloadTlsLayerChange"
                 />
-              </HorizontalField>
-              <HorizontalField v-if="showDomains && showDomainModes" :label="t('proxy.domainModes')" input-id="proxy-modes">
-                <InputGroup class="w-full">
-                  <MultiSelect
-                    id="proxy-modes"
-                    v-model="form.domain_modes"
-                    :options="domainModeSelectOptions"
-                    option-label="label"
-                    option-value="value"
-                    display="chip"
-                    class="flex-1 min-w-0"
-                    :disabled="isBuiltin && !isFieldOverridden('domain_modes')"
-                  />
-                  <InputGroupAddon v-if="isBuiltin">
-                    <div class="flex items-center gap-1 whitespace-nowrap px-1">
-                      <Checkbox
-                        input-id="override-domain-modes"
-                        :model-value="isFieldOverridden('domain_modes')"
-                        binary
-                        @update:model-value="setFieldOverride('domain_modes', $event)"
-                      />
-                      <label for="override-domain-modes" class="text-sm">{{ t('proxy.fieldOverride') }}</label>
-                    </div>
-                  </InputGroupAddon>
-                </InputGroup>
-              </HorizontalField>
-              <HorizontalField
+              </PxField>
+            </PxSection>
+
+            <PxSection :title="t('proxy.sectionRouting')" icon="route" tint="#5e5ce6" :footer="t('proxy.routingFooter')">
+              <div class="pxe-rows" :class="{ 'builtin-locked': structureLocked }">
+                <PxField :label="t('proxy.mode')" input-id="proxy-mode">
+                  <Select id="proxy-mode" v-model="form.mode" :options="modeOptions" option-label="label" option-value="value" class="w-full" @change="onModeChange" />
+                </PxField>
+                <PxField v-if="showL7Proto" :label="t('proxy.l7ReverseProto')" input-id="proxy-l7-reverse-proto">
+                  <Select id="proxy-l7-reverse-proto" v-model="form.l7_reverse_proto" :options="l7ReverseProtoOptions" option-label="label" option-value="value" class="w-full" @change="onL7ReverseProtoChange" />
+                </PxField>
+              </div>
+              <PxField
+                v-if="showStaticPorts"
+                :label="t('proxy.inboundTcpPorts')"
+                input-id="proxy-tcp-ports"
+                :hint="t('proxy.inboundTcpPortsHint')"
+                :overridable="isBuiltin"
+                :overridden="isFieldOverridden('server_inbound_tcp_ports')"
+                @update:overridden="setFieldOverride('server_inbound_tcp_ports', $event)"
+              >
+                <InputText id="proxy-tcp-ports" v-model="tcpPortsText" class="w-full" dir="ltr" placeholder="2080,2081" :disabled="portFieldLocked('server_inbound_tcp_ports')" />
+              </PxField>
+              <PxField
+                v-if="showStaticPorts"
+                :label="t('proxy.inboundUdpPorts')"
+                input-id="proxy-udp-ports"
+                :hint="t('proxy.inboundUdpPortsHint')"
+                :overridable="isBuiltin"
+                :overridden="isFieldOverridden('server_inbound_udp_ports')"
+                @update:overridden="setFieldOverride('server_inbound_udp_ports', $event)"
+              >
+                <InputText id="proxy-udp-ports" v-model="udpPortsText" class="w-full" dir="ltr" placeholder="2080,2081" :disabled="portFieldLocked('server_inbound_udp_ports')" />
+              </PxField>
+              <PxField v-if="showAutoPortsHint" :label="t('proxy.inboundPort')" input-id="proxy-auto-ports">
+                <p class="pxe-auto">{{ t('proxy.inboundPortAutoCalculated') }}</p>
+              </PxField>
+              <PxField v-if="showTcpUdp" :label="showXhttpDownloadSettings ? t('proxy.uploadTcpUdp') : t('proxy.tcpUdp')" input-id="proxy-tcp-udp" :hint="t('proxy.tcpUdpHint')">
+                <Select id="proxy-tcp-udp" v-model="form.server_config!.tcp_udp" :options="tcpUdpOptions" option-label="label" option-value="value" class="w-full" :disabled="isBuiltin" />
+              </PxField>
+              <PxField v-if="showTcpUdp && showXhttpDownloadSettings" :label="t('proxy.downloadTcpUdp')" input-id="proxy-download-tcp-udp" :hint="t('proxy.tcpUdpHint')">
+                <Select id="proxy-download-tcp-udp" v-model="form.server_config!.download_tcp_udp" :options="tcpUdpOptions" option-label="label" option-value="value" class="w-full" :disabled="isBuiltin" />
+              </PxField>
+              <PxField
+                v-if="showDomains && showDomainModes"
+                :label="t('proxy.domainModes')"
+                input-id="proxy-modes"
+                :overridable="isBuiltin"
+                :overridden="isFieldOverridden('domain_modes')"
+                @update:overridden="setFieldOverride('domain_modes', $event)"
+              >
+                <MultiSelect
+                  id="proxy-modes"
+                  v-model="form.domain_modes"
+                  :options="domainModeSelectOptions"
+                  option-label="label"
+                  option-value="value"
+                  display="chip"
+                  class="w-full"
+                  :disabled="isBuiltin && !isFieldOverridden('domain_modes')"
+                />
+              </PxField>
+              <PxField
                 v-if="showXhttpDownloadSettings"
                 :label="t('proxy.downloadDomainModes')"
                 input-id="proxy-download-domain-modes"
+                :overridable="isBuiltin"
+                :overridden="isFieldOverridden('download_domain_modes')"
+                @update:overridden="setFieldOverride('download_domain_modes', $event)"
               >
-                <InputGroup class="w-full">
-                  <MultiSelect
-                    id="proxy-download-domain-modes"
-                    v-model="form.download_domain_modes"
-                    :options="downloadDomainModeSelectOptions"
-                    option-label="label"
-                    option-value="value"
-                    display="chip"
-                    class="flex-1 min-w-0"
-                    :disabled="isBuiltin && !isFieldOverridden('download_domain_modes')"
-                  />
-                  <InputGroupAddon v-if="isBuiltin">
-                    <div class="flex items-center gap-1 whitespace-nowrap px-1">
-                      <Checkbox
-                        input-id="override-download-domain-modes"
-                        :model-value="isFieldOverridden('download_domain_modes')"
-                        binary
-                        @update:model-value="setFieldOverride('download_domain_modes', $event)"
-                      />
-                      <label for="override-download-domain-modes" class="text-sm">{{ t('proxy.fieldOverride') }}</label>
-                    </div>
-                  </InputGroupAddon>
-                </InputGroup>
-              </HorizontalField>
-            </Panel>
-          </TabPanel>
+                <MultiSelect
+                  id="proxy-download-domain-modes"
+                  v-model="form.download_domain_modes"
+                  :options="downloadDomainModeSelectOptions"
+                  option-label="label"
+                  option-value="value"
+                  display="chip"
+                  class="w-full"
+                  :disabled="isBuiltin && !isFieldOverridden('download_domain_modes')"
+                />
+              </PxField>
+            </PxSection>
+          </div>
 
-          <TabPanel v-if="!isNoInbound" value="1">
-            <div :class="{ 'builtin-locked': serverLocked }">
-            <Panel :header="t('proxy.tabServer')">
-              <HorizontalField :label="t('proxy.serverCore')" input-id="server-core">
-                <Select id="server-core" v-model="form.server_config!.core" :options="meta?.server_cores ?? []" :option-label="coreName" class="w-full" />
-              </HorizontalField>
-              <HorizontalField v-if="showDirectPortAccess" :label="t('proxy.directPortAccess')" input-id="server-direct-port" :hint="t('proxy.directPortAccessHint')">
-                <Checkbox id="server-direct-port" v-model="form.server_config!.direct_port_access" binary />
-              </HorizontalField>
-            </Panel>
-            </div>
-              <HorizontalField :label="t('proxy.inboundTemplate')">
+          <!-- ---------- Server ---------- -->
+          <div v-else-if="activeTab === '1' && !isNoInbound" key="server" class="pxe-panel">
+            <PxSection :title="t('proxy.sectionServer')" icon="server" tint="#34c759">
+              <div class="pxe-rows" :class="{ 'builtin-locked': serverLocked }">
+                <PxField :label="t('proxy.serverCore')" input-id="server-core">
+                  <!-- each core with its colour dot, as on the client core pills -->
+                  <Select id="server-core" v-model="form.server_config!.core" :options="meta?.server_cores ?? []" :option-label="coreName" class="w-full">
+                    <template #value="{ value, placeholder }">
+                      <span v-if="value" class="pxe-core-opt"><span class="pxe-core-opt__dot" :style="{ background: protoColor(value) }" aria-hidden="true" />{{ coreName(value) }}</span>
+                      <span v-else>{{ placeholder }}</span>
+                    </template>
+                    <template #option="{ option }">
+                      <span class="pxe-core-opt"><span class="pxe-core-opt__dot" :style="{ background: protoColor(option) }" aria-hidden="true" />{{ coreName(option) }}</span>
+                    </template>
+                  </Select>
+                </PxField>
+                <PxField v-if="showDirectPortAccess" :label="t('proxy.directPortAccess')" input-id="server-direct-port" :hint="t('proxy.directPortAccessHint')" inline>
+                  <ToggleSwitch id="server-direct-port" v-model="form.server_config!.direct_port_access" class="pxe-switch" />
+                </PxField>
+              </div>
+            </PxSection>
+            <PxSection :title="t('proxy.inboundTemplate')" icon="code" tint="#ff9f0a">
+              <div class="pxe-editor">
                 <TemplatedEditor
                   :ref="(el) => setSublinkEditorRef('server-inbound', el)"
                   v-model="form.server_config!.inbound_template!"
@@ -397,60 +319,79 @@
                   @reset="setFieldOverride('server_config', false)"
                   @preview="onServerPreview"
                 />
-              </HorizontalField>
-          </TabPanel>
+              </div>
+            </PxSection>
+          </div>
 
-          <TabPanel value="2">
-            <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
-              <span class="font-medium">{{ t('proxy.clientCoreConfigs') }}</span>
-              <Button
-                v-if="canEditClientStructure"
-                icon="pi pi-plus"
-                :label="t('proxy.addClient')"
-                size="small"
-                @click="openAddClientDialog"
-              />
-            </div>
-            <Tabs v-if="clientCoreTabs.length" v-model:value="activeClientCoreTab">
-              <TabList>
-                <Tab v-for="core in clientCoreTabs" :key="core" :value="core">{{ core }}</Tab>
-              </TabList>
-              <TabPanels>
-                <TabPanel v-for="core in clientCoreTabs" :key="`panel-${core}`" :value="core">
-                  <Accordion
-                    :value="expandedClientPanel"
-                    @update:value="onClientAccordionChange"
+          <!-- ---------- Client ---------- -->
+          <div v-else key="client" class="pxe-panel">
+            <PxSection :title="t('proxy.sectionClients')" icon="client" tint="#ff375f">
+              <template #head-end>
+                <button v-if="canEditClientStructure" type="button" class="pxe-pill-btn" @click="openAddClientDialog">
+                  <PxGlyph name="plus" :size="14" />
+                  <span>{{ t('proxy.addClient') }}</span>
+                </button>
+              </template>
+              <div v-if="clientCoreTabs.length" class="pxe-clients">
+                <!-- the client cores: pills -->
+                <div class="pxe-cores" role="tablist">
+                  <button
+                    v-for="core in clientCoreTabs"
+                    :key="core"
+                    type="button"
+                    role="tab"
+                    class="pxe-core"
+                    :class="{ 'is-active': activeClientCoreTab === core }"
+                    :aria-selected="activeClientCoreTab === core"
+                    :style="{ '--pxe-chip': protoColor(core) }"
+                    @click="activeClientCoreTab = core"
                   >
-                    <AccordionPanel
-                      v-for="item in clientConfigsForCore(core)"
-                      :key="item.globalIndex"
-                      :value="String(item.globalIndex)"
+                    <span class="pxe-core__dot" aria-hidden="true" />
+                    <span>{{ coreName(core) }}</span>
+                    <span class="pxe-core__count">{{ clientConfigsForCore(core).length }}</span>
+                  </button>
+                </div>
+                <!-- the configs of the chosen core: cards that open and close smoothly -->
+                <div class="pxe-configs">
+                  <div
+                    v-for="item in clientConfigsForCore(activeClientCoreTab)"
+                    :key="item.globalIndex"
+                    class="pxe-config"
+                    :class="{ 'is-open': expandedClientPanel === String(item.globalIndex) && pendingClose !== String(item.globalIndex) }"
+                    :data-config="item.globalIndex"
+                  >
+                    <button
+                      type="button"
+                      class="pxe-config__head"
+                      :aria-expanded="expandedClientPanel === String(item.globalIndex)"
+                      @click="toggleClientConfig(String(item.globalIndex))"
                     >
-                      <AccordionHeader>{{ clientConfigLabel(item.globalIndex) }}</AccordionHeader>
-                      <AccordionContent>
-                        <div class="flex flex-col gap-3 pt-2">
-                          <div :class="{ 'builtin-locked': clientLocked }">
-                            <HorizontalField :label="t('proxy.core')" :input-id="`cc-core-${item.globalIndex}`">
-                              <Select
-                                :id="`cc-core-${item.globalIndex}`"
-                                v-model="item.config.core"
-                                :options="clientCoreOptions"
-                                class="w-full"
-                                @update:model-value="onClientCoreChange(item.globalIndex, $event)"
-                              />
-                            </HorizontalField>
-                            <HorizontalField :label="t('proxy.version')" :input-id="`cc-ver-${item.globalIndex}`">
-                              <InputGroup>
-                                <InputGroupAddon>≥</InputGroupAddon>
-                                <InputText
-                                  :id="`cc-ver-${item.globalIndex}`"
-                                  v-model="item.config.version"
-                                  placeholder="1.10.20"
-                                />
-                              </InputGroup>
-                            </HorizontalField>
+                      <span class="pxe-config__tile" :style="{ '--pxe-chip': protoColor(item.config.core) }"><PxGlyph name="client" :size="16" /></span>
+                      <span class="pxe-config__title">{{ clientConfigLabel(item.globalIndex) }}</span>
+                      <span v-if="item.config.version" class="pxe-chip pxe-chip--plain" dir="ltr">≥ {{ item.config.version }}</span>
+                      <span v-if="isBuiltin && clientCoreOverridden(item.config.core)" class="pxe-chip" style="--pxe-chip: #ff9f0a">{{ t('proxy.fieldOverride') }}</span>
+                      <PxGlyph name="down" :size="16" class="pxe-config__chev" />
+                    </button>
+                    <div class="pxe-config__body" @transitionend.self="onConfigBodyTransitionEnd(String(item.globalIndex), $event)">
+                      <div class="pxe-config__inner">
+                        <div v-if="expandedClientPanel === String(item.globalIndex) || closingConfigs.has(String(item.globalIndex))" class="pxe-config__content">
+                          <div class="pxe-rows" :class="{ 'builtin-locked': clientLocked }">
+                            <PxField :label="t('proxy.core')" :input-id="`cc-core-${item.globalIndex}`">
+                              <Select :id="`cc-core-${item.globalIndex}`" v-model="item.config.core" :options="clientCoreOptions" :option-label="coreName" class="w-full" @update:model-value="onClientCoreChange(item.globalIndex, $event)">
+                              <template #value="{ value, placeholder }">
+                                <span v-if="value" class="pxe-core-opt"><span class="pxe-core-opt__dot" :style="{ background: protoColor(value) }" aria-hidden="true" />{{ coreName(value) }}</span>
+                                <span v-else>{{ placeholder }}</span>
+                              </template>
+                              <template #option="{ option }">
+                                <span class="pxe-core-opt"><span class="pxe-core-opt__dot" :style="{ background: protoColor(option) }" aria-hidden="true" />{{ coreName(option) }}</span>
+                              </template>
+                              </Select>
+                            </PxField>
+                            <PxField :label="t('proxy.version')" :input-id="`cc-ver-${item.globalIndex}`">
+                              <InputText :id="`cc-ver-${item.globalIndex}`" v-model="item.config.version" class="w-full" dir="ltr" placeholder="1.10.20" />
+                            </PxField>
                           </div>
-                          <HorizontalField :label="outboundsTemplateLabel(item.config.core)">
+                          <PxField :label="outboundsTemplateLabel(item.config.core)" stacked>
                             <TemplatedEditor
                               :ref="(el) => setSublinkEditorRef(sublinkEditorKey(item.globalIndex, 'outbound'), el)"
                               v-model="item.config.outbounds_template!"
@@ -474,58 +415,54 @@
                               @reset="setFieldOverride(clientFieldKey(item.config.core), false)"
                               @preview="onClientPreview(item.globalIndex, item.config.core, $event)"
                             />
-                          </HorizontalField>
-                          <Button
+                          </PxField>
+                          <div
                             v-if="canEditClientStructure && !item.config.is_builtin && (form.client_config!.core_configs?.length ?? 0) > 1"
-                            icon="pi pi-trash"
-                            :label="t('common.delete')"
-                            text
-                            severity="danger"
-                            @click="removeCore(item.globalIndex)"
-                          />
+                            class="pxe-config__foot"
+                          >
+                            <button type="button" class="pxe-pill-btn pxe-pill-btn--danger" @click="removeCore(item.globalIndex)">
+                              <PxGlyph name="trash" :size="14" />
+                              <span>{{ t('common.delete') }}</span>
+                            </button>
+                          </div>
                         </div>
-                      </AccordionContent>
-                    </AccordionPanel>
-                  </Accordion>
-                  <Button
-                    v-if="canEditClientStructure"
-                    icon="pi pi-plus"
-                    :label="t('proxy.addClientConfig')"
-                    class="mt-3"
-                    size="small"
-                    text
-                    @click="addClientConfigForCore(core)"
-                  />
-                </TabPanel>
-              </TabPanels>
-            </Tabs>
-            <Message v-else severity="info" :closable="false">
-              {{ t('proxy.noClientConfigs') }}
-            </Message>
-          </TabPanel>
-        </TabPanels>
-      </Tabs>
-    </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <button v-if="canEditClientStructure" type="button" class="pxe-add" @click="addClientConfigForCore(activeClientCoreTab)">
+                  <PxGlyph name="plus" :size="15" />
+                  <span>{{ t('proxy.addClientConfig') }}</span>
+                </button>
+              </div>
+              <p v-else class="pxe-auto pxe-empty">{{ t('proxy.noClientConfigs') }}</p>
+            </PxSection>
+          </div>
+        </Transition>
+      </div>
 
-    <TemplateSidePanel
-      v-if="showTemplatePanel"
-      :core="templatePanelCore"
-      :category="templatePanelCategory"
-      :template-text="templatePanelText"
-      :explicit-slugs="templatePanelSlugs"
-      :section-label="templatePanelSectionLabel"
-      :allow-create="templatePanelAllowCreate"
-      :read-only="templatePanelReadOnly"
-      @insert="onInsertTemplate"
-      @cloned="onTemplateCloned"
-    />
+      <TemplateSidePanel
+        v-if="showTemplatePanel"
+        class="pxe-side"
+        :core="templatePanelCore"
+        :category="templatePanelCategory"
+        :template-text="templatePanelText"
+        :explicit-slugs="templatePanelSlugs"
+        :section-label="templatePanelSectionLabel"
+        :allow-create="templatePanelAllowCreate"
+        :read-only="templatePanelReadOnly"
+        @insert="onInsertTemplate"
+        @cloned="onTemplateCloned"
+      />
+    </div>
   </div>
+  </template>
 
   <BundleExportDialog v-model:visible="exportDialogVisible" @confirm="runExport" />
   <GenerateExampleDialog
-    v-if="props.id"
+    v-if="recordId"
     v-model:visible="exampleDialogVisible"
-    :proxy-id="Number(props.id)"
+    :proxy-id="Number(recordId)"
     :meta="meta"
   />
   <TemplatePreviewDialog
@@ -548,7 +485,15 @@
         option-label="label"
         option-value="value"
         class="w-full"
-      />
+      >
+        <template #value="{ value, placeholder }">
+          <span v-if="value" class="pxe-core-opt"><span class="pxe-core-opt__dot" :style="{ background: protoColor(value) }" aria-hidden="true" />{{ coreName(value) }}</span>
+          <span v-else>{{ placeholder }}</span>
+        </template>
+        <template #option="{ option }">
+          <span class="pxe-core-opt"><span class="pxe-core-opt__dot" :style="{ background: protoColor(option.value) }" aria-hidden="true" />{{ option.label }}</span>
+        </template>
+      </Select>
     </HorizontalField>
     <!-- In the content, stuck to the bottom (as in the user form), not the dialog's footer -->
     <div class="dialog-actions flex flex-wrap items-center justify-end gap-2">
@@ -556,38 +501,33 @@
       <Button :label="t('common.add')" icon="pi pi-plus" @click="confirmAddClient" />
     </div>
   </Dialog>
-  <ParentEnableDialog />
+  <!-- in the sheet the list behind already has it (one prompt for the app: two would open together) -->
+  <ParentEnableDialog v-if="!embedded" />
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { useDiscardConfirm } from '@/shared/composables/useDiscardConfirm'
+import EditorLoadFailed from '@/shared/components/EditorLoadFailed.vue'
+import PxSection from '../components/PxSection.vue'
+import PxField from '../components/PxField.vue'
+import PxGlyph from '../components/PxGlyph.vue'
+import { modeGlyph, useProxyLabels } from '../proxy-labels'
+import { categoryColor, protoColor } from '@/shared/utils/proto-color'
+import { proxyDetail, proxyMeta } from '../proxy-cache'
 import { coreName, protocolName } from '@/shared/utils/protocols'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useToast } from 'primevue/usetoast'
 import ParentEnableDialog from '@/features/custom-proxy/components/ParentEnableDialog.vue'
 import { blockedParentEnables, isBlockedByParent, isEffectivelyEnabled, useParentEnablePrompt } from '@/features/custom-proxy/parent-enable'
-import Tabs from 'primevue/tabs'
-import TabList from 'primevue/tablist'
-import Tab from 'primevue/tab'
-import TabPanels from 'primevue/tabpanels'
-import TabPanel from 'primevue/tabpanel'
-import Accordion from 'primevue/accordion'
-import AccordionPanel from 'primevue/accordionpanel'
-import AccordionHeader from 'primevue/accordionheader'
-import AccordionContent from 'primevue/accordioncontent'
 import Dialog from 'primevue/dialog'
-import Panel from 'primevue/panel'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import Select from 'primevue/select'
 import MultiSelect from 'primevue/multiselect'
-import Checkbox from 'primevue/checkbox'
-import Message from 'primevue/message'
 import ToggleSwitch from 'primevue/toggleswitch'
-import InputGroup from 'primevue/inputgroup'
-import InputGroupAddon from 'primevue/inputgroupaddon'
 import SysBadge from '@/shared/components/SysBadge.vue'
 import HorizontalField from '@/shared/components/HorizontalField.vue'
 import TemplatedEditor from '@/shared/components/TemplatedEditor.vue'
@@ -619,7 +559,28 @@ import {
 } from '@/core/api/generated'
 import { apiErrorMessage } from '@/core/api/client'
 
-const props = defineProps<{ id?: string }>()
+/**
+ * A proxy's editor: its own page (`/custom-proxies/<id>`), or `embedded` in the sheet over the Proxies list
+ * (ProxyEditorSheet: no page header, no route changes; it asks the sheet to show another proxy with `open`).
+ */
+const props = withDefaults(
+  defineProps<{
+    /** A proxy's id, or undefined / "new" for a new one. */
+    id?: string
+    embedded?: boolean
+    /** False while the sheet still glides in: the heavy form waits (a placeholder stands in). */
+    editorReady?: boolean
+  }>(),
+  { id: undefined, embedded: false, editorReady: true },
+)
+const emit = defineEmits<{
+  /** Show another proxy here (replace: instead of the current one in the history). */
+  open: [id: number, replace: boolean]
+  /** A proxy was created, changed or duplicated (the list behind should reload). */
+  changed: []
+}>()
+/** The proxy's id as a string, undefined for a new one ("new" in the sheet's URL). */
+const recordId = computed(() => (props.id && props.id !== 'new' ? props.id : undefined))
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -627,7 +588,7 @@ const toast = useToast()
 const { promptParentEnable } = useParentEnablePrompt()
 const enableSwitchEpoch = ref(0)
 
-const isNew = computed(() => route.name === 'custom-proxy-new' || !props.id)
+const isNew = computed(() => (!props.embedded && route.name === 'custom-proxy-new') || !recordId.value)
 const isBuiltin = computed(() => Boolean(form.is_builtin) && !isNew.value)
 const isCommonProxy = computed(() => Boolean(form.is_common_proxy) && !isNew.value && showCommonProxy.value)
 const isCustomizedBuiltin = computed(
@@ -1243,19 +1204,20 @@ function formatVersionLabel(version?: string | null): string {
 function clientCoreTitle(index: number) {
   const cc = clientCoreAt(index)
   const core = cc.core ?? ''
-  return `${core}${formatVersionLabel(cc.version)}`
+  return `${coreName(core)}${formatVersionLabel(cc.version)}`
 }
 
 function clientConfigLabel(index: number) {
   const cc = clientCoreAt(index)
   const ver = cc.version?.trim()
-  if (ver) return `${cc.core} ≥ ${ver.replace(/^v/i, '')}`
+  // the core by its name (SubLink, XRay, SingBox, Hiddify Core, Clash), not its key
+  if (ver) return `${coreName(cc.core)} ≥ ${ver.replace(/^v/i, '')}`
   const sameCore = clientConfigsForCore(cc.core)
   if (sameCore.length > 1) {
     const pos = sameCore.findIndex((item) => item.globalIndex === index) + 1
-    return `${cc.core} #${pos}`
+    return `${coreName(cc.core)} #${pos}`
   }
-  return cc.core || t('proxy.clientConfigDefault')
+  return coreName(cc.core) || t('proxy.clientConfigDefault')
 }
 
 function defaultVersionForCore(core: string): string {
@@ -1377,7 +1339,7 @@ const templatePanelSlugs = computed(() => {
 })
 
 const templatePanelSectionLabel = computed(() => {
-  if (activeTab.value === '1') return form.server_config?.core ?? ''
+  if (activeTab.value === '1') return coreName(form.server_config?.core ?? '')
   return clientCoreTitle(activeClientIndex.value)
 })
 
@@ -1614,7 +1576,7 @@ async function runExport(excludeBuiltin: boolean) {
   try {
     const bundle = await customProxiesApi.exportBundle({
       ...form,
-      id: props.id ? Number(props.id) : undefined,
+      id: recordId.value ? Number(recordId.value) : undefined,
       exclude_builtin_templates: excludeBuiltin,
     })
     const name = (form.slug || form.name || 'custom-proxy').replace(/[^a-z0-9_-]+/gi, '-')
@@ -1625,6 +1587,8 @@ async function runExport(excludeBuiltin: boolean) {
 }
 
 async function runImport() {
+  // the file's content replaces this form's: unsaved changes here would be lost, so ask first
+  if (dirty.value && !(await discardConfirm(t('proxy.discardMessage')))) return
   const file = await pickFile()
   if (!file) return
   try {
@@ -1677,46 +1641,248 @@ function removeCore(idx: number) {
   }
 }
 
+/* --- the redesigned layout: the hero card, the tabs control, the direction a tab change slides --- */
+const { transportName, tlsShort } = useProxyLabels()
+const heroColor = computed(() => (form.mode === 'no_inbound' ? '#8e8e93' : protoColor(form.proto || form.mode || '')))
+const editorTabs = computed(() => [
+  { value: '0', label: t('proxy.tabGeneral'), icon: 'tag' },
+  ...(isNoInbound.value ? [] : [{ value: '1', label: t('proxy.tabServer'), icon: 'server' }]),
+  { value: '2', label: t('proxy.tabClient'), icon: 'client' },
+])
+const tabsEl = ref<HTMLElement | null>(null)
+const tabThumb = ref({ x: 0, w: 0 })
+function placeTabThumb() {
+  const el = tabsEl.value?.querySelector<HTMLElement>('.pxe-tabs__opt.is-active')
+  if (el) tabThumb.value = { x: el.offsetLeft, w: el.offsetWidth }
+}
+const tabThumbStyle = computed(() => ({ width: `${tabThumb.value.w}px`, transform: `translateX(${tabThumb.value.x}px)`, opacity: tabThumb.value.w ? 1 : 0 }))
+let tabsObserver: ResizeObserver | undefined
+watch(tabsEl, (el) => {
+  tabsObserver?.disconnect()
+  if (!el) return
+  tabsObserver = new ResizeObserver(() => placeTabThumb())
+  tabsObserver.observe(el)
+  void nextTick(placeTabThumb)
+})
+/*
+ * A client config's card opens and closes smoothly: its height goes from what it is to what it will be (measured),
+ * then back to "auto". When it closes, its content stays until the card has folded, so the fold is seen.
+ */
+const closingConfigs = ref(new Set<string>())
+/** A card folding shut whose "closed" state is applied once the fold is over (that state change re-renders the side
+ * panel: done before the fold, it held the fold back a few hundred milliseconds) */
+const pendingClose = ref<string | null>(null)
+const configBody = (key: string) => document.querySelector<HTMLElement>(`.pxe-config[data-config="${key}"] .pxe-config__body`)
+function foldShut(key: string, el: HTMLElement) {
+  el.style.height = `${el.getBoundingClientRect().height}px`
+  closingConfigs.value = new Set([...closingConfigs.value, key])
+  void el.offsetHeight
+  el.style.height = '0px'
+  settleAfterFold(key)
+}
+/** The fold's end, should its transitionend not come: one timer per card, a newer fold of it replaces the older one
+ * (an older timer fired mid-fold and cut it short) */
+const foldTimers = new Map<string, number>()
+function settleAfterFold(key: string) {
+  window.clearTimeout(foldTimers.get(key))
+  foldTimers.set(
+    key,
+    window.setTimeout(() => {
+      foldTimers.delete(key)
+      onConfigBodyTransitionEnd(key)
+    }, 600),
+  )
+}
+async function toggleClientConfig(key: string) {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const open = expandedClientPanel.value
+  const openEl = open ? configBody(open) : null
+  if (reduce) {
+    onClientAccordionChange(open === key ? null : key)
+    return
+  }
+  if (open === key) {
+    // a tap on the open card: it folds first, then it is closed
+    if (pendingClose.value === key) return
+    if (openEl) {
+      pendingClose.value = key
+      foldShut(key, openEl)
+    } else onClientAccordionChange(null)
+    return
+  }
+  // another card: the open one folds while the new one opens from 0 to its content's height
+  pendingClose.value = null
+  if (open && openEl) foldShut(open, openEl)
+  onClientAccordionChange(key)
+  await nextTick()
+  const el = configBody(key)
+  if (el) {
+    el.style.height = '0px'
+    void el.offsetHeight
+    el.style.height = `${el.scrollHeight}px`
+    settleAfterFold(key)
+  }
+}
+function onConfigBodyTransitionEnd(key: string, event?: TransitionEvent) {
+  if (event && event.propertyName !== 'height') return
+  const el = configBody(key)
+  if (pendingClose.value === key) {
+    // the fold of the open card is over: now it is closed
+    pendingClose.value = null
+    onClientAccordionChange(null)
+  }
+  if (expandedClientPanel.value === key) {
+    // opened: back to its own height (the content can grow, e.g. the code editor)
+    if (el) el.style.height = ''
+    return
+  }
+  if (el) el.style.height = ''
+  if (!closingConfigs.value.has(key)) return
+  const next = new Set(closingConfigs.value)
+  next.delete(key)
+  closingConfigs.value = next
+}
+
+/** A tab further right slides in from the right (from the left in RTL), one further left from the left */
+const tabDir = ref<'fwd' | 'back'>('fwd')
+watch(activeTab, (now, before) => {
+  tabDir.value = Number(now) >= Number(before) ? 'fwd' : 'back'
+  void nextTick(placeTabThumb)
+})
+watch(() => editorTabs.value.length, () => nextTick(placeTabThumb))
+
+/* --- loading state and unsaved changes --- */
+const loaded = ref(false)
+/** The proxy could not be loaded (deleted, no network): a notice with Try Again instead of the placeholder. */
+const loadFailed = ref(false)
+const duplicating = ref(false)
+const discardConfirm = useDiscardConfirm()
+/**
+ * Unsaved changes: on at the first change (closing right after a key still asks); the exact comparison with the state
+ * as last loaded or saved (the form holds whole config templates) runs a moment after the typing stops, and turns it
+ * off again when the change was undone.
+ */
+let snapshot = ''
+const savedState = () => JSON.stringify(form)
+const dirty = ref(false)
+let dirtyTimer = 0
+function checkDirty() {
+  window.clearTimeout(dirtyTimer)
+  dirty.value = loaded.value && savedState() !== snapshot
+}
+watch(
+  form,
+  () => {
+    if (!loaded.value) return
+    dirty.value = true
+    window.clearTimeout(dirtyTimer)
+    dirtyTimer = window.setTimeout(checkDirty, 250)
+  },
+  { deep: true },
+)
+/** The form as it is now is the saved state (after the watchers that fill in defaults have run). */
+async function markClean() {
+  await nextTick()
+  await nextTick()
+  snapshot = savedState()
+  checkDirty()
+}
+/*
+ * A field shown for the first time can normalize its value (a select, a tab built lazily): that is not the user's
+ * change. While nothing was changed yet, the state after the form (or a tab) is built is the saved state too.
+ */
+async function settleIfClean() {
+  if (!loaded.value) return
+  // what the user changed before this stays unsaved
+  checkDirty()
+  if (dirty.value) return
+  await markClean()
+}
+watch(
+  () => loaded.value && props.editorReady,
+  (shown) => {
+    if (shown) void settleIfClean()
+  },
+)
+/** Set by a first save: the next load (the new id) refreshes the form in place, no placeholder, editors kept */
+let quietReload = false
+let loadSeq = 0
+
+/** A proxy from the server into the form, with the defaults the form needs filled in (older or partial records) */
+function applyLoaded(data: CustomProxy) {
+  Object.assign(form, data)
+  form.server_config = { ...defaultForm().server_config, ...data.server_config }
+  if (!form.server_config.inbound_tcp_ports?.length && data.server_config?.inbound_port) {
+    form.server_config.inbound_tcp_ports = [data.server_config.inbound_port]
+  }
+  if (!form.server_config.inbound_udp_ports?.length && form.server_config.inbound_tcp_ports?.length) {
+    form.server_config.inbound_udp_ports = [...form.server_config.inbound_tcp_ports]
+  }
+  if (!form.server_config.tcp_udp) {
+    form.server_config.tcp_udp = 'both'
+  }
+  if (showXhttpDownloadSettings.value) {
+    if (!form.server_config.download_tcp_udp) {
+      form.server_config.download_tcp_udp = 'tcp'
+    }
+  }
+  if (!form.categories) form.categories = []
+  if (!form.transport) {
+    form.transport = (inferTransportFromCategories(form.categories) || 'tcp') as ProxyTransport
+  }
+  if (!form.tls_layer && showTlsLayer.value) {
+    form.tls_layer = defaultTlsLayerForProxy()
+  }
+  form.client_config = {
+    core_configs: data.client_config?.core_configs?.length
+      ? data.client_config.core_configs
+      : [defaultSublinkCore()],
+  }
+  if (form.custom_path === '/random_auto') {
+    form.custom_path = generateCustomPath()
+  }
+}
+
 async function load() {
+  const seq = ++loadSeq
+  // the code editor focused for "insert template" goes with the form being reloaded
+  activeInsertTarget.value = null
+  if (quietReload && loaded.value) {
+    quietReload = false
+    try {
+      const data = await proxyDetail(Number(recordId.value))
+      if (seq !== loadSeq) return
+      // the same fill-in as a full load (else the saved state differs from what a later open shows)
+      applyLoaded(data)
+      ensureClientCores()
+      ensureXhttpDownloadDefaults()
+      await markClean()
+    } catch {
+      // the saved proxy is already in the form; a failed refresh changes nothing
+    }
+    return
+  }
+  quietReload = false
+  loaded.value = false
+  loadFailed.value = false
+  validation.value = null
+  if (props.embedded) {
+    // another proxy in the same sheet: nothing of the previous one stays (fields the empty form does not have too)
+    const empty = defaultForm()
+    for (const key of Object.keys(form)) if (!(key in empty)) delete (form as Record<string, unknown>)[key]
+    Object.assign(form, empty)
+  }
   try {
-    meta.value = await customProxiesApi.meta()
-    if (!isNew.value && props.id) {
-      const data = await customProxiesApi.get(Number(props.id))
-      Object.assign(form, data)
-      form.server_config = { ...defaultForm().server_config, ...data.server_config }
-      if (!form.server_config.inbound_tcp_ports?.length && data.server_config?.inbound_port) {
-        form.server_config.inbound_tcp_ports = [data.server_config.inbound_port]
-      }
-      if (!form.server_config.inbound_udp_ports?.length && form.server_config.inbound_tcp_ports?.length) {
-        form.server_config.inbound_udp_ports = [...form.server_config.inbound_tcp_ports]
-      }
-      if (!form.server_config.tcp_udp) {
-        form.server_config.tcp_udp = 'both'
-      }
-      if (showXhttpDownloadSettings.value) {
-        if (!form.server_config.download_tcp_udp) {
-          form.server_config.download_tcp_udp = 'tcp'
-        }
-      }
-      if (!form.categories) form.categories = []
-      if (!form.transport) {
-        form.transport = (inferTransportFromCategories(form.categories) || 'tcp') as ProxyTransport
-      }
-      if (!form.tls_layer && showTlsLayer.value) {
-        form.tls_layer = defaultTlsLayerForProxy()
-      }
-      form.client_config = {
-        core_configs: data.client_config?.core_configs?.length
-          ? data.client_config.core_configs
-          : [defaultSublinkCore()],
-      }
+    // the lists (cached a few minutes) and the proxy (prefetched when its row was touched), together
+    const [metaRes, fetched] = await Promise.all([proxyMeta(), !isNew.value && recordId.value ? proxyDetail(Number(recordId.value)) : Promise.resolve(null)])
+    if (seq !== loadSeq) return
+    meta.value = metaRes
+    if (fetched) {
+      applyLoaded(fetched)
       ensureClientCores()
       syncActiveClientCoreTab()
       if (clientCoreTabs.value.length) {
         focusClientConfig(0)
-      }
-      if (form.custom_path === '/random_auto') {
-        form.custom_path = generateCustomPath()
       }
       ensureXhttpDownloadDefaults()
     } else {
@@ -1728,14 +1894,18 @@ async function load() {
       }
     }
   } catch {
-    toast.add({ severity: 'error', summary: t('common.loadFailed'), life: 5000 })
+    if (seq === loadSeq) loadFailed.value = true
+    return
   }
+  if (seq !== loadSeq) return
+  await markClean()
+  loaded.value = true
 }
 
 async function runValidate() {
-  const payload = { ...form, id: props.id ? Number(props.id) : undefined }
-  validation.value = props.id
-    ? await customProxiesApi.validateById(Number(props.id), payload)
+  const payload = { ...form, id: recordId.value ? Number(recordId.value) : undefined }
+  validation.value = recordId.value
+    ? await customProxiesApi.validateById(Number(recordId.value), payload)
     : await customProxiesApi.validate(payload)
   if (validation.value && !validation.value.ok) {
     toast.add({
@@ -1785,8 +1955,8 @@ async function runProxyPreview(
   try {
     previewResult.value = await customProxiesApi.preview({
       ...params,
-      proxy: { ...form, id: props.id ? Number(props.id) : undefined },
-      proxy_id: props.id ? Number(props.id) : undefined,
+      proxy: { ...form, id: recordId.value ? Number(recordId.value) : undefined },
+      proxy_id: recordId.value ? Number(recordId.value) : undefined,
       side,
       core,
       template,
@@ -1893,36 +2063,59 @@ function buildBuiltinPatch(): Partial<CustomProxy> {
 }
 
 async function duplicateBuiltin() {
-  if (!props.id) return
+  if (!recordId.value || duplicating.value) return
+  // the copy is made of the saved proxy: unsaved changes here would be lost, so ask first
+  if (dirty.value && !(await discardConfirm(t('proxy.discardMessage')))) return
+  duplicating.value = true
   let copy
   try {
-    copy = await customProxiesApi.duplicate(Number(props.id))
+    copy = await customProxiesApi.duplicate(Number(recordId.value))
   } catch (err) {
     toast.add({ severity: 'error', summary: t('common.saveFailed'), detail: apiErrorMessage(err), life: 6000 })
     return
+  } finally {
+    duplicating.value = false
   }
   toast.add({ severity: 'success', summary: t('common.duplicate'), life: 3000 })
-  await router.push({ name: 'custom-proxy-edit', params: { id: String(copy.id) } })
+  emit('changed')
+  if (props.embedded) emit('open', Number(copy.id), false)
+  else await router.push({ name: 'custom-proxy-edit', params: { id: String(copy.id) } })
 }
 
 async function save() {
+  if (saving.value || !loaded.value) return
   // The name is the label of every link of this proxy: a nameless one makes a link that says nothing
   if (!isBuiltin.value && !form.name?.trim()) {
     toast.add({ severity: 'warn', summary: t('proxy.nameRequired'), life: 5000 })
     return
   }
+  // busy from the first moment (the check included): a second Save or Ctrl+S waits
+  saving.value = true
+  try {
+    await saveNow()
+  } finally {
+    saving.value = false
+  }
+}
+async function saveNow() {
   // A tag-only override does not touch the rendered body.
   const needsBodyValidation =
     !isBuiltin.value
     || Object.entries(form.builtin_overrides ?? {}).some(([key, on]) => on && key !== 'name')
   if (needsBodyValidation) {
     ensureClientCores()
-    await runValidate()
+    try {
+      await runValidate()
+    } catch (err) {
+      // the check itself failed: no result to show (an older one would read as this one's)
+      validation.value = null
+      toast.add({ severity: 'error', summary: t('common.validationFailed'), detail: apiErrorMessage(err), life: 6000 })
+      return
+    }
     if (validation.value && !validation.value.ok) {
       return
     }
   }
-  saving.value = true
   try {
     const payload = isBuiltin.value ? buildBuiltinPatch() : { ...form }
     if (isBlockedByParent(form)) {
@@ -1931,17 +2124,22 @@ async function save() {
     if (isNew.value) {
       const created = await customProxiesApi.create(payload as CustomProxy)
       toast.add({ severity: 'success', summary: t('common.saved'), life: 3000 })
-      await router.replace({ name: 'custom-proxy-edit', params: { id: created.id } })
+      await markClean()
+      emit('changed')
+      // the new id reloads the form: in place (the same proxy, now saved)
+      quietReload = true
+      if (props.embedded) emit('open', Number(created.id), true)
+      else await router.replace({ name: 'custom-proxy-edit', params: { id: created.id } })
     } else {
-      const updated = await customProxiesApi.update(Number(props.id), payload)
+      const updated = await customProxiesApi.update(Number(recordId.value), payload)
       Object.assign(form, updated)
+      await markClean()
       toast.add({ severity: 'success', summary: t('common.saved'), life: 3000 })
+      emit('changed')
     }
   } catch (err) {
     // e.g. a custom path or port already used by another proxy (HTTP 400)
     toast.add({ severity: 'error', summary: t('common.saveFailed'), detail: apiErrorMessage(err), life: 6000 })
-  } finally {
-    saving.value = false
   }
 }
 
@@ -2009,6 +2207,8 @@ watch(clientCoreTabs, () => {
 })
 
 watch(activeClientCoreTab, (core) => {
+  activeInsertTarget.value = null
+  void settleIfClean()
   if (!core || !expandedClientPanel.value) return
   const idx = Number(expandedClientPanel.value)
   if (Number.isNaN(idx)) return
@@ -2025,6 +2225,11 @@ watch(isNoInbound, (noInbound) => {
 })
 
 watch(activeTab, (tab) => {
+  // the tabs are lazy: the code editor that was focused is gone with its tab; a template picked now goes to the
+  // shown tab's own fields (onInsertTemplate's fallback) until an editor there is focused
+  activeInsertTarget.value = null
+  // a tab built now may normalize its fields: not the user's change
+  void settleIfClean()
   if (tab === '2') {
     syncActiveClientCoreTab()
     if (expandedClientPanel.value == null && clientCoreTabs.value.length) {
@@ -2041,12 +2246,541 @@ watch(
   { immediate: true },
 )
 
+defineExpose({
+  form,
+  isNew,
+  isBuiltin,
+  isCommonProxy,
+  isCustomizedBuiltin,
+  loaded,
+  saving,
+  duplicating,
+  dirty,
+  recordId,
+  canImport: computed(() => !structureLocked.value || Boolean(form.server_override || form.client_override)),
+  save,
+  duplicate: duplicateBuiltin,
+  runValidate: () => runValidate().catch((err) => toast.add({ severity: 'error', summary: t('common.validationFailed'), detail: apiErrorMessage(err), life: 6000 })),
+  runImport,
+  openExport: () => (exportDialogVisible.value = true),
+  openExample: () => (exampleDialogVisible.value = true),
+})
+
 onMounted(() => {
   ensureClientCores()
+})
+onBeforeUnmount(() => {
+  window.clearTimeout(dirtyTimer)
+  for (const timer of foldTimers.values()) window.clearTimeout(timer)
+  tabsObserver?.disconnect()
 })
 </script>
 
 <style scoped>
+/* ====================== the redesigned editor (iOS Settings style) ====================== */
+.pxe {
+  --pxe-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+/* the hero card */
+.pxe-hero {
+  --pxe-accent: var(--p-primary-color);
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 1rem 1.05rem;
+  border-radius: 20px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--pxe-accent) 16%, transparent), transparent 60%),
+    var(--p-content-background);
+  border: 1px solid color-mix(in srgb, var(--p-content-border-color) 70%, transparent);
+  box-shadow: 0 6px 22px -14px color-mix(in srgb, var(--pxe-accent) 70%, transparent);
+  animation: pxe-rise 0.4s var(--pxe-ease) both;
+}
+.pxe-hero__tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3.1rem;
+  height: 3.1rem;
+  border-radius: 14px;
+  color: #fff;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--pxe-accent) 75%, #fff), var(--pxe-accent) 72%);
+  box-shadow:
+    inset 0 0.5px 0 rgb(255 255 255 / 35%),
+    0 6px 14px -6px color-mix(in srgb, var(--pxe-accent) 75%, transparent);
+}
+.pxe-hero__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.pxe-hero__name {
+  font-size: 1.12rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--p-text-color);
+  overflow-wrap: anywhere;
+}
+.pxe-hero__slug {
+  align-self: flex-start;
+  max-width: 100%;
+  font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.76rem;
+  color: var(--p-text-muted-color);
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+}
+.pxe-hero__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.2rem;
+}
+.pxe-hero__switch {
+  flex: none;
+  align-self: center;
+}
+.pxe-chip {
+  --pxe-chip: var(--p-primary-color);
+  display: inline-flex;
+  align-items: center;
+  height: 1.35rem;
+  padding-inline: 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--pxe-chip) 82%, var(--p-text-color));
+  background: color-mix(in srgb, var(--pxe-chip) 14%, transparent);
+}
+.pxe-chip--plain {
+  --pxe-chip: var(--p-text-muted-color);
+}
+
+/* the notes under it */
+.pxe-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 14px;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--p-primary-color) 75%, var(--p-text-color));
+  background: color-mix(in srgb, var(--p-primary-color) 9%, transparent);
+}
+.pxe-note > span {
+  flex: 1;
+  min-width: 12rem;
+}
+.pxe-note--warn {
+  color: color-mix(in srgb, #ff9f0a 60%, var(--p-text-color));
+  background: color-mix(in srgb, #ff9f0a 12%, transparent);
+}
+.pxe-note__btn {
+  height: 2rem;
+  padding-inline: 0.85rem;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #fff;
+  background: #ff9f0a;
+  cursor: pointer;
+}
+
+/* the tabs: an iOS segmented control */
+.pxe-tabs {
+  position: relative;
+  display: flex;
+  padding: 3px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--p-text-color) 7%, transparent);
+}
+.pxe-tabs__thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  border-radius: 10px;
+  background: var(--p-content-background);
+  box-shadow:
+    0 3px 8px rgb(0 0 0 / 12%),
+    0 0 0 0.5px rgb(0 0 0 / 4%);
+  transition:
+    transform 0.4s cubic-bezier(0.3, 1.25, 0.45, 1),
+    width 0.4s cubic-bezier(0.3, 1.25, 0.45, 1),
+    opacity 0.2s ease;
+}
+.pxe-tabs__opt {
+  position: relative;
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  height: 2.3rem;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--p-text-muted-color);
+  background: transparent;
+  cursor: pointer;
+  transition: color 0.25s ease;
+}
+.pxe-tabs__opt.is-active {
+  color: var(--p-text-color);
+}
+.pxe-tabs__opt:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: -2px;
+}
+
+/* the panels and the side panel */
+.pxe-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+@container (min-width: 1000px) {
+  .pxe-layout {
+    grid-template-columns: minmax(0, 1fr) 19rem;
+  }
+}
+.pxe-main {
+  min-width: 0;
+  overflow-x: clip;
+}
+.pxe-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.pxe-rows {
+  display: contents;
+}
+.pxe-rows.builtin-locked {
+  display: block;
+}
+.pxe-inline {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.pxe-icon-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: 12px;
+  color: var(--p-primary-color);
+  background: color-mix(in srgb, var(--p-primary-color) 10%, transparent);
+  cursor: pointer;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.pxe-icon-btn:active {
+  transform: rotate(-90deg) scale(0.92);
+}
+.pxe-auto {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--p-text-muted-color);
+}
+.pxe-empty {
+  padding: 1rem;
+}
+.pxe-editor {
+  padding: 0.75rem;
+}
+
+/* pill buttons (add a client, delete a config) */
+.pxe-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 1.9rem;
+  padding-inline: 0.7rem 0.8rem;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--p-primary-color);
+  background: color-mix(in srgb, var(--p-primary-color) 10%, transparent);
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.pxe-pill-btn:active {
+  transform: scale(0.95);
+}
+.pxe-pill-btn--danger {
+  color: #ff3b30;
+  background: color-mix(in srgb, #ff3b30 10%, transparent);
+}
+
+/* the client cores and their configs */
+.pxe-clients {
+  display: flex;
+  flex-direction: column;
+}
+.pxe-cores {
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.75rem 0.8rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--p-content-border-color) 65%, transparent);
+}
+.pxe-cores::-webkit-scrollbar {
+  display: none;
+}
+.pxe-core {
+  --pxe-chip: var(--p-primary-color);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2rem;
+  padding-inline: 0.7rem;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--p-text-color);
+  background: color-mix(in srgb, var(--p-text-color) 6%, transparent);
+  cursor: pointer;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
+}
+.pxe-core__dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--pxe-chip);
+}
+.pxe-core__count {
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+.pxe-core.is-active {
+  color: color-mix(in srgb, var(--pxe-chip) 85%, var(--p-text-color));
+  background: color-mix(in srgb, var(--pxe-chip) 15%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pxe-chip) 35%, transparent);
+}
+.pxe-configs {
+  display: flex;
+  flex-direction: column;
+}
+.pxe-config + .pxe-config {
+  border-top: 1px solid color-mix(in srgb, var(--p-content-border-color) 65%, transparent);
+}
+.pxe-config__head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.8rem 0.95rem;
+  border: 0;
+  font: inherit;
+  text-align: start;
+  color: var(--p-text-color);
+  background: transparent;
+  cursor: pointer;
+}
+.pxe-config__head:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: -3px;
+}
+.pxe-config__tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 9px;
+  color: #fff;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--pxe-chip) 75%, #fff), var(--pxe-chip) 72%);
+}
+.pxe-config__title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pxe-config__chev {
+  flex: none;
+  color: var(--p-text-muted-color);
+  transition: transform 0.35s var(--pxe-ease);
+}
+.pxe-config.is-open .pxe-config__chev {
+  transform: rotate(180deg);
+}
+/* opens and closes smoothly: its height animates (toggleClientConfig measures it) */
+.pxe-config__body {
+  height: 0;
+  overflow: hidden;
+  transition: height 0.38s var(--pxe-ease);
+}
+.pxe-config.is-open .pxe-config__body {
+  height: auto;
+}
+.pxe-config__content {
+  border-top: 1px solid color-mix(in srgb, var(--p-content-border-color) 65%, transparent);
+  animation: pxe-fade 0.3s ease both;
+}
+.pxe-config__foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 0.95rem 0.85rem;
+}
+.pxe-add {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.8rem 0.95rem;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--p-content-border-color) 65%, transparent);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--p-primary-color);
+  background: transparent;
+  cursor: pointer;
+}
+
+/* a core in a select (its list and the chosen one): its colour dot before its name */
+.pxe-core-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.pxe-core-opt__dot {
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+}
+
+/* the on / off switches: green, like the lists */
+.pxe-switch {
+  --p-toggleswitch-checked-background: #34c759;
+  --p-toggleswitch-checked-hover-background: #2fb551;
+  --p-toggleswitch-checked-border-color: #34c759;
+  --p-toggleswitch-checked-hover-border-color: #2fb551;
+  --p-toggleswitch-handle-checked-background: #fff;
+  --p-toggleswitch-handle-checked-hover-background: #fff;
+}
+
+/* a tab change: the new tab slides in from where it sits (mirrored in RTL) */
+.pxe-tab-fwd-enter-active,
+.pxe-tab-back-enter-active,
+.pxe-tab-fwd-leave-active,
+.pxe-tab-back-leave-active {
+  transition:
+    opacity 0.22s ease,
+    transform 0.3s var(--pxe-ease);
+}
+.pxe-tab-fwd-enter-from,
+.pxe-tab-back-leave-to {
+  opacity: 0;
+  transform: translateX(calc(24px * var(--layout-dir-sign, 1)));
+}
+.pxe-tab-fwd-leave-to,
+.pxe-tab-back-enter-from {
+  opacity: 0;
+  transform: translateX(calc(-24px * var(--layout-dir-sign, 1)));
+}
+@keyframes pxe-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+}
+@keyframes pxe-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pxe-hero,
+  .pxe-config__content {
+    animation: none;
+  }
+  .pxe-tabs__thumb,
+  .pxe-config__body,
+  .pxe-config__chev,
+  .pxe-tab-fwd-enter-active,
+  .pxe-tab-back-enter-active,
+  .pxe-tab-fwd-leave-active,
+  .pxe-tab-back-leave-active {
+    transition: none;
+  }
+}
+
+/* the placeholder while the proxy loads (or the sheet glides in): tabs and a card of fields */
+.pxe-skel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.pxe-skel__tabs,
+.pxe-skel__row {
+  display: block;
+  border-radius: 10px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--p-text-color) 6%, transparent) 25%,
+    color-mix(in srgb, var(--p-text-color) 11%, transparent) 50%,
+    color-mix(in srgb, var(--p-text-color) 6%, transparent) 75%
+  );
+  background-size: 300% 100%;
+  animation: pxe-shimmer 1.4s ease-in-out infinite;
+}
+.pxe-skel__tabs {
+  width: 60%;
+  height: 2.4rem;
+}
+.pxe-skel__card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.1rem;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--p-content-border-color) 70%, transparent);
+}
+.pxe-skel__row {
+  height: 2.3rem;
+}
+@keyframes pxe-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pxe-skel__tabs,
+  .pxe-skel__row {
+    animation: none;
+  }
+}
 .builtin-locked {
   opacity: 0.72;
   pointer-events: none;

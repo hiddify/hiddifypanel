@@ -1,412 +1,260 @@
 <template>
-  <PageHeader :title="t('proxy.listTitle')" />
-  <section class="qf" :aria-label="t('proxy.quick.label')">
-    <button
-      type="button"
-      class="qf-pill qf-pill--modified"
-      :class="{ 'qf-pill--on': filterModified }"
-      :aria-pressed="filterModified"
-      v-tooltip.bottom="t('proxy.quick.modifiedHint')"
-      @click="filterModified = !filterModified"
-    >
-      <i class="pi pi-pencil" />
-      <b>{{ modifiedCount }}</b>
-      <span>{{ t('proxy.quick.modified') }}</span>
-    </button>
+  <div class="px-head">
+    <PageHeader :title="t('proxy.listTitle')" :subtitle="t('proxy.subtitle')" />
+    <div class="px-head__actions">
+      <button
+        type="button"
+        class="px-round px-round--plain"
+        :aria-label="t('proxy.actionsMenu')"
+        :title="t('proxy.actionsMenu')"
+        aria-haspopup="menu"
+        @click="actionsMenu?.toggle($event)"
+      >
+        <PxGlyph name="more" :size="20" />
+      </button>
+      <Menu ref="actionsMenu" :model="actionItems" popup />
+      <RouterLink v-slot="{ href }" :to="{ name: 'custom-proxy-new' }" custom>
+        <a :href="href" class="px-new" @click="onLinkClick($event, 'new')">
+          <PxGlyph name="plus" :size="18" />
+          <span>{{ t('proxy.new') }}</span>
+        </a>
+      </RouterLink>
+    </div>
+  </div>
 
-    <MultiSelect
-      v-for="g in quickGroups"
-      :key="g.key"
-      :model-value="quick[g.key] ?? []"
-      :options="groupOptions(g)"
-      option-label="label"
-      option-value="value"
-      :show-toggle-all="false"
-      :max-selected-labels="0"
-      :placeholder="g.title"
-      :aria-label="g.title"
-      class="qf-select"
-      :class="{ 'qf-select--on': quick[g.key]?.length }"
-      @update:model-value="(v: string[]) => (quick = { ...quick, [g.key]: v })"
-    >
-      <template v-if="quick[g.key]?.length" #value="{ value }">
-        <span class="qf-value">
-          <i :class="g.icon" />
-          <span v-if="value.length === 1">{{ g.options.find((o) => o.value === value[0])?.label }}</span>
-          <template v-else><span>{{ g.title }}</span><b>{{ value.length }}</b></template>
-        </span>
-      </template>
-      <template #option="{ option }">
-        <span class="qf-option">
-          <span class="proto-dot" :style="{ background: option.color }" />
-          <span class="qf-option__label">{{ option.label }}</span>
-          <small>{{ option.count }}</small>
-        </span>
-      </template>
-    </MultiSelect>
+  <div class="px-page">
+    <!-- search, on / off / changed, and the filter menus: a frosted bar that stays under the topbar -->
+    <div class="px-bar">
+      <div class="px-bar__row">
+        <label class="px-search">
+          <PxGlyph name="search" :size="17" class="px-search__icon" />
+          <input
+            v-model="filterSearch"
+            type="search"
+            class="px-search__input"
+            :placeholder="t('proxy.searchPlaceholder')"
+            :autofocus="finePointer"
+            enterkeyhint="search"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <Transition name="px-fade">
+            <button v-if="filterSearch" type="button" class="px-search__clear" :aria-label="t('proxy.clearSearch')" @click="filterSearch = ''">
+              <PxGlyph name="close" :size="12" />
+            </button>
+          </Transition>
+        </label>
+        <button
+          type="button"
+          class="px-round"
+          :class="{ 'is-spinning': loading }"
+          :aria-label="t('proxy.refresh')"
+          :title="t('proxy.refresh')"
+          @click="load()"
+        >
+          <PxGlyph name="refresh" :size="18" />
+        </button>
+      </div>
 
-    <TreeSelect
-      v-model="domainModeSelection"
-      :options="domainModeTree"
-      selection-mode="checkbox"
-      display="comma"
-      filter
-      filter-mode="lenient"
-      :placeholder="t('proxy.domainModes')"
-      :aria-label="t('proxy.domainModes')"
-      class="qf-select"
-      :class="{ 'qf-select--on': selectedDomainModes.length }"
-    >
-      <template #option="{ node }">
-        <span class="proto-option"><span class="proto-dot" :style="{ background: categoryColor(String(node.key).replace(/^group:/, '')) }" />{{ node.label }}</span>
-      </template>
-    </TreeSelect>
-
-  </section>
-  <ListFilterStatus :shown="filteredProxies.length" :total="proxies.length" :active="anyFilterActive" @reset="resetAllFilters" />
-  <Panel>
-    <DataTable
-      :value="filteredProxies"
-      :loading="loading"
-      striped-rows
-      :row-class="(p: CustomProxy) => (isEffectivelyEnabled(p) ? '' : 'proxy-row--off')"
-      paginator
-      :rows="10"
-      data-key="id"
-      v-model:first="first"
-      v-model:sort-field="sortField"
-      v-model:sort-order="sortOrder"
-    >
-      <template #empty>
-        <ListNoMatch v-if="anyFilterActive" @reset="resetAllFilters" />
-        <span v-else-if="!loading">{{ t('common.none') }}</span>
-      </template>
-      <template #header>
-        <div class="flex justify-between items-center flex-wrap gap-3">
-          <IconField class="min-w-56 flex-1 max-w-xl">
-            <InputIcon class="pi pi-search" />
-            <InputText
-              v-model="filterSearch"
-              :placeholder="t('proxy.searchAll')"
-              class="w-full"
-            />
-          </IconField>
-          <div class="flex flex-wrap gap-2">
-            <Button icon="pi pi-refresh" severity="secondary" :aria-label="t('common.search')" @click="load" />
-            <Button
-              icon="pi pi-file-export"
-              :label="t('proxy.generateBundle')"
-              severity="secondary"
-              @click="bundleDialogVisible = true"
-            />
-            <Button
-              icon="pi pi-replay"
-              :label="t('proxy.resetAll')"
-              severity="secondary"
-              outlined
-              :loading="resetting"
-              @click="confirmResetAll"
-            />
-            <Button icon="pi pi-plus" :label="t('proxy.new')" as="a" :href="newProxyHref" @click.exact.prevent="openNew" />
-          </div>
+      <!-- state: an iOS segmented control with a sliding thumb -->
+      <div v-edge-fade class="px-seg-scroll">
+        <div ref="segEl" class="px-seg" role="radiogroup" :aria-label="t('common.enabled')">
+          <span class="px-seg__thumb" :style="thumbStyle" aria-hidden="true" />
+          <button
+            v-for="seg in stateSegments"
+            :key="seg.id"
+            type="button"
+            role="radio"
+            class="px-seg__opt"
+            :class="{ 'is-active': seg.active }"
+            :aria-checked="seg.active"
+            :data-seg="seg.id"
+            @click="setState(seg.id)"
+          >
+            <PxGlyph v-if="seg.id === 'modified'" name="edited" :size="13" class="px-seg__icon" />
+            <span class="px-seg__label">{{ seg.label }}</span>
+            <span class="px-seg__count">{{ seg.count }}</span>
+          </button>
         </div>
-      </template>
+      </div>
 
-      <Column field="enable" sortable class="w-44 shrink-0">
-        <template #header>
-          <div class="flex items-center gap-1">
-            <span>{{ t('common.enabled') }}</span>
-            <Button
-              icon="pi pi-filter"
-              text
-              rounded
-              size="small"
-              :severity="filterEnabled !== null ? 'primary' : 'secondary'"
-              :aria-label="t('common.filter')"
-              @click="(e: Event) => enabledPopover.toggle(e)"
-            />
-          </div>
-        </template>
-        <template #body="{ data }">
-          <div class="list-actions-cell">
-            <ToggleSwitch
-              :key="`${data.id}-${enableSwitchEpoch}`"
-              :model-value="isEffectivelyEnabled(data)"
-              @update:model-value="(v: boolean) => toggleEnable(data, v)"
-            />
-            <Button
-              as="a"
-              :href="editProxyHref(data.id)"
-              icon="pi pi-pencil"
-              text
-              rounded
-              @click.exact.prevent="openEdit(data.id)"
-            />
-            <Button icon="pi pi-copy" text rounded @click="duplicate(data.id)" />
-            <Button
-              v-if="!data.is_builtin"
-              icon="pi pi-trash"
-              text
-              rounded
-              severity="danger"
-              @click="confirmDelete(data)"
-            />
-            <Tag v-if="showsCommonProxy(data)" icon="pi pi-asterisk" v-tooltip="t('proxy.commonProxyBadge')" severity="info" />
-            <SysBadge v-if="data.is_builtin" :customized="Boolean(data.server_override || data.client_override)" icon-only class="inline-flex" />
-          </div>
-        </template>
-      </Column>
-      <Column field="name" sortable>
-        <template #header>
-          <div class="flex items-center gap-1">
-            <span>{{ t('proxy.name') }}</span>
-            <Button
-              icon="pi pi-search"
-              text
-              rounded
-              size="small"
-              :severity="filterName ? 'primary' : 'secondary'"
-              :aria-label="t('common.search')"
-              @click="(e: Event) => namePopover.toggle(e)"
-            />
-          </div>
-        </template>
-        <template #body="{ data }">
-          <a
-            class="proxy-name-link"
-            :href="editProxyHref(data.id)"
-            @click.exact.prevent="openEdit(data.id)"
-          >{{ data.name }}</a>
-        </template>
-      </Column>
-      <Column field="proto" sortable>
-        <template #header>
-          <div class="flex items-center gap-1">
-            <span>{{ t('proxy.protocol') }}</span>
-            <Button
-              icon="pi pi-filter"
-              text
-              rounded
-              size="small"
-              :severity="filterProto ? 'primary' : 'secondary'"
-              :aria-label="t('common.filter')"
-              @click="(e: Event) => protoPopover.toggle(e)"
-            />
-          </div>
-        </template>
-        <template #body="{ data }">
-          <Tag v-if="data.proto && !isNoInbound(data)" :value="protoLabel(data.proto)" :style="protoTagStyle(data.proto)" class="proto-tag" />
-          <span v-else>—</span>
-        </template>
-      </Column>
-      <Column field="mode" sortable>
-        <template #header>
-          <div class="flex items-center gap-1">
-            <span>{{ t('proxy.mode') }}</span>
-            <Button
-              icon="pi pi-filter"
-              text
-              rounded
-              size="small"
-              :severity="filterMode ? 'primary' : 'secondary'"
-              :aria-label="t('common.filter')"
-              @click="(e: Event) => modePopover.toggle(e)"
-            />
-          </div>
-        </template>
-        <template #body="{ data }">
-          {{ modeLabel(data.mode ?? data.protocol) }}
-        </template>
-      </Column>
-      <Column field="categories">
-        <template #header>
-          <div class="flex items-center gap-1">
-            <span>{{ t('proxy.categories') }}</span>
-            <Button
-              icon="pi pi-filter"
-              text
-              rounded
-              size="small"
-              :severity="filterCategories.length ? 'primary' : 'secondary'"
-              :aria-label="t('common.filter')"
-              @click="(e: Event) => categoriesPopover.toggle(e)"
-            />
-          </div>
-        </template>
-        <template #body="{ data }">
-          <div v-if="(data.categories || []).length" class="chip-summary-cell">
-            <template v-if="isCategoriesExpanded(data.id)">
-              <Tag
-                v-for="category in data.categories || []"
-                :key="category"
-                :value="categoryLabel(category)"
-                :style="categoryTagStyle(category)"
-                class="me-1 mb-1 category-tag"
-              />
-              <Button
-                link
-                class="p-0 chip-summary-toggle"
-                :label="t('common.collapse', 'less')"
-                @click="toggleCategories(data.id)"
-              />
-            </template>
-            <template v-else>
-              <Tag
-                v-for="category in visibleCategories(data.categories || [])"
-                :key="category"
-                :value="categoryLabel(category)"
-                :style="categoryTagStyle(category)"
-                class="me-1 mb-1 category-tag"
-              />
-              <Button
-                v-if="(data.categories || []).length > 2"
-                link
-                class="p-0 chip-summary-toggle"
-                label="…"
-                @click="toggleCategories(data.id)"
-              />
-            </template>
-          </div>
-          <span v-else>—</span>
-        </template>
-      </Column>
-      <Column field="server_core" sortable>
-        <template #header>
-          <div class="flex items-center gap-1">
-            <span>{{ t('proxy.serverCore') }}</span>
-            <Button
-              icon="pi pi-filter"
-              text
-              rounded
-              size="small"
-              :severity="filterCore ? 'primary' : 'secondary'"
-              :aria-label="t('common.filter')"
-              @click="(e: Event) => corePopover.toggle(e)"
-            />
-          </div>
-        </template>
-        <template #body="{ data }">
-          <Tag v-if="data.server_core" :value="coreName(data.server_core)" :style="protoTagStyle(data.server_core)" />
-          <span v-else>—</span>
-        </template>
-      </Column>
-      <Column field="tls_layer" sortable>
-        <template #header>
-          <span>{{ t('proxy.tlsLayer') }}</span>
-        </template>
-        <template #body="{ data }">
-          <!-- Upload and download on different TLS layers: each with its arrow -->
-          <span v-if="tlsLayerSplit(data)" class="tls-split">
-            <span v-tooltip.top="t('dashboard.upload')"><i class="pi pi-upload" />{{ tlsLayerShort(data.tls_layer) }}</span>
-            <span v-tooltip.top="t('dashboard.download')"><i class="pi pi-download" />{{ tlsLayerShort(data.download_tls_layer) }}</span>
-          </span>
-          <span v-else>{{ tlsLayerDisplay(data) }}</span>
-        </template>
-      </Column>
-      <Column field="domain_modes">
-        <template #header>
-          <span>{{ t('proxy.domainModes') }}</span>
-        </template>
-        <template #body="{ data }">
-          <div v-if="(data.domain_modes || []).length" class="domain-modes-cell">
-            <template v-if="isDomainModesExpanded(data.id)">
-              <Tag
-                v-for="mode in data.domain_modes || []"
-                :key="mode"
-                :value="t(`proxy.domainModeLabels.${mode}`, mode)"
-                class="me-1 mb-1"
-                severity="secondary"
-              />
-              <Button
-                link
-                class="p-0 domain-modes-toggle"
-                :label="t('common.collapse', 'less')"
-                @click="toggleDomainModes(data.id)"
-              />
-            </template>
-            <template v-else>
-              <span class="domain-modes-summary">{{ domainModesSummary(data.domain_modes || []) }}</span>
-              <Button
-                v-if="domainModesNeedsExpand(data.domain_modes || [])"
-                link
-                class="p-0 domain-modes-toggle"
-                label="…"
-                @click="toggleDomainModes(data.id)"
-              />
-            </template>
-          </div>
-          <span v-else>—</span>
-        </template>
-      </Column>
-      <!-- the Users page's pager: the bar, the page numbers, Previous / Next and the rows per page -->
-      <template #paginatorcontainer="p">
-        <TablePager :first="p.page * p.rows" :rows="p.rows" :total-records="p.totalRecords ?? 0" :options="[10, 25, 50]" @page="p.changePageCallback" @rows="p.rowChangeCallback" />
-      </template>
-    </DataTable>
-  </Panel>
+      <!-- the filters: pills that open an iOS-style menu; a picked one shows what it is filtered by -->
+      <div v-edge-fade class="px-pills">
+        <button
+          v-for="pill in pills"
+          :key="pill.key"
+          type="button"
+          class="px-pill"
+          :class="{ 'is-active': pill.picked.length }"
+          :aria-haspopup="'menu'"
+          :aria-expanded="openPill === pill.key"
+          @click="togglePill(pill.key, $event)"
+        >
+          <span v-if="pill.picked.length === 1 && pill.color" class="px-pill__dot" :style="{ background: pill.color }" aria-hidden="true" />
+          <span class="px-pill__label">{{ pill.label }}</span>
+          <span v-if="pill.picked.length > 1" class="px-pill__count">{{ pill.picked.length }}</span>
+          <PxGlyph name="down" :size="13" class="px-pill__down" />
+        </button>
+      </div>
+    </div>
 
-  <!-- One click on a filter icon: the list is already open (or the text box is focused) -->
-  <Popover ref="categoriesPopover" @show="focusFirstInput(categoriesPopover)">
-    <div class="filter-pop">
-      <label class="filter-pop__title">{{ t('proxy.categories') }}</label>
-      <Listbox v-model="filterCategories" :options="categoryChoices" option-label="label" option-value="value" multiple filter :filter-placeholder="t('common.search')" list-style="max-height: 16rem" class="w-full">
-        <template #option="{ option }">
-          <span class="proto-option"><span class="proto-dot" :style="{ background: categoryColor(option.value) }" />{{ option.label }}</span>
-        </template>
-      </Listbox>
-      <Button v-if="filterCategories.length" :label="t('tags.clear')" icon="pi pi-times" text size="small" severity="secondary" @click="filterCategories = []" />
+    <ListFilterStatus :shown="filteredProxies.length" :total="proxies.length" :active="anyFilterActive" @reset="resetAllFilters" />
+
+    <div v-if="loadFailed" class="px-notice" role="alert">
+      <span>{{ t('common.loadFailed') }}</span>
+      <button type="button" class="px-notice__btn" :disabled="loading" @click="load()">{{ t('common.retry') }}</button>
     </div>
-  </Popover>
-  <Popover ref="namePopover" @show="focusFirstInput(namePopover)">
-    <div class="filter-pop">
-      <label class="filter-pop__title">{{ t('proxy.name') }}</label>
-      <IconField>
-        <InputIcon class="pi pi-search" />
-        <InputText v-model="filterName" :placeholder="t('common.search')" class="w-full" @keydown.enter="namePopover.hide()" />
-      </IconField>
+
+    <!-- first load: placeholder rows in the shape of the list -->
+    <div v-if="loading && !proxies.length" class="px-card" aria-busy="true">
+      <div v-for="n in 6" :key="n" class="px-skel-row">
+        <span class="px-skel px-skel--tile" />
+        <span class="px-skel-lines">
+          <span class="px-skel px-skel--title" />
+          <span class="px-skel px-skel--slug" />
+        </span>
+      </div>
     </div>
-  </Popover>
-  <Popover ref="protoPopover" @show="focusFirstInput(protoPopover)">
-    <div class="filter-pop">
-      <label class="filter-pop__title">{{ t('proxy.protocol') }}</label>
-      <Listbox v-model="filterProto" :options="protoOptions" option-label="label" option-value="value" filter :filter-placeholder="t('common.search')" list-style="max-height: 16rem" class="w-full" @change="protoPopover.hide()">
-        <template #option="{ option }">
-          <span class="proto-option"><span class="proto-dot" :style="{ background: protoColor(option.value) }" />{{ option.label }}</span>
-        </template>
-      </Listbox>
+
+    <div v-else-if="sections.length" class="px-sections">
+      <section v-for="section in sections" :key="section.mode" class="px-section" :style="{ '--px-side': section.color }">
+        <header class="px-section__head">
+          <span class="px-section__tile"><PxGlyph :name="section.glyph" :size="17" /></span>
+          <div class="px-section__titles">
+            <h3 class="px-section__title">{{ section.label }}</h3>
+            <p v-if="section.hint" class="px-section__hint">{{ section.hint }}</p>
+          </div>
+          <span class="px-section__count">{{ section.rows.length }}</span>
+        </header>
+        <ul class="px-card">
+          <li
+            v-for="row in section.rows"
+            :key="row.id ?? row.slug"
+            class="px-row"
+            :class="{ 'is-off': !isEffectivelyEnabled(row) }"
+            :style="{ '--px-accent': rowColor(row) }"
+          >
+            <RouterLink v-slot="{ href }" :to="{ name: 'custom-proxy-edit', params: { id: row.id } }" custom>
+              <a
+                :href="href"
+                class="px-row__main"
+                @click="onLinkClick($event, row.id)"
+                @pointerdown="$event.pointerType === 'mouse' && prefetchProxy(row.id)"
+              >
+                <span class="px-tile"><PxGlyph :name="rowGlyph(row)" :size="19" /></span>
+                <span class="px-row__text">
+                  <span class="px-row__title">{{ row.name || row.slug }}</span>
+                  <span class="px-row__line" dir="ltr">
+                    <template v-for="(part, i) in rowLine(row)" :key="i">
+                      <span v-if="i" class="px-row__sep" aria-hidden="true">·</span>
+                      <span v-if="part.up" class="px-row__updown"><PxGlyph name="export" :size="11" />{{ part.text }}</span>
+                      <span v-else-if="part.down" class="px-row__updown px-row__updown--down"><PxGlyph name="export" :size="11" />{{ part.text }}</span>
+                      <span v-else>{{ part.text }}</span>
+                    </template>
+                  </span>
+                  <span class="px-row__tags">
+                    <span v-if="row.proto && !isNoInbound(row)" class="px-tag" :style="{ '--px-tag': protoColor(row.proto) }">{{ protocolName(row.proto) }}</span>
+                    <span v-for="mode in domainModeTags(row)" :key="mode" class="px-tag px-tag--plain">{{ mode }}</span>
+                    <span v-if="showsCommonProxy(row)" class="px-badge px-badge--common" :title="t('proxy.commonProxyBadge')">
+                      <PxGlyph name="common" :size="12" />
+                    </span>
+                    <span v-if="isModified(row)" class="px-badge px-badge--edited" :title="t('proxy.quick.modifiedHint')">
+                      <PxGlyph name="edited" :size="12" />
+                    </span>
+                    <SysBadge v-if="row.is_builtin" :customized="isModified(row)" icon-only class="px-sys" />
+                  </span>
+                </span>
+                <PxGlyph name="chevron" :size="16" class="px-row__chev" />
+              </a>
+            </RouterLink>
+            <div class="px-row__actions">
+              <label class="px-switch" :title="isEffectivelyEnabled(row) ? t('common.enabled') : t('common.disabled')">
+                <input
+                  :key="`${row.id}-${enableSwitchEpoch}`"
+                  type="checkbox"
+                  role="switch"
+                  :checked="isEffectivelyEnabled(row)"
+                  :aria-disabled="busy.has(row.id ?? -1) || undefined"
+                  :aria-label="t('proxy.enableLabel', { name: row.name })"
+                  @click="busy.has(row.id ?? -1) && $event.preventDefault()"
+                  @change="toggleEnable(row, ($event.target as HTMLInputElement).checked)"
+                />
+                <span class="px-switch__track" aria-hidden="true"><span class="px-switch__knob" /></span>
+              </label>
+              <button
+                type="button"
+                class="px-act"
+                :disabled="busy.has(row.id ?? -1)"
+                :aria-label="`${t('common.duplicate')}: ${row.name}`"
+                :title="t('common.duplicate')"
+                @click="duplicate(row)"
+              >
+                <PxGlyph name="duplicate" :size="17" />
+              </button>
+              <button
+                v-if="!row.is_builtin"
+                type="button"
+                class="px-act px-act--danger"
+                :disabled="busy.has(row.id ?? -1)"
+                :aria-label="`${t('common.delete')}: ${row.name}`"
+                :title="t('common.delete')"
+                @click="confirmDelete(row)"
+              >
+                <PxGlyph name="trash" :size="17" />
+              </button>
+            </div>
+            <!-- phones: the row's chevron at its far end, after the switch and buttons; a tap on it opens the proxy -->
+            <span class="px-row__chev-end" aria-hidden="true" @click="row.id && openSheet(row.id)">
+              <PxGlyph name="chevron" :size="15" />
+            </span>
+          </li>
+        </ul>
+      </section>
     </div>
-  </Popover>
-  <Popover ref="modePopover" @show="focusFirstInput(modePopover)">
-    <div class="filter-pop">
-      <label class="filter-pop__title">{{ t('proxy.mode') }}</label>
-      <Listbox v-model="filterMode" :options="modeOptions" option-label="label" option-value="value" filter :filter-placeholder="t('common.search')" list-style="max-height: 16rem" class="w-full" @change="modePopover.hide()">
-        <template #option="{ option }">
-          <span class="proto-option"><span class="proto-dot" :style="{ background: modeColor(option.value) }" />{{ option.label }}</span>
+
+    <ListNoMatch v-else-if="!loading && anyFilterActive" @reset="resetAllFilters" />
+    <p v-else-if="!loading && !loadFailed" class="px-empty">{{ t('common.none') }}</p>
+  </div>
+
+  <!-- the menu of the filter pill that was tapped (iOS pull-down menu: a check beside each picked option) -->
+  <Popover ref="pillPopover" class="px-menu-pop" @hide="openPill = null">
+    <div v-if="activePill" class="px-menu" role="menu" :aria-label="activePill.title">
+      <p class="px-menu__title">{{ activePill.title }}</p>
+      <div class="px-menu__list">
+        <template v-for="opt in activePill.options" :key="opt.value">
+          <p v-if="opt.header" class="px-menu__header">{{ opt.label }}</p>
+          <button
+            v-else
+            type="button"
+            role="menuitemcheckbox"
+            class="px-menu__item"
+            :class="{ 'is-picked': activePill.picked.includes(opt.value), 'is-child': opt.child }"
+            :aria-checked="activePill.picked.includes(opt.value)"
+            @click="pickOption(activePill.key, opt.value)"
+          >
+            <span class="px-menu__check"><PxGlyph v-if="activePill.picked.includes(opt.value)" name="check" :size="15" /></span>
+            <span v-if="opt.color" class="px-menu__dot" :style="{ background: opt.color }" aria-hidden="true" />
+            <span class="px-menu__label">{{ opt.label }}</span>
+            <span class="px-menu__count">{{ opt.count }}</span>
+          </button>
         </template>
-      </Listbox>
-    </div>
-  </Popover>
-  <Popover ref="corePopover" @show="focusFirstInput(corePopover)">
-    <div class="filter-pop">
-      <label class="filter-pop__title">{{ t('proxy.serverCore') }}</label>
-      <Listbox v-model="filterCore" :options="coreOptions" :option-label="coreName" class="w-full" @change="corePopover.hide()">
-        <template #option="{ option }">
-          <span class="proto-option"><span class="proto-dot" :style="{ background: protoColor(option) }" />{{ coreName(option) }}</span>
-        </template>
-      </Listbox>
-    </div>
-  </Popover>
-  <Popover ref="enabledPopover">
-    <div class="filter-pop">
-      <label class="filter-pop__title">{{ t('common.enabled') }}</label>
-      <Listbox v-model="filterEnabled" :options="enabledOptions" option-label="label" option-value="value" class="w-full" @change="enabledPopover.hide()">
-        <template #option="{ option }">
-          <span class="proto-option"><span class="proto-dot" :style="{ background: option.color }" />{{ option.label }}</span>
-        </template>
-      </Listbox>
+      </div>
+      <button v-if="activePill.picked.length" type="button" class="px-menu__clear" @click="clearPill(activePill.key)">
+        {{ t('tags.clear') }}
+      </button>
     </div>
   </Popover>
 
+  <ProxyEditorSheet
+    v-if="sheetShownId"
+    ref="sheetRef"
+    :id="sheetShownId"
+    :open="sheetOpen"
+    @close="closeSheet"
+    @closed="onSheetClosed"
+    @open="onSheetOpenOther"
+    @changed="sheetChanged = true"
+  />
   <GenerateBundleDialog v-model:visible="bundleDialogVisible" :meta="meta" />
   <ParentEnableDialog />
 </template>
@@ -415,140 +263,119 @@
 import { apiErrorMessage } from '@/core/api/client'
 defineOptions({ name: 'CustomProxyListView' })
 
-import { computed, onActivated, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, reactive, ref, watch, type Directive } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDangerConfirm } from '@/shared/composables/useDangerConfirm'
 import { useToast } from 'primevue/usetoast'
-import Panel from 'primevue/panel'
-import DataTable from 'primevue/datatable'
-import TablePager from '@/shared/components/TablePager.vue'
-import Column from 'primevue/column'
-import Button from 'primevue/button'
-import ToggleSwitch from 'primevue/toggleswitch'
-import Tag from 'primevue/tag'
-import Listbox from 'primevue/listbox'
-import InputText from 'primevue/inputtext'
-import IconField from 'primevue/iconfield'
-import InputIcon from 'primevue/inputicon'
+import Menu from 'primevue/menu'
 import Popover from 'primevue/popover'
-import MultiSelect from 'primevue/multiselect'
-import TreeSelect from 'primevue/treeselect'
-import type { TreeNode } from 'primevue/treenode'
 import ListFilterStatus from '@/shared/components/ListFilterStatus.vue'
 import ListNoMatch from '@/shared/components/ListNoMatch.vue'
 import PageHeader from '@/shared/components/PageHeader.vue'
-import { categoryName, coreName, protocolName } from '@/shared/utils/protocols'
-import { useHashState, triStateCodec, optionalNumberCodec, type HashCodec } from '@/shared/composables/useHashState'
-import { focusFirstInput } from '@/shared/utils/popover-focus'
-import { categoryColor, categoryTagStyle, protoColor, protoTagStyle } from '@/shared/utils/proto-color'
 import SysBadge from '@/shared/components/SysBadge.vue'
+import { categoryName, coreName, protocolName } from '@/shared/utils/protocols'
+import { useHashState, triStateCodec, type HashCodec } from '@/shared/composables/useHashState'
+import { useEditorSheetRoute } from '@/shared/composables/useEditorSheetRoute'
+import { categoryColor, protoColor } from '@/shared/utils/proto-color'
 import GenerateBundleDialog from '@/features/custom-proxy/components/GenerateBundleDialog.vue'
-import { customProxiesApi, type CustomProxy, type CustomProxyMeta } from '@/core/api/generated'
 import ParentEnableDialog from '@/features/custom-proxy/components/ParentEnableDialog.vue'
+import ProxyEditorSheet from '@/features/custom-proxy/components/ProxyEditorSheet.vue'
+import PxGlyph from '@/features/custom-proxy/components/PxGlyph.vue'
+import { modeGlyph, useProxyLabels } from '@/features/custom-proxy/proxy-labels'
+import { forgetProxy, prefetchProxy, proxyMeta } from '@/features/custom-proxy/proxy-cache'
+import { customProxiesApi, type CustomProxy, type CustomProxyMeta } from '@/core/api/generated'
 import { isEffectivelyEnabled, blockedParentEnables, isBlockedByParent, parentEnableConflict, useParentEnablePrompt } from '@/features/custom-proxy/parent-enable'
 
-const { t } = useI18n()
-const router = useRouter()
+/*
+ * A row that scrolls sideways on a phone (the state segments, the filter pills): the edge with more behind it fades,
+ * so a pill cut by the card's edge reads as "more this way", not as something spilling out.
+ */
+type FadeEl = HTMLElement & { _fade?: { update: () => void; ro: ResizeObserver } }
+const vEdgeFade: Directive<FadeEl> = {
+  mounted(el) {
+    const update = () => {
+      const max = el.scrollWidth - el.clientWidth
+      const rtl = getComputedStyle(el).direction === 'rtl'
+      const fromLeft = rtl ? el.scrollLeft + max : el.scrollLeft
+      el.toggleAttribute('data-more-left', max > 1 && fromLeft > 1)
+      el.toggleAttribute('data-more-right', max > 1 && max - fromLeft > 1)
+    }
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    for (const child of el.children) ro.observe(child)
+    el.addEventListener('scroll', update, { passive: true })
+    el._fade = { update, ro }
+    update()
+  },
+  updated(el) {
+    el._fade?.update()
+  },
+  unmounted(el) {
+    el._fade?.ro.disconnect()
+    if (el._fade) el.removeEventListener('scroll', el._fade.update)
+  },
+}
+
+const { t, te } = useI18n()
+const { transportName, tlsShort } = useProxyLabels()
 const dangerConfirm = useDangerConfirm()
 const toast = useToast()
 const { promptParentEnable } = useParentEnablePrompt()
+/** Bumped when a switch must jump back to the saved state (a refused or failed change). */
 const enableSwitchEpoch = ref(0)
 
-const newProxyHref = computed(() => router.resolve({ name: 'custom-proxy-new' }).href)
-
-function editProxyHref(id: number | undefined) {
-  if (id == null) return '#'
-  return router.resolve({ name: 'custom-proxy-edit', params: { id: String(id) } }).href
-}
-
-function openNew() {
-  void router.push({ name: 'custom-proxy-new' })
-}
-
-function openEdit(id: number | undefined) {
-  if (id == null) return
-  void router.push({ name: 'custom-proxy-edit', params: { id: String(id) } })
-}
-
-const expandedDomainModeIds = ref<Set<number>>(new Set())
-const expandedCategoryIds = ref<Set<number>>(new Set())
-
-function domainModeFamilies(modes: string[]): string[] {
-  const families: string[] = []
-  const seen = new Set<string>()
-  for (const mode of modes) {
-    const family = String(mode).split('-')[0] || String(mode)
-    if (!seen.has(family)) {
-      seen.add(family)
-      families.push(family)
-    }
-  }
-  return families
-}
-
-/** The families in their own spelling (Direct, Relay, CDN), as the tags and the filter show them */
-function domainModesSummary(modes: string[]): string {
-  return domainModeFamilies(modes)
-    .map((family) => t(`proxy.domainModeLabels.${family}`, family))
-    .join(', ')
-}
-
-function domainModesNeedsExpand(modes: string[]): boolean {
-  if (modes.length <= 1) return false
-  return modes.some((mode) => String(mode).includes('-')) || modes.length > domainModeFamilies(modes).length
-}
-
-function isDomainModesExpanded(id: number | undefined): boolean {
-  return id != null && expandedDomainModeIds.value.has(id)
-}
-
-function toggleDomainModes(id: number | undefined) {
-  if (id == null) return
-  const next = new Set(expandedDomainModeIds.value)
-  if (next.has(id)) next.delete(id)
-  else next.add(id)
-  expandedDomainModeIds.value = next
-}
-
-function visibleCategories(categories: string[]): string[] {
-  return categories.slice(0, 2)
-}
-
-function isCategoriesExpanded(id: number | undefined): boolean {
-  return id != null && expandedCategoryIds.value.has(id)
-}
-
-function toggleCategories(id: number | undefined) {
-  if (id == null) return
-  const next = new Set(expandedCategoryIds.value)
-  if (next.has(id)) next.delete(id)
-  else next.add(id)
-  expandedCategoryIds.value = next
-}
+/** The search box takes the keyboard at once, but not on a phone (it would pop the keyboard up). */
+const finePointer = window.matchMedia('(pointer: fine)').matches
 
 const proxies = ref<CustomProxy[]>([])
 const meta = ref<CustomProxyMeta | null>(null)
 const bundleDialogVisible = ref(false)
 const loading = ref(false)
-const modeOptions = ref<{ label: string; value: string }[]>([])
-const protoOptions = ref<{ label: string; value: string }[]>([])
-const coreOptions = ref<string[]>([])
+const loadFailed = ref(false)
+const resetting = ref(false)
 
-const filterCategories = ref<string[]>([])
-const categoryOptions = ref<string[]>([])
-/** A built-in category shows its name ("down:tls_h1" → "Down:TLS_H1"); a tag an admin typed, as written */
-const categoryLabel = categoryName
-const categoryChoices = computed(() => categoryOptions.value.map((value) => ({ value, label: categoryLabel(value) })))
-
+/* ---------- filters ---------- */
 const filterSearch = ref('')
+/** On / off (null: both), as before (the `on` link field) */
+const filterEnabled = ref<boolean | null>(null)
+/** Built-ins changed from the catalog only */
+const filterModified = ref(false)
+/** The filter menus: OR inside a menu, AND between them (`qf` in links, as before) */
+const quick = ref<Record<string, string[]>>({})
+/** Domain modes: leaf modes (direct-valid, relay, cdn…) */
+const domainModes = ref<string[]>([])
+const filterCategories = ref<string[]>([])
+/* filters of the old table's column headers: still read from old links (and cleared by Reset), no control of their own */
 const filterName = ref('')
 const filterProto = ref<string | null>(null)
 const filterMode = ref<string | null>(null)
 const filterCore = ref<string | null>(null)
-const filterEnabled = ref<boolean | null>(null)
 
-/* Quick filters: OR inside a group, AND between groups. */
+function rowProto(row: CustomProxy) {
+  return row.proto ?? (row as { protocol?: string }).protocol
+}
+function rowMode(row: CustomProxy) {
+  return row.mode ?? (row as { protocol?: string }).protocol
+}
+function isNoInbound(row: CustomProxy) {
+  return row.mode === 'no_inbound'
+}
+
+/** A built-in proxy whose catalog defaults the admin changed. */
+function isModified(row: CustomProxy): boolean {
+  return Boolean(row.is_builtin) && (Boolean(row.server_override) || Boolean(row.client_override) || Object.values(row.builtin_overrides ?? {}).some(Boolean))
+}
+
+const COMMON_PROXY_CORES = new Set(['hiddify-core', 'xray'])
+function showsCommonProxy(row: CustomProxy) {
+  return Boolean(row.is_common_proxy) && (isNoInbound(row) || COMMON_PROXY_CORES.has(row.server_core ?? ''))
+}
+
+function modeLabel(mode: string | undefined) {
+  if (!mode) return '—'
+  return t(`proxy.modeLabels.${mode}`, mode)
+}
+
 interface QuickOption {
   value: string
   label: string
@@ -557,32 +384,9 @@ interface QuickOption {
 interface QuickGroup {
   key: string
   title: string
-  icon: string
   options: QuickOption[]
 }
-
-const filterModified = ref(false)
-const quick = ref<Record<string, string[]>>({})
-const domainModeSelection = ref<Record<string, { checked?: boolean; partialChecked?: boolean }> | null>(null)
-const resetting = ref(false)
-const first = ref(0)
-const sortField = ref<string | undefined>(undefined)
-const sortOrder = ref<number | undefined>(undefined)
-
-function rowProto(row: CustomProxy) {
-  return row.proto ?? (row as { protocol?: string }).protocol
-}
-function rowMode(row: CustomProxy) {
-  return row.mode ?? (row as { protocol?: string }).protocol
-}
-
-/** A built-in proxy whose catalog defaults the admin changed. */
-function isModified(row: CustomProxy): boolean {
-  return Boolean(row.is_builtin) && (Boolean(row.server_override) || Boolean(row.client_override) || Object.values(row.builtin_overrides ?? {}).some(Boolean))
-}
-
 const otherLabel = computed(() => t('proxy.quick.other'))
-
 function listedOptions(known: Array<[string, string, string[]]>, rowValue: (row: CustomProxy) => string | undefined): QuickOption[] {
   const knownValues = new Set(known.flatMap(([, , values]) => values))
   return [
@@ -590,11 +394,9 @@ function listedOptions(known: Array<[string, string, string[]]>, rowValue: (row:
     { value: 'other', label: otherLabel.value, test: (row: CustomProxy) => !knownValues.has(rowValue(row) ?? '') },
   ]
 }
-
 const quickGroups = computed<QuickGroup[]>(() => [
   {
     key: 'proto',
-    icon: 'pi pi-share-alt',
     title: t('proxy.protocol'),
     options: listedOptions(
       [
@@ -607,27 +409,17 @@ const quickGroups = computed<QuickGroup[]>(() => [
   },
   {
     key: 'transport',
-    icon: 'pi pi-arrows-h',
     title: t('proxy.transport'),
     options: listedOptions(
-      [
-        ['xhttp', 'XHTTP', ['xhttp']],
-        ['ws', 'WebSocket', ['ws']],
-        ['httpupgrade', 'HTTPUpgrade', ['httpupgrade']],
-        ['tcp', 'RAW', ['tcp']],
-        ['http', 'RawHTTP', ['http']],
-        ['grpc', 'gRPC', ['grpc']],
-      ],
+      (['xhttp', 'ws', 'httpupgrade', 'tcp', 'http', 'grpc'] as const).map((tr) => [tr, transportName(tr), [tr]] as [string, string, string[]]),
       (row) => row.transport ?? undefined,
     ),
   },
   {
     key: 'mode',
-    icon: 'pi pi-server',
     title: t('proxy.mode'),
     options: listedOptions(
       [
-        // the column's names (proxy.modeLabels), so a mode reads the same everywhere
         ['l7', modeLabel('domains_l7_gateway'), ['domains_l7_gateway']],
         ['sni', modeLabel('domains_sni_gateway'), ['domains_sni_gateway']],
         ['dns', modeLabel('domains_dns_gateway'), ['domains_dns_gateway']],
@@ -638,7 +430,6 @@ const quickGroups = computed<QuickGroup[]>(() => [
   },
   {
     key: 'core',
-    icon: 'pi pi-cog',
     title: t('proxy.serverCore'),
     options: listedOptions(
       [
@@ -650,8 +441,7 @@ const quickGroups = computed<QuickGroup[]>(() => [
   },
   {
     key: 'tls',
-    icon: 'pi pi-lock',
-    title: 'TLS',
+    title: t('proxy.tlsFilter'),
     options: [
       { value: 'http', label: 'HTTP', test: (row) => [row.tls_layer, row.download_tls_layer].some((l) => l === 'http') },
       { value: 'tls', label: 'TLS', test: (row) => [row.tls_layer, row.download_tls_layer].some((l) => ['tls', 'tls_h1', 'tls_h2', 'quic_tcp_tls'].includes(l ?? '')) },
@@ -660,27 +450,14 @@ const quickGroups = computed<QuickGroup[]>(() => [
   },
 ])
 
-/**
- * Each option's dot: the color it already has in the list — a protocol's or a core's as in their columns
- * (protoColor), a transport's, a TLS layer's or a mode's as its category tag (categoryColor).
- */
+/** Each option's dot: a protocol's or a core's colour as in the rows (protoColor), the others as their tag colour. */
 function optionColor(group: string, value: string): string {
-  // "Other" is no protocol or transport of its own: a neutral gray
   if (value === 'other') return 'var(--p-surface-400)'
   return group === 'proto' || group === 'core' ? protoColor(value) : categoryColor(value)
 }
 
-function groupOptions(group: QuickGroup) {
-  return group.options.map((o) => ({
-    value: o.value,
-    label: o.label,
-    color: optionColor(group.key, o.value),
-    count: proxies.value.filter((row) => matchesQuick(row, group.key) && o.test(row)).length,
-  }))
-}
-
-/** Domain modes as a tree: direct → valid, fake…; relay → …; CDN on its own. */
-const domainModeTree = computed<TreeNode[]>(() => {
+/** Domain modes: every mode the server or a proxy knows, by family (direct → valid, fake…; relay; CDN). */
+const domainModeFamilies = computed(() => {
   const modes = new Set<string>(meta.value?.domain_modes ?? [])
   for (const p of proxies.value) for (const m of p.domain_modes ?? []) modes.add(m)
   const families = new Map<string, string[]>()
@@ -688,79 +465,220 @@ const domainModeTree = computed<TreeNode[]>(() => {
     const family = m.split('-')[0] || m
     families.set(family, [...(families.get(family) ?? []), m])
   }
-  return [...families.entries()].map(([family, members]) => {
-    const label = (m: string) => t(`proxy.domainModeLabels.${m}`, m)
-    if (members.length === 1 && members[0] === family) return { key: family, label: label(family) }
-    return { key: `group:${family}`, label: label(family), children: members.map((m) => ({ key: m, label: label(m) })) }
-  })
+  return families
+})
+const domainModeLabel = (m: string) => t(`proxy.domainModeLabels.${m}`, m)
+
+const categoryOptions = computed(() => {
+  const cats = new Set<string>(meta.value?.suggested_categories ?? [])
+  for (const p of proxies.value) for (const c of p.categories ?? []) cats.add(c)
+  return [...cats].sort()
 })
 
-const selectedDomainModes = computed(() => {
-  const leaves = new Set<string>()
-  const walk = (nodes: TreeNode[]) => nodes.forEach((n) => (n.children ? walk(n.children) : leaves.add(String(n.key))))
-  walk(domainModeTree.value)
-  return Object.entries(domainModeSelection.value ?? {})
-    .filter(([key, state]) => state?.checked && leaves.has(key))
-    .map(([key]) => key)
-})
-
-const modifiedCount = computed(() => proxies.value.filter((row) => matchesQuick(row, 'modified') && isModified(row)).length)
-const quickActive = computed(
-  () => filterModified.value || selectedDomainModes.value.length > 0 || Object.values(quick.value).some((v) => v.length),
-)
-
-const anyFilterActive = computed(
-  () =>
-    quickActive.value ||
-    Boolean(filterSearch.value.trim() || filterName.value.trim() || filterProto.value || filterMode.value || filterCore.value || filterCategories.value.length || filterEnabled.value !== null),
-)
-
-function resetAllFilters() {
-  clearQuick()
-  filterSearch.value = ''
-  filterName.value = ''
-  filterProto.value = null
-  filterMode.value = null
-  filterCore.value = null
-  filterCategories.value = []
-  filterEnabled.value = null
-  first.value = 0
-}
-
-function clearQuick() {
-  filterModified.value = false
-  quick.value = {}
-  domainModeSelection.value = null
-}
-
-/** `skip`: a group left out, so its options can be counted against all the other filters. */
-function matchesQuick(row: CustomProxy, skip?: string): boolean {
-  if (skip !== 'modified' && filterModified.value && !isModified(row)) return false
+/** `skip`: a filter left out, so its own options can be counted against all the other filters. */
+function matches(row: CustomProxy, skip?: string): boolean {
+  if (skip !== 'state') {
+    if (filterModified.value && !isModified(row)) return false
+    if (filterEnabled.value !== null && isEffectivelyEnabled(row) !== filterEnabled.value) return false
+  }
   for (const group of quickGroups.value) {
     if (group.key === skip) continue
     const picked = quick.value[group.key] ?? []
     if (picked.length && !group.options.some((o) => picked.includes(o.value) && o.test(row))) return false
   }
-  const modes = selectedDomainModes.value
-  if (skip !== 'domain' && modes.length && !(row.domain_modes ?? []).some((m) => modes.includes(m))) return false
+  if (skip !== 'domain' && domainModes.value.length && !(row.domain_modes ?? []).some((m) => domainModes.value.includes(m))) return false
+  if (skip !== 'cats' && filterCategories.value.length && !filterCategories.value.some((c) => (row.categories ?? []).includes(c))) return false
+  // the old table's column filters (old links)
+  const nameQ = filterName.value.trim().toLowerCase()
+  if (nameQ && !(row.name || '').toLowerCase().includes(nameQ) && !(row.slug || '').toLowerCase().includes(nameQ)) return false
+  if (filterProto.value && (isNoInbound(row) || rowProto(row) !== filterProto.value)) return false
+  if (filterMode.value && rowMode(row) !== filterMode.value) return false
+  if (filterCore.value && row.server_core !== filterCore.value) return false
+  const q = filterSearch.value.trim().toLowerCase()
+  if (q && !(haystacks.value.get(row) ?? '').includes(q)) return false
   return true
 }
+/** Each row's search text, built once per load (and language), not on every count of every filter */
+const haystacks = computed(() => new Map(proxies.value.map((row) => [row, searchHaystack(row)])))
 
-/** Domain modes in the URL: just the picked leaf modes; the tree's checkbox state is rebuilt from them. */
-const domainModesCodec: HashCodec<Record<string, { checked?: boolean; partialChecked?: boolean }> | null> = {
-  encode: (v) =>
-    Object.entries(v ?? {})
-      .filter(([key, state]) => state?.checked && !key.startsWith('group:'))
-      .map(([key]) => encodeURIComponent(key))
-      .join(',') || null,
-  decode: (raw) => {
-    const out: Record<string, { checked?: boolean; partialChecked?: boolean }> = {}
-    for (const key of raw.split(',').filter(Boolean).map(decodeURIComponent)) {
-      out[key] = { checked: true }
-      if (key.includes('-')) out[`group:${key.split('-')[0]}`] = { partialChecked: true }
+function searchHaystack(row: CustomProxy): string {
+  const mode = rowMode(row)
+  const proto = rowProto(row)
+  return [
+    row.name,
+    row.slug,
+    isNoInbound(row) ? '' : proto,
+    isNoInbound(row) ? '' : protocolName(proto),
+    mode,
+    modeLabel(mode),
+    transportName(row.transport),
+    ...(row.categories ?? []),
+    row.server_core,
+    coreName(row.server_core ?? ''),
+    row.tls_layer,
+    row.download_tls_layer,
+    tlsShort(row.tls_layer),
+    tlsShort(row.download_tls_layer),
+    ...(row.domain_modes ?? []),
+    ...(row.domain_modes ?? []).map(domainModeLabel),
+    isEffectivelyEnabled(row) ? t('common.enabled') : t('common.disabled'),
+    showsCommonProxy(row) ? t('proxy.commonProxyBadge') : '',
+    row.is_builtin ? 'SYS' : '',
+  ]
+    .filter((part): part is string => Boolean(part))
+    .join(' ')
+    .toLowerCase()
+}
+
+const filteredProxies = computed(() => proxies.value.filter((p) => matches(p)))
+
+/* ---------- state segments: All / On / Off / Changed ---------- */
+type StateId = 'all' | 'on' | 'off' | 'modified'
+const stateNow = computed<StateId>(() => (filterModified.value ? 'modified' : filterEnabled.value === true ? 'on' : filterEnabled.value === false ? 'off' : 'all'))
+const stateSegments = computed(() => {
+  const base = proxies.value.filter((p) => matches(p, 'state'))
+  const rows: Array<{ id: StateId; label: string; count: number }> = [
+    { id: 'all', label: t('proxy.stateAll'), count: base.length },
+    { id: 'on', label: t('proxy.stateOn'), count: base.filter((p) => isEffectivelyEnabled(p)).length },
+    { id: 'off', label: t('proxy.stateOff'), count: base.filter((p) => !isEffectivelyEnabled(p)).length },
+    { id: 'modified', label: t('proxy.quick.modified'), count: base.filter((p) => isModified(p)).length },
+  ]
+  return rows.map((r) => ({ ...r, active: r.id === stateNow.value }))
+})
+function setState(id: StateId) {
+  filterModified.value = id === 'modified'
+  filterEnabled.value = id === 'on' ? true : id === 'off' ? false : null
+}
+
+/* the sliding thumb of the segmented control sits under the chosen option */
+const segEl = ref<HTMLElement | null>(null)
+const thumb = ref({ x: 0, w: 0 })
+function placeThumb() {
+  const el = segEl.value?.querySelector<HTMLElement>('.px-seg__opt.is-active')
+  if (el) thumb.value = { x: el.offsetLeft, w: el.offsetWidth }
+}
+const thumbStyle = computed(() => ({ width: `${thumb.value.w}px`, transform: `translateX(${thumb.value.x}px)`, opacity: thumb.value.w ? 1 : 0 }))
+let segObserver: ResizeObserver | undefined
+onMounted(() => {
+  segObserver = new ResizeObserver(() => placeThumb())
+  if (segEl.value) segObserver.observe(segEl.value)
+})
+onBeforeUnmount(() => segObserver?.disconnect())
+watch(
+  () => stateSegments.value.map((seg) => `${seg.id}:${seg.label}:${seg.count}:${seg.active}`).join('|'),
+  () => nextTick(placeThumb),
+)
+
+/* ---------- the filter pills and their menu ---------- */
+interface PillOption {
+  value: string
+  label: string
+  color?: string
+  count?: number
+  header?: boolean
+  child?: boolean
+}
+interface Pill {
+  key: string
+  title: string
+  label: string
+  color?: string
+  picked: string[]
+  options: PillOption[]
+}
+const pills = computed<Pill[]>(() => {
+  const list: Pill[] = quickGroups.value.map((g) => {
+    const picked = quick.value[g.key] ?? []
+    const base = proxies.value.filter((row) => matches(row, g.key))
+    const options = g.options.map((o) => ({ value: o.value, label: o.label, color: optionColor(g.key, o.value), count: base.filter((row) => o.test(row)).length }))
+    const one = picked.length === 1 ? options.find((o) => o.value === picked[0]) : undefined
+    return { key: g.key, title: g.title, label: one?.label ?? g.title, color: one?.color, picked, options }
+  })
+  // domain modes, by family: a family header, then its modes
+  {
+    const base = proxies.value.filter((row) => matches(row, 'domain'))
+    const options: PillOption[] = []
+    for (const [family, members] of domainModeFamilies.value) {
+      const single = members.length === 1 && members[0] === family
+      if (!single) options.push({ value: `group:${family}`, label: domainModeLabel(family), header: true })
+      for (const m of members) options.push({ value: m, label: domainModeLabel(m), color: categoryColor(family), count: base.filter((row) => (row.domain_modes ?? []).includes(m)).length, child: !single })
     }
-    return out
-  },
+    const picked = domainModes.value
+    list.push({ key: 'domain', title: t('proxy.domainModes'), label: picked.length === 1 ? domainModeLabel(picked[0]) : t('proxy.domainModes'), color: picked.length === 1 ? categoryColor(picked[0].split('-')[0]) : undefined, picked, options })
+  }
+  // tags
+  {
+    const base = proxies.value.filter((row) => matches(row, 'cats'))
+    const options = categoryOptions.value.map((c) => ({ value: c, label: categoryName(c), color: categoryColor(c), count: base.filter((row) => (row.categories ?? []).includes(c)).length }))
+    const picked = filterCategories.value
+    list.push({ key: 'cats', title: t('proxy.categories'), label: picked.length === 1 ? categoryName(picked[0]) : t('proxy.categories'), color: picked.length === 1 ? categoryColor(picked[0]) : undefined, picked, options })
+  }
+  return list
+})
+
+const pillPopover = ref<InstanceType<typeof Popover> | null>(null)
+const openPill = ref<string | null>(null)
+const activePill = computed(() => pills.value.find((p) => p.key === openPill.value) ?? null)
+function togglePill(key: string, event: Event) {
+  if (openPill.value === key) {
+    pillPopover.value?.hide()
+    return
+  }
+  const target = event.currentTarget
+  pillPopover.value?.hide()
+  // the menu opens under the pill that was tapped (a new one after the old one closed)
+  nextTick(() => {
+    openPill.value = key
+    pillPopover.value?.show({ currentTarget: target } as unknown as Event, target as HTMLElement)
+  })
+}
+function setPicked(key: string, values: string[]) {
+  if (key === 'domain') domainModes.value = values
+  else if (key === 'cats') filterCategories.value = values
+  else quick.value = { ...quick.value, [key]: values }
+}
+function pickOption(key: string, value: string) {
+  const pill = pills.value.find((p) => p.key === key)
+  if (!pill) return
+  setPicked(key, pill.picked.includes(value) ? pill.picked.filter((v) => v !== value) : [...pill.picked, value])
+}
+function clearPill(key: string) {
+  setPicked(key, [])
+  pillPopover.value?.hide()
+}
+
+const anyFilterActive = computed(
+  () =>
+    Boolean(filterSearch.value.trim()) ||
+    filterModified.value ||
+    filterEnabled.value !== null ||
+    Object.values(quick.value).some((v) => v.length) ||
+    domainModes.value.length > 0 ||
+    filterCategories.value.length > 0 ||
+    Boolean(filterName.value.trim() || filterProto.value || filterMode.value || filterCore.value),
+)
+function resetAllFilters() {
+  filterSearch.value = ''
+  filterModified.value = false
+  filterEnabled.value = null
+  quick.value = {}
+  domainModes.value = []
+  filterCategories.value = []
+  filterName.value = ''
+  filterProto.value = null
+  filterMode.value = null
+  filterCore.value = null
+}
+
+/** Domain modes in the URL: the picked modes, comma separated (the same field as the old tree filter's). */
+const domainModesCodec: HashCodec<string[]> = {
+  encode: (v) => v.map(encodeURIComponent).join(',') || null,
+  decode: (raw) =>
+    raw
+      .split(',')
+      .filter(Boolean)
+      .map(decodeURIComponent)
+      .filter((key) => !key.startsWith('group:')),
 }
 useHashState({
   q: filterSearch,
@@ -772,12 +690,195 @@ useHashState({
   on: { ref: filterEnabled, codec: triStateCodec },
   mod: filterModified,
   qf: quick,
-  dm: { ref: domainModeSelection, codec: domainModesCodec },
-  first,
-  sort: sortField,
-  dir: { ref: sortOrder, codec: optionalNumberCodec },
+  dm: { ref: domainModes, codec: domainModesCodec },
+  // the old table's page and sort (first, sort, dir) are not fields here: an old link still opens, and the hash
+  // written next leaves them out
 })
 
+// an old link with both on / off and "changed" (the old list had them apart): the state control shows one, so the
+// changed filter wins and on / off is dropped (no filter the control cannot show)
+if (filterModified.value && filterEnabled.value !== null) filterEnabled.value = null
+
+/* ---------- sections: one per mode ---------- */
+const MODE_ORDER = ['domains_l7_gateway', 'domains_sni_gateway', 'domains_dns_gateway', 'ip', 'domains_auto_public_ports', 'domains_single_public_port', 'no_inbound']
+const MODE_COLOR: Record<string, string> = {
+  domains_l7_gateway: '#0a84ff',
+  domains_sni_gateway: '#5e5ce6',
+  domains_dns_gateway: '#30b0c7',
+  ip: '#34c759',
+  domains_auto_public_ports: '#ff9f0a',
+  domains_single_public_port: '#ff9f0a',
+  no_inbound: '#8e8e93',
+}
+const sections = computed(() => {
+  const groups = new Map<string, CustomProxy[]>()
+  for (const row of filteredProxies.value) {
+    const mode = rowMode(row) ?? 'other'
+    groups.set(mode, [...(groups.get(mode) ?? []), row])
+  }
+  const order = [...MODE_ORDER, ...[...groups.keys()].filter((m) => !MODE_ORDER.includes(m)).sort()]
+  return order
+    .filter((mode) => groups.get(mode)?.length)
+    .map((mode) => {
+      const hintKey = `proxy.modeHints.${mode}`
+      return {
+        mode,
+        label: mode === 'other' ? t('proxy.otherMode') : modeLabel(mode),
+        hint: te(hintKey) || te(hintKey, 'en') ? t(hintKey) : '',
+        glyph: modeGlyph(mode),
+        color: MODE_COLOR[mode] ?? '#8e8e93',
+        rows: groups.get(mode) ?? [],
+      }
+    })
+})
+
+/* ---------- a row ---------- */
+/** The row's tile: its mode's glyph in its protocol's colour */
+function rowGlyph(row: CustomProxy) {
+  return modeGlyph(rowMode(row))
+}
+function rowColor(row: CustomProxy) {
+  return isNoInbound(row) ? MODE_COLOR.no_inbound : protoColor(rowProto(row))
+}
+/** Transport · TLS (upload ↑ and download ↓ when they differ) · core */
+function rowLine(row: CustomProxy): Array<{ text: string; up?: boolean; down?: boolean }> {
+  const parts: Array<{ text: string; up?: boolean; down?: boolean }> = []
+  const transport = transportName(row.transport)
+  if (transport) parts.push({ text: transport })
+  const up = row.tls_layer
+  const down = row.download_tls_layer
+  if (up && down && up !== down) {
+    parts.push({ text: tlsShort(up), up: true })
+    parts.push({ text: tlsShort(down), down: true })
+  } else if (up || down) {
+    parts.push({ text: tlsShort(up || down) })
+  }
+  if (row.server_core) parts.push({ text: coreName(row.server_core) })
+  return parts
+}
+/** The domain modes as families (Direct, Relay, CDN), at most three */
+function domainModeTags(row: CustomProxy): string[] {
+  const families: string[] = []
+  for (const m of row.domain_modes ?? []) {
+    const family = String(m).split('-')[0] || String(m)
+    if (!families.includes(family)) families.push(family)
+  }
+  return families.slice(0, 3).map(domainModeLabel)
+}
+
+/* ---------- loading ---------- */
+let loadGen = 0
+async function load() {
+  const gen = ++loadGen
+  loading.value = true
+  loadFailed.value = false
+  try {
+    // the lists fresh (the editor sheet then finds them cached)
+    const [list, metaRes] = await Promise.all([customProxiesApi.list(), proxyMeta(true)])
+    if (gen !== loadGen) return
+    proxies.value = list
+    meta.value = metaRes
+  } catch {
+    if (gen !== loadGen) return
+    loadFailed.value = true
+    toast.add({ severity: 'error', summary: t('common.loadFailed'), life: 5000 })
+  } finally {
+    if (gen === loadGen) loading.value = false
+  }
+}
+
+/* ---------- on / off, duplicate, delete ---------- */
+/** Rows waiting for a request: their controls wait, so a double tap does one thing. */
+const busy = reactive(new Set<number>())
+function rejectBlockedEnable(row: CustomProxy) {
+  enableSwitchEpoch.value += 1
+  promptParentEnable(blockedParentEnables(row), meta.value?.parent_enable_settings_url, () => enableAfterSettings(row))
+}
+/** The blocking settings were just saved from the prompt: enable the proxy itself. */
+async function enableAfterSettings(row: CustomProxy) {
+  if (!row.id) return
+  forgetProxy(row.id)
+  Object.assign(row, await customProxiesApi.enable(row.id, true))
+}
+async function toggleEnable(row: CustomProxy, enable: boolean) {
+  const id = row.id
+  if (!id) return
+  if (busy.has(id)) {
+    enableSwitchEpoch.value += 1
+    return
+  }
+  if (enable && isBlockedByParent(row)) {
+    rejectBlockedEnable(row)
+    return
+  }
+  busy.add(id)
+  // a copy prefetched before the change would open in the sheet with the old state
+  forgetProxy(id)
+  try {
+    const updated = await customProxiesApi.enable(id, enable)
+    if (enable && isBlockedByParent(updated)) {
+      rejectBlockedEnable({ ...row, ...updated })
+      return
+    }
+    Object.assign(row, updated)
+  } catch (err: unknown) {
+    const conflict = parentEnableConflict(err)
+    enableSwitchEpoch.value += 1
+    if (conflict) {
+      promptParentEnable(conflict.blocked_by, conflict.settings_url, () => enableAfterSettings(row))
+      return
+    }
+    toast.add({ severity: 'error', summary: t('common.saveFailed'), detail: apiErrorMessage(err), life: 6000 })
+  } finally {
+    busy.delete(id)
+  }
+}
+async function duplicate(row: CustomProxy) {
+  const id = row.id
+  if (!id || busy.has(id)) return
+  busy.add(id)
+  try {
+    const copy = await customProxiesApi.duplicate(id)
+    toast.add({ severity: 'success', summary: t('common.duplicate'), life: 3000 })
+    void load()
+    if (copy.id) openSheet(Number(copy.id))
+  } catch (err) {
+    toast.add({ severity: 'error', summary: t('proxy.duplicateFailed', { name: row.name }), detail: apiErrorMessage(err), life: 6000 })
+  } finally {
+    busy.delete(id)
+  }
+}
+function confirmDelete(row: CustomProxy) {
+  dangerConfirm({
+    message: t('common.confirmDelete'),
+    header: t('common.delete'),
+    acceptLabel: t('common.delete'),
+    rejectLabel: t('common.cancel'),
+    accept: async () => {
+      const id = row.id
+      if (!id || busy.has(id)) return
+      busy.add(id)
+      forgetProxy(id)
+      try {
+        await customProxiesApi.delete(id)
+        toast.add({ severity: 'success', summary: t('common.deleted'), life: 3000 })
+        await load()
+      } catch (err) {
+        toast.add({ severity: 'error', summary: t('proxy.deleteFailed', { name: row.name }), detail: apiErrorMessage(err), life: 6000 })
+      } finally {
+        busy.delete(id)
+      }
+    },
+  })
+}
+
+/* ---------- the header's "more" menu ---------- */
+const actionsMenu = ref<InstanceType<typeof Menu> | null>(null)
+const actionItems = computed(() => [
+  { label: t('proxy.generateBundle'), icon: 'pi pi-file-export', command: () => (bundleDialogVisible.value = true) },
+  { separator: true },
+  { label: t('proxy.resetAll'), icon: 'pi pi-replay', class: 'px-menu-danger', disabled: resetting.value, command: confirmResetAll },
+])
 function confirmResetAll() {
   dangerConfirm({
     message: t('proxy.resetAllConfirm'),
@@ -799,394 +900,965 @@ function confirmResetAll() {
   })
 }
 
-const categoriesPopover = ref()
-const namePopover = ref()
-const protoPopover = ref()
-const modePopover = ref()
-const corePopover = ref()
-const enabledPopover = ref()
-
-/** Their dots say what they are: on (green), off (red) */
-const enabledOptions = [
-  { label: t('common.enabled'), value: true, color: 'var(--p-green-500)' },
-  { label: t('common.disabled'), value: false, color: 'var(--p-red-500)' },
-]
-
-/** A mode's dot in the Mode column's filter: the same color as in the quick Mode filter above the list */
-const MODE_KEYS: Record<string, string> = { domains_l7_gateway: 'l7', domains_sni_gateway: 'sni', domains_dns_gateway: 'dns', ip: 'ip' }
-function modeColor(mode: string): string {
-  return categoryColor(MODE_KEYS[mode] ?? mode)
-}
-
-const COMMON_PROXY_CORES = new Set(['hiddify-core', 'xray'])
-
-function isNoInbound(row: CustomProxy) {
-  return row.mode === 'no_inbound'
-}
-
-function showsCommonProxy(row: CustomProxy) {
-  return Boolean(row.is_common_proxy) && (isNoInbound(row) || COMMON_PROXY_CORES.has(row.server_core ?? ''))
-}
-
-function protoLabel(proto: string | undefined) {
-  return protocolName(proto)
-}
-
-function modeLabel(mode: string | undefined) {
-  if (!mode) return '—'
-  return t(`proxy.modeLabels.${mode}`, mode)
-}
-
-const TLS_LAYER_SHORT: Record<string, string> = {
-  http: '-',
-  tls_h1: 'TLS H1',
-  tls_h2: 'TLS H2',
-  tls: 'TLS H2 H1',
-  quic_tls: 'QUIC',
-  quic_tcp_tls: 'QUIC+TLS',
-}
-
-function tlsLayerShort(layer: string | null | undefined): string {
-  if (!layer) return ''
-  return TLS_LAYER_SHORT[layer] || t(`proxy.tlsLayerLabels.${layer}`, layer)
-}
-
-/** Upload and download use different TLS layers (shown as two, each with its icon) */
-function tlsLayerSplit(row: CustomProxy): boolean {
-  return !!row.tls_layer && !!row.download_tls_layer && row.tls_layer !== row.download_tls_layer
-}
-
-/** One line of text (the cell when not split, and the search) */
-function tlsLayerDisplay(row: CustomProxy): string {
-  const up = row.tls_layer
-  const down = row.download_tls_layer
-  if (!up && !down) return '—'
-  if (tlsLayerSplit(row)) return `↑${tlsLayerShort(up)} ↓${tlsLayerShort(down)}`
-  return tlsLayerShort(up || down)
-}
-
-function proxySearchHaystack(row: CustomProxy): string {
-  const mode = row.mode ?? (row as { protocol?: string }).protocol
-  const proto = row.proto ?? (row as { protocol?: string }).protocol
-  const parts = [
-    row.name,
-    row.slug,
-    isNoInbound(row) ? '' : proto,
-    isNoInbound(row) ? '' : protoLabel(proto),
-    mode,
-    modeLabel(mode),
-    ...(row.categories ?? []),
-    row.server_core,
-    row.tls_layer,
-    row.download_tls_layer,
-    tlsLayerDisplay(row),
-    ...(row.domain_modes ?? []),
-    ...(row.domain_modes ?? []).map((domainMode) => t(`proxy.domainModeLabels.${domainMode}`, domainMode)),
-    isEffectivelyEnabled(row) ? t('common.enabled') : t('common.disabled'),
-    showsCommonProxy(row) ? t('proxy.commonProxyBadge') : '',
-    row.is_builtin ? 'SYS' : '',
-  ]
-  return parts.filter((part): part is string => Boolean(part)).join(' ').toLowerCase()
-}
-
-const filteredProxies = computed(() =>
-  proxies.value.filter((p) => {
-    const mode = p.mode ?? (p as { protocol?: string }).protocol
-    const proto = p.proto ?? (p as { protocol?: string }).protocol
-    const searchQ = filterSearch.value.trim().toLowerCase()
-    if (!matchesQuick(p)) return false
-    if (searchQ && !proxySearchHaystack(p).includes(searchQ)) return false
-    const nameQ = filterName.value.trim().toLowerCase()
-    if (nameQ && !(p.name || '').toLowerCase().includes(nameQ) && !(p.slug || '').toLowerCase().includes(nameQ)) {
-      return false
-    }
-    if (filterProto.value && (isNoInbound(p) || proto !== filterProto.value)) return false
-    if (filterMode.value && mode !== filterMode.value) return false
-    if (filterCore.value && p.server_core !== filterCore.value) return false
-    if (filterCategories.value.length && !filterCategories.value.some((category) => (p.categories || []).includes(category))) return false
-    if (filterEnabled.value !== null && isEffectivelyEnabled(p) !== filterEnabled.value) return false
-    return true
-  }),
-)
-
-async function load() {
-  loading.value = true
-  try {
-    const [list, metaRes] = await Promise.all([customProxiesApi.list(), customProxiesApi.meta()])
-    proxies.value = list
-    meta.value = metaRes
-    modeOptions.value = (metaRes.modes ?? []).map((m) => ({
-      label: t(`proxy.modeLabels.${m}`, m),
-      value: m,
-    }))
-    protoOptions.value = (metaRes.protos ?? []).map((p) => ({
-      label: protocolName(p),
-      value: p,
-    }))
-    const cores = new Set<string>()
-    const categories = new Set<string>(metaRes.suggested_categories ?? [])
-    for (const p of list) {
-      if (p.server_core) cores.add(p.server_core)
-      for (const category of p.categories ?? []) categories.add(category)
-    }
-    for (const c of metaRes.server_cores ?? []) cores.add(c)
-    coreOptions.value = [...cores].sort((a, b) => coreName(a).localeCompare(coreName(b)))
-    categoryOptions.value = [...categories].sort()
-  } catch {
-    toast.add({ severity: 'error', summary: t('common.loadFailed'), life: 5000 })
-  } finally {
-    loading.value = false
-  }
-}
-
-function rejectBlockedEnable(row: CustomProxy) {
-  enableSwitchEpoch.value += 1
-  promptParentEnable(blockedParentEnables(row), meta.value?.parent_enable_settings_url, () => enableAfterSettings(row))
-}
-
-/** The blocking settings were just saved from the prompt: enable the proxy itself. */
-async function enableAfterSettings(row: CustomProxy) {
-  if (!row.id) return
-  Object.assign(row, await customProxiesApi.enable(row.id, true))
-}
-
-async function toggleEnable(row: CustomProxy, enable: boolean) {
-  if (!row.id) return
-  if (enable && isBlockedByParent(row)) {
-    rejectBlockedEnable(row)
-    return
-  }
-  try {
-    const updated = await customProxiesApi.enable(row.id, enable)
-    if (enable && isBlockedByParent(updated)) {
-      rejectBlockedEnable({ ...row, ...updated })
-      return
-    }
-    Object.assign(row, updated)
-  } catch (err: unknown) {
-    const conflict = parentEnableConflict(err)
-    if (conflict) {
-      enableSwitchEpoch.value += 1
-      promptParentEnable(conflict.blocked_by, conflict.settings_url, () => enableAfterSettings(row))
-      return
-    }
-    enableSwitchEpoch.value += 1
-    toast.add({ severity: 'error', summary: t('common.loadFailed'), life: 5000 })
-  }
-}
-
-async function duplicate(id: number) {
-  let copy
-  try {
-    copy = await customProxiesApi.duplicate(id)
-  } catch (err) {
-    toast.add({ severity: 'error', summary: t('common.saveFailed'), detail: apiErrorMessage(err), life: 6000 })
-    return
-  }
-  toast.add({ severity: 'success', summary: t('common.duplicate'), life: 3000 })
-  await load()
-  await router.push({ name: 'custom-proxy-edit', params: { id: String(copy.id) } })
-}
-
-function confirmDelete(row: CustomProxy) {
-  dangerConfirm({
-    message: t('common.confirmDelete'),
-    header: t('common.delete'),
-    acceptLabel: t('common.delete'),
-    rejectLabel: t('common.cancel'),
-    accept: async () => {
-      if (!row.id) return
-      await customProxiesApi.delete(row.id)
-      toast.add({ severity: 'success', summary: t('common.deleted'), life: 3000 })
-      await load()
-    },
-  })
-}
+/* ---------- the editor sheet (?edit=<id> in the URL; shared with the Templates and Base Configs lists) ---------- */
+const { sheetShownId, sheetOpen, sheetChanged, sheetRef, openSheet, onLinkClick, onSheetOpenOther, closeSheet, onSheetClosed } = useEditorSheetRoute(() => load())
 
 onMounted(load)
+// back from the editor's own page (the list is kept alive): fresh rows, the filters as they were; the first
+// activation is the mount itself (already loading)
+let activatedOnce = false
 onActivated(() => {
-  // Refresh rows after edit/save while keeping filters/search from KeepAlive.
-  void load()
+  if (!activatedOnce) {
+    activatedOnce = true
+    return
+  }
+  if (!sheetShownId.value) void load()
 })
 </script>
 
 <style scoped>
-/* A proxy that is off (or kept off by a parent setting): faded, so on and off read at a glance. A veil of the row's
-   own colour over its cells (not opacity, which would fade the line between the rows too); its switch and buttons
-   stay clear, and the whole row comes back on hover. */
-:deep(tr.proxy-row--off > td:not(:first-child)) {
-  position: relative;
-}
-:deep(tr.proxy-row--off > td:not(:first-child)::after) {
-  content: '';
-  position: absolute;
-  inset: 0 0 1px;
-  pointer-events: none;
-  background: color-mix(in srgb, var(--p-datatable-row-background, var(--p-content-background)) 55%, transparent);
-  backdrop-filter: grayscale(0.7);
-  -webkit-backdrop-filter: grayscale(0.7);
-  transition: opacity 0.15s ease;
-}
-:deep(tr.proxy-row--off.p-row-odd > td:not(:first-child)::after) {
-  background: color-mix(in srgb, var(--p-datatable-row-striped-background, var(--p-content-background)) 55%, transparent);
-}
-:deep(tr.proxy-row--off:hover > td:not(:first-child)::after) {
-  opacity: 0.2;
-}
-.qf {
+.px-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem;
-  margin-bottom: 0.85rem;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0 1rem;
 }
-/* Every filter is the same pill: one height, radius, border and font. */
-.qf-pill,
-.qf-select {
-  height: 2.4rem;
+.px-head > :first-child {
+  flex: 1 1 16rem;
   min-width: 0;
-  border-radius: 12px;
-  border: 1px solid var(--p-content-border-color);
-  background: var(--p-content-background);
-  font: inherit;
-  font-size: 0.84rem;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
-.qf-select {
-  width: 10.5rem;
-  max-width: 100%;
-}
-.qf-select--on,
-.qf-pill--on {
-  border-color: var(--p-primary-color);
-  box-shadow: inset 0 0 0 1px var(--p-primary-color);
-}
-.qf-pill {
-  --tone: var(--p-amber-500, #f59e0b);
+.px-new {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0 0.75rem;
-  color: var(--p-text-muted-color);
-  cursor: pointer;
+  height: 2.5rem;
+  margin-bottom: 1.25rem;
+  padding-inline: 0.9rem 1.1rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--p-primary-contrast-color);
+  background: var(--p-primary-color);
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--p-primary-color) 80%, transparent);
+  transition:
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    filter 0.2s ease;
 }
-.qf-pill:hover {
-  border-color: var(--tone);
+.px-new:hover {
+  filter: brightness(1.06);
 }
-.qf-pill i {
-  color: var(--tone);
+.px-new:active {
+  transform: scale(0.95);
 }
-.qf-pill b {
-  color: var(--p-text-color);
+.px-new:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 3px;
 }
-.qf-pill--on {
-  --tone: var(--p-amber-500, #f59e0b);
-  border-color: var(--tone);
-  box-shadow: inset 0 0 0 1px var(--tone);
-  background: color-mix(in srgb, var(--tone) 11%, var(--p-content-background));
-  color: var(--p-text-color);
+
+.px-page {
+  --px-separator: var(--p-content-border-color);
+  --px-hover: color-mix(in srgb, var(--p-text-color) 4%, transparent);
+  --px-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  max-width: 64rem;
+  margin-inline: auto;
 }
-.qf-value {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-.qf-value i {
-  color: var(--p-text-muted-color);
-  font-size: 0.85rem;
-}
-.qf-option {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  width: 100%;
-}
-.qf-option__label {
-  flex: 1;
-}
-.qf-option small {
-  color: var(--p-text-muted-color);
-  font-variant-numeric: tabular-nums;
-}
-@media (max-width: 560px) {
-  .qf-select {
-    flex: 1 1 calc(50% - 0.45rem);
-    width: auto;
-  }
-}
-.filter-pop {
+
+/* ---------- frosted bar ---------- */
+.px-bar {
+  position: sticky;
+  top: calc(4.5rem + var(--safe-top, 0px));
+  z-index: 4;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  min-width: 14rem;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+  padding: 0.65rem;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--p-content-background) 72%, transparent);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border: 1px solid color-mix(in srgb, var(--p-content-border-color) 70%, transparent);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 4%),
+    0 8px 24px -12px rgb(0 0 0 / 12%);
 }
-.filter-pop__title {
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+.px-bar__row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.px-search {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  height: 2.5rem;
+  padding-inline: 0.75rem 0.4rem;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--p-text-color) 7%, transparent);
+  color: var(--p-text-muted-color);
+  cursor: text;
+  transition:
+    box-shadow 0.25s var(--px-ease),
+    background-color 0.25s var(--px-ease);
+}
+.px-search:focus-within {
+  background: var(--p-content-background);
+  box-shadow:
+    0 0 0 1px var(--p-primary-color),
+    0 0 0 4px color-mix(in srgb, var(--p-primary-color) 18%, transparent);
+}
+.px-search__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding-inline: 0.5rem;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--p-text-color);
+  font: inherit;
+  font-size: 0.95rem;
+}
+.px-search__input::placeholder {
+  color: var(--p-text-muted-color);
+  opacity: 0.85;
+}
+.px-search__input::-webkit-search-cancel-button {
+  display: none;
+}
+.px-search__clear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border: 0;
+  border-radius: 50%;
+  color: var(--p-content-background);
+  background: var(--p-text-muted-color);
+  cursor: pointer;
+  opacity: 0.75;
+}
+.px-search__clear:hover {
+  opacity: 1;
+}
+.px-round {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: 50%;
+  color: var(--p-primary-color);
+  background: color-mix(in srgb, var(--p-primary-color) 10%, transparent);
+  cursor: pointer;
+  transition:
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.2s ease;
+}
+.px-round:hover {
+  background: color-mix(in srgb, var(--p-primary-color) 16%, transparent);
+}
+.px-round:active {
+  transform: scale(0.9);
+}
+.px-round.is-spinning :deep(svg) {
+  animation: px-spin 0.9s linear infinite;
+}
+@keyframes px-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- segmented control ---------- */
+.px-seg-scroll {
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-inline: -0.15rem;
+  padding-inline: 0.15rem;
+}
+.px-seg-scroll::-webkit-scrollbar {
+  display: none;
+}
+/* the edge with more behind it fades (v-edge-fade sets the attributes) */
+:is(.px-seg-scroll, .px-pills) {
+  --fade-l: 0px;
+  --fade-r: 0px;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+}
+:is(.px-seg-scroll, .px-pills)[data-more-left] {
+  --fade-l: 1.75rem;
+}
+:is(.px-seg-scroll, .px-pills)[data-more-right] {
+  --fade-r: 1.75rem;
+}
+.px-seg {
+  position: relative;
+  display: flex;
+  min-width: max-content;
+  padding: 3px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--p-text-color) 8%, transparent);
+}
+.px-seg__thumb {
+  position: absolute;
+  inset-block: 3px;
+  left: 0;
+  border-radius: 8px;
+  background: var(--p-content-background);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 10%),
+    0 3px 8px -2px rgb(0 0 0 / 12%);
+  transition:
+    transform 0.35s cubic-bezier(0.3, 1.3, 0.5, 1),
+    width 0.35s cubic-bezier(0.3, 1.3, 0.5, 1),
+    opacity 0.2s ease;
+}
+.app-dark .px-seg__thumb {
+  background: color-mix(in srgb, var(--p-text-color) 16%, var(--p-content-background));
+}
+.px-seg__opt {
+  position: relative;
+  flex: 1 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: 2rem;
+  padding-inline: 0.85rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--p-text-color);
+  cursor: pointer;
+}
+.px-seg__opt.is-active {
+  font-weight: 650;
+}
+.px-seg__opt:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: -2px;
+}
+.px-seg__count {
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
   color: var(--p-text-muted-color);
 }
-.proto-option {
-  display: inline-flex;
+
+/* ---------- list ---------- */
+.px-card {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--p-content-background);
+  border: 1px solid color-mix(in srgb, var(--p-content-border-color) 75%, transparent);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 3%),
+    0 10px 30px -18px rgb(0 0 0 / 18%);
+}
+.px-row {
+  --px-accent: var(--p-primary-color);
+  position: relative;
+  display: flex;
   align-items: center;
-  gap: 0.55rem;
+  transition: background-color 0.2s ease;
 }
-.proto-dot {
-  flex: none;
-  width: 0.7rem;
-  height: 0.7rem;
-  border-radius: 999px;
+/* the hairline between rows, inset after the tile like an iOS list */
+.px-row + .px-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 4.1rem 0;
+  height: 1px;
+  background: var(--px-separator);
+  transform: scaleY(0.6);
 }
-.proto-tag {
-  font-weight: 600;
+@media (hover: hover) {
+  .px-row:hover {
+    background: var(--px-hover);
+  }
 }
-.category-tag {
-  font-weight: 600;
-}
-.proxy-name-link,
-.list-name-link {
-  color: var(--p-primary-color);
+.px-row__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.75rem 0.25rem 0.75rem 1rem;
+  color: inherit;
   text-decoration: none;
-  font-weight: 500;
+  border-radius: 14px;
 }
-.proxy-name-link:hover,
-.list-name-link:hover {
-  text-decoration: underline;
+html[dir='rtl'] .px-row__main {
+  padding: 0.75rem 1rem 0.75rem 0.25rem;
 }
-.list-actions-cell {
-  display: inline-flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 0.15rem;
+.px-row__main:active {
+  background: var(--px-hover);
 }
-.domain-modes-cell,
-.chip-summary-cell {
+.px-row__main:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: -3px;
+}
+.px-tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 10px;
+  color: #fff;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--px-accent) 75%, #fff), var(--px-accent) 72%);
+  box-shadow:
+    inset 0 0.5px 0 rgb(255 255 255 / 35%),
+    0 3px 8px -3px color-mix(in srgb, var(--px-accent) 70%, transparent);
+}
+.px-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.px-row__title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--p-text-color);
+  overflow-wrap: anywhere;
+}
+.px-row__slug {
+  align-self: flex-start;
+  max-width: 100%;
+  font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.76rem;
+  color: var(--p-text-muted-color);
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+  text-align: left;
+}
+.px-row__tags {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.3rem;
+  margin-top: 0.15rem;
 }
-.domain-modes-summary {
-  font-size: 0.9rem;
-}
-.domain-modes-toggle,
-.chip-summary-toggle {
-  font-size: 0.85rem;
-  min-width: auto;
-}
-.tls-split {
+.px-tag {
+  --px-tag: var(--px-accent);
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
+  height: 1.3rem;
+  padding-inline: 0.5rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--px-tag) 82%, var(--p-text-color));
+  background: color-mix(in srgb, var(--px-tag) 13%, transparent);
 }
-.tls-split > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
+.px-sys {
+  font-size: 0.75rem;
 }
-.tls-split .pi {
-  font-size: 0.72rem;
+.px-row__chev {
+  flex: none;
   color: var(--p-text-muted-color);
+  opacity: 0.5;
+  transition: transform 0.25s var(--px-ease);
+}
+html[dir='rtl'] .px-row__chev {
+  transform: scaleX(-1);
+}
+.px-row__main:hover .px-row__chev {
+  transform: translateX(2px);
+}
+html[dir='rtl'] .px-row__main:hover .px-row__chev {
+  transform: scaleX(-1) translateX(2px);
+}
+.px-row__actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding-inline: 0.35rem 0.85rem;
+}
+.px-act {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 0;
+  border-radius: 50%;
+  color: var(--p-primary-color);
+  background: color-mix(in srgb, var(--p-primary-color) 10%, transparent);
+  cursor: pointer;
+  transition:
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.2s ease;
+}
+.px-act:hover {
+  background: color-mix(in srgb, var(--p-primary-color) 16%, transparent);
+}
+.px-act:active {
+  transform: scale(0.88);
+}
+.px-act:disabled {
+  opacity: 0.5;
+  cursor: progress;
+}
+.px-act:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 2px;
+}
+.px-act--danger {
+  color: #ff3b30;
+  background: color-mix(in srgb, #ff3b30 10%, transparent);
+}
+.px-act--danger:hover {
+  background: color-mix(in srgb, #ff3b30 16%, transparent);
+}
+
+/* the chevron at the row's far end, after the buttons: phones only (wider screens show the one in the link) */
+.px-row__chev-end {
+  display: none;
+  flex: none;
+  place-items: center;
+  align-self: stretch;
+  padding-inline: 0.1rem 0.7rem;
+  color: var(--p-text-muted-color);
+  opacity: 0.5;
+  cursor: pointer;
+}
+html[dir='rtl'] .px-row__chev-end :deep(svg) {
+  transform: scaleX(-1);
+}
+
+/* phones: the actions stack in a column, smaller; the link's chevron gives its room, the row's end shows one */
+@media (max-width: 575px) {
+  .px-row {
+    align-items: stretch;
+  }
+  .px-row__main {
+    padding-inline-end: 0.1rem;
+    gap: 0.7rem;
+  }
+  .px-row__actions {
+    flex-direction: column;
+    justify-content: center;
+    padding-inline: 0.2rem 0.1rem;
+  }
+  .px-act {
+    width: 1.95rem;
+    height: 1.95rem;
+  }
+  .px-row__chev {
+    display: none;
+  }
+  .px-row__chev-end {
+    display: grid;
+  }
+}
+
+.px-empty {
+  padding: 2rem 0;
+  text-align: center;
+  color: var(--p-text-muted-color);
+}
+.px-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  margin: 0.25rem 0 0.75rem;
+  padding: 0.65rem 0.75rem 0.65rem 1rem;
+  border-radius: 14px;
+  font-size: 0.85rem;
+  color: #d70015;
+  background: color-mix(in srgb, #ff3b30 12%, transparent);
+}
+.app-dark .px-notice {
+  color: #ff6961;
+}
+.px-notice__btn {
+  height: 2rem;
+  padding-inline: 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  cursor: pointer;
+}
+
+/* ---------- loading rows ---------- */
+.px-skel-row {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.85rem 1rem;
+}
+.px-skel-row + .px-skel-row {
+  border-top: 1px solid var(--px-separator);
+}
+.px-skel-lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.px-skel {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--p-text-color) 6%, transparent) 25%,
+    color-mix(in srgb, var(--p-text-color) 11%, transparent) 50%,
+    color-mix(in srgb, var(--p-text-color) 6%, transparent) 75%
+  );
+  background-size: 300% 100%;
+  animation: px-shimmer 1.4s ease-in-out infinite;
+}
+.px-skel--tile {
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: 10px;
+}
+.px-skel--title {
+  width: 45%;
+  height: 0.85rem;
+}
+.px-skel--slug {
+  width: 65%;
+  height: 0.7rem;
+}
+@keyframes px-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* ---------- motion ---------- */
+.px-fade-enter-active,
+.px-fade-leave-active {
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+.px-fade-enter-from,
+.px-fade-leave-to {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .px-skel,
+  .px-round.is-spinning :deep(svg) {
+    animation: none;
+  }
+  .px-list-enter-active,
+  .px-card.is-settling,
+  .px-seg__thumb,
+  .px-core,
+  .px-round,
+  .px-act,
+  .px-new,
+  .px-search,
+  .px-row__chev {
+    transition: none;
+  }
+}
+
+.px-section {
+  --px-side: var(--p-primary-color);
+}
+.px-section__head {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0 0.35rem 0.55rem;
+}
+.px-section__tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 8px;
+  color: #fff;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--px-side) 78%, #fff), var(--px-side) 70%);
+  box-shadow:
+    inset 0 0.5px 0 rgb(255 255 255 / 35%),
+    0 2px 6px -2px color-mix(in srgb, var(--px-side) 65%, transparent);
+}
+.px-section__titles {
+  flex: 1;
+  min-width: 0;
+}
+.px-section__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--p-text-color);
+}
+.px-section__hint {
+  margin: 0.1rem 0 0;
+  font-size: 0.76rem;
+  color: var(--p-text-muted-color);
+  overflow-wrap: anywhere;
+}
+.px-section__count {
+  flex: none;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-text-muted-color);
+}
+
+/* ---------- the iOS switch ---------- */
+.px-switch {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  cursor: pointer;
+}
+.px-switch input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.px-switch__track {
+  display: block;
+  width: 2.85rem;
+  height: 1.75rem;
+  padding: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--p-text-color) 16%, transparent);
+  transition: background-color 0.25s ease;
+}
+.px-switch__knob {
+  display: block;
+  width: calc(1.75rem - 4px);
+  height: calc(1.75rem - 4px);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 2px 4px rgb(0 0 0 / 18%),
+    0 0 0 0.5px rgb(0 0 0 / 4%);
+  transition: transform 0.3s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.px-switch input:checked + .px-switch__track {
+  background: #34c759;
+}
+.px-switch input:checked + .px-switch__track .px-switch__knob {
+  transform: translateX(calc(2.85rem - 1.75rem));
+}
+html[dir='rtl'] .px-switch input:checked + .px-switch__track .px-switch__knob {
+  transform: translateX(calc(1.75rem - 2.85rem));
+}
+.px-switch input:focus-visible + .px-switch__track {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 2px;
+}
+.px-switch input:disabled + .px-switch__track,
+.px-switch input[aria-disabled='true'] + .px-switch__track {
+  opacity: 0.6;
+}
+/* a built-in base: on and fixed, like a greyed iOS switch */
+.px-switch.is-locked {
+  cursor: default;
+}
+.px-switch.is-locked input:disabled + .px-switch__track {
+  opacity: 0.45;
+}
+
+
+/* ---------- header actions ---------- */
+.px-head__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+.px-head__actions .px-new {
+  margin-bottom: 0;
+}
+.px-round--plain {
+  background: color-mix(in srgb, var(--p-content-background) 80%, transparent);
+  border: 1px solid color-mix(in srgb, var(--p-content-border-color) 70%, transparent);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  backdrop-filter: saturate(180%) blur(16px);
+}
+.px-seg__icon {
+  color: #ff9f0a;
+}
+
+/* ---------- filter pills: each opens its menu ---------- */
+.px-pills {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-inline: -0.15rem;
+  padding: 0.1rem 0.15rem;
+}
+.px-pills::-webkit-scrollbar {
+  display: none;
+}
+.px-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 2.1rem;
+  padding-inline: 0.8rem 0.6rem;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--p-text-color);
+  background: color-mix(in srgb, var(--p-text-color) 6%, transparent);
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.px-pill:hover {
+  background: color-mix(in srgb, var(--p-text-color) 10%, transparent);
+}
+.px-pill:active {
+  transform: scale(0.96);
+}
+.px-pill:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 2px;
+}
+.px-pill.is-active {
+  color: var(--p-primary-contrast-color);
+  background: var(--p-primary-color);
+  box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--p-primary-color) 80%, transparent);
+}
+.px-pill__dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, #fff 70%, transparent);
+}
+.px-pill__count {
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding-inline: 0.3rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  line-height: 1.15rem;
+  text-align: center;
+  color: var(--p-primary-color);
+  background: var(--p-primary-contrast-color);
+}
+.px-pill__down {
+  opacity: 0.6;
+  transition: transform 0.25s var(--px-ease);
+}
+.px-pill[aria-expanded='true'] .px-pill__down {
+  transform: rotate(180deg);
+}
+
+/* ---------- sections ---------- */
+.px-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+}
+
+/* ---------- a row's details ---------- */
+.px-row__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  color: var(--p-text-muted-color);
+  unicode-bidi: isolate;
+}
+html[dir='rtl'] .px-row__line {
+  justify-content: flex-end;
+}
+.px-row__sep {
+  opacity: 0.6;
+}
+.px-row__updown {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+.px-row__updown--down :deep(svg) {
+  transform: rotate(180deg);
+}
+.px-tag--plain {
+  --px-tag: var(--p-text-muted-color);
+  font-weight: 500;
+}
+.px-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+}
+.px-badge--common {
+  color: #0a84ff;
+  background: color-mix(in srgb, #0a84ff 13%, transparent);
+}
+.px-badge--edited {
+  color: #c77700;
+  background: color-mix(in srgb, #ff9f0a 16%, transparent);
+}
+.app-dark .px-badge--edited {
+  color: #ffb340;
+}
+/* a proxy that is off (or kept off by a parent setting): its text and tile fade; the switch stays clear */
+.px-row.is-off .px-row__main {
+  opacity: 0.55;
+  filter: grayscale(0.6);
+  transition:
+    opacity 0.2s ease,
+    filter 0.2s ease;
+}
+@media (hover: hover) {
+  .px-row.is-off:hover .px-row__main {
+    opacity: 0.85;
+    filter: none;
+  }
+}
+
+/* ---------- the filter menu (iOS pull-down) ---------- */
+.px-menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 15rem;
+  max-width: min(20rem, 86vw);
+}
+.px-menu__title {
+  margin: 0 0 0.35rem;
+  padding: 0.1rem 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--p-text-muted-color);
+}
+.px-menu__list {
+  display: flex;
+  flex-direction: column;
+  max-height: min(22rem, 55vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.px-menu__header {
+  margin: 0.45rem 0 0.15rem;
+  padding: 0 0.6rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--p-text-muted-color);
+}
+.px-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.4rem;
+  padding: 0.35rem 0.6rem;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: start;
+  color: var(--p-text-color);
+  background: transparent;
+  cursor: pointer;
+}
+.px-menu__item:hover,
+.px-menu__item:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--p-text-color) 6%, transparent);
+}
+.px-menu__item.is-child {
+  padding-inline-start: 1rem;
+}
+.px-menu__check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1rem;
+  color: var(--p-primary-color);
+}
+.px-menu__dot {
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+}
+.px-menu__label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.px-menu__item.is-picked .px-menu__label {
+  font-weight: 600;
+}
+.px-menu__count {
+  flex: none;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--p-text-muted-color);
+}
+.px-menu__clear {
+  margin-top: 0.4rem;
+  padding: 0.55rem 0.6rem;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--p-content-border-color) 70%, transparent);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: start;
+  color: var(--p-primary-color);
+  background: transparent;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .px-pill,
+  .px-pill__down,
+  .px-row.is-off .px-row__main {
+    transition: none;
+  }
+}
+</style>
+
+<style>
+/* the header menu's destructive item (the menu is teleported: not scoped) */
+.p-menu .px-menu-danger .p-menu-item-label,
+.p-menu .px-menu-danger .p-menu-item-icon {
+  color: #ff3b30;
 }
 </style>

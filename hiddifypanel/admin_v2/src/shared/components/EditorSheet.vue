@@ -54,6 +54,19 @@
   </Teleport>
 </template>
 
+<script lang="ts">
+/*
+ * Shared by every sheet (module scope, not per instance): the browser's own focus(), taken before any sheet replaces
+ * it, and how many open sheets hold the replacement. A sheet set up while another is open must not take the
+ * replacement for the original (it would put it back for good on close).
+ */
+const nativeFocus = HTMLElement.prototype.focus
+let focusHolds = 0
+function focusWithoutScroll(this: HTMLElement, options?: FocusOptions) {
+  nativeFocus.call(this, { ...options, preventScroll: true })
+}
+</script>
+
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -120,6 +133,9 @@ defineExpose({ askDiscard, isDirty: () => props.dirty })
  * into the sheet after a duplicate or a first save), and the keys must still work then.
  */
 const OVERLAYS = '.p-select-overlay, .p-confirmdialog, .p-dialog-mask, .p-menu-overlay, .p-popover'
+/** What opens from the sheet onto the page's body and takes the focus there (a multi-select's filter or its own field) */
+const FOCUS_OUTSIDE_OK =
+  '.p-confirmdialog, .p-dialog, .p-toast, .p-menu-overlay, .p-popover, .p-select-overlay, .p-multiselect-overlay, .p-autocomplete-overlay, .p-treeselect-overlay, .p-cascadeselect-overlay, .p-datepicker-panel'
 function focusables(): HTMLElement[] {
   return [...(panel.value?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]') ?? [])].filter(
     (el) => el.getClientRects().length,
@@ -128,7 +144,7 @@ function focusables(): HTMLElement[] {
 function onKey(event: KeyboardEvent) {
   if (!props.open) return
   // the focus fell out of the sheet (its field went away): back to the sheet first
-  if (panel.value && !panel.value.contains(document.activeElement) && !document.activeElement?.closest('.p-confirmdialog, .p-select-overlay, .p-dialog, .p-toast, .p-menu-overlay, .p-popover')) {
+  if (panel.value && !panel.value.contains(document.activeElement) && !document.activeElement?.closest(FOCUS_OUTSIDE_OK)) {
     panel.value.focus({ preventScroll: true })
   }
   // a PrimeVue overlay (a Select's list, a menu, the confirm dialog) handles its own Esc
@@ -159,12 +175,34 @@ function onKey(event: KeyboardEvent) {
 /* --- while open: the page behind does not scroll; focus goes in, and back where it was on close --- */
 let lastFocus: HTMLElement | null = null
 let lockedOverflow: string | null = null
+/*
+ * Safari on an iPhone ignores overflow: hidden when a field is focused from code (a select focuses its hidden input
+ * on a tap, and again when its list closes): it scrolls the page behind to "show" the field, and the whole sheet
+ * jumps down for a moment. While open, focus from code does not scroll, and a scroll of the page behind is undone.
+ */
+let lockedScroll: [number, number] | null = null
+/** A field the user types into: Safari may move the page so it stays above the keyboard. */
+function typingField(el: Element | null): boolean {
+  if (!(el instanceof HTMLElement) || el.closest('.p-hidden-accessible')) return false
+  if (el.isContentEditable || el instanceof HTMLTextAreaElement) return true
+  return el instanceof HTMLInputElement && !['checkbox', 'radio', 'button', 'submit', 'range', 'color', 'file'].includes(el.type) && !el.readOnly
+}
+function holdScroll() {
+  if (typingField(document.activeElement)) return
+  if (lockedScroll && (window.scrollX !== lockedScroll[0] || window.scrollY !== lockedScroll[1])) window.scrollTo(lockedScroll[0], lockedScroll[1])
+}
 function lockPage(lock: boolean) {
   const root = document.documentElement
   if (lock && lockedOverflow === null) {
     lockedOverflow = root.style.overflow
     root.style.overflow = 'hidden'
+    lockedScroll = [window.scrollX, window.scrollY]
+    window.addEventListener('scroll', holdScroll, { passive: true })
+    if (focusHolds++ === 0) HTMLElement.prototype.focus = focusWithoutScroll
   } else if (!lock && lockedOverflow !== null) {
+    if (--focusHolds === 0) HTMLElement.prototype.focus = nativeFocus
+    window.removeEventListener('scroll', holdScroll)
+    lockedScroll = null
     root.style.overflow = lockedOverflow
     lockedOverflow = null
   }
@@ -210,6 +248,85 @@ watch(
   () => props.resetKey,
   () => body.value?.scrollTo({ top: 0 }),
 )
+
+/*
+ * The lists of the sheet's selects (Select, MultiSelect…) open against their field, fixed to the screen. PrimeVue puts
+ * them on the page's body at the field's place plus the page's scroll; with the page behind locked and the sheet
+ * scrolling on its own, Safari on an iPhone reported that scroll late or off and the list opened far from its field
+ * (the first time). Here the list is placed from the field's place on the screen only: under it when it fits, else
+ * right above it.
+ */
+const OVERLAYS_OF_FIELDS = '.p-select-overlay, .p-multiselect-overlay, .p-autocomplete-overlay, .p-treeselect-overlay, .p-cascadeselect-overlay'
+const FIELDS = '.p-select, .p-multiselect, .p-autocomplete, .p-treeselect, .p-cascadeselect'
+let overlayObserver: MutationObserver | null = null
+/** One watcher per list that is open: PrimeVue placing it again (its style) is followed by pinning it again */
+let listObserver: MutationObserver | null = null
+let sizeObserver: ResizeObserver | null = null
+const pinned = new WeakMap<HTMLElement, string>()
+function pinOverlay(list: HTMLElement) {
+  if (!list.isConnected) return
+  // the open field's own expanded element: other expanded things (a client config card's header) come first in the sheet
+  const field = [...(panel.value?.querySelectorAll<HTMLElement>('[aria-expanded="true"]') ?? [])]
+    .map((el) => el.closest<HTMLElement>(FIELDS))
+    .find((el): el is HTMLElement => Boolean(el))
+  if (!field) return
+  const r = field.getBoundingClientRect()
+  const h = list.offsetHeight
+  const vh = window.innerHeight
+  const below = vh - r.bottom
+  const top = below >= h + 8 || below >= r.top ? r.bottom + 2 : Math.max(8, r.top - h - 2)
+  const left = Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - list.offsetWidth - 8))
+  // Safari on an iPhone may not place a fixed list against the screen (a containing layer, a shifted viewport): a
+  // probe at the screen's corner, beside the list, shows how far off "fixed" lands (the list itself is mid-animation)
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none'
+  list.parentElement?.appendChild(probe)
+  const origin = probe.getBoundingClientRect()
+  probe.remove()
+  const y = Math.round(top - origin.top)
+  const x = Math.round(left - origin.left)
+  const place = `${y}:${x}:${Math.round(r.width)}`
+  if (pinned.get(list) === place && list.style.position === 'fixed') return
+  pinned.set(list, place)
+  list.style.position = 'fixed'
+  list.style.top = `${y}px`
+  list.style.left = `${x}px`
+  list.style.minWidth = `${r.width}px`
+}
+function watchOverlays(on: boolean) {
+  overlayObserver?.disconnect()
+  listObserver?.disconnect()
+  sizeObserver?.disconnect()
+  overlayObserver = listObserver = sizeObserver = null
+  if (!on) return
+  sizeObserver = new ResizeObserver((entries) => {
+    for (const e of entries) if (e.target instanceof HTMLElement && e.target.isConnected) pinOverlay(e.target)
+  })
+  listObserver = new MutationObserver((records) => {
+    for (const rec of records) if (rec.target instanceof HTMLElement) requestAnimationFrame(() => pinOverlay(rec.target as HTMLElement))
+  })
+  // only the body's own children: the lists are appended there
+  overlayObserver = new MutationObserver((records) => {
+    for (const rec of records) {
+      for (const n of rec.addedNodes) {
+        if (!(n instanceof HTMLElement)) continue
+        const list = n.matches(OVERLAYS_OF_FIELDS) ? n : n.querySelector<HTMLElement>(OVERLAYS_OF_FIELDS)
+        if (!list) continue
+        listObserver?.observe(list, { attributes: true, attributeFilter: ['style'] })
+        // the list grows after its first frame (options, the filter): place it again against its field
+        sizeObserver?.observe(list)
+        requestAnimationFrame(() => pinOverlay(list))
+      }
+    }
+  })
+  overlayObserver.observe(document.body, { childList: true })
+}
+watch(
+  () => props.open,
+  (isOpen) => watchOverlays(isOpen),
+  { immediate: true },
+)
+
 onMounted(() => {
   document.addEventListener('keydown', onKey)
   phoneQuery.addEventListener('change', onPhoneChange)
@@ -219,6 +336,7 @@ onBeforeUnmount(() => {
   phoneQuery.removeEventListener('change', onPhoneChange)
   lockPage(false)
   holdBack(false)
+  watchOverlays(false)
 })
 </script>
 

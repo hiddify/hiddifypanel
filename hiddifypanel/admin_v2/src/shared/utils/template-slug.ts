@@ -1,3 +1,4 @@
+import { prettyTemplateTitle } from '@/shared/utils/protocols'
 import type { ProxyBaseConfig, ProxyTemplate } from '@/core/api/generated'
 
 type BuiltinContentFields = Pick<
@@ -81,7 +82,8 @@ export function slugifyTemplateTail(label: string): string {
 export function templateDisplayName(
   t: Pick<ProxyTemplate, 'slug' | 'core' | 'category' | 'name' | 'description'>,
 ): string {
-  if (t.description?.trim()) return t.description.trim()
+  // the catalog's titles with their values by name ("Protocol: TROJAN" → "Protocol: Trojan")
+  if (t.description?.trim()) return prettyTemplateTitle(t.description.trim())
   if (t.slug.includes('/')) return t.slug
   const server = t.category.replace(/^server_/, '').replace(/^client_/, '').replace(/^base_/, '')
   const tail = (t.name || 'template').toLowerCase().replace(/\s+/g, '-')

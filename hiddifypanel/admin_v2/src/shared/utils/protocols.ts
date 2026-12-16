@@ -99,6 +99,92 @@ export const CATEGORY_NAMES: Record<string, string> = {
   xhttp: 'XHTTP',
 }
 
+/** Transports (streams) by their names: "xhttp" → "xHTTP", "httpupgrade" → "HTTPUpgrade", "grpc" → "gRPC". */
+export const TRANSPORT_NAMES: Record<string, string> = {
+  grpc: 'gRPC',
+  http: 'HTTP',
+  httpupgrade: 'HTTPUpgrade',
+  kcp: 'mKCP',
+  quic: 'QUIC',
+  tcp: 'TCP',
+  ws: 'WebSocket',
+  xhttp: 'xHTTP',
+}
+
+/** The words of a security / TLS value ("tls_http", "tls_h1", "reality"), by their names. */
+const SECURITY_WORDS: Record<string, string> = {
+  tls: 'TLS',
+  http: 'HTTP',
+  h1: 'H1',
+  h2: 'H2',
+  h3: 'H3',
+  quic: 'QUIC',
+  reality: 'Reality',
+  xtls: 'XTLS',
+  vision: 'Vision',
+  none: 'None',
+  tcp: 'TCP',
+  udp: 'UDP',
+}
+function securityName(raw: string): string | undefined {
+  const words = raw.toLowerCase().split(/[_+-]/).filter(Boolean)
+  if (!words.length || !words.every((w) => SECURITY_WORDS[w])) return undefined
+  // "tls_h1" → "TLS H1" (a version of the one before); "tls_http" → "TLS + HTTP" (two layers)
+  return words.reduce((out, w, i) => (i === 0 ? SECURITY_WORDS[w] : /^h\d$/.test(w) ? `${out} ${SECURITY_WORDS[w]}` : `${out} + ${SECURITY_WORDS[w]}`), '')
+}
+
+/** One word by its name, from the transports, protocols, categories and cores (in that order). */
+function termName(raw: string): string | undefined {
+  const key = raw.toLowerCase()
+  return TRANSPORT_NAMES[key] ?? PROTOCOL_NAMES[key] ?? CATEGORY_NAMES[key] ?? CORE_NAMES[key] ?? EXTRA_WORDS[key]
+}
+const EXTRA_WORDS: Record<string, string> = { ss: 'SS', none: 'None', dns: 'DNS', ip: 'IP', udp: 'UDP', cdn: 'CDN', api: 'API', id: 'ID', url: 'URL', mtu: 'MTU' }
+/** A value made of known words ("ss_faketls" → "SS FakeTLS", "ss_v2ray" → "SS V2Ray"); undefined when one is unknown. */
+function wordsName(raw: string): string | undefined {
+  const parts = raw.split(/[_+]/).filter(Boolean)
+  if (parts.length < 2) return undefined
+  const names = parts.map(termName)
+  return names.every(Boolean) ? names.join(' ') : undefined
+}
+
+/** A snake-case name read as words ("stream_sockopt" → "Stream Sockopt", "builtin_inbounds" → "Builtin Inbounds"),
+ * the known ones by their names ("dns" → "DNS", "shared_cert_tls" → "Shared Cert TLS"). */
+function readableName(raw: string): string {
+  return raw
+    .split(/[_-]/)
+    .filter(Boolean)
+    .map((w) => termName(w) ?? w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ')
+}
+
+/**
+ * A catalog template's title, written as it comes: one word ("Httpupgrade", "Ws", "Vless", "Wireguard") or
+ * "Label: value" ("Protocol: TROJAN", "Stream: httpupgrade", "Security: tls_http"). The words by their names
+ * ("HTTPUpgrade", "WebSocket", "VLess", "WireGuard", "Protocol: Trojan", "Security: TLS + HTTP"); any other title as
+ * it is.
+ */
+export function prettyTemplateTitle(title: string): string {
+  const text = title.trim()
+  // one word
+  if (/^[A-Za-z0-9_+.-]+$/.test(text)) return termName(text) ?? title
+  // a few words, no label ("Telegram Faketls" → "Telegram FakeTLS"): each known word by its name, the others as they are
+  if (/^[A-Za-z0-9_+.-]+( [A-Za-z0-9_+.-]+){1,3}$/.test(text)) return text.split(' ').map((w) => termName(w) ?? w).join(' ')
+  const m = /^([^:]{1,24}):\s*([A-Za-z0-9_+.-]+)$/.exec(text)
+  if (!m) return title
+  const [, label, raw] = m
+  const key = raw.toLowerCase()
+  const kind = label.trim().toLowerCase()
+  const name =
+    kind === 'stream' || kind === 'transport'
+      ? (TRANSPORT_NAMES[key] ?? EXTRA_WORDS[key])
+      : kind === 'protocol'
+        ? (PROTOCOL_NAMES[key] ?? termName(key) ?? wordsName(raw))
+        : kind === 'security' || kind === 'tls'
+          ? (securityName(raw) ?? readableName(raw))
+          : (termName(raw) ?? readableName(raw))
+  return name ? `${label}: ${name}` : title
+}
+
 export function categoryName(category: string): string {
   return CATEGORY_NAMES[category.toLowerCase()] ?? PROTOCOL_NAMES[category.toLowerCase()] ?? category
 }

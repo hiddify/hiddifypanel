@@ -63,3 +63,18 @@ html.theme-glass :is(.p-dialog, .es-panel).es-glass {
     -webkit-backdrop-filter: blur(20px) saturate(180%);
     backdrop-filter: blur(20px) saturate(180%);
 }
+
+/* The menus that open from inside an editor sheet (a select's list, a multi-select, a pop-up menu) take the sheet's
+   glass too in the glass themes: they are appended to the page's body, so they are matched while a sheet is open. */
+html.theme-glass.editor-sheet-open
+    :is(.p-select-overlay, .p-multiselect-overlay, .p-autocomplete-overlay, .p-treeselect-overlay, .p-cascadeselect-overlay, .p-menu-overlay, .p-tieredmenu-overlay, .p-popover, .p-datepicker-panel) {
+    background: color-mix(in srgb, var(--lg-base) 72%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+}
+html.theme-glass.editor-sheet-open
+    :is(.p-select-overlay, .p-multiselect-overlay, .p-autocomplete-overlay, .p-treeselect-overlay)
+    :is(.p-select-header, .p-multiselect-header, .p-select-list-container, .p-multiselect-list-container, .p-select-list, .p-multiselect-list) {
+    background: transparent;
+}
+
