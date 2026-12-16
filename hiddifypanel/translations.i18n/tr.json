@@ -2203,7 +2203,8 @@
         "saved": "Alan adları · uyarıyla kaydedildi",
         "self_signed": "Yalnızca geçici, kendinden imzalı bir sertifikası var: uygulamalar uyarır veya reddeder.",
         "title": "Alan adları · {domain}",
-        "where": "Ayrıntılar: Alan Adları sayfası."
+        "where": "Ayrıntılar: Alan Adları sayfası.",
+        "not_default": "Sertifikası geçerli, ancak paneli bu IP ile açan bir tarayıcı başka bir sertifika alıyor ve uyarı veriyor. Bir sonraki yenilemede düzelir."
       },
       "openPanel": "Paneli bu alan adında aç",
       "port": {
@@ -2311,7 +2312,9 @@
         "self_signed": "Kendinden imzalı",
         "self_signedHint": "Geçici, kendinden imzalı bir sertifika: uygulamalar uyarır veya reddeder. Gerçek bir sertifika alın.",
         "valid": "Geçerli",
-        "validHint": "Gerçek bir sertifika; otomatik yenilenir."
+        "validHint": "Gerçek bir sertifika; otomatik yenilenir.",
+        "notDefault": "Geçerli · IP için kullanılmıyor",
+        "notDefaultHint": "Gerçek bir sertifika, ancak paneli bu IP ile açan bir tarayıcı hâlâ başka bir sertifika alıyor ve uyarı veriyor. Bir sonraki yenilemede düzelir."
       },
       "tlsMode": {
         "dns": "DNS",

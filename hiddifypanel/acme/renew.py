@@ -22,7 +22,7 @@ from typing import cast
 from flask import Flask, current_app
 from loguru import logger
 
-from hiddifypanel.acme import issue as acme_issue
+from hiddifypanel.acme import default_cert, issue as acme_issue
 from hiddifypanel.acme import state, store
 from hiddifypanel.acme.models import CertJob, DomainResult, JobState, RenewSummary
 from hiddifypanel.database import db
@@ -175,7 +175,17 @@ def start(domain_id: int) -> bool:
     state.set_job(domain_id, CertJob(JobState.running, started=time.time()))
 
     def work() -> None:
-        if _in_context(app, domain_id).changed:
+        res = _in_context(app, domain_id)
+        if res.ok and acme_issue.ip_of(res.domain or ""):
+            # an address got its certificate: the shared one for every address now, not at the next scheduled renewal
+            # (skipped while a renewal runs: it makes the shared one at its end)
+            with app.app_context(), state.renewal_lock(0) as got:
+                try:
+                    if got:
+                        default_cert.ensure_safely(install=True, allow_issue=True)
+                finally:
+                    db.session.remove()
+        if res.changed:
             refresh_cores()
 
     threading.Thread(target=work, name=f"acme-{domain_id}", daemon=True).start()
@@ -241,12 +251,17 @@ def run(*, force: bool = False, wait_lock: bool = False, apply: bool = True, onl
             return summary
         due = due_domains(summary, force=force)
         summary.due = len(due)
+        if due:
+            app = _app()
+            with ThreadPoolExecutor(max_workers=min(WORKERS, len(due)), thread_name_prefix="acme") as pool:
+                for res in pool.map(lambda domain_id: _in_context(app, domain_id, deadline), due):
+                    summary.add(res)
+        # After the addresses' own certificates: the shared one for all of them (the panel opened by any IP). The
+        # workers saved the new certificates in their own sessions: this one still holds the rows export_all read.
+        db.session.expire_all()
+        default_cert.ensure_safely(install=True, allow_issue=True, deadline=deadline, force=force)
         if not due:
             return summary
-        app = _app()
-        with ThreadPoolExecutor(max_workers=min(WORKERS, len(due)), thread_name_prefix="acme") as pool:
-            for res in pool.map(lambda domain_id: _in_context(app, domain_id, deadline), due):
-                summary.add(res)
     logger.info(f"ACME: renewal done: {summary.issued} issued, {summary.failed} failed ({summary.rate_limited} rate limited)")
     if summary.changed and apply:
         refresh_cores()

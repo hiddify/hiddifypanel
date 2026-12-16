@@ -2258,7 +2258,8 @@
                 "saved": "Domaines · enregistré avec un avertissement",
                 "self_signed": "Il n'a qu'un certificat auto-signé temporaire : les applications avertissent ou refusent.",
                 "title": "Domaines · {domain}",
-                "where": "Détails : page Domaines."
+                "where": "Détails : page Domaines.",
+                "not_default": "Son certificat est valide, mais un navigateur qui ouvre le panneau par cette IP reçoit un autre certificat et affiche un avertissement. Corrigé au prochain renouvellement."
             },
             "openPanel": "Ouvrir le panneau sur ce domaine",
             "port": {
@@ -2366,7 +2367,9 @@
                 "self_signed": "Auto-signé",
                 "self_signedHint": "Un certificat auto-signé temporaire : les applications avertissent ou refusent. Obtenez-en un vrai.",
                 "valid": "Valide",
-                "validHint": "Un vrai certificat ; il se renouvelle automatiquement."
+                "validHint": "Un vrai certificat ; il se renouvelle automatiquement.",
+                "notDefault": "Valide · non utilisé pour l’IP",
+                "notDefaultHint": "Un vrai certificat, mais un navigateur qui ouvre le panneau par cette IP reçoit encore un autre certificat et affiche un avertissement. Corrigé au prochain renouvellement."
             },
             "tlsMode": {
                 "dns": "DNS",

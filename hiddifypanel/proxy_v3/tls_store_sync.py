@@ -22,6 +22,9 @@ from hiddifypanel.models.tls_store import TlsStore
 # HAProxy and the panel only use data/cert. tls_store (DB) is the source of truth; export writes data/cert.
 # data/ssl is the old acme.sh folder (pre-b16): import into tls_store once, then move leftover files into data/cert.
 CERT_ROOT = Path("/opt/hiddify-manager/data/cert")
+# The certificate sent to clients without SNI (HAProxy ``default-crt``; acme/default_cert.py keeps it). A subfolder: it
+# inherits data/cert's owner and group (setgid), and ``crt <folder>`` does not load subfolders.
+DEFAULT_CERT = CERT_ROOT / "_default" / "default.crt"
 LEGACY_SSL_ROOT = Path("/opt/hiddify-manager/data/ssl")
 
 

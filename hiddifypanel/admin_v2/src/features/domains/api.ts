@@ -38,6 +38,8 @@ export interface DomainTls {
   error: string
   /** The last certificate request from this page (kept for 10 minutes). */
   job: CertJob | null
+  /** An IP address only: is it in the certificate a browser opening the panel by an IP gets (no SNI)? null for a name. */
+  ip_default?: boolean | null
 }
 
 export interface DomainRow {

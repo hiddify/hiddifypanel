@@ -2203,7 +2203,8 @@
         "saved": "Domains · mit Warnung gespeichert",
         "self_signed": "Sie hat nur ein vorübergehendes selbstsigniertes Zertifikat: Apps warnen oder verweigern die Verbindung.",
         "title": "Domains · {domain}",
-        "where": "Details: Seite Domains."
+        "where": "Details: Seite Domains.",
+        "not_default": "Sein Zertifikat ist gültig, aber ein Browser, der das Panel über diese IP öffnet, erhält ein anderes Zertifikat und warnt. Wird bei der nächsten Erneuerung behoben."
       },
       "openPanel": "Das Panel auf dieser Domain öffnen",
       "port": {
@@ -2311,7 +2312,9 @@
         "self_signed": "Selbstsigniert",
         "self_signedHint": "Ein vorübergehendes selbstsigniertes Zertifikat: Apps warnen oder verweigern die Verbindung. Fordern Sie ein echtes an.",
         "valid": "Gültig",
-        "validHint": "Ein echtes Zertifikat; es wird automatisch erneuert."
+        "validHint": "Ein echtes Zertifikat; es wird automatisch erneuert.",
+        "notDefault": "Gültig · nicht für die IP verwendet",
+        "notDefaultHint": "Ein echtes Zertifikat, aber ein Browser, der das Panel über diese IP öffnet, erhält noch ein anderes und warnt. Wird bei der nächsten Erneuerung behoben."
       },
       "tlsMode": {
         "dns": "DNS",

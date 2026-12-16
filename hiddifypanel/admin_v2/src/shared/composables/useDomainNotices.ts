@@ -8,7 +8,7 @@ import { getHttp } from '@/core/api/client'
 export interface DomainProblem {
   id: number
   domain: string
-  /** failed | renew_failed | rate_limited | expired | self_signed | missing | invalid */
+  /** failed | renew_failed | rate_limited | expired | self_signed | missing | invalid | not_default */
   kind: string
   status: string
   error: string

@@ -170,15 +170,26 @@ def haproxy_install(name: str, cert_pem: str, key_pem: str) -> bool:
     it). A loaded one missing from the list (e.g. left by an earlier failed install) is added to it: otherwise HAProxy
     keeps sending its default certificate for that name.
     """
-    cert_path = str(cert_paths_for_domain(name)[0])
+    return haproxy_install_path(cert_paths_for_domain(name)[0], cert_pem, key_pem, add_to_list=True)
+
+
+def haproxy_install_path(path: Path, cert_pem: str, key_pem: str, *, add_to_list: bool) -> bool:
+    """``haproxy_install`` for the certificate file ``path``. ``add_to_list``: a certificate of the folder (served by its
+    name: loaded when missing and added to the folder's crt-list). Without it (the ``default-crt`` file, loaded by its
+    own bind option): only replaced when HAProxy has it loaded; else its next start loads it."""
+    cert_path = str(path)
+    name = path.name.removesuffix(".crt")
     with _SslLock():
         shown = haproxy_api.command("show ssl cert")
-        listed_text = haproxy_api.command(f"show ssl crt-list {CERT_ROOT}")
+        listed_text = haproxy_api.command(f"show ssl crt-list {CERT_ROOT}") if add_to_list else ""
         if shown is None or listed_text is None:
             logger.debug(f"certificates: HAProxy not reachable; {name} is loaded at its next start")
             return False
         known = cert_path in shown.splitlines()
-        listed = cert_path in listed_text.splitlines()
+        if not known and not add_to_list:
+            logger.debug(f"certificates: HAProxy has not loaded {cert_path} yet; its next start does")
+            return False
+        listed = not add_to_list or cert_path in listed_text.splitlines()
         steps: list[tuple[str, str | None]] = []
         if known:
             # Loaded from <name>.crt + <name>.crt.key: the key is updated under its own file name (in the same
@@ -350,6 +361,10 @@ def export_all(*, install: bool = False) -> ExportStats:
         cert_pem, key_pem = selfsigned.make("localhost")
         write_files("localhost", cert_pem, key_pem)
         stats.self_signed += 1
+    # The certificate sent to a client without SNI (the panel opened by an IP): from what is stored, no network here
+    from hiddifypanel.acme import default_cert
+
+    default_cert.ensure_safely(install=install, allow_issue=False)
     logger.debug(f"certificates: export done {stats}")
     return stats
 

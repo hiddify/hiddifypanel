@@ -2203,7 +2203,8 @@
         "saved": "Domini · salvato con un avviso",
         "self_signed": "Ha solo un certificato autofirmato temporaneo: le app avvisano o rifiutano.",
         "title": "Domini · {domain}",
-        "where": "Dettagli: pagina Domini."
+        "where": "Dettagli: pagina Domini.",
+        "not_default": "Il suo certificato è valido, ma un browser che apre il pannello tramite questo IP riceve un altro certificato e mostra un avviso. Si risolve al prossimo rinnovo."
       },
       "openPanel": "Apri il pannello su questo dominio",
       "port": {
@@ -2311,7 +2312,9 @@
         "self_signed": "Autofirmato",
         "self_signedHint": "Un certificato autofirmato temporaneo: le app avvisano o rifiutano. Ottenerne uno reale.",
         "valid": "Valido",
-        "validHint": "Un certificato reale; si rinnova automaticamente."
+        "validHint": "Un certificato reale; si rinnova automaticamente.",
+        "notDefault": "Valido · non usato per l’IP",
+        "notDefaultHint": "Un certificato reale, ma un browser che apre il pannello tramite questo IP riceve ancora un altro certificato e mostra un avviso. Si risolve al prossimo rinnovo."
       },
       "tlsMode": {
         "dns": "DNS",

@@ -133,6 +133,14 @@ def domain_busy(domain_id: int) -> bool:
         return name in _local
 
 
+def renewal_busy() -> bool:
+    """A renewal (or the shared default certificate of a new address) is being made now, here or in another process."""
+    try:
+        return bool(_redis().exists(_RUN_LOCK))
+    except Exception:
+        return _RUN_LOCK in _local
+
+
 @contextmanager
 def renewal_lock(wait_seconds: float = 0) -> Iterator[bool]:
     """Yields False when another renewal still runs after ``wait_seconds``."""

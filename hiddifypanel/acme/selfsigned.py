@@ -26,7 +26,13 @@ def san_for(host: str) -> x509.GeneralName:
 
 def make(host: str, days: int = DAYS) -> tuple[str, str]:
     """(certificate PEM, private key PEM) of a self-signed certificate for ``host`` (a name or an IP address)."""
-    host = (host or "").strip().lower()
+    return make_many([host], days)
+
+
+def make_many(hosts: list[str], days: int = DAYS) -> tuple[str, str]:
+    """A self-signed certificate for every name / IP address in ``hosts`` (the CN is the first one)."""
+    hosts = [h for h in ((x or "").strip().lower() for x in hosts) if h] or [""]
+    host = hosts[0]
     key = ec.generate_private_key(ec.SECP256R1())
     # Same subject as acme.sh's self-signed ones; the CN is at most 64 characters (x509), the SAN has the whole name.
     name = x509.Name([x509.NameAttribute(NameOID.ORGANIZATION_NAME, "Google Trust Services LLC"), x509.NameAttribute(NameOID.COMMON_NAME, host[:64] or "localhost")])
@@ -42,7 +48,7 @@ def make(host: str, days: int = DAYS) -> tuple[str, str]:
         .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
     )
     if host:
-        builder = builder.add_extension(x509.SubjectAlternativeName([san_for(host)]), critical=False)
+        builder = builder.add_extension(x509.SubjectAlternativeName([san_for(h) for h in dict.fromkeys(hosts)]), critical=False)
     cert = builder.sign(key, hashes.SHA256())
     cert_pem = cert.public_bytes(serialization.Encoding.PEM).decode()
     key_pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()).decode()
