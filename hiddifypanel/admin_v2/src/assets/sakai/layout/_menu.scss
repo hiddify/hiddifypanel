@@ -4,8 +4,11 @@
     position: fixed;
     width: 20rem;
     height: calc(100vh - 8rem - var(--safe-top));
-    // the visible screen (dvh), so a tablet browser's bars never hide the bottom corners
-    height: calc(100dvh - 8rem - var(--safe-top));
+    // the visible screen (dvh), so a tablet browser's bars never hide the bottom corners (@supports: a line with
+    // var() is never dropped at parse time, so a plain fallback line would lose to it)
+    @supports (height: 100dvh) {
+        height: calc(100dvh - 8rem - var(--safe-top));
+    }
     z-index: 999;
     overflow-y: auto;
     user-select: none;

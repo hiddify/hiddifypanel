@@ -81,21 +81,33 @@
         .layout-sidebar {
             --menu-float: 0.6rem;
             --menu-gap: 1.25rem;
-            // the home indicator's room, unless the browser's bottom bar already covers it (100lvh - 100dvh: the
-            // height of the bars shown now)
+            // the home indicator's or Android's navigation bar's room, unless the browser's bar already covers it
+            // (100lvh - 100dvh: the height of the bars shown now; Chrome lays the page out above the navigation bar
+            // while its address bar shows)
             --menu-safe-bottom: max(0px, env(safe-area-inset-bottom, 0px) - (100lvh - 100dvh));
+            // Telegram's fullscreen mini app: its own insets, as --safe-top takes them at the top
+            html.tg-fullscreen & {
+                --menu-safe-bottom: calc(var(--tg-safe-area-inset-bottom, 0px) + var(--tg-content-safe-area-inset-bottom, 0px));
+            }
             position: absolute;
             overscroll-behavior: contain;
             transform: translateX(calc(-100% * var(--layout-dir-sign) - var(--menu-float) * 2 * var(--layout-dir-sign)));
             inset-inline-start: var(--menu-float);
             top: calc(var(--menu-scroll-y, 0px) + var(--safe-top) + var(--menu-gap));
             bottom: auto;
+            // (@supports: a line with var() is never dropped at parse time, so a plain fallback line would lose to it
+            // and an old browser would end with height: auto)
             height: calc(100vh - var(--safe-top) - var(--menu-gap) * 2);
-            height: calc(100dvh - var(--safe-top) - var(--menu-safe-bottom) - var(--menu-gap) * 2);
+            @supports (height: 100dvh) {
+                height: calc(100dvh - var(--safe-top) - var(--menu-safe-bottom) - var(--menu-gap) * 2);
+            }
             // the installed app has no browser bars: the whole screen, less the status bar and the home indicator
             // (iOS still reports a gap between lvh and dvh there, so lvh)
             @media (display-mode: standalone) {
-                height: calc(100lvh - var(--safe-top) - env(safe-area-inset-bottom, 0px) - var(--menu-gap) * 2);
+                height: calc(100vh - var(--safe-top) - env(safe-area-inset-bottom, 0px) - var(--menu-gap) * 2);
+                @supports (height: 100lvh) {
+                    height: calc(100lvh - var(--safe-top) - env(safe-area-inset-bottom, 0px) - var(--menu-gap) * 2);
+                }
             }
             padding-bottom: 0.75rem;
             max-width: calc(100vw - 3.5rem);
