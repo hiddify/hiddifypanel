@@ -15,16 +15,6 @@
         "outboundTag": {{ o.xray_tag|tojson }}
       },
       {% endfor %}
-      {# Settings > General: Block BitTorrent, before the users' preferred outbounds and the outbound manager's rules so
-         nothing routes torrent around it: the protocol (sniffed handshake, any port) and the tracker / DHT hosts #}
-      {% if ctx.hconfig.torrent_block %}
-      {
-        "type": "field", "outboundTag": "blackhole", "protocol": ["bittorrent"]
-      },
-      {
-        "type": "field", "outboundTag": "blackhole", "domain": {{ ctx.torrent_block.xray_domains|tojson }}
-      },
-      {% endif %}
       {
           "type":"field",
           "outboundTag": "freedom",
@@ -40,6 +30,18 @@
         { //block quic
           "type": "field", "port": 443, "network": "udp", "outboundTag": "blackhole"
         },
+        {# Settings > General: Block BitTorrent, after the DNS rule and before the users' preferred outbounds and the
+           outbound manager's rules so nothing routes torrent around it: the protocol (the sniffed handshake on TCP,
+           any port; xray's uTP sniffer is too loose for UDP, a game or DNS packet can look like uTP) and the tracker /
+           DHT hosts (proxy_v3/torrent_block.py) #}
+        {% if ctx.hconfig.torrent_block %}
+        {
+          "type": "field", "outboundTag": "blackhole", "network": "tcp", "protocol": ["bittorrent"]
+        },
+        {
+          "type": "field", "outboundTag": "blackhole", "domain": {{ ctx.torrent_block.xray_domains|tojson }}
+        },
+        {% endif %}
         {# Users with a preferred outbound (Users → edit → Preferred outbound): all their traffic goes there. #}
         {% for route in ctx.outbounds.user_routes %}
         {

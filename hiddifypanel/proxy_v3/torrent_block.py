@@ -8,8 +8,6 @@ alone, otherwise the exact host name (``hosts``), so no web site is ever blocked
 
 from __future__ import annotations
 
-from pydantic import BaseModel
-
 # DHT bootstrap routers: a client with no saved DHT nodes starts here.
 _DHT_ROUTERS = (
     "router.bittorrent.com",
@@ -57,13 +55,15 @@ _TRACKER_SUFFIXES = (
 )
 
 
-class TorrentBlockVar(BaseModel):
+class TorrentBlockVar:
     """The torrent hosts for the server templates (``ctx.torrent_block``)."""
 
-    hosts: list[str] = list(_DHT_ROUTERS + _TRACKER_HOSTS)
-    suffixes: list[str] = list(_TRACKER_SUFFIXES)
+    hosts = list(_DHT_ROUTERS + _TRACKER_HOSTS)
+    suffixes = list(_TRACKER_SUFFIXES)
+    #: xray domain rules (routing ``domain``)
+    xray_domains = [f"full:{h}" for h in hosts] + [f"domain:{s}" for s in suffixes]
+    #: xray DNS ``hosts``: "#3" answers NXDOMAIN
+    xray_dns_hosts = dict.fromkeys(xray_domains, "#3")
 
-    @property
-    def xray_domains(self) -> list[str]:
-        """The same hosts as xray domain rules (routing ``domain`` and DNS ``hosts`` keys)."""
-        return [f"full:{h}" for h in self.hosts] + [f"domain:{s}" for s in self.suffixes]
+
+TORRENT_BLOCK = TorrentBlockVar()
