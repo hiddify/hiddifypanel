@@ -154,7 +154,21 @@ def _tls_out(d: Domain) -> dict[str, Any]:
         "updated_at": cert.updated_at.isoformat() + "Z" if cert and cert.updated_at else None,
         "error": (cert.last_renewal_error if cert else "") or "",
         "job": _cert_job(d),
+        "ip_default": _ip_default(d),
     }
+
+
+def _ip_default(d: Domain) -> bool | None:
+    """For an IP address: does the certificate HAProxy sends without SNI (a browser opening the panel by this address)
+    cover it? None for a name, while there is no default certificate yet, or while a renewal runs (it makes the shared
+    one at its end: an address that just got its own certificate is not a problem yet)."""
+    from hiddifypanel.acme import default_cert, issue as acme_issue, state as acme_state
+
+    if not d.domain or "*" in d.domain or acme_issue.ip_of(d.domain) is None:
+        return None
+    if acme_state.renewal_busy():
+        return None
+    return default_cert.covers(d.domain)
 
 
 def _panel_link(d: Domain) -> str | None:
@@ -600,6 +614,8 @@ def domain_problems(child_id: int) -> list[dict[str, Any]]:
             kind = "renew_failed" if status == "valid" else "failed"
         elif status in ("expired", "self_signed", "missing", "invalid"):
             kind = status
+        elif status == "valid" and tls["ip_default"] is False:
+            kind = "not_default"  # valid, but a browser opening the panel by this IP gets another certificate
         else:
             continue
         out.append({"id": d.id, "domain": d.domain, "kind": kind, "status": status, "error": str(error)[:300]})

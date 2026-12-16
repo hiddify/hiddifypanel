@@ -2203,7 +2203,8 @@
         "saved": "Domenlar · ogohlantirish bilan saqlandi",
         "self_signed": "Unda faqat vaqtinchalik oʻzi imzolagan sertifikat bor: ilovalar ogohlantiradi yoki rad etadi.",
         "title": "Domenlar · {domain}",
-        "where": "Tafsilotlar: Domenlar sahifasi."
+        "where": "Tafsilotlar: Domenlar sahifasi.",
+        "not_default": "Sertifikati yaroqli, lekin panelni ushbu IP orqali ochgan brauzer boshqa sertifikat oladi va ogohlantiradi. Keyingi yangilashda tuzatiladi."
       },
       "openPanel": "Panelni shu domenda ochish",
       "port": {
@@ -2311,7 +2312,9 @@
         "self_signed": "Oʻzi imzolagan",
         "self_signedHint": "Vaqtinchalik oʻzi imzolagan sertifikat: ilovalar ogohlantiradi yoki rad etadi. Haqiqiysini oling.",
         "valid": "Yaroqli",
-        "validHint": "Haqiqiy sertifikat; u avtomatik yangilanadi."
+        "validHint": "Haqiqiy sertifikat; u avtomatik yangilanadi.",
+        "notDefault": "Yaroqli · IP uchun ishlatilmaydi",
+        "notDefaultHint": "Haqiqiy sertifikat, lekin panelni ushbu IP orqali ochgan brauzer hali ham boshqa sertifikat oladi va ogohlantiradi. Keyingi yangilashda tuzatiladi."
       },
       "tlsMode": {
         "dns": "DNS",

@@ -1802,7 +1802,8 @@
                 "saved": "域名 · 已保存但有警告",
                 "self_signed": "只有临时自签名证书：应用会警告或拒绝。",
                 "title": "域名 · {domain}",
-                "where": "详情：域名页面。"
+                "where": "详情：域名页面。",
+                "not_default": "其证书有效，但通过此 IP 打开面板的浏览器会收到另一个证书并发出警告。下次续期时会修复。"
             },
             "openPanel": "在此域名上打开面板",
             "port": {
@@ -1910,7 +1911,9 @@
                 "validHint": "真实证书；会自动续期。",
                 "failed": "证书申请失败",
                 "rateLimited": "已被限速",
-                "renewFailed": "有效 · 续期失败"
+                "renewFailed": "有效 · 续期失败",
+                "notDefault": "有效 · 未用于该 IP",
+                "notDefaultHint": "这是真实证书，但通过此 IP 打开面板的浏览器仍会收到另一个证书并发出警告。下次续期时会修复。"
             },
             "tlsMode": {
                 "dns": "DNS",

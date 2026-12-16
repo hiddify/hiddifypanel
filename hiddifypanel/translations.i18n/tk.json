@@ -2203,7 +2203,8 @@
         "saved": "Domenler · duýduryş bilen ýatda saklandy",
         "self_signed": "Onda diňe wagtlaýyn öz-özi gol çekilen sertifikat bar: programmalar duýduryş berýär ýa-da ýüz öwürýär.",
         "title": "Domenler · {domain}",
-        "where": "Jikme-jiklikler: Domenler sahypasy."
+        "where": "Jikme-jiklikler: Domenler sahypasy.",
+        "not_default": "Şahadatnamasy dogry, emma paneli şu IP arkaly açýan brauzer başga şahadatnama alýar we duýduryş berýär. Indiki täzelenmede düzedilýär."
       },
       "openPanel": "Paneli şu domende aç",
       "port": {
@@ -2311,7 +2312,9 @@
         "self_signed": "Öz-özi gol çekilen",
         "self_signedHint": "Wagtlaýyn öz-özi gol çekilen sertifikat: programmalar duýduryş berýär ýa-da ýüz öwürýär. Hakyky sertifikat alyň.",
         "valid": "Dogry",
-        "validHint": "Hakyky sertifikat; ol awtomatiki täzelenýär."
+        "validHint": "Hakyky sertifikat; ol awtomatiki täzelenýär.",
+        "notDefault": "Dogry · IP üçin ulanylmaýar",
+        "notDefaultHint": "Hakyky şahadatnama, emma paneli şu IP arkaly açýan brauzer entek başga şahadatnama alýar we duýduryş berýär. Indiki täzelenmede düzedilýär."
       },
       "tlsMode": {
         "dns": "DNS",

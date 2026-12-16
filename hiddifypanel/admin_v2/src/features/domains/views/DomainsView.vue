@@ -423,17 +423,19 @@ function toggleCert(id: number) {
   if (!next.delete(id)) next.add(id)
   certOpen.value = next
 }
-type CertState = TlsStatus | 'running' | 'failed' | 'renew_failed'
+type CertState = TlsStatus | 'running' | 'failed' | 'renew_failed' | 'not_default'
 function certState(d: DomainRow): CertState {
   if (d.tls.job?.state === 'running') return 'running'
   if (certFailed(d)) return d.tls.status === 'valid' ? 'renew_failed' : 'failed'
+  // an IP whose own certificate is valid but not the one a browser opening the panel by this IP gets (yet)
+  if (d.tls.status === 'valid' && d.tls.ip_default === false) return 'not_default'
   return d.tls.status
 }
 function certIcon(d: DomainRow): string {
   const state = certState(d)
   if (state === 'running') return 'pi pi-spin pi-spinner'
   if (state === 'failed') return 'pi pi-times-circle'
-  if (state === 'renew_failed') return 'pi pi-exclamation-triangle'
+  if (state === 'renew_failed' || state === 'not_default') return 'pi pi-exclamation-triangle'
   return TLS_ICON[state]
 }
 function certLabel(d: DomainRow): string {
@@ -441,6 +443,7 @@ function certLabel(d: DomainRow): string {
   if (state === 'running') return t('domains.tls.running')
   if (state === 'failed') return t(isRateLimited(d) ? 'domains.tls.rateLimited' : 'domains.tls.failed')
   if (state === 'renew_failed') return t('domains.tls.renewFailed')
+  if (state === 'not_default') return t('domains.tls.notDefault')
   return t(`domains.tls.${state}`)
 }
 function expiresIn(d: DomainRow): number | null {
@@ -450,6 +453,7 @@ const esc = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(
 const TIP_TONE: Record<string, string> = {
   valid: '#16a34a',
   renew_failed: '#d97706',
+  not_default: '#d97706',
   self_signed: '#d97706',
   running: 'var(--p-primary-color)',
   expired: '#dc2626',
@@ -493,7 +497,14 @@ function tlsTip(d: DomainRow) {
   if (tls.expires_at) rows.push(tipRow(t('domains.tip.autoRenew'), t(tls.auto_renew ? 'domains.tip.on' : 'domains.tip.off')))
   if (tls.fingerprint) rows.push(tipRow(t('domains.tip.fingerprint'), `<code dir="ltr">${esc(tls.fingerprint.slice(0, 23))}…</code>`, true))
   const error = tls.error && state !== 'valid' ? `<div class="dm-tip__note">${esc(tls.error.length > 160 ? `${tls.error.slice(0, 160)}…` : tls.error)}</div>` : ''
-  const hint = state === 'running' ? t('domains.cert.waiting') : state === 'failed' || state === 'renew_failed' ? t('domains.cert.failedHint') : t(`domains.tls.${tls.status}Hint`)
+  const hint =
+    state === 'running'
+      ? t('domains.cert.waiting')
+      : state === 'failed' || state === 'renew_failed'
+        ? t('domains.cert.failedHint')
+        : state === 'not_default'
+          ? t('domains.tls.notDefaultHint')
+          : t(`domains.tls.${tls.status}Hint`)
   return tipCard(TIP_TONE[state] ?? '#64748b', certIcon(d), certLabel(d), hint, `${life}${rows.length ? `<dl class="dm-tip__rows">${rows.join('')}</dl>` : ''}${error}`)
 }
 
@@ -1144,7 +1155,8 @@ a.dm-row__domain:hover {
 .dm-tls--missing {
   --tone: var(--p-amber-600, #d97706);
 }
-.dm-tls--renew_failed {
+.dm-tls--renew_failed,
+.dm-tls--not_default {
   --tone: var(--p-amber-600, #d97706);
 }
 .dm-tls--expired,

@@ -2203,7 +2203,8 @@
         "saved": "Domenlər · xəbərdarlıqla yadda saxlanıldı",
         "self_signed": "Yalnız müvəqqəti özü imzalı sertifikatı var: tətbiqlər xəbərdarlıq edir və ya imtina edir.",
         "title": "Domenlər · {domain}",
-        "where": "Təfərrüatlar: Domenlər səhifəsi."
+        "where": "Təfərrüatlar: Domenlər səhifəsi.",
+        "not_default": "Sertifikatı etibarlıdır, lakin paneli bu IP ilə açan brauzer başqa sertifikat alır və xəbərdarlıq edir. Növbəti yeniləmədə düzələcək."
       },
       "openPanel": "Panelə bu domendən daxil ol",
       "port": {
@@ -2311,7 +2312,9 @@
         "self_signed": "Özü imzalı",
         "self_signedHint": "Müvəqqəti özü imzalı sertifikat: tətbiqlər xəbərdarlıq edir və ya imtina edir. Real sertifikat alın.",
         "valid": "Etibarlı",
-        "validHint": "Real sertifikat; avtomatik yenilənir."
+        "validHint": "Real sertifikat; avtomatik yenilənir.",
+        "notDefault": "Etibarlı · IP üçün istifadə olunmur",
+        "notDefaultHint": "Həqiqi sertifikat, lakin paneli bu IP ilə açan brauzer hələ də başqa sertifikat alır və xəbərdarlıq edir. Növbəti yeniləmədə düzələcək."
       },
       "tlsMode": {
         "dns": "DNS",

@@ -1802,7 +1802,8 @@
                 "saved": "Domínios · salvo com um aviso",
                 "self_signed": "Tem só um certificado autoassinado temporário: os apps avisam ou recusam.",
                 "title": "Domínios · {domain}",
-                "where": "Detalhes: página Domínios."
+                "where": "Detalhes: página Domínios.",
+                "not_default": "O certificado é válido, mas um navegador que abre o painel por este IP recebe outro certificado e mostra um aviso. É corrigido na próxima renovação."
             },
             "openPanel": "Abrir o painel neste domínio",
             "port": {
@@ -1910,7 +1911,9 @@
                 "validHint": "Um certificado real; é renovado automaticamente.",
                 "failed": "Falha no certificado",
                 "rateLimited": "Limite de requisições atingido",
-                "renewFailed": "Válido · falha na renovação"
+                "renewFailed": "Válido · falha na renovação",
+                "notDefault": "Válido · não usado para o IP",
+                "notDefaultHint": "Um certificado real, mas um navegador que abre o painel por este IP ainda recebe outro e mostra um aviso. É corrigido na próxima renovação."
             },
             "tlsMode": {
                 "dns": "DNS",

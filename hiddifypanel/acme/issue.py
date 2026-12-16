@@ -121,13 +121,18 @@ def _self_check(path: str, expected: str) -> str:
         return f"not reachable ({e})"
 
 
-def _order(acme: client.Acme, host: str, log: list[str], deadline: float | None = None) -> tuple[str, str]:
+def _order(acme: client.Acme, host: str | list[str], log: list[str], deadline: float | None = None) -> tuple[str, str]:
+    """One order: a name, an IP address, or several IP addresses (``host`` a list: one certificate for all of them)."""
     key = ec.generate_private_key(ec.SECP256R1())
     key_pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
-    ip = ip_of(host)
-    csr = crypto_util.make_csr(key_pem, ipaddrs=[ip]) if ip else crypto_util.make_csr(key_pem, [host])
+    hosts = host if isinstance(host, list) else [host]
+    ips = [ip for h in hosts if (ip := ip_of(h))]
+    if ips and len(ips) != len(hosts):
+        raise IssueError("one certificate is for names or for IP addresses, not both")
+    host = ", ".join(hosts)
+    csr = crypto_util.make_csr(key_pem, ipaddrs=ips) if ips else crypto_util.make_csr(key_pem, hosts)
     profile = None
-    if ip:
+    if ips:
         if IP_PROFILE not in acme.profiles():
             raise IssueError(f"{acme.ca} offers no '{IP_PROFILE}' profile: no certificate for an IP address")
         profile = IP_PROFILE
@@ -159,6 +164,39 @@ def _order(acme: client.Acme, host: str, log: list[str], deadline: float | None 
         raise IssueError(f"{acme.ca} returned no certificate")
     log.append(f"{acme.ca}: certificate issued")
     return done.fullchain_pem, key_pem.decode()
+
+
+MAX_IPS = 100  # identifiers per Let's Encrypt order
+
+
+def issue_ips(ips: list[str], deadline: float | None = None) -> Issued:
+    """One Let's Encrypt certificate (``shortlived`` profile) for several IP addresses of this server: the one HAProxy
+    sends when a browser opens the panel by an IP (no SNI). Raises IssueError like ``issue``."""
+    hosts = sorted({str(ip) for h in ips if (ip := ip_of((h or "").strip().lower()))}, key=lambda h: (":" in h, h))
+    if not hosts:
+        raise IssueError("no IP address to issue a certificate for")
+    if len(hosts) > MAX_IPS:
+        raise IssueError(f"{len(hosts)} IP addresses: Let's Encrypt allows {MAX_IPS} in one certificate")
+    log: list[str] = []
+    label = ", ".join(hosts)
+    for attempt in (1, 2):  # a second time only with a fresh account, when the CA did not know the stored one
+        if deadline is not None and time.monotonic() >= deadline:
+            raise IssueError("timed out (the panel tries again later)", timed_out=True)
+        try:
+            logger.info(f"ACME {label}: asking {client.LETSENCRYPT} for one certificate")
+            acme = client.get(client.LETSENCRYPT)
+            cert_pem, key_pem = _order(acme, hosts, log, deadline)
+            return Issued(cert_pem, key_pem, client.LETSENCRYPT, log)
+        except Exception as e:
+            code = e.code if isinstance(e, messages.Error) else None
+            if attempt == 1 and code in ("accountDoesNotExist", "unauthorized") and "account" in str(e).lower():
+                client.forget(client.LETSENCRYPT)
+                continue
+            is_limited, after = _rate_limit_of(e)
+            if isinstance(e, IssueError):
+                is_limited, after = e.rate_limited, e.retry_after
+            raise IssueError(f"{client.LETSENCRYPT}: {_describe(e)}", rate_limited=is_limited, retry_after=after) from e
+    raise IssueError("no CA tried")
 
 
 def issue(host: str, deadline: float | None = None) -> Issued:

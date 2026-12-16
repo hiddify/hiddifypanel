@@ -2203,7 +2203,8 @@
         "saved": "Domeinen · opgeslagen met een waarschuwing",
         "self_signed": "Het heeft alleen een tijdelijk zelfondertekend certificaat: apps waarschuwen of weigeren.",
         "title": "Domeinen · {domain}",
-        "where": "Details: pagina Domeinen."
+        "where": "Details: pagina Domeinen.",
+        "not_default": "Het certificaat is geldig, maar een browser die het paneel via dit IP opent, krijgt een ander certificaat en waarschuwt. Wordt bij de volgende verlenging opgelost."
       },
       "openPanel": "Het paneel op dit domein openen",
       "port": {
@@ -2311,7 +2312,9 @@
         "self_signed": "Zelfondertekend",
         "self_signedHint": "Een tijdelijk zelfondertekend certificaat: apps waarschuwen of weigeren. Haal een echt certificaat op.",
         "valid": "Geldig",
-        "validHint": "Een echt certificaat; het wordt automatisch vernieuwd."
+        "validHint": "Een echt certificaat; het wordt automatisch vernieuwd.",
+        "notDefault": "Geldig · niet gebruikt voor het IP",
+        "notDefaultHint": "Een echt certificaat, maar een browser die het paneel via dit IP opent, krijgt nog een ander certificaat en waarschuwt. Wordt bij de volgende verlenging opgelost."
       },
       "tlsMode": {
         "dns": "DNS",

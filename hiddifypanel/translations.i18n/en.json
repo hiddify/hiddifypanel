@@ -2295,7 +2295,8 @@
                 "saved": "Domains · saved with a warning",
                 "self_signed": "It has only a temporary self-signed certificate: apps warn or refuse.",
                 "title": "Domains · {domain}",
-                "where": "Details: Domains page."
+                "where": "Details: Domains page.",
+                "not_default": "Its certificate is valid, but a browser opening the panel by this IP gets another certificate and warns. It is fixed at the next renewal."
             },
             "openPanel": "Open the Panel on This Domain",
             "port": {
@@ -2405,7 +2406,9 @@
                 "self_signed": "Self-signed",
                 "self_signedHint": "A temporary self-signed certificate: apps warn or refuse. Get a real one.",
                 "valid": "Valid",
-                "validHint": "A real certificate; it renews automatically."
+                "validHint": "A real certificate; it renews automatically.",
+                "notDefault": "Valid · not used for the IP",
+                "notDefaultHint": "A real certificate, but a browser opening the panel by this IP still gets another one and warns. It is fixed at the next renewal."
             },
             "tlsMode": {
                 "dns": "DNS",

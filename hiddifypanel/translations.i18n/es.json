@@ -2203,7 +2203,8 @@
         "saved": "Dominios · guardado con una advertencia",
         "self_signed": "Solo tiene un certificado autofirmado temporal: las aplicaciones advierten o se niegan a conectarse.",
         "title": "Dominios · {domain}",
-        "where": "Detalles: página Dominios."
+        "where": "Detalles: página Dominios.",
+        "not_default": "Su certificado es válido, pero un navegador que abre el panel con esta IP recibe otro certificado y muestra una advertencia. Se corrige en la próxima renovación."
       },
       "openPanel": "Abrir el panel en este dominio",
       "port": {
@@ -2311,7 +2312,9 @@
         "self_signed": "Autofirmado",
         "self_signedHint": "Un certificado autofirmado temporal: las aplicaciones advierten o se niegan a conectarse. Obtenga uno real.",
         "valid": "Válido",
-        "validHint": "Un certificado real; se renueva automáticamente."
+        "validHint": "Un certificado real; se renueva automáticamente.",
+        "notDefault": "Válido · no se usa para la IP",
+        "notDefaultHint": "Un certificado real, pero un navegador que abre el panel con esta IP aún recibe otro y muestra una advertencia. Se corrige en la próxima renovación."
       },
       "tlsMode": {
         "dns": "DNS",
