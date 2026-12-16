@@ -57,6 +57,29 @@ add2iptables46 "INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT"
 {% set domain_http_ports = ctx.domains|map(attribute='http_port')|select|map('string')|unique|reject('in',['80'])|list %}
 redirect_domain_ports "{{domain_tls_ports|join(' ')}}" "{{domain_http_ports|join(' ')}}"
 
+{#- Settings > General: Block BitTorrent for WireGuard users. Their traffic leaves through the kernel (NAT), not
+    through xray / hiddify-core, so the cores' bittorrent rules never see it. Drop only packets that carry a BitTorrent
+    signature: the peer handshake ("\x13BitTorrent protocol", TCP or inside uTP), DHT messages (bencoded "d1:ad2:id20:" /
+    "d1:rd2:id20:"), the UDP tracker protocol's magic number and HTTP tracker announces ("?info_hash=" in a request the
+    user sends). The handshake, tracker and announce checks look only at a connection's first 10 packets, so the same
+    bytes inside a download (a file, a web page) never cut it. Everything else passes as before. The mangle table runs before the filter table, where wg-quick puts its ACCEPT rules on top
+    whenever it starts. The chain is emptied on every run, so turning the setting off removes the rules. #}
+for ipt in iptables ip6tables; do
+    [ $ipt = ip6tables ] && ! has_ipv6 && continue
+    $ipt -t mangle -N HIDDIFY_TORRENT 2>/dev/null
+    $ipt -t mangle -F HIDDIFY_TORRENT
+    $ipt -t mangle -C FORWARD -i hiddifywg -j HIDDIFY_TORRENT 2>/dev/null || $ipt -t mangle -I FORWARD -i hiddifywg -j HIDDIFY_TORRENT
+    $ipt -t mangle -C FORWARD -o hiddifywg -j HIDDIFY_TORRENT 2>/dev/null || $ipt -t mangle -I FORWARD -o hiddifywg -j HIDDIFY_TORRENT
+{%- if ctx.hconfig.torrent_block %}
+    first="-m connbytes --connbytes 0:10 --connbytes-dir both --connbytes-mode packets"
+    $ipt -t mangle -A HIDDIFY_TORRENT $first -m string --algo bm --to 256 --hex-string "|13|BitTorrent protocol" -j DROP
+    $ipt -t mangle -A HIDDIFY_TORRENT -p udp -m string --algo bm --to 256 --string "d1:ad2:id20:" -j DROP
+    $ipt -t mangle -A HIDDIFY_TORRENT -p udp -m string --algo bm --to 256 --string "d1:rd2:id20:" -j DROP
+    $ipt -t mangle -A HIDDIFY_TORRENT -p udp $first -m string --algo bm --to 128 --hex-string "|0000041727101980|" -j DROP
+    $ipt -t mangle -A HIDDIFY_TORRENT -i hiddifywg -p tcp $first -m string --algo bm --to 512 --string "?info_hash=" -j DROP
+{%- endif %}
+done
+
 {% if ctx.hconfig.firewall %}
 iptables -P INPUT DROP
 iptables -P FORWARD DROP

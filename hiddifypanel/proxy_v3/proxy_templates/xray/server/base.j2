@@ -7,7 +7,8 @@
  		"listen":"127.0.0.1:10085",
     "services": ["HandlerService", "LoggerService", "StatsService"]
   },
-  "dns": {},
+  {#- Settings > General: Block BitTorrent: the tracker and DHT hosts get NXDOMAIN ("#3"); every other name resolves as before #}
+  "dns": {% if ctx.hconfig.torrent_block %}{"hosts": { {% for d in ctx.torrent_block.xray_domains %}{{ d|tojson }}: "#3"{% if not loop.last %}, {% endif %}{% endfor %} }}{% else %}{}{% endif %},
   "routing": {% include 'xray/server/base/route' %},
   "policy": {
     "levels": {
