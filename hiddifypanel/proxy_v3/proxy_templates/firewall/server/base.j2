@@ -63,10 +63,13 @@ redirect_domain_ports "{{domain_tls_ports|join(' ')}}" "{{domain_http_ports|join
     "d1:ad2:id20:", replies "1:rd2:id20:", also with BEP 42's "ip" key first), the UDP tracker protocol's magic
     number and HTTP tracker announces (a request the user sends with both "/announce" and "info_hash="). Games, VPNs
     and every other traffic pass as before.
-    Cost: only packets up to 1000 bytes are searched (all these messages are small); the full-size packets of a
-    download or upload only get the cheap length check, and nothing needs conntrack accounting. The mangle table runs
-    before the filter table, where wg-quick puts its ACCEPT rules on top whenever it starts. The chain is rebuilt on
-    every run; with the setting off the chain and its jumps are removed. #}
+    Each signature is searched only where it sits: at the very start of the TCP / UDP payload (or of uTP's), a byte
+    window of the packet's first ~100 bytes (--from/--to cover the IPv4 and IPv6 header sizes). So the same bytes in
+    the middle of a download never match, a handshake merged with the next data (GRO) is still found, and each
+    packet costs only a short search; the announce check only looks at the user's small TCP packets (requests), and
+    nothing needs conntrack accounting. The mangle table runs before the filter table, where wg-quick puts its ACCEPT
+    rules on top whenever it starts. The chain is rebuilt on every run; with the setting off the chain and its jumps
+    are removed. #}
 for ipt in iptables ip6tables; do
     [ $ipt = ip6tables ] && ! has_ipv6 && continue
 {%- if ctx.hconfig.torrent_block %}
@@ -74,12 +77,11 @@ for ipt in iptables ip6tables; do
     $ipt -t mangle -F HIDDIFY_TORRENT
     $ipt -t mangle -C FORWARD -i hiddifywg -j HIDDIFY_TORRENT 2>/dev/null || $ipt -t mangle -I FORWARD -i hiddifywg -j HIDDIFY_TORRENT
     $ipt -t mangle -C FORWARD -o hiddifywg -j HIDDIFY_TORRENT 2>/dev/null || $ipt -t mangle -I FORWARD -o hiddifywg -j HIDDIFY_TORRENT
-    small="-m length --length 0:1000"
-    { $ipt -t mangle -A HIDDIFY_TORRENT $small -m string --algo bm --to 256 --hex-string "|13|BitTorrent protocol" -j DROP &&
-      $ipt -t mangle -A HIDDIFY_TORRENT -p udp $small -m string --algo bm --to 256 --string "d1:ad2:id20:" -j DROP &&
-      $ipt -t mangle -A HIDDIFY_TORRENT -p udp $small -m string --algo bm --to 256 --string "1:rd2:id20:" -j DROP &&
-      $ipt -t mangle -A HIDDIFY_TORRENT -p udp $small -m string --algo bm --to 128 --hex-string "|0000041727101980|" -j DROP &&
-      $ipt -t mangle -A HIDDIFY_TORRENT -i hiddifywg -p tcp $small -m string --algo bm --to 1000 --string "info_hash=" -m string --algo bm --to 1000 --string "/announce" -j DROP
+    { $ipt -t mangle -A HIDDIFY_TORRENT -m string --algo bm --from 40 --to 140 --hex-string "|13|BitTorrent protocol" -j DROP &&
+      $ipt -t mangle -A HIDDIFY_TORRENT -p udp -m string --algo bm --from 28 --to 90 --string "d1:ad2:id20:" -j DROP &&
+      $ipt -t mangle -A HIDDIFY_TORRENT -p udp -m string --algo bm --from 28 --to 100 --string "1:rd2:id20:" -j DROP &&
+      $ipt -t mangle -A HIDDIFY_TORRENT -p udp -m string --algo bm --from 28 --to 64 --hex-string "|0000041727101980|" -j DROP &&
+      $ipt -t mangle -A HIDDIFY_TORRENT -i hiddifywg -p tcp -m length --length 0:1000 -m string --algo bm --to 1000 --string "info_hash=" -m string --algo bm --to 1000 --string "/announce" -j DROP
     } || echo "WARNING: $ipt could not add the WireGuard BitTorrent rules (the kernel lacks xt_string?): torrent over WireGuard is not blocked"
 {%- else %}
     $ipt -t mangle -D FORWARD -i hiddifywg -j HIDDIFY_TORRENT 2>/dev/null
