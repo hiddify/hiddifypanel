@@ -310,9 +310,10 @@ def _v193(child_id):
 
 def _v192(child_id):
     """Block BitTorrent (Settings > General, advanced) for real: the row was never created, so the switch was not
-    shown, while Xray always blocked BitTorrent and Hiddify Core never did. On by default, as Xray did.
+    shown, while Xray always blocked BitTorrent and Hiddify Core never did. Off by default: the admin turns it on
+    when the server's datacenter forbids torrent. Servers that already have the row keep their value.
     (_v190 and _v191 are taken by open pull requests.)"""
-    add_config_if_not_exist(ConfigEnum.torrent_block, True, child_id=child_id)
+    add_config_if_not_exist(ConfigEnum.torrent_block, False, child_id=child_id)
 
 
 def _v191(child_id):
