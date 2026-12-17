@@ -6,6 +6,7 @@ import Dialog from 'primevue/dialog'
 import TrafficInput from '@/shared/components/TrafficInput.vue'
 import NumberStepper from '@/shared/components/NumberStepper.vue'
 import { trafficText } from '@/shared/utils/traffic-unit'
+import { latinDigits } from '@/shared/utils/operator-ips'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import Skeleton from 'primevue/skeleton'
@@ -27,7 +28,7 @@ import ResetModePicker from '@/features/users/components/package/ResetModePicker
 import { saveFormTags } from '@/features/tags/useTags'
 import {
   UNLIMITED_DAYS,
-  MAX_LIMIT_GB, UNLIMITED_GB,
+  MAX_LIMIT_GB,
   usersApi,
   type AdditionalConfig,
   type UserDetail,
@@ -36,7 +37,6 @@ import {
   type UserRow,
   type UsersState,
 } from '@/features/users/api'
-import { unitLabel } from '@/shared/utils/format-metrics'
 import { daysFromToday, gb, sizeText, relativeDays, shortDate } from '@/features/users/format'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -144,12 +144,19 @@ watch(visible, async (open) => {
 })
 
 // ---- Data section
-/** The empty traffic field's placeholder: 0 (a user's empty limit is 0), in the page's digits; the unit is beside it. */
-const zeroText = computed(() => new Intl.NumberFormat(locale.value).format(0))
-/** A typed Telegram id: its digits (Persian / Arabic ones too), or none. */
-function idFromText(raw: string | undefined): number | null {
-  const digits = (raw ?? '').replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0)).replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/\D/g, '')
-  return digits ? Number(digits) : null
+/** No usage limit chosen (the field emptied): a new user can't be saved without one. */
+const limitMissing = computed(() => !editing.value && usageLimit.value === null)
+/** An existing user's field left empty: its own limit comes back (an empty field must not save 0 and cut it off). */
+function keepOwnLimit() {
+  if (editing.value && usageLimit.value === null) usageLimit.value = detail.value?.usage_limit_GB ?? null
+}
+/** The Telegram id field takes digits only (Persian / Arabic ones become Latin): anything else typed or pasted is
+ *  taken out of the field at once, so what it shows is what is saved. */
+function onTelegramInput(event: Event) {
+  const input = event.target as HTMLInputElement
+  const digits = latinDigits(input.value).replace(/\D/g, '')
+  if (input.value !== digits) input.value = digits
+  telegramId.value = digits ? Number(digits) : null
 }
 const usedGb = computed(() => (resetUsage.value ? 0 : detail.value?.current_usage_GB ?? 0))
 
@@ -236,7 +243,8 @@ async function submit() {
   touched.value = true
   const extraBad = canModifyUserExtra.value && !!extraError.value
   if (busy.value) return
-  if (!name.value.trim() || uuidError.value || extraBad || configsInvalid.value) {
+  keepOwnLimit()
+  if (!name.value.trim() || uuidError.value || extraBad || configsInvalid.value || limitMissing.value) {
     if (uuidError.value || extraBad || configsInvalid.value) showAdvanced.value = true
     void scrollToFirstInvalid(formEl.value, '.uf-error')
     return
@@ -349,17 +357,22 @@ async function submit() {
                  field: PrimeVue's InputNumber types through keypress, which Android keyboards don't send, so digits
                  were lost in Chrome on phones); the value stays in GB, empty is 0 -->
             <!-- max: a typed amount never reaches the unlimited one (it would silently become ∞); ∞ is the chip -->
+            <!-- unlimited: anything over the typed max (976 TB) shows as ∞ and is kept as it is until a number is typed;
+                 empty: a new user can't be saved (red, says so), an existing one gets its own limit back on leaving -->
             <TrafficInput
               v-model="usageLimit"
               input-id="uf-limit"
               :min="0"
               :max="MAX_LIMIT_GB"
-              :unlimited="UNLIMITED_GB"
+              :unlimited="MAX_LIMIT_GB + 1"
               :unlimited-text="t('users.form.unlimited')"
               :over-max-text="t('users.form.maxTraffic', { max: trafficText(MAX_LIMIT_GB, locale, 'floor') })"
-              :placeholder="zeroText"
+              :gb-digits="3"
+              :invalid="limitMissing"
               :disabled="busy"
+              @focusout="keepOwnLimit"
             />
+            <small v-if="limitMissing" class="uf-error">{{ t('users.form.limitRequired') }}</small>
           </div>
         </div>
         <small v-if="resetUsage" class="uf-pending"><i class="pi pi-clock" />{{ t('users.form.resetUsagePending') }}</small>
@@ -472,7 +485,7 @@ async function submit() {
           <div class="uf-field">
             <label for="uf-tg" class="font-medium">{{ t('users.form.telegram') }} <span class="text-muted-color font-normal">({{ t('users.form.optional') }})</span></label>
             <!-- a plain text field (InputNumber types through keypress, which Android keyboards don't send) -->
-            <InputText :model-value="telegramId === null ? '' : String(telegramId)" id="uf-tg" inputmode="numeric" dir="ltr" :disabled="busy" fluid @update:model-value="(v) => (telegramId = idFromText(v))" />
+            <InputText :model-value="telegramId === null ? '' : String(telegramId)" id="uf-tg" inputmode="numeric" pattern="[0-9]*" dir="ltr" :disabled="busy" fluid @input="onTelegramInput" />
           </div>
           <div v-if="canModifyUserExtra" class="uf-field uf-field--wide">
             <span class="font-medium">{{ t('users.form.extra') }}</span>

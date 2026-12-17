@@ -30,8 +30,10 @@ const props = withDefaults(
     /** The − / + buttons (and the arrow keys) do nothing: the value means something no step can start from (a
      *  user's unlimited traffic: one − would make it 0 and cut the user off). Typing still works. */
     noStep?: boolean
+    /** Focus the field when it appears (a small dialog's first field). */
+    autofocus?: boolean
   }>(),
-  { min: undefined, max: undefined, step: 1, fractionDigits: 0, suffix: '', placeholder: '', inputId: undefined, clampOnBlur: true, noStep: false },
+  { min: undefined, max: undefined, step: 1, fractionDigits: 0, suffix: '', placeholder: '', inputId: undefined, clampOnBlur: true, noStep: false, autofocus: false },
 )
 const model = defineModel<number | null>({ default: null })
 
@@ -139,6 +141,7 @@ defineExpose({ sync })
         ref="inputEl"
         class="nstep__input"
         type="text"
+        :autofocus="autofocus"
         :inputmode="fractionDigits > 0 ? 'decimal' : 'numeric'"
         autocomplete="off"
         enterkeyhint="done"

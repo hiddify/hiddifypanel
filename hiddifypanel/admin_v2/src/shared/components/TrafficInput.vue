@@ -34,9 +34,13 @@ const props = withDefaults(
   /** Shown under the field (in red) while a typed amount is over `max`, e.g. "At most 975.6 TB: for no limit, pick
    *  ∞"; the field then holds `max`, and shows it when it is left. Without it, an amount over max is just clamped. */
   overMaxText?: string
+  /** Decimals of an amount in GB: 2 by default (the admin form), 3 where 0.125 GB (128 MB) must stay (users). */
+  gbDigits?: number
+  /** Focus the field when it appears. */
+  autofocus?: boolean
 }>(),
   // as NumberStepper: a typed value outside min / max is brought back into them when the field is left
-  { min: undefined, max: undefined, placeholder: undefined, inputId: undefined, clampOnBlur: true, unlimited: undefined, unlimitedText: undefined, overMaxText: undefined },
+  { min: undefined, max: undefined, placeholder: undefined, inputId: undefined, clampOnBlur: true, unlimited: undefined, unlimitedText: undefined, overMaxText: undefined, gbDigits: 2, autofocus: false },
 )
 const gb = defineModel<number | null>({ default: null })
 const { t, locale } = useI18n()
@@ -44,13 +48,11 @@ const { t, locale } = useI18n()
 const UNITS: TrafficUnit[] = ['GB', 'TB']
 /** After − / +, how long the unit waits for another press before it follows the number. */
 const SETTLE_MS = 800
-/** Decimals of an amount in GB (0.125 GB is 128 MB). */
-const GB_DIGITS = 3
 
 const unit = ref<TrafficUnit>(bestTrafficUnit(gb.value))
 const stepper = ref<InstanceType<typeof NumberStepper> | null>(null)
 const factor = computed(() => (unit.value === 'TB' ? GB_PER_TB : 1))
-const digits = computed(() => (unit.value === 'TB' ? TB_DIGITS : GB_DIGITS))
+const digits = computed(() => (unit.value === 'TB' ? TB_DIGITS : props.gbDigits))
 const round = (value: number, places: number) => Math.round(value * 10 ** places) / 10 ** places
 
 /** The value this field last set (to tell its own changes from one that comes from outside). */
@@ -78,7 +80,7 @@ const shown = computed<number | null>({
   set: (value) => {
     // 0 and an empty field are the same value (null); the form decides what it means (an admin's limit: none, a
     // user's limit: 0 GB) and says so in the placeholder
-    let next = value === null || value === 0 ? null : round(value * factor.value, GB_DIGITS)
+    let next = value === null || value === 0 ? null : round(value * factor.value, props.gbDigits)
     // over max (clamped on leaving anyway): hold max now and say why, so the readout never shows a different amount
     // than the one typed without a word (1024 TB typed read "≈ 976 TB")
     over.value = next !== null && props.clampOnBlur && props.max !== undefined && next > props.max
@@ -121,7 +123,7 @@ function choose(next: TrafficUnit) {
   changed = false
   const number = shown.value
   unit.value = next
-  if (number !== null) setGb(round(number * factor.value, GB_DIGITS))
+  if (number !== null) setGb(round(number * factor.value, props.gbDigits))
   void nextTick(() => stepper.value?.sync())
 }
 
@@ -161,6 +163,7 @@ const readout = computed(() => {
     :disabled="disabled"
     :clamp-on-blur="clampOnBlur"
     :no-step="isUnlimited"
+    :autofocus="autofocus"
   >
     <template #end>
       <!-- the unit: an iOS segmented control, its thumb sliding to the chosen one -->
@@ -194,6 +197,9 @@ const readout = computed(() => {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+}
+html.app-dark .ti__readout.ti__readout--over {
+  color: var(--p-red-300);
 }
 .ti__readout.ti__readout--over {
   color: var(--p-red-600);

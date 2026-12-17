@@ -26,7 +26,7 @@ import { saveBlob } from '@/shared/utils/save-file'
 import {
   MAX_BULK_CREATE,
   UNLIMITED_DAYS,
-  MAX_LIMIT_GB, UNLIMITED_GB,
+  MAX_LIMIT_GB,
   userLinkPath,
   usersApi,
   type UserDetail,
@@ -44,8 +44,8 @@ const emit = defineEmits<{ created: [users: UserDetail[], atEnd: boolean] }>()
 const { load: loadTags } = useTags()
 
 const { t, locale } = useI18n()
-/** The empty traffic field's placeholder: 0 (an empty limit is 0), in the page's digits; the unit is beside it. */
-const zeroText = computed(() => new Intl.NumberFormat(locale.value).format(0))
+/** No usage limit chosen (the field emptied): the users can't be created without one. */
+const limitMissing = computed(() => usageLimit.value === null)
 const toast = useToast()
 
 type Step = 'form' | 'done'
@@ -177,7 +177,7 @@ watch(domain, () => {
 async function submit() {
   touched.value = true
   if (busy.value) return
-  if (!prefix.value.trim() || countInvalid.value) {
+  if (!prefix.value.trim() || countInvalid.value || limitMissing.value) {
     void scrollToFirstInvalid(formEl.value, '.ubc-error')
     return
   }
@@ -283,18 +283,20 @@ function downloadTxt() {
       <FormSection icon="pi pi-database" :title="t('users.form.data')">
         <div class="ubc-field">
           <label for="ubc-limit" class="ubc-label">{{ t('users.form.limit') }}</label>
-          <!-- as the user form's traffic limit (TrafficInput: types on Android, GB / TB) -->
+          <!-- as the user form's traffic limit (TrafficInput: types on Android, GB / TB); required -->
           <TrafficInput
             v-model="usageLimit"
             input-id="ubc-limit"
             :min="0"
             :max="MAX_LIMIT_GB"
-            :unlimited="UNLIMITED_GB"
+            :unlimited="MAX_LIMIT_GB + 1"
             :unlimited-text="t('users.form.unlimited')"
             :over-max-text="t('users.form.maxTraffic', { max: trafficText(MAX_LIMIT_GB, locale, 'floor') })"
-            :placeholder="zeroText"
+            :gb-digits="3"
+            :invalid="limitMissing"
             :disabled="busy"
           />
+          <small v-if="limitMissing" class="ubc-error">{{ t('users.form.limitRequired') }}</small>
         </div>
         <PresetChips v-model="usageLimit" kind="usage" :disabled="busy" />
         <ResetModePicker v-model="mode" :disabled="busy" />
