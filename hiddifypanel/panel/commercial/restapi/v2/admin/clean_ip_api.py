@@ -277,7 +277,7 @@ class CleanIpScriptApi(MethodView):
 #: What the probe answers, so the script knows the upload reached this panel (not a Cloudflare or ISP error page).
 PROBE_MARKER = "hiddify-scan-ok"
 #: The largest upload the probe takes (the IP test's maximum size).
-PROBE_MAX = 64000
+PROBE_MAX = 64 * 1024  # the largest upload the IP test sends (64 KB, as the API allows), counted in full
 
 
 class SniCandidatesApi(MethodView):

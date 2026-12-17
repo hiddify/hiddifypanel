@@ -233,9 +233,9 @@ def make_v2ray_configs(domains: list[Domain], user: User, expire_days: int, ip_d
 
         name = "⏳ " if user.is_active else "✖ "
         if user.usage_limit_GB < 1024:
-            name += f"{round(user.current_usage_GB, 3)}/{str(user.usage_limit_GB).replace('.0', '')}GB"
+            name += f"{round(user.current_usage_GB, 3)}/{hutils.utils.short_number(user.usage_limit_GB)}GB"
         elif user.usage_limit_GB < 100000:
-            name += f"{round(user.current_usage_GB / 1024, 3)}/{str(round(user.usage_limit_GB / 1024, 1)).replace('.0', '')}TB"
+            name += f"{round(user.current_usage_GB / 1024, 3)}/{hutils.utils.short_number(user.usage_limit_GB / 1024, 1)}TB"
         else:
             res.append("#No Usage Limit")
         name += " 📅 "
