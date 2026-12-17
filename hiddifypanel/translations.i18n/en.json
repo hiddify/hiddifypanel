@@ -4627,7 +4627,6 @@
                     "months3": "3 Months",
                     "months6": "6 Months",
                     "unlimited": "Unlimited",
-                    "maxTraffic": "At most {max}: for no limit, pick ∞",
                     "week": "1 Week",
                     "year": "1 Year"
                 },
@@ -4648,6 +4647,7 @@
                 "time": "Time",
                 "undo": "Undo",
                 "unlimited": "Unlimited",
+                "maxTraffic": "At most {max}: for no limit, pick ∞",
                 "usageReadOnly": "Used data is counted by the server; it can only be reset.",
                 "used": "Used",
                 "uuidEditHint": "Changing it changes the user's link: the old link stops working.",

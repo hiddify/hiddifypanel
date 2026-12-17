@@ -407,7 +407,7 @@
       <form class="al-form" @submit.prevent="applyLimits">
         <div class="al-field">
           <label for="al-gb" class="font-medium">{{ t('users.addLimits.gb') }}</label>
-          <TrafficInput v-model="limitsGb" input-id="al-gb" :min="0" :max="UNLIMITED_GB - GB_PER_TB" :placeholder="zeroText" />
+          <TrafficInput v-model="limitsGb" input-id="al-gb" :min="0" :max="MAX_LIMIT_GB" :placeholder="zeroText" />
         </div>
         <div class="al-field">
           <label for="al-days" class="font-medium">{{ t('users.addLimits.days') }}</label>
@@ -463,7 +463,6 @@ import InputIcon from 'primevue/inputicon'
 import InputNumber from 'primevue/inputnumber'
 import NumberStepper from '@/shared/components/NumberStepper.vue'
 import TrafficInput from '@/shared/components/TrafficInput.vue'
-import { GB_PER_TB } from '@/shared/utils/traffic-unit'
 import InputText from 'primevue/inputtext'
 import Menu from 'primevue/menu'
 import type { MenuItem } from 'primevue/menuitem'
@@ -492,7 +491,7 @@ import UsersGuideDialog from '@/features/users/components/UsersGuideDialog.vue'
 import { orderRows, placeNew, reorder, togglePin } from '@/features/users/layout-order'
 import { useDragSort } from '@/shared/composables/useDragSort'
 import { localeComparator, resolveFieldData, sort as sortValues } from '@primeuix/utils/object'
-import { STATUS_ICON, UNLIMITED_DAYS, UNLIMITED_GB, USER_MODES, userLinkPath, usersApi, type BulkAction, type UserDetail, type UserPayload, type UserRow, type UserStatus, type UsersLayout, type UsersState } from '@/features/users/api'
+import { STATUS_ICON, UNLIMITED_DAYS, MAX_LIMIT_GB, UNLIMITED_GB, USER_MODES, userLinkPath, usersApi, type BulkAction, type UserDetail, type UserPayload, type UserRow, type UserStatus, type UsersLayout, type UsersState } from '@/features/users/api'
 import { sizeText, exactDate, exactDateTime, expireTone, gb, lastSeen, relativeDays, shortDate, type Tone } from '@/features/users/format'
 
 /** Highlights the search match. */

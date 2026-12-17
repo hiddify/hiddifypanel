@@ -5,7 +5,7 @@ import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import TrafficInput from '@/shared/components/TrafficInput.vue'
 import NumberStepper from '@/shared/components/NumberStepper.vue'
-import { GB_PER_TB, trafficText } from '@/shared/utils/traffic-unit'
+import { trafficText } from '@/shared/utils/traffic-unit'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import Skeleton from 'primevue/skeleton'
@@ -27,7 +27,7 @@ import ResetModePicker from '@/features/users/components/package/ResetModePicker
 import { saveFormTags } from '@/features/tags/useTags'
 import {
   UNLIMITED_DAYS,
-  UNLIMITED_GB,
+  MAX_LIMIT_GB, UNLIMITED_GB,
   usersApi,
   type AdditionalConfig,
   type UserDetail,
@@ -353,10 +353,10 @@ async function submit() {
               v-model="usageLimit"
               input-id="uf-limit"
               :min="0"
-              :max="UNLIMITED_GB - GB_PER_TB"
+              :max="MAX_LIMIT_GB"
               :unlimited="UNLIMITED_GB"
               :unlimited-text="t('users.form.unlimited')"
-              :over-max-text="t('users.form.maxTraffic', { max: trafficText(UNLIMITED_GB - GB_PER_TB, locale, 'floor') })"
+              :over-max-text="t('users.form.maxTraffic', { max: trafficText(MAX_LIMIT_GB, locale, 'floor') })"
               :placeholder="zeroText"
               :disabled="busy"
             />
