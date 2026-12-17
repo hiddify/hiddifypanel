@@ -1055,12 +1055,12 @@ async function submit() {
   background: color-mix(in srgb, var(--ios-orange) 20%, transparent);
 }
 
-/* the buttons: always at the bottom, on a frosted bar the form scrolls under; Save in Apple's blue. No room for the
-   home indicator under them: the sheet floats in the middle of the screen, already clear of it (that room was an
-   empty band under the buttons in the installed iPhone app, the page hidden behind it) */
+/* the buttons: always at the bottom, on a frosted bar the form scrolls under, and past (the content's bottom room
+   shows it under the bar, as in the user form); Save in Apple's blue. No home-indicator room of its own: the sheet
+   floats in the middle of the screen, already clear of it (in the installed iPhone app that room was an empty band) */
 .admin-form__actions {
   position: sticky;
-  bottom: 0;
+  bottom: -1px;
   z-index: 2;
   display: flex;
   flex-wrap: wrap;
@@ -1201,7 +1201,9 @@ html .ios-sheet-mask.ios-sheet-mask.p-overlay-mask-leave-active {
   background: transparent;
 }
 .ios-sheet .ios-sheet__content {
-  padding: 0.35rem 1.1rem 0;
+  /* room under the button bar, as the user form has: the bar floats a little above the sheet's edge and the form
+     scrolls past it, seen under the buttons */
+  padding: 0.35rem 1.1rem 1.25rem;
   background: transparent;
 }
 .ios-sheet .p-dialog-header-actions .p-button {
