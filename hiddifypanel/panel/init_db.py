@@ -308,22 +308,12 @@ def _v193(child_id):
     add_config_if_not_exist(ConfigEnum.config_tester_disabled, "[]", child_id=child_id)
 
 
-#: Nodes whose data migrations started from version 0 in this run: a new install (or a new node), not an update.
-_FRESH_DB_CHILDREN: set[int] = set()
-
-
 def _v192(child_id):
     """Block BitTorrent (Settings > General, advanced) for real: the row was never created, so the switch was not
-    shown, while Xray always blocked BitTorrent and Hiddify Core never did. A new install starts with it off (the
-    admin turns it on when the server's datacenter forbids torrent); a server updated from an older panel gets it on,
-    as its Xray blocked BitTorrent. A server that already has the setting keeps its value."""
-    add_config_if_not_exist(ConfigEnum.torrent_block, child_id not in _FRESH_DB_CHILDREN, child_id=child_id)
-
-
-def _restore_v192(child_id):
-    """A restored backup from before the setting existed: its server's Xray blocked BitTorrent, so it stays blocked
-    (the new install's own "off" row is not the backup's choice)."""
-    set_hconfig(ConfigEnum.torrent_block, True, child_id=child_id)
+    shown, while Xray always blocked BitTorrent and Hiddify Core never did. On for a server updated from an older
+    panel, as its Xray did; a new install already has it off from _v1, and a server that has the row keeps it.
+    (_v190 is taken by an open pull request.)"""
+    add_config_if_not_exist(ConfigEnum.torrent_block, True, child_id=child_id)
 
 
 def _v191(child_id):
@@ -1419,6 +1409,9 @@ def _v1():
         BoolConfig(key=ConfigEnum.domain_fronting_tls_enable, value=False),
         BoolConfig(key=ConfigEnum.domain_fronting_http_enable, value=False),
         StrConfig(key=ConfigEnum.domain_fronting_domain, value=""),
+        # Block BitTorrent: off on a new install (the admin turns it on when the datacenter forbids torrent); _v192 gives
+        # it on only to a server updated from a panel older than the setting, whose Xray always blocked BitTorrent
+        BoolConfig(key=ConfigEnum.torrent_block, value=False),
         # *get_proxy_rows_v1(),
     ]
     # fake_domains=['speedtest.net']
@@ -1958,8 +1951,6 @@ def _migrate_all(db_version: int):
         g.child = child
         db_version = int(hconfig(ConfigEnum.db_version, child.id) or 0)
         start_version = db_version
-        if start_version == 0:
-            _FRESH_DB_CHILDREN.add(child.id)
 
         for ver in range(1, latest_db_version() + 1):
             if ver <= db_version:
