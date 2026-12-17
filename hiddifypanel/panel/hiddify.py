@@ -619,7 +619,8 @@ RESTORE_PARTS: dict[str, tuple[str, ...]] = {
 #: restore re-runs those newer than the backup's db_version, only when all their parts were restored (else they would
 #: change this panel's own settings / domains, not the backup's).
 #: 148 xhttp download modes (proxies), 163 + 183 the old Telegram / ShadowTLS / SS fake domains as domains assigned to
-#: their proxy, 170 telemt as the Telegram proxy, 176 Reality on with Reality domains, 186 no VLESS encryption key.
+#: their proxy, 170 telemt as the Telegram proxy, 176 Reality on with Reality domains, 186 no VLESS encryption key,
+#: 192 Block BitTorrent on (that panel's Xray always blocked it). A ``_restore_v<N>`` replaces ``_v<N>`` for a restore.
 _RESTORE_DATA_FIXES: dict[int, frozenset[str]] = {
     148: frozenset({"settings"}),
     163: frozenset({"settings", "domains"}),
@@ -627,6 +628,7 @@ _RESTORE_DATA_FIXES: dict[int, frozenset[str]] = {
     176: frozenset({"settings", "domains"}),
     183: frozenset({"domains"}),
     186: frozenset({"settings"}),
+    192: frozenset({"settings"}),
 }
 
 
@@ -637,7 +639,7 @@ def _reapply_restore_data_fixes(backup_version: int, parts: set[str]) -> None:
         for ver, needs in _RESTORE_DATA_FIXES.items():
             if ver <= backup_version or not needs <= parts:
                 continue
-            action = getattr(init_db_mod, f"_v{ver}", None)
+            action = getattr(init_db_mod, f"_restore_v{ver}", None) or getattr(init_db_mod, f"_v{ver}", None)
             if not action:
                 continue
             try:
