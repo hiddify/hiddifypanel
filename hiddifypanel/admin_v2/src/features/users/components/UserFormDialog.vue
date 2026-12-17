@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import InputNumber from 'primevue/inputnumber'
+import TrafficInput from '@/shared/components/TrafficInput.vue'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import Skeleton from 'primevue/skeleton'
@@ -336,7 +337,10 @@ async function submit() {
           <span v-if="editing" class="uf-data__of">{{ t('users.of') }}</span>
           <div class="uf-field uf-data__limit">
             <label for="uf-limit" class="uf-used__label">{{ t('users.form.limit') }}</label>
-            <InputNumber v-model="usageLimit" input-id="uf-limit" :min="0" :max="UNLIMITED_GB" :max-fraction-digits="3" :suffix="` ${unitLabel('GB')}`" :disabled="busy" fluid />
+            <!-- GB or TB, the unit following the number, as the admin form's traffic limit (TrafficInput, a plain text
+                 field: PrimeVue's InputNumber types through keypress, which Android keyboards don't send, so digits
+                 were lost in Chrome on phones); the value stays in GB, empty is 0 -->
+            <TrafficInput v-model="usageLimit" input-id="uf-limit" :min="0" :max="UNLIMITED_GB" :placeholder="`0 ${unitLabel('GB')}`" :disabled="busy" />
           </div>
         </div>
         <small v-if="resetUsage" class="uf-pending"><i class="pi pi-clock" />{{ t('users.form.resetUsagePending') }}</small>
