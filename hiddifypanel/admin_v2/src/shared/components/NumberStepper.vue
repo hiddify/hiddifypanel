@@ -27,8 +27,11 @@ const props = withDefaults(
      *  value stays as it is and the form shows why it is not allowed (a silent change read as a bug: 1 typed became
      *  203). The − / + buttons keep within min / max either way. */
     clampOnBlur?: boolean
+    /** The − / + buttons (and the arrow keys) do nothing: the value means something no step can start from (a
+     *  user's unlimited traffic: one − would make it 0 and cut the user off). Typing still works. */
+    noStep?: boolean
   }>(),
-  { min: undefined, max: undefined, step: 1, fractionDigits: 0, suffix: '', placeholder: '', inputId: undefined, clampOnBlur: true },
+  { min: undefined, max: undefined, step: 1, fractionDigits: 0, suffix: '', placeholder: '', inputId: undefined, clampOnBlur: true, noStep: false },
 )
 const model = defineModel<number | null>({ default: null })
 
@@ -92,11 +95,11 @@ function onBlur() {
   set(model.value === null ? null : props.clampOnBlur ? clamp(round(model.value)) : round(model.value))
 }
 
-const atMin = computed(() => props.min !== undefined && model.value !== null && model.value <= props.min)
-const atMax = computed(() => props.max !== undefined && model.value !== null && model.value >= props.max)
+const atMin = computed(() => props.noStep || (props.min !== undefined && model.value !== null && model.value <= props.min))
+const atMax = computed(() => props.noStep || (props.max !== undefined && model.value !== null && model.value >= props.max))
 
 function stepBy(dir: 1 | -1) {
-  if (props.disabled) return
+  if (props.disabled || props.noStep) return
   // also while the field is being typed in: the step replaces what was typed
   set(clamp(round((model.value ?? 0) + props.step * dir)))
 }

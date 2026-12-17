@@ -3,8 +3,9 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
-import InputNumber from 'primevue/inputnumber'
 import TrafficInput from '@/shared/components/TrafficInput.vue'
+import NumberStepper from '@/shared/components/NumberStepper.vue'
+import { GB_PER_TB } from '@/shared/utils/traffic-unit'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import Skeleton from 'primevue/skeleton'
@@ -143,6 +144,13 @@ watch(visible, async (open) => {
 })
 
 // ---- Data section
+/** The empty traffic field's placeholder: 0 (a user's empty limit is 0), in the page's digits; the unit is beside it. */
+const zeroText = computed(() => new Intl.NumberFormat(locale.value).format(0))
+/** A typed Telegram id: its digits (Persian / Arabic ones too), or none. */
+function idFromText(raw: string | undefined): number | null {
+  const digits = (raw ?? '').replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0)).replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/\D/g, '')
+  return digits ? Number(digits) : null
+}
 const usedGb = computed(() => (resetUsage.value ? 0 : detail.value?.current_usage_GB ?? 0))
 
 const nextReset = computed(() => (mode.value !== 'no_reset' && detail.value?.days_to_reset != null ? detail.value.days_to_reset : null))
@@ -340,7 +348,17 @@ async function submit() {
             <!-- GB or TB, the unit following the number, as the admin form's traffic limit (TrafficInput, a plain text
                  field: PrimeVue's InputNumber types through keypress, which Android keyboards don't send, so digits
                  were lost in Chrome on phones); the value stays in GB, empty is 0 -->
-            <TrafficInput v-model="usageLimit" input-id="uf-limit" :min="0" :max="UNLIMITED_GB" :unlimited="UNLIMITED_GB" :unlimited-text="t('users.form.unlimited')" :placeholder="`0 ${unitLabel('GB')}`" :disabled="busy" />
+            <!-- max: a typed amount never reaches the unlimited one (it would silently become ∞); ∞ is the chip -->
+            <TrafficInput
+              v-model="usageLimit"
+              input-id="uf-limit"
+              :min="0"
+              :max="UNLIMITED_GB - GB_PER_TB"
+              :unlimited="UNLIMITED_GB"
+              :unlimited-text="t('users.form.unlimited')"
+              :placeholder="zeroText"
+              :disabled="busy"
+            />
           </div>
         </div>
         <small v-if="resetUsage" class="uf-pending"><i class="pi pi-clock" />{{ t('users.form.resetUsagePending') }}</small>
@@ -376,7 +394,7 @@ async function submit() {
               <span class="flex-1">{{ t('users.form.unlimited') }}</span>
               <Button type="button" size="small" text :label="t('users.form.setDays')" :disabled="busy" @click="packageDays = 30" />
             </div>
-            <InputNumber v-else v-model="packageDays" input-id="uf-days" :min="0" :max="UNLIMITED_DAYS - 1" :suffix="` ${t('users.form.daysUnit')}`" :disabled="busy" fluid />
+            <NumberStepper v-else v-model="packageDays" input-id="uf-days" :min="0" :max="UNLIMITED_DAYS - 1" :suffix="t('users.form.daysUnit')" :disabled="busy" />
           </div>
         </div>
         <PresetChips v-model="packageDays" kind="days" :disabled="busy" />
@@ -452,7 +470,8 @@ async function submit() {
           </div>
           <div class="uf-field">
             <label for="uf-tg" class="font-medium">{{ t('users.form.telegram') }} <span class="text-muted-color font-normal">({{ t('users.form.optional') }})</span></label>
-            <InputNumber v-model="telegramId" input-id="uf-tg" :use-grouping="false" :min="0" :disabled="busy" fluid />
+            <!-- a plain text field (InputNumber types through keypress, which Android keyboards don't send) -->
+            <InputText :model-value="telegramId === null ? '' : String(telegramId)" id="uf-tg" inputmode="numeric" dir="ltr" :disabled="busy" fluid @update:model-value="(v) => (telegramId = idFromText(v))" />
           </div>
           <div v-if="canModifyUserExtra" class="uf-field uf-field--wide">
             <span class="font-medium">{{ t('users.form.extra') }}</span>

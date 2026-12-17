@@ -15,7 +15,8 @@ import NumberStepper from '@/shared/components/NumberStepper.vue'
 import { unitLabel } from '@/shared/utils/format-metrics'
 import { bestTrafficUnit, GB_PER_TB, TB_DIGITS, trafficReadout, type TrafficUnit } from '@/shared/utils/traffic-unit'
 
-const props = defineProps<{
+const props = withDefaults(
+  defineProps<{
   /** In GB. */
   min?: number
   /** In GB. */
@@ -24,24 +25,29 @@ const props = defineProps<{
   invalid?: boolean
   disabled?: boolean
   inputId?: string
-  /** As NumberStepper's (off: a typed value outside min / max stays, and the form says why). */
+  /** As NumberStepper's, on by default (off: a typed value outside min / max stays, and the form says why). */
   clampOnBlur?: boolean
   /** In GB: from this amount up the value means "unlimited" (a user's ∞): the field is empty and shows
    *  `unlimitedText`, not "1000000 GB". Typing a number replaces it. */
   unlimited?: number
   unlimitedText?: string
-}>()
+}>(),
+  // as NumberStepper: a typed value outside min / max is brought back into them when the field is left
+  { min: undefined, max: undefined, placeholder: undefined, inputId: undefined, clampOnBlur: true, unlimited: undefined, unlimitedText: undefined },
+)
 const gb = defineModel<number | null>({ default: null })
 const { t, locale } = useI18n()
 
 const UNITS: TrafficUnit[] = ['GB', 'TB']
 /** After − / +, how long the unit waits for another press before it follows the number. */
 const SETTLE_MS = 800
+/** Decimals of an amount in GB (0.125 GB is 128 MB). */
+const GB_DIGITS = 3
 
 const unit = ref<TrafficUnit>(bestTrafficUnit(gb.value))
 const stepper = ref<InstanceType<typeof NumberStepper> | null>(null)
 const factor = computed(() => (unit.value === 'TB' ? GB_PER_TB : 1))
-const digits = computed(() => (unit.value === 'TB' ? TB_DIGITS : 2))
+const digits = computed(() => (unit.value === 'TB' ? TB_DIGITS : GB_DIGITS))
 const round = (value: number, places: number) => Math.round(value * 10 ** places) / 10 ** places
 
 /** The value this field last set (to tell its own changes from one that comes from outside). */
@@ -64,8 +70,13 @@ const isUnlimited = computed(() => props.unlimited !== undefined && gb.value !==
 const shown = computed<number | null>({
   get: () => (gb.value === null || isUnlimited.value ? null : round(gb.value / factor.value, digits.value)),
   set: (value) => {
-    // 0 is no limit, as the server reads it: the field is empty then (its placeholder says so), not "0 GB"
-    setGb(value === null || value === 0 ? null : round(value * factor.value, 2))
+    // 0 and an empty field are the same value (null); the form decides what it means (an admin's limit: none, a
+    // user's limit: 0 GB) and says so in the placeholder
+    let next = value === null || value === 0 ? null : round(value * factor.value, GB_DIGITS)
+    // a typed amount never becomes the unlimited one (the field would turn empty and the stepper could not bring it
+    // back): it stops at max (below unlimited), or just under unlimited
+    if (next !== null && props.unlimited !== undefined && next >= props.unlimited) next = Math.min(props.max ?? props.unlimited - 1, props.unlimited - 1)
+    setGb(next)
     changed = true
     window.clearTimeout(settle)
     // typed: when the field is left; stepped with − / + (the field not focused): after a moment
@@ -99,7 +110,7 @@ function choose(next: TrafficUnit) {
   changed = false
   const number = shown.value
   unit.value = next
-  if (number !== null) setGb(round(number * factor.value, 2))
+  if (number !== null) setGb(round(number * factor.value, GB_DIGITS))
   void nextTick(() => stepper.value?.sync())
 }
 
@@ -137,6 +148,7 @@ const readout = computed(() => {
     :invalid="invalid"
     :disabled="disabled"
     :clamp-on-blur="clampOnBlur"
+    :no-step="isUnlimited"
   >
     <template #end>
       <!-- the unit: an iOS segmented control, its thumb sliding to the chosen one -->

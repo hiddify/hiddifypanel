@@ -407,11 +407,11 @@
       <form class="al-form" @submit.prevent="applyLimits">
         <div class="al-field">
           <label for="al-gb" class="font-medium">{{ t('users.addLimits.gb') }}</label>
-          <InputNumber v-model="limitsGb" input-id="al-gb" :min="0" :max="UNLIMITED_GB" :max-fraction-digits="3" :suffix="` ${unitLabel('GB')}`" fluid autofocus />
+          <TrafficInput v-model="limitsGb" input-id="al-gb" :min="0" :max="UNLIMITED_GB - GB_PER_TB" :placeholder="zeroText" />
         </div>
         <div class="al-field">
           <label for="al-days" class="font-medium">{{ t('users.addLimits.days') }}</label>
-          <InputNumber v-model="limitsDays" input-id="al-days" :min="0" :max="3650" :suffix="` ${t('users.form.daysUnit')}`" fluid />
+          <NumberStepper v-model="limitsDays" input-id="al-days" :min="0" :max="3650" :suffix="t('users.form.daysUnit')" />
         </div>
         <small class="al-note">{{ t('users.addLimits.note') }}</small>
       </form>
@@ -461,6 +461,9 @@ import DataTable, { type DataTableCellEditCompleteEvent, type DataTableColumnRes
 import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
 import InputNumber from 'primevue/inputnumber'
+import NumberStepper from '@/shared/components/NumberStepper.vue'
+import TrafficInput from '@/shared/components/TrafficInput.vue'
+import { GB_PER_TB } from '@/shared/utils/traffic-unit'
 import InputText from 'primevue/inputtext'
 import Menu from 'primevue/menu'
 import type { MenuItem } from 'primevue/menuitem'
@@ -518,6 +521,8 @@ const ONLINE_MS = 120_000
 const PREFS_KEY = 'hiddify.users.prefs'
 
 const { t, locale } = useI18n()
+/** The empty traffic field's placeholder: 0, in the page's digits; the unit is beside it. */
+const zeroText = computed(() => new Intl.NumberFormat(locale.value).format(0))
 const toast = useToast()
 const dangerConfirm = useDangerConfirm()
 

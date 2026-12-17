@@ -4,7 +4,9 @@ import { useI18n } from 'vue-i18n'
 import { useToast } from 'primevue/usetoast'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
-import InputNumber from 'primevue/inputnumber'
+import NumberStepper from '@/shared/components/NumberStepper.vue'
+import TrafficInput from '@/shared/components/TrafficInput.vue'
+import { GB_PER_TB } from '@/shared/utils/traffic-unit'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import Select from 'primevue/select'
@@ -20,7 +22,6 @@ import { useTags } from '@/features/tags/useTags'
 import { apiErrorMessage } from '@/core/api/client'
 import FormError from '@/shared/components/FormError.vue'
 import { scrollToFirstInvalid } from '@/shared/utils/scroll-to-invalid'
-import { unitLabel } from '@/shared/utils/format-metrics'
 import { saveBlob } from '@/shared/utils/save-file'
 import {
   MAX_BULK_CREATE,
@@ -42,7 +43,9 @@ const visible = defineModel<boolean>('visible', { required: true })
 const emit = defineEmits<{ created: [users: UserDetail[], atEnd: boolean] }>()
 const { load: loadTags } = useTags()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+/** The empty traffic field's placeholder: 0 (an empty limit is 0), in the page's digits; the unit is beside it. */
+const zeroText = computed(() => new Intl.NumberFormat(locale.value).format(0))
 const toast = useToast()
 
 type Step = 'form' | 'done'
@@ -256,7 +259,7 @@ function downloadTxt() {
           </div>
           <div class="ubc-field">
             <label for="ubc-count" class="font-medium">{{ t('users.bulkCreate.count') }}</label>
-            <InputNumber v-model="count" input-id="ubc-count" :min="1" :max="MAX_BULK_CREATE" :invalid="countError" :disabled="busy" show-buttons fluid />
+            <NumberStepper v-model="count" input-id="ubc-count" :min="1" :max="MAX_BULK_CREATE" :invalid="countError" :disabled="busy" />
             <small :class="countError ? 'ubc-error' : 'text-muted-color'">{{ t('users.bulkCreate.countHint', { max: MAX_BULK_CREATE }) }}</small>
           </div>
           <div class="ubc-field">
@@ -280,7 +283,17 @@ function downloadTxt() {
       <FormSection icon="pi pi-database" :title="t('users.form.data')">
         <div class="ubc-field">
           <label for="ubc-limit" class="ubc-label">{{ t('users.form.limit') }}</label>
-          <InputNumber v-model="usageLimit" input-id="ubc-limit" :min="0" :max="UNLIMITED_GB" :max-fraction-digits="3" :suffix="` ${unitLabel('GB')}`" :disabled="busy" fluid />
+          <!-- as the user form's traffic limit (TrafficInput: types on Android, GB / TB) -->
+          <TrafficInput
+            v-model="usageLimit"
+            input-id="ubc-limit"
+            :min="0"
+            :max="UNLIMITED_GB - GB_PER_TB"
+            :unlimited="UNLIMITED_GB"
+            :unlimited-text="t('users.form.unlimited')"
+            :placeholder="zeroText"
+            :disabled="busy"
+          />
         </div>
         <PresetChips v-model="usageLimit" kind="usage" :disabled="busy" />
         <ResetModePicker v-model="mode" :disabled="busy" />
@@ -289,7 +302,7 @@ function downloadTxt() {
       <FormSection icon="pi pi-calendar" :title="t('users.form.time')">
         <div class="ubc-field">
           <label for="ubc-days" class="ubc-label">{{ t('users.form.packageLength') }}</label>
-          <InputNumber v-model="packageDays" input-id="ubc-days" :min="0" :max="UNLIMITED_DAYS" :suffix="` ${t('users.form.daysUnit')}`" :disabled="busy" fluid />
+          <NumberStepper v-model="packageDays" input-id="ubc-days" :min="0" :max="UNLIMITED_DAYS" :suffix="t('users.form.daysUnit')" :disabled="busy" />
         </div>
         <PresetChips v-model="packageDays" kind="days" :disabled="busy" />
         <!-- New users: the package starts at each one's first connection -->
