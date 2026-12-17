@@ -38,6 +38,12 @@ export function useRequiredNumber(model: Ref<number | null>, creating: MaybeRefO
   function showNow() {
     forced.value = missing.value
   }
+  /** The form opened again: no focus or forced red left over from the last time (the dialog stays mounted, and a
+   *  close with the focus inside sends no focusout). */
+  function reset() {
+    focused.value = false
+    forced.value = false
+  }
   function onFocusIn() {
     focused.value = true
   }
@@ -48,5 +54,5 @@ export function useRequiredNumber(model: Ref<number | null>, creating: MaybeRefO
     keep()
   }
 
-  return { focused, missing, missingShown, keep, restore, showNow, onFocusIn, onFocusOut }
+  return { focused, missing, missingShown, keep, restore, showNow, reset, onFocusIn, onFocusOut }
 }

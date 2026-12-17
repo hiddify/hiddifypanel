@@ -179,6 +179,8 @@ watch(domain, () => {
 async function submit() {
   touched.value = true
   if (busy.value) return
+  // Enter in a field: leave it first, so its value is brought into its min / max before the check
+  if (document.activeElement instanceof HTMLElement && formEl.value?.contains(document.activeElement)) document.activeElement.blur()
   showLimitMissing()
   showDaysMissing()
   if (!prefix.value.trim() || countInvalid.value || limitMissing.value || daysMissing.value) {

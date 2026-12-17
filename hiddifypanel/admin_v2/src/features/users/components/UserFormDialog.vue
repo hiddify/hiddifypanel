@@ -124,8 +124,16 @@ function fill(d: UserDetail | null) {
   keepDays()
 }
 
+/** Each opening's details request: an older one's answer (or error) is dropped. */
+let loadSeq = 0
+
 watch(visible, async (open) => {
-  if (!open) return
+  if (!open) {
+    loadSeq++
+    return
+  }
+  resetLimitField()
+  resetDaysField()
   error.value = null
   touched.value = false
   busy.value = false
@@ -136,17 +144,17 @@ watch(visible, async (open) => {
   fill(null)
   if (!props.user) return
   loading.value = true
-  const forUuid = props.user.uuid
+  const request = ++loadSeq
   try {
-    const d = await usersApi.get(forUuid)
-    // closed, or opened for another user, while this one loaded: its answer must not fill that form
-    if (!visible.value || props.user?.uuid !== forUuid) return
+    const d = await usersApi.get(props.user.uuid)
+    // closed, or opened again (another user), while this one loaded: its answer must not touch that form
+    if (request !== loadSeq) return
     detail.value = d
     fill(d)
   } catch (err) {
-    error.value = apiErrorMessage(err)
+    if (request === loadSeq) error.value = apiErrorMessage(err)
   } finally {
-    loading.value = false
+    if (request === loadSeq) loading.value = false
   }
 })
 
@@ -161,6 +169,7 @@ const {
   onFocusIn: onLimitIn,
   onFocusOut: onLimitOut,
   showNow: showLimitMissing,
+  reset: resetLimitField,
 } = useRequiredNumber(usageLimit, creating)
 const {
   missing: daysMissing,
@@ -171,13 +180,16 @@ const {
   onFocusOut: onDaysOut,
   showNow: showDaysMissing,
   focused: daysFocused,
+  reset: resetDaysField,
 } = useRequiredNumber(packageDays, creating)
 /** The Telegram id field takes digits only (Persian / Arabic ones become Latin): anything else typed or pasted is
  *  taken out of the field at once, so what it shows is what is saved. */
 function onTelegramInput(event: Event) {
   const input = event.target as HTMLInputElement
-  // at most 15 digits: Telegram ids are shorter, and longer ones lose digits as a JS number (or read 1e+21)
-  const digits = latinDigits(input.value).replace(/\D/g, '').slice(0, 15)
+  // the longest run of digits (a pasted "User 5: 1234567890" is 1234567890, not 51234567890), at most 15 of them:
+  // Telegram ids are shorter, and longer ones lose digits as a JS number (or read 1e+21)
+  const runs = latinDigits(input.value).match(/\d+/g) ?? []
+  const digits = runs.reduce((a, b) => (b.length > a.length ? b : a), '').slice(0, 15)
   if (input.value !== digits) input.value = digits
   telegramId.value = digits ? Number(digits) : null
 }
@@ -201,7 +213,11 @@ const expireDate = computed(() => {
 
 // not while the days are being typed: 12000 on its way passes 10000 and must not hide the field mid-typing (it is
 // brought to the max, 9999, when the field is left)
-const unlimitedTime = computed(() => (packageDays.value ?? 0) >= UNLIMITED_DAYS && !daysFocused.value)
+const unlimitedTime = computed(() => {
+  const days = packageDays.value ?? 0
+  // the ∞ chip (exactly UNLIMITED_DAYS) counts at once, also with the focus still in the field (iOS)
+  return days >= UNLIMITED_DAYS && (!daysFocused.value || days === UNLIMITED_DAYS)
+})
 /** pending: restart chosen (on save) · waiting: not started yet · running: started (ended when past). */
 const timeState = computed<TimeState>(() => {
   if (resetDays.value) return 'pending'
@@ -407,7 +423,7 @@ async function submit() {
           </div>
         </div>
         <small v-if="resetUsage" class="uf-pending"><i class="pi pi-clock" />{{ t('users.form.resetUsagePending') }}</small>
-        <PresetChips v-model="usageLimit" kind="usage" :disabled="busy" @update:model-value="keepLimit" />
+        <PresetChips v-model="usageLimit" kind="usage" :disabled="busy" />
 
         <ResetModePicker v-model="mode" :disabled="busy" :after="nextReset !== null ? t('users.form.nextReset', { when: relativeDays(nextReset, locale) }) : null" />
       </FormSection>
@@ -437,7 +453,7 @@ async function submit() {
             <div v-if="unlimitedTime" class="uf-infinite">
               <span class="uf-infinite__sign">∞</span>
               <span class="flex-1">{{ t('users.form.unlimited') }}</span>
-              <Button type="button" size="small" text :label="t('users.form.setDays')" :disabled="busy" @click="packageDays = 30; keepDays(30)" />
+              <Button type="button" size="small" text :label="t('users.form.setDays')" :disabled="busy" @click="packageDays = 30" />
             </div>
             <template v-else>
               <NumberStepper
@@ -455,7 +471,7 @@ async function submit() {
             </template>
           </div>
         </div>
-        <PresetChips v-model="packageDays" kind="days" :disabled="busy" @update:model-value="keepDays" />
+        <PresetChips v-model="packageDays" kind="days" :disabled="busy" />
         <!-- One short line: relative by default, dates on request -->
         <PackageTimeLine :state="timeState">
           <template v-if="timeState === 'pending'">{{ t('users.form.restartPending') }}</template>
