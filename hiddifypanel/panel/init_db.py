@@ -304,15 +304,18 @@ def _v195(child_id):
 
 def _v193(child_id):
     """Config tester's Restore list (custom proxies it turned off): a new config key, so the str_config enum grows
-    (only done when a migration runs). (_v190 to _v192 are taken by open pull requests.)"""
+    (only done when a migration runs). (_v190 is taken by an open pull request.)"""
     add_config_if_not_exist(ConfigEnum.config_tester_disabled, "[]", child_id=child_id)
 
 
 def _v192(child_id):
     """Block BitTorrent (Settings > General, advanced) for real: the row was never created, so the switch was not
-    shown, while Xray always blocked BitTorrent and Hiddify Core never did. On by default, as Xray did.
-    (_v190 and _v191 are taken by open pull requests.)"""
-    add_config_if_not_exist(ConfigEnum.torrent_block, True, child_id=child_id)
+    shown, while Xray always blocked BitTorrent and Hiddify Core never did. On for a server updated from an older
+    panel, as its Xray did; a new install already has it off from _v1, and a server that has the row keeps it.
+    (_v190 is taken by an open pull request.) Read from the database, not the shared settings cache: a "missing" cached
+    by another process before _v1's rows were saved must not turn a new install's "off" on."""
+    if hconfig.__wrapped__(ConfigEnum.torrent_block, child_id) is None:
+        set_hconfig(ConfigEnum.torrent_block, True, child_id=child_id)
 
 
 def _v191(child_id):
@@ -1408,7 +1411,9 @@ def _v1():
         BoolConfig(key=ConfigEnum.domain_fronting_tls_enable, value=False),
         BoolConfig(key=ConfigEnum.domain_fronting_http_enable, value=False),
         StrConfig(key=ConfigEnum.domain_fronting_domain, value=""),
-        # BoolConfig(key=ConfigEnum.torrent_block,value=False),
+        # Block BitTorrent: off on a new install (the admin turns it on when the datacenter forbids torrent); _v192 gives
+        # it on only to a server updated from a panel older than the setting, whose Xray always blocked BitTorrent
+        BoolConfig(key=ConfigEnum.torrent_block, value=False),
         # *get_proxy_rows_v1(),
     ]
     # fake_domains=['speedtest.net']

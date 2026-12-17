@@ -8,6 +8,7 @@ from .cert import CertVar
 from .domain import DomainIPVar
 from .hconfig import HConfigVar
 from ..outbounds import OutboundsVar
+from ..torrent_block import TORRENT_BLOCK, TorrentBlockVar
 from .ip import IPVar
 from .proxy import ProxyDomainVar, ServerBuilderProxyVar
 from .server_platform_var import ServerPlatformVar
@@ -31,6 +32,11 @@ class ServerContextVar(BaseModel):
     shared_cert: CertVar = Field(default_factory=CertVar.empty)
     #: Outbound manager: outbounds in rule order and the default (final) tags.
     outbounds: OutboundsVar = Field(default_factory=OutboundsVar)
+
+    @property
+    def torrent_block(self) -> TorrentBlockVar:
+        """Settings > General: Block BitTorrent: the tracker and DHT hosts both cores block (see torrent_block.py)."""
+        return TORRENT_BLOCK
 
     def use_proxy(self, proxy: ServerBuilderProxyVar) -> ServerContextProxyVar:
         return ServerContextProxyVar(
