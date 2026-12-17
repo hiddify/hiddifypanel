@@ -304,7 +304,7 @@ def _v195(child_id):
 
 def _v193(child_id):
     """Config tester's Restore list (custom proxies it turned off): a new config key, so the str_config enum grows
-    (only done when a migration runs). (_v190 to _v192 are taken by open pull requests.)"""
+    (only done when a migration runs). (_v190 is taken by an open pull request.)"""
     add_config_if_not_exist(ConfigEnum.config_tester_disabled, "[]", child_id=child_id)
 
 
@@ -312,8 +312,10 @@ def _v192(child_id):
     """Block BitTorrent (Settings > General, advanced) for real: the row was never created, so the switch was not
     shown, while Xray always blocked BitTorrent and Hiddify Core never did. On for a server updated from an older
     panel, as its Xray did; a new install already has it off from _v1, and a server that has the row keeps it.
-    (_v190 is taken by an open pull request.)"""
-    add_config_if_not_exist(ConfigEnum.torrent_block, True, child_id=child_id)
+    (_v190 is taken by an open pull request.) Read from the database, not the shared settings cache: a "missing" cached
+    by another process before _v1's rows were saved must not turn a new install's "off" on."""
+    if hconfig.__wrapped__(ConfigEnum.torrent_block, child_id) is None:
+        set_hconfig(ConfigEnum.torrent_block, True, child_id=child_id)
 
 
 def _v191(child_id):
