@@ -63,11 +63,11 @@ redirect_domain_ports "{{domain_tls_ports|join(' ')}}" "{{domain_http_ports|join
     "d1:ad2:id20:", replies "1:rd2:id20:", also with BEP 42's "ip" key first), the UDP tracker protocol's magic
     number and HTTP tracker announces (a request the user sends with both "/announce" and "info_hash="). Games, VPNs
     and every other traffic pass as before.
-    Each signature is searched only where it sits: at the very start of the TCP / UDP payload (or of uTP's), a byte
-    window of the packet's first ~100 bytes (--from/--to cover the IPv4 and IPv6 header sizes). So the same bytes in
-    the middle of a download never match, a handshake merged with the next data (GRO) is still found, and each
-    packet costs only a short search; the announce check only looks at the user's small TCP packets (requests), and
-    nothing needs conntrack accounting. The mangle table runs before the filter table, where wg-quick puts its ACCEPT
+    Each signature is compared where it sits, at the start of the TCP / UDP (or uTP) payload, with u32: a few
+    fixed-position word compares, the same tiny cost for every packet whatever its size, so downloads, uploads,
+    games and calls only pay that; a text search (xt_string) runs only on the rare packet whose first bytes already
+    match. The same bytes in the middle of a download never match, a handshake merged with the next data (GRO) is
+    still found, and nothing needs conntrack accounting. The mangle table runs before the filter table, where wg-quick puts its ACCEPT
     rules on top whenever it starts. The chain is rebuilt on every run; with the setting off the chain and its jumps
     are removed. #}
 for ipt in iptables ip6tables; do
@@ -77,12 +77,24 @@ for ipt in iptables ip6tables; do
     $ipt -t mangle -F HIDDIFY_TORRENT
     $ipt -t mangle -C FORWARD -i hiddifywg -j HIDDIFY_TORRENT 2>/dev/null || $ipt -t mangle -I FORWARD -i hiddifywg -j HIDDIFY_TORRENT
     $ipt -t mangle -C FORWARD -o hiddifywg -j HIDDIFY_TORRENT 2>/dev/null || $ipt -t mangle -I FORWARD -o hiddifywg -j HIDDIFY_TORRENT
-    { $ipt -t mangle -A HIDDIFY_TORRENT -m string --algo bm --from 40 --to 140 --hex-string "|13|BitTorrent protocol" -j DROP &&
-      $ipt -t mangle -A HIDDIFY_TORRENT -p udp -m string --algo bm --from 28 --to 90 --string "d1:ad2:id20:" -j DROP &&
-      $ipt -t mangle -A HIDDIFY_TORRENT -p udp -m string --algo bm --from 28 --to 100 --string "1:rd2:id20:" -j DROP &&
-      $ipt -t mangle -A HIDDIFY_TORRENT -p udp -m string --algo bm --from 28 --to 64 --hex-string "|0000041727101980|" -j DROP &&
-      $ipt -t mangle -A HIDDIFY_TORRENT -i hiddifywg -p tcp -m length --length 0:1000 -m string --algo bm --to 1000 --string "info_hash=" -m string --algo bm --to 1000 --string "/announce" -j DROP
-    } || echo "WARNING: $ipt could not add the WireGuard BitTorrent rules (the kernel lacks xt_string?): torrent over WireGuard is not blocked"
+    # u32 word k of the TCP payload: ${tp}k; of the UDP payload: ${up}k (IPv4: past the header's own length;
+    # IPv6: a fixed 40-byte header, extension headers are not followed). w = string search window from the UDP payload.
+    if [ $ipt = iptables ]; then tp="0>>22&0x3C@12>>26&0x3C@"; tb=0; up="0>>22&0x3C@"; ub=8; w=28
+    else tp="52>>26&0x3C@"; tb=40; up=""; ub=48; w=48; fi
+    t() { echo "${tp}$((tb + $1))"; }
+    u() { echo "${up}$((ub + $1))"; }
+    m="$ipt -t mangle -A HIDDIFY_TORRENT"
+    # peer handshake "\x13BitTorrent protocol" at the start of a TCP payload, or after uTP's 20-byte header
+    { $m -p tcp -m u32 --u32 "$(t 0)=0x13426974&&$(t 4)=0x546f7272&&$(t 8)=0x656e7420&&$(t 12)=0x70726f74&&$(t 16)=0x6f636f6c" -j DROP &&
+      $m -p udp -m u32 --u32 "$(u 20)=0x13426974&&$(u 24)=0x546f7272&&$(u 28)=0x656e7420&&$(u 32)=0x70726f74&&$(u 36)=0x6f636f6c" -j DROP &&
+      # DHT query "d1:a..." / reply "d1:r..." or "d2:ip..." (BEP 42), confirmed by the bencoded node id that follows
+      $m -p udp -m u32 --u32 "$(u 0)=0x64313a61" -m string --algo bm --from $w --to $((w + 80)) --string "d1:ad2:id20:" -j DROP &&
+      $m -p udp -m u32 --u32 "$(u 0)=0x64313a72,0x64323a69" -m string --algo bm --from $w --to $((w + 100)) --string "1:rd2:id20:" -j DROP &&
+      # UDP tracker connect: the protocol's 8-byte magic number
+      $m -p udp -m u32 --u32 "$(u 0)=0x00000417&&$(u 4)=0x27101980" -j DROP &&
+      # HTTP tracker announce: a GET the user sends with both "/announce" and "info_hash="
+      $m -i hiddifywg -p tcp -m u32 --u32 "$(t 0)=0x47455420" -m string --algo bm --string "/announce" -m string --algo bm --string "info_hash=" -j DROP
+    } || echo "WARNING: $ipt could not add the WireGuard BitTorrent rules (the kernel lacks xt_u32 / xt_string?): torrent over WireGuard is not blocked"
 {%- else %}
     $ipt -t mangle -D FORWARD -i hiddifywg -j HIDDIFY_TORRENT 2>/dev/null
     $ipt -t mangle -D FORWARD -o hiddifywg -j HIDDIFY_TORRENT 2>/dev/null
