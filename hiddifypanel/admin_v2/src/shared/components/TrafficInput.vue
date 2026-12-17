@@ -31,9 +31,12 @@ const props = withDefaults(
    *  `unlimitedText`, not "1000000 GB". Typing a number replaces it. */
   unlimited?: number
   unlimitedText?: string
+  /** Shown under the field (in red) while a typed amount is over `max`, e.g. "At most 975.6 TB: for no limit, pick
+   *  ∞"; the field then holds `max`, and shows it when it is left. Without it, an amount over max is just clamped. */
+  overMaxText?: string
 }>(),
   // as NumberStepper: a typed value outside min / max is brought back into them when the field is left
-  { min: undefined, max: undefined, placeholder: undefined, inputId: undefined, clampOnBlur: true, unlimited: undefined, unlimitedText: undefined },
+  { min: undefined, max: undefined, placeholder: undefined, inputId: undefined, clampOnBlur: true, unlimited: undefined, unlimitedText: undefined, overMaxText: undefined },
 )
 const gb = defineModel<number | null>({ default: null })
 const { t, locale } = useI18n()
@@ -63,6 +66,9 @@ function setGb(value: number | null) {
   gb.value = value
 }
 
+/** A typed amount is over max (see overMaxText); cleared when the field is left or the value comes from outside. */
+const over = ref(false)
+
 /** The value is the "unlimited" one (see the prop). */
 const isUnlimited = computed(() => props.unlimited !== undefined && gb.value !== null && gb.value >= props.unlimited)
 
@@ -73,6 +79,10 @@ const shown = computed<number | null>({
     // 0 and an empty field are the same value (null); the form decides what it means (an admin's limit: none, a
     // user's limit: 0 GB) and says so in the placeholder
     let next = value === null || value === 0 ? null : round(value * factor.value, GB_DIGITS)
+    // over max (clamped on leaving anyway): hold max now and say why, so the readout never shows a different amount
+    // than the one typed without a word (1024 TB typed read "≈ 976 TB")
+    over.value = next !== null && props.clampOnBlur && props.max !== undefined && next > props.max
+    if (over.value && props.max !== undefined) next = props.max
     // a typed amount never becomes the unlimited one (the field would turn empty and the stepper could not bring it
     // back): it stops at max (below unlimited), or just under unlimited
     if (next !== null && props.unlimited !== undefined && next >= props.unlimited) next = Math.min(props.max ?? props.unlimited - 1, props.unlimited - 1)
@@ -100,6 +110,7 @@ function onFocusIn() {
 }
 function onFocusOut() {
   typing.value = false
+  over.value = false
   follow()
 }
 
@@ -118,6 +129,7 @@ function choose(next: TrafficUnit) {
 watch(gb, (value) => {
   if (value === mine) return
   mine = undefined
+  over.value = false
   changed = false
   window.clearTimeout(settle)
   unit.value = bestTrafficUnit(value)
@@ -145,7 +157,7 @@ const readout = computed(() => {
     :step="unit === 'TB' ? 0.1 : 1"
     :fraction-digits="digits"
     :placeholder="isUnlimited ? unlimitedText : placeholder"
-    :invalid="invalid"
+    :invalid="invalid || (over && !!overMaxText)"
     :disabled="disabled"
     :clamp-on-blur="clampOnBlur"
     :no-step="isUnlimited"
@@ -172,7 +184,8 @@ const readout = computed(() => {
     </template>
   </NumberStepper>
   <!-- what the number means in the unit it reads best in, e.g. "= 512 MB" -->
-  <small v-if="readout" class="ti__readout">{{ readout }}</small>
+  <small v-if="over && overMaxText" class="ti__readout ti__readout--over" role="alert">{{ overMaxText }}</small>
+  <small v-else-if="readout" class="ti__readout">{{ readout }}</small>
   </div>
 </template>
 
@@ -181,6 +194,10 @@ const readout = computed(() => {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+}
+.ti__readout.ti__readout--over {
+  color: var(--p-red-600);
+  background: color-mix(in srgb, var(--p-red-500) 10%, transparent);
 }
 /* at the end of the field, where its unit switch is (flex-end follows the reading direction) */
 .ti__readout {

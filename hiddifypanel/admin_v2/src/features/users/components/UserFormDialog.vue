@@ -5,7 +5,7 @@ import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import TrafficInput from '@/shared/components/TrafficInput.vue'
 import NumberStepper from '@/shared/components/NumberStepper.vue'
-import { GB_PER_TB } from '@/shared/utils/traffic-unit'
+import { GB_PER_TB, trafficText } from '@/shared/utils/traffic-unit'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import Skeleton from 'primevue/skeleton'
@@ -356,6 +356,7 @@ async function submit() {
               :max="UNLIMITED_GB - GB_PER_TB"
               :unlimited="UNLIMITED_GB"
               :unlimited-text="t('users.form.unlimited')"
+              :over-max-text="t('users.form.maxTraffic', { max: trafficText(UNLIMITED_GB - GB_PER_TB, locale, 'floor') })"
               :placeholder="zeroText"
               :disabled="busy"
             />

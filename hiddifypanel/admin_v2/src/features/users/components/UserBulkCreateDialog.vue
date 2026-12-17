@@ -6,7 +6,7 @@ import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import NumberStepper from '@/shared/components/NumberStepper.vue'
 import TrafficInput from '@/shared/components/TrafficInput.vue'
-import { GB_PER_TB } from '@/shared/utils/traffic-unit'
+import { GB_PER_TB, trafficText } from '@/shared/utils/traffic-unit'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import Select from 'primevue/select'
@@ -291,6 +291,7 @@ function downloadTxt() {
             :max="UNLIMITED_GB - GB_PER_TB"
             :unlimited="UNLIMITED_GB"
             :unlimited-text="t('users.form.unlimited')"
+            :over-max-text="t('users.form.maxTraffic', { max: trafficText(UNLIMITED_GB - GB_PER_TB, locale, 'floor') })"
             :placeholder="zeroText"
             :disabled="busy"
           />

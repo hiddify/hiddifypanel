@@ -4627,6 +4627,7 @@
                     "months3": "3 Months",
                     "months6": "6 Months",
                     "unlimited": "Unlimited",
+                    "maxTraffic": "At most {max}: for no limit, pick ∞",
                     "week": "1 Week",
                     "year": "1 Year"
                 },
