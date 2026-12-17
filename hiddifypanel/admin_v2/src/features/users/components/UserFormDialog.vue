@@ -340,7 +340,7 @@ async function submit() {
             <!-- GB or TB, the unit following the number, as the admin form's traffic limit (TrafficInput, a plain text
                  field: PrimeVue's InputNumber types through keypress, which Android keyboards don't send, so digits
                  were lost in Chrome on phones); the value stays in GB, empty is 0 -->
-            <TrafficInput v-model="usageLimit" input-id="uf-limit" :min="0" :max="UNLIMITED_GB" :placeholder="`0 ${unitLabel('GB')}`" :disabled="busy" />
+            <TrafficInput v-model="usageLimit" input-id="uf-limit" :min="0" :max="UNLIMITED_GB" :unlimited="UNLIMITED_GB" :unlimited-text="t('users.form.unlimited')" :placeholder="`0 ${unitLabel('GB')}`" :disabled="busy" />
           </div>
         </div>
         <small v-if="resetUsage" class="uf-pending"><i class="pi pi-clock" />{{ t('users.form.resetUsagePending') }}</small>

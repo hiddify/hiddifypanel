@@ -26,6 +26,10 @@ const props = defineProps<{
   inputId?: string
   /** As NumberStepper's (off: a typed value outside min / max stays, and the form says why). */
   clampOnBlur?: boolean
+  /** In GB: from this amount up the value means "unlimited" (a user's ∞): the field is empty and shows
+   *  `unlimitedText`, not "1000000 GB". Typing a number replaces it. */
+  unlimited?: number
+  unlimitedText?: string
 }>()
 const gb = defineModel<number | null>({ default: null })
 const { t, locale } = useI18n()
@@ -53,9 +57,12 @@ function setGb(value: number | null) {
   gb.value = value
 }
 
+/** The value is the "unlimited" one (see the prop). */
+const isUnlimited = computed(() => props.unlimited !== undefined && gb.value !== null && gb.value >= props.unlimited)
+
 /** What the stepper shows and edits: the GB value in the chosen unit. */
 const shown = computed<number | null>({
-  get: () => (gb.value === null ? null : round(gb.value / factor.value, digits.value)),
+  get: () => (gb.value === null || isUnlimited.value ? null : round(gb.value / factor.value, digits.value)),
   set: (value) => {
     // 0 is no limit, as the server reads it: the field is empty then (its placeholder says so), not "0 GB"
     setGb(value === null || value === 0 ? null : round(value * factor.value, 2))
@@ -110,7 +117,7 @@ onBeforeUnmount(() => window.clearTimeout(settle))
 
 /** The amount, always, in the unit it reads best in (1 GB; 0.5 GB: 512 MB; 2048 TB: 2 PB; 1500 GB: about 1.46 TB). */
 const readout = computed(() => {
-  if (gb.value === null || gb.value <= 0) return null
+  if (gb.value === null || gb.value <= 0 || isUnlimited.value) return null
   const r = trafficReadout(gb.value, locale.value)
   return `${r.exact ? '=' : '≈'} ${r.text}`
 })
@@ -126,7 +133,7 @@ const readout = computed(() => {
     :max="max === undefined ? undefined : max / factor"
     :step="unit === 'TB' ? 0.1 : 1"
     :fraction-digits="digits"
-    :placeholder="placeholder"
+    :placeholder="isUnlimited ? unlimitedText : placeholder"
     :invalid="invalid"
     :disabled="disabled"
     :clamp-on-blur="clampOnBlur"
