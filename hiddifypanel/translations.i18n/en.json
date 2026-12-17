@@ -4440,6 +4440,7 @@
                 "apply": "Add",
                 "days": "Days to Add",
                 "gb": "Data to Add",
+                "maxTraffic": "At most {max}",
                 "hint": "Data and days are added on top of what each user already has.",
                 "note": "Users with unlimited data or days stay unlimited. Leave one at 0 to add only the other.",
                 "title": "Add limits to {n} user | Add limits to {n} users"
@@ -4647,6 +4648,9 @@
                 "time": "Time",
                 "undo": "Undo",
                 "unlimited": "Unlimited",
+                "maxTraffic": "At most {max}: for no limit, pick ∞",
+                "limitRequired": "Pick a usage limit",
+                "daysRequired": "Pick a package length",
                 "usageReadOnly": "Used data is counted by the server; it can only be reset.",
                 "used": "Used",
                 "uuidEditHint": "Changing it changes the user's link: the old link stops working.",

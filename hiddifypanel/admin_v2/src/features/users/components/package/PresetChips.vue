@@ -3,6 +3,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { UNLIMITED_DAYS, UNLIMITED_GB } from '@/features/users/api'
+import { GB_PER_TB } from '@/shared/utils/traffic-unit'
 import { unitLabel } from '@/shared/utils/format-metrics'
 
 const props = defineProps<{ kind: 'usage' | 'days'; disabled?: boolean }>()
@@ -20,7 +21,8 @@ const DAY_KEYS: [number, string][] = [
 const chips = computed<Chip[]>(() =>
   props.kind === 'usage'
     ? [
-        ...[10, 50, 100, 200, 500, 1000].map((v) => ({ value: v, label: v >= 1000 ? `${v / 1000} ${unitLabel('TB')}` : `${v} ${unitLabel('GB')}`, infinite: false, extra: v === 200 || v === 500 })),
+        // 1 TB is the panel's TB (1024 GB, as the traffic field and every readout count it): the field then shows 1 TB
+        ...[10, 50, 100, 200, 500, GB_PER_TB].map((v) => ({ value: v, label: v >= GB_PER_TB ? `${v / GB_PER_TB} ${unitLabel('TB')}` : `${v} ${unitLabel('GB')}`, infinite: false, extra: v === 200 || v === 500 })),
         { value: UNLIMITED_GB, label: t('users.form.unlimited'), infinite: true, extra: false },
       ]
     : [
