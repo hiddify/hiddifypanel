@@ -301,7 +301,13 @@ class CleanIpProbeApi(MethodView):
     def post(self, token: str):
         if _load(token) is None:
             abort(404, "Expired")
-        received = len(request.get_data(cache=False)[: PROBE_MAX + 1])
+        # count at most PROBE_MAX + 1 bytes, read from the stream: a larger body is never loaded into memory
+        received, stream = 0, request.stream
+        while received <= PROBE_MAX:
+            chunk = stream.read(PROBE_MAX + 1 - received)
+            if not chunk:
+                break
+            received += len(chunk)
         return Response(f"{PROBE_MARKER} {received}", mimetype="text/plain", headers={"Cache-Control": "no-store"})
 
 

@@ -15,7 +15,9 @@ to_gig_d = 1024**3  # bytes in a GB (binary, as everywhere in the panel)
 def short_number(value, digits: int = 3) -> str:
     """A number as short text: rounded to `digits` decimals, no trailing zeros (100.0 -> "100", 10.05 -> "10.05").
     For a traffic amount in a profile name; `str(v).replace(".0", "")` also cut a ".0" inside (10.05 -> "105")."""
-    text = f"{round(float(value or 0), digits):.{digits}f}".rstrip("0").rstrip(".")
+    text = f"{round(float(value or 0), digits):.{digits}f}"
+    if digits > 0:  # only decimals lose their trailing zeros (100 with no decimals stays "100")
+        text = text.rstrip("0").rstrip(".")
     return text if text not in ("", "-0") else "0"
 
 

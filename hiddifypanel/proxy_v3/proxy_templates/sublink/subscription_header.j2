@@ -1,9 +1,9 @@
 {%- if ctx.hconfig.show_usage_in_sublink and not ctx.platform.is_hiddify %}
 {%- set name = ctx.user.name ~ " " ~  ('⏳ ' if ctx.user.is_active else '✖ ') %}
 {%- if ctx.user.usage_limit_GB < 1024 %}
-{%- set name = name ~ (ctx.user.current_usage_GB|round(3)) ~ '/' ~ (ctx.user.usage_limit_GB|short_number) ~ 'GB' %}
+{%- set name = name ~ (ctx.user.current_usage_GB|round(3)) ~ '/' ~ ((('%.3f'|format(ctx.user.usage_limit_GB)).rstrip('0').rstrip('.')) or '0') ~ 'GB' %}
 {%- elif ctx.user.usage_limit_GB < 100000 %}
-{%- set name = name ~ ((ctx.user.current_usage_GB / 1024)|round(3)) ~ '/' ~ ((ctx.user.usage_limit_GB / 1024)|short_number(1)) ~ 'TB' %}
+{%- set name = name ~ ((ctx.user.current_usage_GB / 1024)|round(3)) ~ '/' ~ ((('%.1f'|format(ctx.user.usage_limit_GB / 1024)).rstrip('0').rstrip('.')) or '0') ~ 'TB' %}
 {%- else %}
 #No Usage Limit
 {%- endif %}

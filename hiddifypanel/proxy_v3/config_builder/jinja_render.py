@@ -290,8 +290,6 @@ def jinja_env(child_id: int = 0) -> Environment:
     env.filters["compactjson"] = _jinja_compact_json
     env.filters["choose_random"] = _jinja_choose_random
     env.filters["ljust"] = ljust
-    # a traffic amount in a profile name: 10.05 -> "10.05", 100.0 -> "100"
-    env.filters["short_number"] = hutils.utils.short_number
 
     from slugify import slugify as _slugify
 
