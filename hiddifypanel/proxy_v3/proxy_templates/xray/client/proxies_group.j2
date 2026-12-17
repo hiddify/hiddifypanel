@@ -2,10 +2,10 @@
 {% set tag = '' %}
 {% if ctx.hconfig.show_usage_in_sublink %}
 {% set tag = '⏳ ' if ctx.user.is_active else '✖ ' %}
-{% if ctx.user.usage_limit_GB < 1000 %}
-{% set tag = tag ~ (ctx.user.current_usage_GB|round(3)) ~ '/' ~ (ctx.user.usage_limit_GB|string|replace('.0', '')) ~ 'GB' %}
+{% if ctx.user.usage_limit_GB < 1024 %}
+{% set tag = tag ~ (ctx.user.current_usage_GB|round(3)) ~ '/' ~ ((('%.3f'|format(ctx.user.usage_limit_GB)).rstrip('0').rstrip('.')) or '0') ~ 'GB' %}
 {% elif ctx.user.usage_limit_GB < 100000 %}
-{% set tag = tag ~ ((ctx.user.current_usage_GB / 1000)|round(3)) ~ '/' ~ ((ctx.user.usage_limit_GB / 1000)|round(1)|string|replace('.0', '')) ~ 'TB' %}
+{% set tag = tag ~ ((ctx.user.current_usage_GB / 1024)|round(3)) ~ '/' ~ ((('%.1f'|format(ctx.user.usage_limit_GB / 1024)).rstrip('0').rstrip('.')) or '0') ~ 'TB' %}
 {% else %}
 
 {% endif %}

@@ -498,7 +498,7 @@ def h(value: object) -> str:
 
 
 def fmt_gb(value_gb: float, lang: str) -> str:
-    if value_gb >= 1000:
+    if value_gb >= 1024:  # 1 TB = 1024 GB (1000 to 1023 GB read as 0.98 to 1.00 TB)
         return f"{value_gb / 1024:.2f} TB"
     if value_gb >= 100:
         return f"{value_gb:.0f} {t(T.gb, lang)}"

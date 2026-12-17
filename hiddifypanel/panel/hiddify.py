@@ -15,7 +15,6 @@ from hiddifypanel.hutils.utils import *
 from hiddifypanel.models import *
 from hiddifypanel.panel.run_commander import Command, commander
 
-to_gig_d = 1000 * 1000 * 1000
 
 
 # def add_temporary_access():

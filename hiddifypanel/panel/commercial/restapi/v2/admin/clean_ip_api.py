@@ -191,7 +191,7 @@ class CleanIpTokenApi(MethodView):
             data = {
                 "kind": "ip",
                 "domain_id": domain.id,
-                "size": _int(body.get("size"), 5000, 1000, 64000),
+                "size": _int(body.get("size"), 5 * 1024, 1024, 64 * 1024),  # bytes: 1 to 64 KB (1 KB = 1024 B)
                 "per_range": _int(body.get("per_range"), 8, 1, 64),
                 "per_isp": _int(body.get("per_isp"), 3, 1, 20),
                 "ranges": _ranges(body.get("ranges")),
@@ -277,7 +277,7 @@ class CleanIpScriptApi(MethodView):
 #: What the probe answers, so the script knows the upload reached this panel (not a Cloudflare or ISP error page).
 PROBE_MARKER = "hiddify-scan-ok"
 #: The largest upload the probe takes (the IP test's maximum size).
-PROBE_MAX = 64000
+PROBE_MAX = 64 * 1024  # the largest upload the IP test sends (64 KB, as the API allows), counted in full
 
 
 class SniCandidatesApi(MethodView):
@@ -301,7 +301,13 @@ class CleanIpProbeApi(MethodView):
     def post(self, token: str):
         if _load(token) is None:
             abort(404, "Expired")
-        received = len(request.get_data(cache=False)[: PROBE_MAX + 1])
+        # count at most PROBE_MAX + 1 bytes, read from the stream: a larger body is never loaded into memory
+        received, stream = 0, request.stream
+        while received <= PROBE_MAX:
+            chunk = stream.read(PROBE_MAX + 1 - received)
+            if not chunk:
+                break
+            received += len(chunk)
         return Response(f"{PROBE_MARKER} {received}", mimetype="text/plain", headers={"Cache-Control": "no-store"})
 
 
