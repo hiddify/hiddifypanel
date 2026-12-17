@@ -1175,9 +1175,6 @@ async function submit() {
 }
 /* (doubled: above the glass themes' own dialog look) */
 html .ios-sheet.ios-sheet.p-dialog {
-  /* PrimeVue's 90%, but always clear of the home indicator (and the status bar: the sheet is centred) by 0.75rem at
-     least, also on a short screen or a phone turned sideways: the button bar has no room of its own for it */
-  max-height: min(90%, calc(100% - 2 * (env(safe-area-inset-bottom, 0px) + 0.75rem)));
   overflow: hidden;
   border: 0.5px solid var(--ios-sep);
   border-radius: 26px;
