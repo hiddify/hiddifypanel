@@ -61,7 +61,7 @@ redirect_domain_ports "{{domain_tls_ports|join(' ')}}" "{{domain_http_ports|join
     through xray / hiddify-core, so the cores' bittorrent rules never see it. Drop only packets that carry a BitTorrent
     signature: the peer handshake ("\x13BitTorrent protocol", TCP or inside uTP), DHT messages (bencoded queries
     "d1:ad2:id20:", replies "1:rd2:id20:", also with BEP 42's "ip" key first), the UDP tracker protocol's magic
-    number and HTTP tracker announces (a request the user sends with both "/announce" and "info_hash="). Games, VPNs
+    number and HTTP tracker announces (a request the user sends starting "GET /announce", with "info_hash="). Games, VPNs
     and every other traffic pass as before.
     Each signature is compared where it sits, at the start of the TCP / UDP (or uTP) payload, with u32: a few
     fixed-position word compares, the same tiny cost for every packet whatever its size, so downloads, uploads,
@@ -71,8 +71,8 @@ redirect_domain_ports "{{domain_tls_ports|join(' ')}}" "{{domain_http_ports|join
     rules on top whenever it starts. The chain is rebuilt on every run; with the setting off the chain and its jumps
     are removed. #}
 for ipt in iptables ip6tables; do
-    [ $ipt = ip6tables ] && ! has_ipv6 && continue
 {%- if ctx.hconfig.torrent_block %}
+    [ $ipt = ip6tables ] && ! has_ipv6 && continue
     $ipt -t mangle -N HIDDIFY_TORRENT 2>/dev/null
     $ipt -t mangle -F HIDDIFY_TORRENT
     $ipt -t mangle -C FORWARD -i hiddifywg -j HIDDIFY_TORRENT 2>/dev/null || $ipt -t mangle -I FORWARD -i hiddifywg -j HIDDIFY_TORRENT
@@ -92,9 +92,9 @@ for ipt in iptables ip6tables; do
       $m -p udp -m u32 --u32 "$(u 0)=0x64313a72,0x64323a69" -m string --algo bm --from $w --to $((w + 100)) --string "1:rd2:id20:" -j DROP &&
       # UDP tracker connect: the protocol's 8-byte magic number
       $m -p udp -m u32 --u32 "$(u 0)=0x00000417&&$(u 4)=0x27101980" -j DROP &&
-      # HTTP tracker announce: a GET the user sends with both "/announce" and "info_hash="
-      $m -i hiddifywg -p tcp -m u32 --u32 "$(t 0)=0x47455420" -m string --algo bm --string "/announce" -m string --algo bm --string "info_hash=" -j DROP
-    } || echo "WARNING: $ipt could not add the WireGuard BitTorrent rules (the kernel lacks xt_u32 / xt_string?): torrent over WireGuard is not blocked"
+      # HTTP tracker announce: a request the user sends that starts with "GET /announce" and has "info_hash="
+      $m -i hiddifywg -p tcp -m u32 --u32 "$(t 0)=0x47455420&&$(t 4)=0x2f616e6e&&$(t 8)=0x6f756e63" -m string --algo bm --to 1000 --string "info_hash=" -j DROP
+    } || echo "WARNING: $ipt could not add all the WireGuard BitTorrent rules (the kernel lacks xt_u32 / xt_string?): torrent over WireGuard may not be blocked"
 {%- else %}
     $ipt -t mangle -D FORWARD -i hiddifywg -j HIDDIFY_TORRENT 2>/dev/null
     $ipt -t mangle -D FORWARD -o hiddifywg -j HIDDIFY_TORRENT 2>/dev/null
