@@ -6,6 +6,7 @@ import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import NumberStepper from '@/shared/components/NumberStepper.vue'
 import TrafficInput from '@/shared/components/TrafficInput.vue'
+import { useRequiredNumber } from '@/features/users/requiredNumber'
 import { trafficText } from '@/shared/utils/traffic-unit'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
@@ -44,11 +45,6 @@ const emit = defineEmits<{ created: [users: UserDetail[], atEnd: boolean] }>()
 const { load: loadTags } = useTags()
 
 const { t, locale } = useI18n()
-/** No usage limit chosen (the field emptied): the users can't be created without one. */
-const limitMissing = computed(() => usageLimit.value === null)
-/** The traffic field has the focus: while typing ("0" on the way to "0.5") no red yet. */
-const limitFocused = ref(false)
-const limitMissingShown = computed(() => limitMissing.value && !limitFocused.value)
 const toast = useToast()
 
 type Step = 'form' | 'done'
@@ -75,6 +71,10 @@ const comment = ref('')
 const enable = ref(true)
 const usageLimit = ref<number | null>(100)
 const packageDays = ref<number | null>(30)
+// Traffic limit and package days: required (new users), the red after the field is left (see requiredNumber.ts)
+const creating = computed(() => true)
+const { missing: limitMissing, missingShown: limitMissingShown, onFocusIn: onLimitIn, onFocusOut: onLimitOut } = useRequiredNumber(usageLimit, creating, touched)
+const { missing: daysMissing, missingShown: daysMissingShown, onFocusIn: onDaysIn, onFocusOut: onDaysOut } = useRequiredNumber(packageDays, creating, touched)
 const mode = ref<UserMode>('no_reset')
 const ownerUuid = ref<string | null>(null)
 const preferredOutbound = ref<number | null>(null)
@@ -180,7 +180,7 @@ watch(domain, () => {
 async function submit() {
   touched.value = true
   if (busy.value) return
-  if (!prefix.value.trim() || countInvalid.value || limitMissing.value) {
+  if (!prefix.value.trim() || countInvalid.value || limitMissing.value || daysMissing.value) {
     void scrollToFirstInvalid(formEl.value, '.ubc-error')
     return
   }
@@ -298,8 +298,8 @@ function downloadTxt() {
             :gb-digits="3"
             :invalid="limitMissingShown"
             :disabled="busy"
-            @focusin="limitFocused = true"
-            @focusout="limitFocused = false"
+            @focusin="onLimitIn"
+            @focusout="onLimitOut"
           />
           <small v-if="limitMissingShown" class="ubc-error">{{ t('users.form.limitRequired') }}</small>
         </div>
@@ -310,7 +310,18 @@ function downloadTxt() {
       <FormSection icon="pi pi-calendar" :title="t('users.form.time')">
         <div class="ubc-field">
           <label for="ubc-days" class="ubc-label">{{ t('users.form.packageLength') }}</label>
-          <NumberStepper v-model="packageDays" input-id="ubc-days" :min="0" :max="UNLIMITED_DAYS" :suffix="t('users.form.daysUnit')" :disabled="busy" />
+          <NumberStepper
+            v-model="packageDays"
+            input-id="ubc-days"
+            :min="0"
+            :max="UNLIMITED_DAYS"
+            :suffix="t('users.form.daysUnit')"
+            :invalid="daysMissingShown"
+            :disabled="busy"
+            @focusin="onDaysIn"
+            @focusout="onDaysOut"
+          />
+          <small v-if="daysMissingShown" class="ubc-error">{{ t('users.form.daysRequired') }}</small>
         </div>
         <PresetChips v-model="packageDays" kind="days" :disabled="busy" />
         <!-- New users: the package starts at each one's first connection -->

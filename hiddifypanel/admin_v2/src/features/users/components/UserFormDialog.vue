@@ -7,6 +7,7 @@ import TrafficInput from '@/shared/components/TrafficInput.vue'
 import NumberStepper from '@/shared/components/NumberStepper.vue'
 import { trafficText } from '@/shared/utils/traffic-unit'
 import { latinDigits } from '@/shared/utils/operator-ips'
+import { useRequiredNumber } from '@/features/users/requiredNumber'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import Skeleton from 'primevue/skeleton'
@@ -119,6 +120,8 @@ function fill(d: UserDetail | null) {
   initialTags.value = [...tagIds.value]
   configs.value = (d?.additional_configs ?? []).map((row) => [...row] as AdditionalConfig)
   extraText.value = d?.extra_params ?? '{}'
+  keepLimit()
+  keepDays()
 }
 
 watch(visible, async (open) => {
@@ -144,30 +147,30 @@ watch(visible, async (open) => {
 })
 
 // ---- Data section
-/** No usage limit chosen (the field emptied): a new user can't be saved without one. */
-const limitMissing = computed(() => !editing.value && usageLimit.value === null)
-/** The traffic field has the focus: while typing ("0" on the way to "0.5" is empty for a moment) no red yet. */
-const limitFocused = ref(false)
-const limitMissingShown = computed(() => limitMissing.value && !limitFocused.value)
-/** The last limit chosen in this form (typed or a chip): what an emptied field goes back to. */
-let lastLimit: number | null = null
-watch(usageLimit, (value) => {
-  if (value !== null) lastLimit = value
-})
-/** An existing user's field left empty: the last limit chosen comes back (an empty field must not save 0 and cut
- *  the user off). */
-function keepOwnLimit() {
-  if (editing.value && usageLimit.value === null) usageLimit.value = lastLimit ?? detail.value?.usage_limit_GB ?? null
-}
-function onLimitLeft() {
-  limitFocused.value = false
-  keepOwnLimit()
-}
+// Traffic limit and package days: required for a new user, kept for an existing one (see requiredNumber.ts)
+const creating = computed(() => !editing.value)
+const {
+  missing: limitMissing,
+  missingShown: limitMissingShown,
+  keep: keepLimit,
+  restore: restoreLimit,
+  onFocusIn: onLimitIn,
+  onFocusOut: onLimitOut,
+} = useRequiredNumber(usageLimit, creating, touched)
+const {
+  missing: daysMissing,
+  missingShown: daysMissingShown,
+  keep: keepDays,
+  restore: restoreDays,
+  onFocusIn: onDaysIn,
+  onFocusOut: onDaysOut,
+} = useRequiredNumber(packageDays, creating, touched)
 /** The Telegram id field takes digits only (Persian / Arabic ones become Latin): anything else typed or pasted is
  *  taken out of the field at once, so what it shows is what is saved. */
 function onTelegramInput(event: Event) {
   const input = event.target as HTMLInputElement
-  const digits = latinDigits(input.value).replace(/\D/g, '')
+  // at most 15 digits: Telegram ids are shorter, and longer ones lose digits as a JS number (or read 1e+21)
+  const digits = latinDigits(input.value).replace(/\D/g, '').slice(0, 15)
   if (input.value !== digits) input.value = digits
   telegramId.value = digits ? Number(digits) : null
 }
@@ -256,8 +259,9 @@ async function submit() {
   touched.value = true
   const extraBad = canModifyUserExtra.value && !!extraError.value
   if (busy.value) return
-  keepOwnLimit()
-  if (!name.value.trim() || uuidError.value || extraBad || configsInvalid.value || limitMissing.value) {
+  restoreLimit()
+  restoreDays()
+  if (!name.value.trim() || uuidError.value || extraBad || configsInvalid.value || limitMissing.value || daysMissing.value) {
     if (uuidError.value || extraBad || configsInvalid.value) showAdvanced.value = true
     void scrollToFirstInvalid(formEl.value, '.uf-error')
     return
@@ -383,14 +387,14 @@ async function submit() {
               :gb-digits="3"
               :invalid="limitMissingShown"
               :disabled="busy"
-              @focusin="limitFocused = true"
-              @focusout="onLimitLeft"
+              @focusin="onLimitIn"
+              @focusout="onLimitOut"
             />
             <small v-if="limitMissingShown" class="uf-error">{{ t('users.form.limitRequired') }}</small>
           </div>
         </div>
         <small v-if="resetUsage" class="uf-pending"><i class="pi pi-clock" />{{ t('users.form.resetUsagePending') }}</small>
-        <PresetChips v-model="usageLimit" kind="usage" :disabled="busy" />
+        <PresetChips v-model="usageLimit" kind="usage" :disabled="busy" @update:model-value="keepLimit" />
 
         <ResetModePicker v-model="mode" :disabled="busy" :after="nextReset !== null ? t('users.form.nextReset', { when: relativeDays(nextReset, locale) }) : null" />
       </FormSection>
@@ -422,10 +426,23 @@ async function submit() {
               <span class="flex-1">{{ t('users.form.unlimited') }}</span>
               <Button type="button" size="small" text :label="t('users.form.setDays')" :disabled="busy" @click="packageDays = 30" />
             </div>
-            <NumberStepper v-else v-model="packageDays" input-id="uf-days" :min="0" :max="UNLIMITED_DAYS - 1" :suffix="t('users.form.daysUnit')" :disabled="busy" />
+            <template v-else>
+              <NumberStepper
+                v-model="packageDays"
+                input-id="uf-days"
+                :min="0"
+                :max="UNLIMITED_DAYS - 1"
+                :suffix="t('users.form.daysUnit')"
+                :invalid="daysMissingShown"
+                :disabled="busy"
+                @focusin="onDaysIn"
+                @focusout="onDaysOut"
+              />
+              <small v-if="daysMissingShown" class="uf-error">{{ t('users.form.daysRequired') }}</small>
+            </template>
           </div>
         </div>
-        <PresetChips v-model="packageDays" kind="days" :disabled="busy" />
+        <PresetChips v-model="packageDays" kind="days" :disabled="busy" @update:model-value="keepDays" />
         <!-- One short line: relative by default, dates on request -->
         <PackageTimeLine :state="timeState">
           <template v-if="timeState === 'pending'">{{ t('users.form.restartPending') }}</template>
@@ -501,7 +518,7 @@ async function submit() {
             <!-- a plain text field (InputNumber types through keypress, which Android keyboards don't send) -->
             <!-- a plain input, not InputText: InputText keeps its own copy of the text, so a letter that left the number as it
                  was came back on the next render -->
-            <input id="uf-tg" class="p-inputtext p-component w-full" type="text" inputmode="numeric" dir="ltr" autocomplete="off" :value="telegramId === null ? '' : String(telegramId)" :disabled="busy" @input="onTelegramInput" />
+            <input id="uf-tg" class="p-inputtext p-component w-full" type="text" inputmode="numeric" maxlength="15" dir="ltr" autocomplete="off" :value="telegramId === null ? '' : String(telegramId)" :disabled="busy" @input="onTelegramInput" />
           </div>
           <div v-if="canModifyUserExtra" class="uf-field uf-field--wide">
             <span class="font-medium">{{ t('users.form.extra') }}</span>

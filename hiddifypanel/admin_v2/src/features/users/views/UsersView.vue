@@ -407,7 +407,16 @@
       <form class="al-form" @submit.prevent="applyLimits">
         <div class="al-field">
           <label for="al-gb" class="font-medium">{{ t('users.addLimits.gb') }}</label>
-          <TrafficInput v-model="limitsGb" input-id="al-gb" :min="0" :max="MAX_LIMIT_GB" :gb-digits="3" :placeholder="zeroText" autofocus />
+          <TrafficInput
+            v-model="limitsGb"
+            input-id="al-gb"
+            :min="0"
+            :max="MAX_LIMIT_GB"
+            :gb-digits="3"
+            :over-max-text="t('users.form.maxTraffic', { max: trafficText(MAX_LIMIT_GB, locale, 'floor') })"
+            :placeholder="zeroText"
+            autofocus
+          />
         </div>
         <div class="al-field">
           <label for="al-days" class="font-medium">{{ t('users.addLimits.days') }}</label>
@@ -463,6 +472,7 @@ import InputIcon from 'primevue/inputicon'
 import InputNumber from 'primevue/inputnumber'
 import NumberStepper from '@/shared/components/NumberStepper.vue'
 import TrafficInput from '@/shared/components/TrafficInput.vue'
+import { trafficText } from '@/shared/utils/traffic-unit'
 import InputText from 'primevue/inputtext'
 import Menu from 'primevue/menu'
 import type { MenuItem } from 'primevue/menuitem'

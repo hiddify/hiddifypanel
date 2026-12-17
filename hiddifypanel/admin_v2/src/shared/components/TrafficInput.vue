@@ -110,7 +110,10 @@ function follow() {
 function onFocusIn() {
   typing.value = true
 }
-function onFocusOut() {
+function onFocusOut(event: FocusEvent) {
+  // the focus moved within the field (Tab to the unit switch): still in it
+  const box = event.currentTarget as HTMLElement | null
+  if (box && event.relatedTarget instanceof Node && box.contains(event.relatedTarget)) return
   typing.value = false
   over.value = false
   follow()
