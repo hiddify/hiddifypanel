@@ -413,7 +413,7 @@
             :min="0"
             :max="MAX_LIMIT_GB"
             :gb-digits="3"
-            :over-max-text="t('users.form.maxTraffic', { max: trafficText(MAX_LIMIT_GB, locale, 'floor') })"
+            :over-max-text="t('users.addLimits.maxTraffic', { max: trafficText(MAX_LIMIT_GB, locale, 'floor') })"
             :placeholder="zeroText"
             autofocus
           />

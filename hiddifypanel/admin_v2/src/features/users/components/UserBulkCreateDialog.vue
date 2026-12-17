@@ -72,9 +72,8 @@ const enable = ref(true)
 const usageLimit = ref<number | null>(100)
 const packageDays = ref<number | null>(30)
 // Traffic limit and package days: required (new users), the red after the field is left (see requiredNumber.ts)
-const creating = computed(() => true)
-const { missing: limitMissing, missingShown: limitMissingShown, onFocusIn: onLimitIn, onFocusOut: onLimitOut } = useRequiredNumber(usageLimit, creating, touched)
-const { missing: daysMissing, missingShown: daysMissingShown, onFocusIn: onDaysIn, onFocusOut: onDaysOut } = useRequiredNumber(packageDays, creating, touched)
+const { missing: limitMissing, missingShown: limitMissingShown, showNow: showLimitMissing, onFocusIn: onLimitIn, onFocusOut: onLimitOut } = useRequiredNumber(usageLimit, true)
+const { missing: daysMissing, missingShown: daysMissingShown, showNow: showDaysMissing, onFocusIn: onDaysIn, onFocusOut: onDaysOut } = useRequiredNumber(packageDays, true)
 const mode = ref<UserMode>('no_reset')
 const ownerUuid = ref<string | null>(null)
 const preferredOutbound = ref<number | null>(null)
@@ -180,6 +179,8 @@ watch(domain, () => {
 async function submit() {
   touched.value = true
   if (busy.value) return
+  showLimitMissing()
+  showDaysMissing()
   if (!prefix.value.trim() || countInvalid.value || limitMissing.value || daysMissing.value) {
     void scrollToFirstInvalid(formEl.value, '.ubc-error')
     return

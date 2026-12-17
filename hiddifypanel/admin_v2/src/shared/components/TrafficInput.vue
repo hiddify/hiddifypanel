@@ -12,6 +12,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import NumberStepper from '@/shared/components/NumberStepper.vue'
+import { leftControl } from '@/shared/utils/focus'
 import { unitLabel } from '@/shared/utils/format-metrics'
 import { bestTrafficUnit, GB_PER_TB, TB_DIGITS, trafficReadout, type TrafficUnit } from '@/shared/utils/traffic-unit'
 
@@ -111,9 +112,8 @@ function onFocusIn() {
   typing.value = true
 }
 function onFocusOut(event: FocusEvent) {
-  // the focus moved within the field (Tab to the unit switch): still in it
-  const box = event.currentTarget as HTMLElement | null
-  if (box && event.relatedTarget instanceof Node && box.contains(event.relatedTarget)) return
+  // the focus moved within the field (Tab to the unit switch), or the window went to the background: still in it
+  if (!leftControl(event)) return
   typing.value = false
   over.value = false
   follow()

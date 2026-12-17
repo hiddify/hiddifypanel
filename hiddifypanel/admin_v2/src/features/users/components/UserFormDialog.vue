@@ -136,9 +136,13 @@ watch(visible, async (open) => {
   fill(null)
   if (!props.user) return
   loading.value = true
+  const forUuid = props.user.uuid
   try {
-    detail.value = await usersApi.get(props.user.uuid)
-    fill(detail.value)
+    const d = await usersApi.get(forUuid)
+    // closed, or opened for another user, while this one loaded: its answer must not fill that form
+    if (!visible.value || props.user?.uuid !== forUuid) return
+    detail.value = d
+    fill(d)
   } catch (err) {
     error.value = apiErrorMessage(err)
   } finally {
@@ -156,7 +160,8 @@ const {
   restore: restoreLimit,
   onFocusIn: onLimitIn,
   onFocusOut: onLimitOut,
-} = useRequiredNumber(usageLimit, creating, touched)
+  showNow: showLimitMissing,
+} = useRequiredNumber(usageLimit, creating)
 const {
   missing: daysMissing,
   missingShown: daysMissingShown,
@@ -164,7 +169,9 @@ const {
   restore: restoreDays,
   onFocusIn: onDaysIn,
   onFocusOut: onDaysOut,
-} = useRequiredNumber(packageDays, creating, touched)
+  showNow: showDaysMissing,
+  focused: daysFocused,
+} = useRequiredNumber(packageDays, creating)
 /** The Telegram id field takes digits only (Persian / Arabic ones become Latin): anything else typed or pasted is
  *  taken out of the field at once, so what it shows is what is saved. */
 function onTelegramInput(event: Event) {
@@ -192,7 +199,9 @@ const expireDate = computed(() => {
   return d.toISOString().slice(0, 10)
 })
 
-const unlimitedTime = computed(() => (packageDays.value ?? 0) >= UNLIMITED_DAYS)
+// not while the days are being typed: 12000 on its way passes 10000 and must not hide the field mid-typing (it is
+// brought to the max, 9999, when the field is left)
+const unlimitedTime = computed(() => (packageDays.value ?? 0) >= UNLIMITED_DAYS && !daysFocused.value)
 /** pending: restart chosen (on save) · waiting: not started yet · running: started (ended when past). */
 const timeState = computed<TimeState>(() => {
   if (resetDays.value) return 'pending'
@@ -259,8 +268,12 @@ async function submit() {
   touched.value = true
   const extraBad = canModifyUserExtra.value && !!extraError.value
   if (busy.value) return
+  // Enter in a field: leave it first, so a restored value is also what the field shows
+  if (document.activeElement instanceof HTMLElement && formEl.value?.contains(document.activeElement)) document.activeElement.blur()
   restoreLimit()
   restoreDays()
+  showLimitMissing()
+  showDaysMissing()
   if (!name.value.trim() || uuidError.value || extraBad || configsInvalid.value || limitMissing.value || daysMissing.value) {
     if (uuidError.value || extraBad || configsInvalid.value) showAdvanced.value = true
     void scrollToFirstInvalid(formEl.value, '.uf-error')
@@ -424,7 +437,7 @@ async function submit() {
             <div v-if="unlimitedTime" class="uf-infinite">
               <span class="uf-infinite__sign">∞</span>
               <span class="flex-1">{{ t('users.form.unlimited') }}</span>
-              <Button type="button" size="small" text :label="t('users.form.setDays')" :disabled="busy" @click="packageDays = 30" />
+              <Button type="button" size="small" text :label="t('users.form.setDays')" :disabled="busy" @click="packageDays = 30; keepDays(30)" />
             </div>
             <template v-else>
               <NumberStepper
@@ -518,7 +531,7 @@ async function submit() {
             <!-- a plain text field (InputNumber types through keypress, which Android keyboards don't send) -->
             <!-- a plain input, not InputText: InputText keeps its own copy of the text, so a letter that left the number as it
                  was came back on the next render -->
-            <input id="uf-tg" class="p-inputtext p-component w-full" type="text" inputmode="numeric" maxlength="15" dir="ltr" autocomplete="off" :value="telegramId === null ? '' : String(telegramId)" :disabled="busy" @input="onTelegramInput" />
+            <input id="uf-tg" class="p-inputtext p-component w-full" type="text" inputmode="numeric" dir="ltr" autocomplete="off" :value="telegramId === null ? '' : String(telegramId)" :disabled="busy" @input="onTelegramInput" />
           </div>
           <div v-if="canModifyUserExtra" class="uf-field uf-field--wide">
             <span class="font-medium">{{ t('users.form.extra') }}</span>
