@@ -15,7 +15,6 @@ from hiddifypanel.hutils.utils import *
 from hiddifypanel.models import *
 from hiddifypanel.panel.run_commander import Command, commander
 
-to_gig_d = 1024**3  # bytes in a GB (binary, as everywhere in the panel)
 
 
 # def add_temporary_access():

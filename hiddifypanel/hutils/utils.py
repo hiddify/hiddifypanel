@@ -9,7 +9,6 @@ from hiddifypanel.hutils import LazyLoader
 from hiddifypanel.models.config import ConfigEnum, hconfig
 
 requests = LazyLoader("requests")
-to_gig_d = 1024**3  # bytes in a GB (binary, as everywhere in the panel)
 
 
 def short_number(value, digits: int = 3) -> str:
