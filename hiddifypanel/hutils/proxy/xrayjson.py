@@ -16,10 +16,10 @@ def configs_as_json(domains: list[Domain], user: User, expire_days: int, remarks
     if hconfig(ConfigEnum.show_usage_in_sublink) and not g.user_agent.get('is_hiddify'):
         # determine usages
         tag = '⏳ ' if user.is_active else '✖ '
-        if user.usage_limit_GB < 1000:
+        if user.usage_limit_GB < 1024:
             tag += f'{round(user.current_usage_GB,3)}/{str(user.usage_limit_GB).replace(".0","")}GB'
         elif user.usage_limit_GB < 100000:
-            tag += f'{round(user.current_usage_GB/1000,3)}/{str(round(user.usage_limit_GB/1000,1)).replace(".0","")}TB'
+            tag += f'{round(user.current_usage_GB/1024,3)}/{str(round(user.usage_limit_GB/1024,1)).replace(".0","")}TB'
         else:
             tag += '#No Usage Limit'
         tag += ' 📅 '

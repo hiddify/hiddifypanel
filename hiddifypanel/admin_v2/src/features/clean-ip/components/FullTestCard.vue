@@ -30,7 +30,7 @@ const { making, command, reports, make } = useScanCommand<IpReport>((list) => em
 const cdnDomains = computed(() => props.domains.filter((d) => d.mode === 'cdn' || d.mode === 'worker'))
 
 function makeCommand() {
-  if (domainId.value) make({ kind: 'ip', domain_id: domainId.value, size: uploadKb.value * 1000, per_range: perRange.value, per_isp: props.perIsp, ranges: props.ranges })
+  if (domainId.value) make({ kind: 'ip', domain_id: domainId.value, size: uploadKb.value * 1024, per_range: perRange.value, per_isp: props.perIsp, ranges: props.ranges })
 }
 </script>
 
@@ -67,7 +67,7 @@ function makeCommand() {
             <span class="full__meta" dir="ltr">AS{{ report.asn }} · {{ report.country.toUpperCase() }}</span>
             <span class="full__time">{{ new Date(report.at * 1000).toLocaleTimeString() }}</span>
           </div>
-          <div class="full__report-line">{{ t('cleanIp.reportLine', { tested: report.tested, found: report.ips.length, kb: Math.round(report.size / 1000) }) }}</div>
+          <div class="full__report-line">{{ t('cleanIp.reportLine', { tested: report.tested, found: report.ips.length, kb: Math.round(report.size / 1024) }) }}</div>
           <ul v-if="report.ips.length" class="full__ips-list">
             <li v-for="r in report.ips.slice(0, TOP)" :key="r.ip">
               <span dir="ltr" class="full__ips">{{ r.ip }}</span>

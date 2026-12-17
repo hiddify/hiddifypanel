@@ -191,7 +191,7 @@ class CleanIpTokenApi(MethodView):
             data = {
                 "kind": "ip",
                 "domain_id": domain.id,
-                "size": _int(body.get("size"), 5000, 1000, 64000),
+                "size": _int(body.get("size"), 5 * 1024, 1024, 64 * 1024),  # bytes: 1 to 64 KB (1 KB = 1024 B)
                 "per_range": _int(body.get("per_range"), 8, 1, 64),
                 "per_isp": _int(body.get("per_isp"), 3, 1, 20),
                 "ranges": _ranges(body.get("ranges")),

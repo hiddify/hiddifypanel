@@ -9,7 +9,7 @@ from hiddifypanel.hutils import LazyLoader
 from hiddifypanel.models.config import ConfigEnum, hconfig
 
 requests = LazyLoader("requests")
-to_gig_d = 1000 * 1000 * 1000
+to_gig_d = 1024**3  # bytes in a GB (binary, as everywhere in the panel)
 
 
 def error(str):
