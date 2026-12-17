@@ -27,8 +27,8 @@ const props = withDefaults(
   inputId?: string
   /** As NumberStepper's, on by default (off: a typed value outside min / max stays, and the form says why). */
   clampOnBlur?: boolean
-  /** In GB: from this amount up the value means "unlimited" (a user's ∞): the field is empty and shows
-   *  `unlimitedText`, not "1000000 GB". Typing a number replaces it. */
+  /** In GB: any value above this amount means "unlimited" (a user's ∞): the field is empty and shows
+   *  `unlimitedText`, not "1000000 GB", and the value is kept as it is until a number is typed. */
   unlimited?: number
   unlimitedText?: string
   /** Shown under the field (in red) while a typed amount is over `max`, e.g. "At most 975.6 TB: for no limit, pick
@@ -72,7 +72,7 @@ function setGb(value: number | null) {
 const over = ref(false)
 
 /** The value is the "unlimited" one (see the prop). */
-const isUnlimited = computed(() => props.unlimited !== undefined && gb.value !== null && gb.value >= props.unlimited)
+const isUnlimited = computed(() => props.unlimited !== undefined && gb.value !== null && gb.value > props.unlimited)
 
 /** What the stepper shows and edits: the GB value in the chosen unit. */
 const shown = computed<number | null>({
@@ -87,7 +87,7 @@ const shown = computed<number | null>({
     if (over.value && props.max !== undefined) next = props.max
     // a typed amount never becomes the unlimited one (the field would turn empty and the stepper could not bring it
     // back): it stops at max (below unlimited), or just under unlimited
-    if (next !== null && props.unlimited !== undefined && next >= props.unlimited) next = Math.min(props.max ?? props.unlimited - 1, props.unlimited - 1)
+    if (next !== null && props.unlimited !== undefined && next > props.unlimited) next = Math.min(props.max ?? props.unlimited, props.unlimited)
     setGb(next)
     changed = true
     window.clearTimeout(settle)

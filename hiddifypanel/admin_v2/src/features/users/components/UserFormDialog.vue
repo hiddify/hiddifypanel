@@ -146,9 +146,22 @@ watch(visible, async (open) => {
 // ---- Data section
 /** No usage limit chosen (the field emptied): a new user can't be saved without one. */
 const limitMissing = computed(() => !editing.value && usageLimit.value === null)
-/** An existing user's field left empty: its own limit comes back (an empty field must not save 0 and cut it off). */
+/** The traffic field has the focus: while typing ("0" on the way to "0.5" is empty for a moment) no red yet. */
+const limitFocused = ref(false)
+const limitMissingShown = computed(() => limitMissing.value && !limitFocused.value)
+/** The last limit chosen in this form (typed or a chip): what an emptied field goes back to. */
+let lastLimit: number | null = null
+watch(usageLimit, (value) => {
+  if (value !== null) lastLimit = value
+})
+/** An existing user's field left empty: the last limit chosen comes back (an empty field must not save 0 and cut
+ *  the user off). */
 function keepOwnLimit() {
-  if (editing.value && usageLimit.value === null) usageLimit.value = detail.value?.usage_limit_GB ?? null
+  if (editing.value && usageLimit.value === null) usageLimit.value = lastLimit ?? detail.value?.usage_limit_GB ?? null
+}
+function onLimitLeft() {
+  limitFocused.value = false
+  keepOwnLimit()
 }
 /** The Telegram id field takes digits only (Persian / Arabic ones become Latin): anything else typed or pasted is
  *  taken out of the field at once, so what it shows is what is saved. */
@@ -364,15 +377,16 @@ async function submit() {
               input-id="uf-limit"
               :min="0"
               :max="MAX_LIMIT_GB"
-              :unlimited="MAX_LIMIT_GB + 1"
+              :unlimited="MAX_LIMIT_GB"
               :unlimited-text="t('users.form.unlimited')"
               :over-max-text="t('users.form.maxTraffic', { max: trafficText(MAX_LIMIT_GB, locale, 'floor') })"
               :gb-digits="3"
-              :invalid="limitMissing"
+              :invalid="limitMissingShown"
               :disabled="busy"
-              @focusout="keepOwnLimit"
+              @focusin="limitFocused = true"
+              @focusout="onLimitLeft"
             />
-            <small v-if="limitMissing" class="uf-error">{{ t('users.form.limitRequired') }}</small>
+            <small v-if="limitMissingShown" class="uf-error">{{ t('users.form.limitRequired') }}</small>
           </div>
         </div>
         <small v-if="resetUsage" class="uf-pending"><i class="pi pi-clock" />{{ t('users.form.resetUsagePending') }}</small>
@@ -485,7 +499,9 @@ async function submit() {
           <div class="uf-field">
             <label for="uf-tg" class="font-medium">{{ t('users.form.telegram') }} <span class="text-muted-color font-normal">({{ t('users.form.optional') }})</span></label>
             <!-- a plain text field (InputNumber types through keypress, which Android keyboards don't send) -->
-            <InputText :model-value="telegramId === null ? '' : String(telegramId)" id="uf-tg" inputmode="numeric" pattern="[0-9]*" dir="ltr" :disabled="busy" fluid @input="onTelegramInput" />
+            <!-- a plain input, not InputText: InputText keeps its own copy of the text, so a letter that left the number as it
+                 was came back on the next render -->
+            <input id="uf-tg" class="p-inputtext p-component w-full" type="text" inputmode="numeric" dir="ltr" autocomplete="off" :value="telegramId === null ? '' : String(telegramId)" :disabled="busy" @input="onTelegramInput" />
           </div>
           <div v-if="canModifyUserExtra" class="uf-field uf-field--wide">
             <span class="font-medium">{{ t('users.form.extra') }}</span>

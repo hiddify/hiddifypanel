@@ -46,6 +46,9 @@ const { load: loadTags } = useTags()
 const { t, locale } = useI18n()
 /** No usage limit chosen (the field emptied): the users can't be created without one. */
 const limitMissing = computed(() => usageLimit.value === null)
+/** The traffic field has the focus: while typing ("0" on the way to "0.5") no red yet. */
+const limitFocused = ref(false)
+const limitMissingShown = computed(() => limitMissing.value && !limitFocused.value)
 const toast = useToast()
 
 type Step = 'form' | 'done'
@@ -289,14 +292,16 @@ function downloadTxt() {
             input-id="ubc-limit"
             :min="0"
             :max="MAX_LIMIT_GB"
-            :unlimited="MAX_LIMIT_GB + 1"
+            :unlimited="MAX_LIMIT_GB"
             :unlimited-text="t('users.form.unlimited')"
             :over-max-text="t('users.form.maxTraffic', { max: trafficText(MAX_LIMIT_GB, locale, 'floor') })"
             :gb-digits="3"
-            :invalid="limitMissing"
+            :invalid="limitMissingShown"
             :disabled="busy"
+            @focusin="limitFocused = true"
+            @focusout="limitFocused = false"
           />
-          <small v-if="limitMissing" class="ubc-error">{{ t('users.form.limitRequired') }}</small>
+          <small v-if="limitMissingShown" class="ubc-error">{{ t('users.form.limitRequired') }}</small>
         </div>
         <PresetChips v-model="usageLimit" kind="usage" :disabled="busy" />
         <ResetModePicker v-model="mode" :disabled="busy" />
