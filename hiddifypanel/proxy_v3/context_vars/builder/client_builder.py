@@ -181,11 +181,6 @@ def filter_proxy(base: BaseVar) -> bool:
 
 
 @cache.cache(600, modes=(CacheMode.settings, CacheMode.nodes))
-def get_client_hconfigs_child(child_id: int | None):
-    return HConfigVar(get_hconfigs_json(child_id), server_side=False)
-
-
-@cache.cache(600, modes=(CacheMode.settings, CacheMode.nodes))
 def get_all_hconfigs():
     return {child.id: HConfigVar(get_hconfigs_json(child.id), server_side=False) for child in Child.query.all()}
 

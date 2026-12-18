@@ -1,9 +1,9 @@
 from typing import TYPE_CHECKING, Any
 
 from loguru import logger
-from sqlalchemy import Boolean, Enum, ForeignKey, Text
+from sqlalchemy import Boolean, Enum, ForeignKey, Text, event
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, Session, mapped_column
 
 from hiddifypanel import Events
 from hiddifypanel.cache import CacheMode, cache
@@ -164,26 +164,20 @@ def set_hconfig(key: ConfigEnum, value: str | int | bool, child_id: int | None =
     if key.type is int and value is not None:
         int(value)  # for testing int
 
-    hconfig.invalidate(key, child_id)
-    get_hconfigs.invalidate(child_id)
-    # The installer reads this one (all-configs): without it a feature enabled just before Install/Apply is still off for up to 500 s.
-    get_hconfigs_json.invalidate(child_id)
-    old_v = None
-    if key.type == bool:
-        dbconf = db.session.query(BoolConfig).filter(BoolConfig.key == key, BoolConfig.child_id == child_id).first()
-        if not dbconf:
-            dbconf = BoolConfig(key=key, value=value, child_id=child_id)
-            db.session.add(dbconf)
-        else:
-            old_v = dbconf.value
-    else:
+    _forget_cached(key, child_id)
+    # A read before the transaction ends can cache a value that is then rolled back (or, from another request, the old
+    # one): the written keys are cleared again when the transaction ends (_forget_written_settings).
+    db.session.info.setdefault(_WRITTEN, set()).add((key, child_id))
+    model = BoolConfig if key.type == bool else StrConfig
+    if model is StrConfig:
         value = str(value)
-        dbconf = db.session.query(StrConfig).filter(StrConfig.key == key, StrConfig.child_id == child_id).first()
-        if not dbconf:
-            dbconf = StrConfig(key=key, value=value, child_id=child_id)
-            db.session.add(dbconf)
-        else:
-            old_v = dbconf.value
+    old_v = None
+    dbconf = db.session.query(model).filter(model.key == key, model.child_id == child_id).first()
+    if dbconf:
+        old_v = dbconf.value
+    else:
+        dbconf = model(key=key, value=value, child_id=child_id)
+        db.session.add(dbconf)
     dbconf.value = value
     logger.trace(f"changing {key} from {old_v} to {value}")
     Events.config_changed.notify(conf=dbconf, old_value=old_v)
@@ -198,13 +192,42 @@ def set_hconfig(key: ConfigEnum, value: str | int | bool, child_id: int | None =
         except IntegrityError:
             # another process inserted the same row between our existence check and insert
             db.session.rollback()
-            model = BoolConfig if key.type == bool else StrConfig
             existing = db.session.query(model).filter(model.key == key, model.child_id == child_id).first()
             if existing:
                 existing.value = value
+                db.session.info.setdefault(_WRITTEN, set()).add((key, child_id))  # cleared again after this commit
                 db.session.commit()
             else:
                 raise
+
+
+_WRITTEN = "hconfig_written"
+
+
+def _forget_cached(key: ConfigEnum, child_id: int) -> None:
+    hconfig.invalidate(key, child_id)
+    get_hconfigs.invalidate(child_id)
+    # The installer reads this one (all-configs): without it a feature enabled just before Install/Apply is still off for up to 500 s.
+    get_hconfigs_json.invalidate(child_id)
+
+
+@event.listens_for(Session, "after_transaction_end")
+def _forget_written_settings(session: Session, transaction) -> None:
+    # The outermost transaction ended: committed, rolled back, or closed at the end of a failed request (close()/remove()
+    # fire no rollback event). Either way the written keys are cleared once more, so nothing read before the end stays:
+    # an uncommitted value, a value undone by a SAVEPOINT rollback, or the old value read by another request before the
+    # commit. Only these keys, no SCAN: caches built from them meanwhile (get_all_hconfigs, ...) still wait for their TTL.
+    if transaction.parent is not None or not (written := session.info.pop(_WRITTEN, None)):
+        return
+    # each clear on its own: a Redis error on one must not leave the others
+    clears = [(hconfig.invalidate, (key, child_id)) for key, child_id in written if key.value not in BOOKKEEPING_SETTINGS]
+    for child_id in {child_id for _key, child_id in written}:  # the dicts once per child
+        clears += [(get_hconfigs.invalidate, (child_id,)), (get_hconfigs_json.invalidate, (child_id,))]
+    for clear, args in clears:
+        try:
+            clear(*args)
+        except Exception:
+            logger.exception(f"clearing the settings cache {args} failed")
 
 
 def __parse_hconfig(u: StrConfig) -> Any:

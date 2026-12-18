@@ -149,3 +149,49 @@ def test_cache_is_cleared_by_the_outer_commit_not_a_savepoint(db_app):
         db_app.session.commit()
         assert invalidate.call_count == 1 and CacheMode.settings in invalidate.call_args.args
 
+
+
+def test_a_written_setting_is_forgotten_again_when_the_transaction_ends(db_app):
+    # a read before the end may cache a value that is rolled back (also by a SAVEPOINT), or the old value from another
+    # request: the written keys are cleared once more at the end of the outermost transaction, whatever its outcome
+    from unittest import mock
+
+    from hiddifypanel.cache import cache
+    from hiddifypanel.models import config
+    from hiddifypanel.models.config_enum import ConfigEnum
+
+    k = ConfigEnum.wireguard_enable
+    with (
+        mock.patch.object(config.hconfig, "invalidate") as forget,
+        mock.patch.object(config.get_hconfigs, "invalidate") as forget_dict,
+        mock.patch.object(config.get_hconfigs_json, "invalidate"),
+        mock.patch.object(cache, "invalidate"),
+        mock.patch("hiddifypanel.hutils.node.child.schedule_notify_parent_config_changed"),
+    ):
+        for end in (db_app.session.rollback, db_app.session.close, db_app.session.commit):
+            forget.reset_mock()
+            forget_dict.reset_mock()
+            config.set_hconfig(k, True, child_id=0, commit=False)
+            config.set_hconfig(ConfigEnum.vless_enable, True, child_id=0, commit=False)
+            with db_app.session.begin_nested():
+                pass
+            assert forget.call_count == 2  # before each write; a SAVEPOINT release is not the end
+            end()
+            assert forget.call_args_list[2:] in ([mock.call(k, 0), mock.call(ConfigEnum.vless_enable, 0)], [mock.call(ConfigEnum.vless_enable, 0), mock.call(k, 0)]), end.__name__
+            assert forget_dict.call_args_list == [mock.call(0)] * 3, end.__name__  # 2 writes + once per child at the end
+
+        # bookkeeping settings are not cached by hconfig(): only the dicts are cleared at the end
+        forget.reset_mock()
+        forget_dict.reset_mock()
+        config.set_hconfig(ConfigEnum.parent_sync_cursor, "7", child_id=0, commit=False)
+        db_app.session.commit()
+        assert forget.call_count == 1 and forget_dict.call_count == 2
+
+        # a Redis error on one clear does not stop the others
+        forget.reset_mock()
+        forget_dict.reset_mock()
+        forget.side_effect = [None, None, ConnectionError("redis down"), None]
+        config.set_hconfig(k, True, child_id=0, commit=False)
+        config.set_hconfig(ConfigEnum.vless_enable, True, child_id=0, commit=False)
+        db_app.session.rollback()
+        assert forget.call_count == 4 and forget_dict.call_count == 3
