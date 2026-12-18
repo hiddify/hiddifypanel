@@ -82,7 +82,7 @@ def get_bases(sublink_domain: str, common_core_token: str = "", domain_names: li
             continue
         proxy_var = ClientBuilderProxyVar.from_custom_proxy(p, child_hconfigs[child_id])
         reality_on = bool(child_hconfigs[child_id].reality_enable)
-        proxy_var.domains = [d for d in domains if filter_domain_for_proxy(d, proxy_var, reality_enable=reality_on)]
+        proxy_var.domains = [d for d in domains if filter_domain_for_proxy(d, proxy_var, reality_enable=reality_on, child_id=child_id)]
         base = BaseVar(
             proxy=proxy_var,
             hconfig=child_hconfigs[child_id],
@@ -126,15 +126,16 @@ def _domain_major(bases: list[BaseVar], domains: list[DomainIPVar]) -> list[Base
     return [base for _, base in keyed]
 
 
-def filter_domain_for_proxy(d: DomainIPVar, proxy: ProxyVar, *, reality_enable: bool = True) -> bool:
-    """``reality_enable``: the REALITY setting; off, REALITY domains are left out."""
+def filter_domain_for_proxy(d: DomainIPVar, proxy: ProxyVar, *, reality_enable: bool = True, child_id: int | None = None) -> bool:
+    """``reality_enable``: the REALITY setting; off, REALITY domains are left out. ``child_id``: the panel whose domains
+    are served (default: Child.current())."""
     if proxy.mode == CustomProxyMode.no_inbound:
         # Keep available domains (all children) so get_nodes_configs can split by child_id.
         # Still drop sub-link-only hosts; never treat no_inbound as "ignore every filter".
         return not d.is_sub_link_only() and not d.is_fake_proxy()
     if d.is_sub_link_only() or d.is_fake_proxy():
         return False
-    if d.child_id != Child.current().id:
+    if d.child_id != (Child.current().id if child_id is None else child_id):
         return False
     if proxy.slug == REALITY_TERMINATION_SLUG:
         return False

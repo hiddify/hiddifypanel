@@ -133,11 +133,8 @@ def _state(load_icons: bool = True) -> dict:
 
 
 def _forget(*keys: ConfigEnum) -> None:
-    from hiddifypanel.models.child import Child
-
-    child_id = Child.current().id
     for key in keys:
-        hconfig.invalidate(key, child_id)
+        hconfig.invalidate(key)  # this request's child
 
 
 class TelegramBotApi(MethodView):
