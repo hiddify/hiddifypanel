@@ -4269,7 +4269,8 @@
       "uploadExtractGo": "Загрузіць і распакаваць",
       "uploadFiles": "Загрузіць файлы",
       "username": "Карыстальнік",
-      "yourAccess": "што вам дазволена"
+      "yourAccess": "што вам дазволена",
+      "connectionLost": "Злучэнне з панэллю страчана"
     },
     "tags": {
       "addTag": "Тэг",
@@ -4810,7 +4811,9 @@
       "urlTab": "URL",
       "user": "Карыстальнік",
       "vmessJson": "VMess JSON",
-      "vmessObject": "VMess JSON павінен быць аб'ектам"
+      "vmessObject": "VMess JSON павінен быць аб'ектам",
+      "sublinkNotShareLink": "Гэта не спасылка для абагульвання",
+      "sublinkErrorTitle": "Спасылка {n}: {error}"
     },
     "validation": {
       "errors": "Памылкі",

@@ -4269,7 +4269,8 @@
       "uploadExtractGo": "Ýükle we çykar",
       "uploadFiles": "Faýllary ýükle",
       "username": "Ulanyjy",
-      "yourAccess": "näme edip bilýärsiňiz"
+      "yourAccess": "näme edip bilýärsiňiz",
+      "connectionLost": "Panel bilen baglanyşyk kesildi"
     },
     "tags": {
       "addTag": "Teg",
@@ -4810,7 +4811,9 @@
       "urlTab": "URL",
       "user": "Ulanyjy",
       "vmessJson": "VMess JSON",
-      "vmessObject": "VMess JSON obýekt bolmaly"
+      "vmessObject": "VMess JSON obýekt bolmaly",
+      "sublinkNotShareLink": "Paýlaşmak üçin salgy däl",
+      "sublinkErrorTitle": "Salgy {n}: {error}"
     },
     "validation": {
       "errors": "Ýalňyşlyklar",

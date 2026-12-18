@@ -4269,7 +4269,8 @@
       "uploadExtractGo": "Hochladen & entpacken",
       "uploadFiles": "Dateien hochladen",
       "username": "Benutzer",
-      "yourAccess": "was Sie tun dürfen"
+      "yourAccess": "was Sie tun dürfen",
+      "connectionLost": "Die Verbindung zum Panel wurde unterbrochen"
     },
     "tags": {
       "addTag": "Etikett",
@@ -4810,7 +4811,9 @@
       "urlTab": "URL",
       "user": "Benutzer",
       "vmessJson": "VMess-JSON",
-      "vmessObject": "VMess-JSON muss ein Objekt sein"
+      "vmessObject": "VMess-JSON muss ein Objekt sein",
+      "sublinkNotShareLink": "Kein Freigabe-Link",
+      "sublinkErrorTitle": "Link {n}: {error}"
     },
     "validation": {
       "errors": "Fehler",

@@ -3878,7 +3878,9 @@
             "urlTab": "URL",
             "user": "Usuário",
             "vmessJson": "JSON VMess",
-            "vmessObject": "O JSON VMess deve ser um objeto"
+            "vmessObject": "O JSON VMess deve ser um objeto",
+            "sublinkNotShareLink": "Não é um link de compartilhamento",
+            "sublinkErrorTitle": "Link {n}: {error}"
         },
         "validation": {
             "errors": "Erros",
@@ -4905,7 +4907,8 @@
             "uploadExtractGo": "Enviar e extrair",
             "uploadFiles": "Enviar arquivos",
             "username": "Usuário",
-            "yourAccess": "o que você pode fazer"
+            "yourAccess": "o que você pode fazer",
+            "connectionLost": "A conexão com o painel foi perdida"
         },
         "wsTest": {
             "admins": "Administradores",

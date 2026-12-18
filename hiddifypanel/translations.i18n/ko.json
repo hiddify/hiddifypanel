@@ -4269,7 +4269,8 @@
       "uploadExtractGo": "업로드 및 압축 풀기",
       "uploadFiles": "파일 업로드",
       "username": "사용자",
-      "yourAccess": "내가 할 수 있는 작업"
+      "yourAccess": "내가 할 수 있는 작업",
+      "connectionLost": "패널과의 연결이 끊어졌습니다"
     },
     "tags": {
       "addTag": "태그",
@@ -4810,7 +4811,9 @@
       "urlTab": "URL",
       "user": "사용자",
       "vmessJson": "VMess JSON",
-      "vmessObject": "VMess JSON은 객체여야 합니다"
+      "vmessObject": "VMess JSON은 객체여야 합니다",
+      "sublinkNotShareLink": "공유 링크가 아닙니다",
+      "sublinkErrorTitle": "링크 {n}: {error}"
     },
     "validation": {
       "errors": "오류",

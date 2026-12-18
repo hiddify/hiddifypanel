@@ -4269,7 +4269,8 @@
       "uploadExtractGo": "Uploaden en uitpakken",
       "uploadFiles": "Bestanden uploaden",
       "username": "Gebruiker",
-      "yourAccess": "wat u mag doen"
+      "yourAccess": "wat u mag doen",
+      "connectionLost": "De verbinding met het paneel is verbroken"
     },
     "tags": {
       "addTag": "Tag",
@@ -4810,7 +4811,9 @@
       "urlTab": "URL",
       "user": "Gebruiker",
       "vmessJson": "VMess JSON",
-      "vmessObject": "VMess JSON moet een object zijn"
+      "vmessObject": "VMess JSON moet een object zijn",
+      "sublinkNotShareLink": "Geen deellink",
+      "sublinkErrorTitle": "Link {n}: {error}"
     },
     "validation": {
       "errors": "Fouten",

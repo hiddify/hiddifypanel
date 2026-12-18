@@ -4269,7 +4269,8 @@
       "uploadExtractGo": "Боркунӣ ва берун кашидан",
       "uploadFiles": "Боркунии файлҳо",
       "username": "Корбар",
-      "yourAccess": "он чи шумо карда метавонед"
+      "yourAccess": "он чи шумо карда метавонед",
+      "connectionLost": "Пайвастшавӣ ба панел қатъ шуд"
     },
     "tags": {
       "addTag": "Барчасп",
@@ -4810,7 +4811,9 @@
       "urlTab": "URL",
       "user": "Корбар",
       "vmessJson": "JSON-и VMess",
-      "vmessObject": "JSON-и VMess бояд объект бошад"
+      "vmessObject": "JSON-и VMess бояд объект бошад",
+      "sublinkNotShareLink": "Ин истиноди мубодила нест",
+      "sublinkErrorTitle": "Истинод {n}: {error}"
     },
     "validation": {
       "errors": "Хатоҳо",

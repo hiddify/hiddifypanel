@@ -4269,7 +4269,8 @@
             "uploadExtractGo": "Téléverser et extraire",
             "uploadFiles": "Téléverser des fichiers",
             "username": "Utilisateur",
-            "yourAccess": "ce que vous pouvez faire"
+            "yourAccess": "ce que vous pouvez faire",
+            "connectionLost": "La connexion au panneau a été perdue"
         },
         "tags": {
             "addTag": "Étiquette",
@@ -4803,7 +4804,9 @@
             "urlTab": "URL",
             "user": "Utilisateur",
             "vmessJson": "JSON VMess",
-            "vmessObject": "Le JSON VMess doit être un objet"
+            "vmessObject": "Le JSON VMess doit être un objet",
+            "sublinkNotShareLink": "Ce n'est pas un lien de partage",
+            "sublinkErrorTitle": "Lien {n} : {error}"
         },
         "validation": {
             "errors": "Erreurs",

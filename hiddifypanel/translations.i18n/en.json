@@ -4269,7 +4269,8 @@
             "uploadExtractGo": "Upload & Extract",
             "uploadFiles": "Upload Files",
             "username": "User",
-            "yourAccess": "what you may do"
+            "yourAccess": "what you may do",
+            "connectionLost": "The connection to the panel was lost"
         },
         "tags": {
             "addTag": "Tag",
@@ -4803,7 +4804,9 @@
             "urlTab": "URL",
             "user": "User",
             "vmessJson": "VMess JSON",
-            "vmessObject": "VMess JSON must be an object"
+            "vmessObject": "VMess JSON must be an object",
+            "sublinkNotShareLink": "Not a share link",
+            "sublinkErrorTitle": "Link {n}: {error}"
         },
         "validation": {
             "errors": "Errors",

@@ -4269,7 +4269,8 @@
       "uploadExtractGo": "Жүктеп салу және шығарып алу",
       "uploadFiles": "Файлдарды жүктеп салу",
       "username": "Пайдаланушы",
-      "yourAccess": "сіз не істей аласыз"
+      "yourAccess": "сіз не істей аласыз",
+      "connectionLost": "Панельмен байланыс үзілді"
     },
     "tags": {
       "addTag": "Белгі",
@@ -4810,7 +4811,9 @@
       "urlTab": "URL",
       "user": "Пайдаланушы",
       "vmessJson": "VMess JSON",
-      "vmessObject": "VMess JSON объект болуы керек"
+      "vmessObject": "VMess JSON объект болуы керек",
+      "sublinkNotShareLink": "Бұл бөлісу сілтемесі емес",
+      "sublinkErrorTitle": "Сілтеме {n}: {error}"
     },
     "validation": {
       "errors": "Қателер",

@@ -3880,7 +3880,9 @@
             "urlTab": "URL",
             "user": "အသုံးပြုသူ",
             "vmessJson": "VMess JSON",
-            "vmessObject": "VMess JSON သည် object ဖြစ်ရမည်"
+            "vmessObject": "VMess JSON သည် object ဖြစ်ရမည်",
+            "sublinkNotShareLink": "မျှဝေလင့်ခ် မဟုတ်ပါ",
+            "sublinkErrorTitle": "လင့်ခ် {n}: {error}"
         },
         "validation": {
             "errors": "အမှားများ",
@@ -4907,7 +4909,8 @@
             "uploadExtractGo": "Upload လုပ်ပြီး ဖြေရန်",
             "uploadFiles": "ဖိုင်များ Upload လုပ်ရန်",
             "username": "အသုံးပြုသူ",
-            "yourAccess": "သင်လုပ်ခွင့်ရှိသည်များ"
+            "yourAccess": "သင်လုပ်ခွင့်ရှိသည်များ",
+            "connectionLost": "ပန်နယ်နှင့် ချိတ်ဆက်မှု ပြတ်သွားသည်"
         },
         "wsTest": {
             "admins": "အက်ဒမင်များ",

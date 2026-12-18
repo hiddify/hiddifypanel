@@ -4269,7 +4269,8 @@
       "uploadExtractGo": "Վերբեռնել և հանել",
       "uploadFiles": "Վերբեռնել ֆայլեր",
       "username": "Օգտատեր",
-      "yourAccess": "ինչ կարող եք անել"
+      "yourAccess": "ինչ կարող եք անել",
+      "connectionLost": "Կապը վահանակի հետ խզվեց"
     },
     "tags": {
       "addTag": "Պիտակ",
@@ -4810,7 +4811,9 @@
       "urlTab": "URL",
       "user": "Օգտատեր",
       "vmessJson": "VMess JSON",
-      "vmessObject": "VMess JSON-ը պետք է լինի օբյեկտ"
+      "vmessObject": "VMess JSON-ը պետք է լինի օբյեկտ",
+      "sublinkNotShareLink": "Սա կիսվելու հղում չէ",
+      "sublinkErrorTitle": "Հղում {n}՝ {error}"
     },
     "validation": {
       "errors": "Սխալներ",

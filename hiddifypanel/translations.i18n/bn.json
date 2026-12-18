@@ -4269,7 +4269,8 @@
       "uploadExtractGo": "আপলোড ও এক্সট্র্যাক্ট",
       "uploadFiles": "ফাইল আপলোড করুন",
       "username": "ইউজার",
-      "yourAccess": "আপনি যা করতে পারেন"
+      "yourAccess": "আপনি যা করতে পারেন",
+      "connectionLost": "প্যানেলের সাথে সংযোগ বিচ্ছিন্ন হয়েছে"
     },
     "tags": {
       "addTag": "ট্যাগ",
@@ -4810,7 +4811,9 @@
       "urlTab": "URL",
       "user": "ইউজার",
       "vmessJson": "VMess JSON",
-      "vmessObject": "VMess JSON অবশ্যই একটি অবজেক্ট হতে হবে"
+      "vmessObject": "VMess JSON অবশ্যই একটি অবজেক্ট হতে হবে",
+      "sublinkNotShareLink": "এটি শেয়ার লিংক নয়",
+      "sublinkErrorTitle": "লিংক {n}: {error}"
     },
     "validation": {
       "errors": "ত্রুটি",

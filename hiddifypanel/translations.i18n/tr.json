@@ -4269,7 +4269,8 @@
       "uploadExtractGo": "Yükle ve çıkar",
       "uploadFiles": "Dosya yükle",
       "username": "Kullanıcı",
-      "yourAccess": "yapabilecekleriniz"
+      "yourAccess": "yapabilecekleriniz",
+      "connectionLost": "Panelle bağlantı kesildi"
     },
     "tags": {
       "addTag": "Etiket",
@@ -4810,7 +4811,9 @@
       "urlTab": "URL",
       "user": "Kullanıcı",
       "vmessJson": "VMess JSON",
-      "vmessObject": "VMess JSON bir nesne olmalıdır"
+      "vmessObject": "VMess JSON bir nesne olmalıdır",
+      "sublinkNotShareLink": "Paylaşım bağlantısı değil",
+      "sublinkErrorTitle": "Bağlantı {n}: {error}"
     },
     "validation": {
       "errors": "Hatalar",

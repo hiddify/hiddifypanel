@@ -4269,7 +4269,8 @@
       "uploadExtractGo": "ጫን እና አውጣ",
       "uploadFiles": "ፋይሎችን ጫን",
       "username": "ተጠቃሚ",
-      "yourAccess": "የሚፈቀድልዎት ነገር"
+      "yourAccess": "የሚፈቀድልዎት ነገር",
+      "connectionLost": "ከፓነሉ ጋር ያለው ግንኙነት ተቋርጧል"
     },
     "tags": {
       "addTag": "መለያ",
@@ -4810,7 +4811,9 @@
       "urlTab": "URL",
       "user": "ተጠቃሚ",
       "vmessJson": "VMess JSON",
-      "vmessObject": "VMess JSON ነገር መሆን አለበት"
+      "vmessObject": "VMess JSON ነገር መሆን አለበት",
+      "sublinkNotShareLink": "የማጋሪያ ሊንክ አይደለም",
+      "sublinkErrorTitle": "ሊንክ {n}፦ {error}"
     },
     "validation": {
       "errors": "ስህተቶች",

@@ -3923,7 +3923,9 @@
             "urlTab": "URL",
             "user": "用户",
             "vmessJson": "VMess JSON",
-            "vmessObject": "VMess JSON 必须是对象"
+            "vmessObject": "VMess JSON 必须是对象",
+            "sublinkNotShareLink": "不是分享链接",
+            "sublinkErrorTitle": "链接 {n}：{error}"
         },
         "validation": {
             "errors": "错误",
@@ -4905,7 +4907,8 @@
             "uploadExtractGo": "上传并解压",
             "uploadFiles": "上传文件",
             "username": "用户",
-            "yourAccess": "您可执行的操作"
+            "yourAccess": "您可执行的操作",
+            "connectionLost": "与面板的连接已断开"
         },
         "wsTest": {
             "admins": "管理员",

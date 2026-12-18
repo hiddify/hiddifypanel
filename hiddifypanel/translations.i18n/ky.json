@@ -4269,7 +4269,8 @@
       "uploadExtractGo": "Жүктөп берип чыгаруу",
       "uploadFiles": "Файлдарды жүктөп берүү",
       "username": "Колдонуучу",
-      "yourAccess": "эмне кыла аларыңыз"
+      "yourAccess": "эмне кыла аларыңыз",
+      "connectionLost": "Панель менен байланыш үзүлдү"
     },
     "tags": {
       "addTag": "Тег",
@@ -4810,7 +4811,9 @@
       "urlTab": "URL",
       "user": "Колдонуучу",
       "vmessJson": "VMess JSON",
-      "vmessObject": "VMess JSON объект болушу керек"
+      "vmessObject": "VMess JSON объект болушу керек",
+      "sublinkNotShareLink": "Бул бөлүшүү шилтемеси эмес",
+      "sublinkErrorTitle": "Шилтеме {n}: {error}"
     },
     "validation": {
       "errors": "Каталар",

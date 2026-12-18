@@ -4269,7 +4269,8 @@
       "uploadExtractGo": "اپ لوڈ اور ایکسٹریکٹ کریں",
       "uploadFiles": "فائلیں اپ لوڈ کریں",
       "username": "صارف",
-      "yourAccess": "آپ کیا کر سکتے ہیں"
+      "yourAccess": "آپ کیا کر سکتے ہیں",
+      "connectionLost": "پینل سے کنکشن ٹوٹ گیا"
     },
     "tags": {
       "addTag": "ٹیگ",
@@ -4810,7 +4811,9 @@
       "urlTab": "URL",
       "user": "صارف",
       "vmessJson": "VMess JSON",
-      "vmessObject": "VMess JSON آبجیکٹ ہونا چاہیے"
+      "vmessObject": "VMess JSON آبجیکٹ ہونا چاہیے",
+      "sublinkNotShareLink": "یہ شیئر لنک نہیں ہے",
+      "sublinkErrorTitle": "لنک {n}: {error}"
     },
     "validation": {
       "errors": "خرابیاں",

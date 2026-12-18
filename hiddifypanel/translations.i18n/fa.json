@@ -4271,7 +4271,8 @@
             "uploadExtractGo": "بارگذاری و استخراج",
             "uploadFiles": "بارگذاری فایل‌ها",
             "username": "کاربر",
-            "yourAccess": "دسترسی شما"
+            "yourAccess": "دسترسی شما",
+            "connectionLost": "اتصال به پنل قطع شد"
         },
         "tags": {
             "addTag": "تگ",
@@ -4805,7 +4806,9 @@
             "urlTab": "URL",
             "user": "کاربر",
             "vmessJson": "JSON مربوط به VMess",
-            "vmessObject": "JSON مربوط به VMess باید یک آبجکت باشد"
+            "vmessObject": "JSON مربوط به VMess باید یک آبجکت باشد",
+            "sublinkNotShareLink": "این لینک اشتراک‌گذاری نیست",
+            "sublinkErrorTitle": "لینک {n}: {error}"
         },
         "validation": {
             "errors": "خطاها",

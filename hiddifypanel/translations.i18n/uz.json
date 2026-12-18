@@ -4269,7 +4269,8 @@
       "uploadExtractGo": "Yuklash va arxivdan chiqarish",
       "uploadFiles": "Fayllarni yuklash",
       "username": "Foydalanuvchi",
-      "yourAccess": "nima qila olishingiz"
+      "yourAccess": "nima qila olishingiz",
+      "connectionLost": "Panel bilan aloqa uzildi"
     },
     "tags": {
       "addTag": "Teg",
@@ -4810,7 +4811,9 @@
       "urlTab": "URL",
       "user": "Foydalanuvchi",
       "vmessJson": "VMess JSON",
-      "vmessObject": "VMess JSON obyekt boʻlishi kerak"
+      "vmessObject": "VMess JSON obyekt boʻlishi kerak",
+      "sublinkNotShareLink": "Ulashish havolasi emas",
+      "sublinkErrorTitle": "Havola {n}: {error}"
     },
     "validation": {
       "errors": "Xatolar",

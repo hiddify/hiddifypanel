@@ -3923,7 +3923,9 @@
             "urlTab": "URL",
             "user": "Пользователь",
             "vmessJson": "VMess JSON",
-            "vmessObject": "VMess JSON должен быть объектом"
+            "vmessObject": "VMess JSON должен быть объектом",
+            "sublinkNotShareLink": "Это не ссылка для обмена",
+            "sublinkErrorTitle": "Ссылка {n}: {error}"
         },
         "validation": {
             "errors": "Ошибки",
@@ -4905,7 +4907,8 @@
             "uploadExtractGo": "Загрузить и извлечь",
             "uploadFiles": "Загрузить файлы",
             "username": "Пользователь",
-            "yourAccess": "что вам разрешено"
+            "yourAccess": "что вам разрешено",
+            "connectionLost": "Соединение с панелью потеряно"
         },
         "wsTest": {
             "admins": "Администраторы",

@@ -4269,7 +4269,8 @@
       "uploadExtractGo": "رفع واستخراج",
       "uploadFiles": "رفع ملفات",
       "username": "المستخدم",
-      "yourAccess": "ما يُسمح لك بفعله"
+      "yourAccess": "ما يُسمح لك بفعله",
+      "connectionLost": "انقطع الاتصال باللوحة"
     },
     "tags": {
       "addTag": "وسم",
@@ -4810,7 +4811,9 @@
       "urlTab": "URL",
       "user": "المستخدم",
       "vmessJson": "VMess JSON",
-      "vmessObject": "يجب أن يكون VMess JSON كائنًا"
+      "vmessObject": "يجب أن يكون VMess JSON كائنًا",
+      "sublinkNotShareLink": "هذا ليس رابط مشاركة",
+      "sublinkErrorTitle": "الرابط {n}: {error}"
     },
     "validation": {
       "errors": "الأخطاء",

@@ -4269,7 +4269,8 @@
       "uploadExtractGo": "اپلوډ او استخراج",
       "uploadFiles": "فایلونه اپلوډ کړئ",
       "username": "کاروونکی",
-      "yourAccess": "هغه څه چې تاسو یې کولای شئ"
+      "yourAccess": "هغه څه چې تاسو یې کولای شئ",
+      "connectionLost": "د پینل سره اړیکه پرې شوه"
     },
     "tags": {
       "addTag": "ټګ",
@@ -4810,7 +4811,9 @@
       "urlTab": "URL",
       "user": "کاروونکی",
       "vmessJson": "VMess JSON",
-      "vmessObject": "VMess JSON باید آبجکټ وي"
+      "vmessObject": "VMess JSON باید آبجکټ وي",
+      "sublinkNotShareLink": "دا د شریکولو لینک نه دی",
+      "sublinkErrorTitle": "لینک {n}: {error}"
     },
     "validation": {
       "errors": "تېروتنې",
