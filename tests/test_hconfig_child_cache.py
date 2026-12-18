@@ -22,8 +22,9 @@ class FakeCached:
         self.keys: list[tuple] = []
 
     def _key(self, args, kwargs):
+        # in the order given, as redis_cache's key (a pickled dict built from args, then kwargs)
         named = dict(zip(self.__wrapped__.__code__.co_varnames, args))
-        return tuple(sorted({**named, **kwargs}.items(), key=lambda kv: kv[0]))
+        return tuple({**named, **kwargs}.items())
 
     def __call__(self, *args, **kwargs):
         self.keys.append(("get", self._key(args, kwargs)))
@@ -70,11 +71,28 @@ def test_invalidate_and_uncached_resolve_the_child(app):
     g.child = SimpleNamespace(id=3)
 
     f.invalidate("k")
-    f.invalidate(key="k", child_id=1)
-    assert [dict(k) for op, k in cached.keys] == [{"key": "k", "child_id": 3}, {"key": "k", "child_id": 1}]
+    f.invalidate(child_id=1, key="k")
+    assert [k for op, k in cached.keys] == [(("key", "k"), ("child_id", 3)), (("key", "k"), ("child_id", 1))]
     assert f.__wrapped__("k") == "k@3"
     f.invalidate_all()
     assert cached.keys[-1] == ("del-all", ())
+
+
+def test_every_call_form_is_one_key(app):
+    cached = FakeCached(setting)
+    f = _with_child(cached)
+    g.child = SimpleNamespace(id=0)
+
+    f("k", 2)
+    f("k", child_id=2)
+    f(key="k", child_id=2)
+    f(child_id=2, key="k")
+    f.invalidate(child_id=2, key="k")
+    assert len({k for op, k in cached.keys}) == 1
+    with pytest.raises(TypeError):
+        f(child_id=2)
+    with pytest.raises(TypeError):
+        f("k", 2, other=1)
 
 
 def test_public_functions_are_wrapped():

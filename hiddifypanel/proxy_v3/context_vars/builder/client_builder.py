@@ -36,7 +36,7 @@ def build_client_template_context(user: User, sublink_domain: str, user_agent: s
     When ``domain_names`` is given, those domains are used instead of the ones the
     sublink domain would expose.
     """
-    bases = get_bases(sublink_domain, _common_proxy_core_cache_token(), domain_names, Child.current().id)
+    bases = get_bases(sublink_domain, _common_proxy_core_cache_token(), domain_names, child_id=Child.current().id)
     user_var = UserVar.from_user(user)
     platform_var = get_platform_var(user_agent)
     # Telegram links only when the caller sets include_telegram_links (mtproxies API).
@@ -62,7 +62,7 @@ class BaseVar(BaseModel):
 
 
 @cache.cache(600)
-def get_bases(sublink_domain: str, common_core_token: str = "", domain_names: list[str] | None = None, child_id: int = 0) -> list[BaseVar]:
+def get_bases(sublink_domain: str, common_core_token: str = "", domain_names: list[str] | None = None, *, child_id: int) -> list[BaseVar]:
     """``child_id``: the panel whose proxies are served (the caller's Child.current()), a parameter so that two children
     never share one cached list."""
     del common_core_token  # cache key only; selection is re-read from hconfig below

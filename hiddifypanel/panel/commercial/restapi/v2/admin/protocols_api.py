@@ -96,7 +96,7 @@ class ProtocolSwitchesApi(MethodView):
             key = ConfigEnum[raw_key]
             if key == ConfigEnum.not_found or key.type is not bool or not is_protocol_switch(key):
                 abort(400, f"Unknown protocol switch: {raw_key}")
-            if saved.get(key) == bool(enabled):
+            if bool(saved.get(key)) == bool(enabled):  # a missing row is off, as hconfig() reads it
                 continue
             set_hconfig(key, bool(enabled), child_id, commit=False)
             changed = True

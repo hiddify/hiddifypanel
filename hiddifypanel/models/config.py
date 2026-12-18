@@ -82,15 +82,22 @@ def _with_child(cached):
     cache is used. Otherwise ``f(key)`` called for a node (g.child) and for this panel share one cache key, and each one
     reads the other's value (a switch saved as off showed on again)."""
 
-    n = cached.__wrapped__.__code__.co_argcount - 1  # the child id's position
+    code = cached.__wrapped__.__code__
+    names = code.co_varnames[: code.co_argcount]  # the child id is the last one
 
     def resolve(args, kwargs):
-        if len(args) > n:
-            if args[n] is None:
-                args = (*args[:n], current_child_id(), *args[n + 1 :])
-        elif kwargs.get("child_id") is None:  # by name: a positional one would bind to the key when the key is named too
-            kwargs["child_id"] = current_child_id()
-        return args, kwargs
+        # Always positional: the cache key follows the order the arguments are given in, so f(child_id=2, key=k) and
+        # f(k, 2) would be two keys, and invalidate(k, 2) would leave the first one.
+        if kwargs or len(args) < len(names):
+            kwargs = dict(kwargs)
+            args = (*args, *(kwargs.pop(name, None) for name in names[len(args) :]))
+            if kwargs:
+                raise TypeError(f"{code.co_name}() got unexpected arguments {sorted(kwargs)}")
+            if any(a is None for a in args[:-1]):
+                raise TypeError(f"{code.co_name}() missing arguments {list(names[:-1])}")
+        if args[-1] is None:
+            args = (*args[:-1], current_child_id())
+        return args, {}
 
     def wrapper(*args, **kwargs):
         args, kwargs = resolve(args, kwargs)

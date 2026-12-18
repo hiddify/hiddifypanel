@@ -249,7 +249,7 @@ class AllConfigsAPI(MethodView):
                 )
             )
 
-        if hconfig(ConfigEnum.wireguard_enable, child_id):
+        if hconfig(ConfigEnum.wireguard_enable):
             subscriptions.append(
                 create_item(
                     "Wireguard",
