@@ -77,11 +77,39 @@ def current_child_id() -> int:
     return 0
 
 
-@cache.cache(ttl=500, modes=(CacheMode.settings, CacheMode.nodes))
-def hconfig(key: ConfigEnum, child_id: int | None = None):  # -> str | int | StrEnum | None:
-    if child_id is None:
-        child_id = current_child_id()
+def _with_child(cached):
+    """A public function over ``cached``, whose last argument is the child id: the child is always resolved before the
+    cache is used. Otherwise ``f(key)`` called for a node (g.child) and for this panel share one cache key, and each one
+    reads the other's value (a switch saved as off showed on again)."""
 
+    def resolve(args, kwargs):
+        args, kwargs = list(args), dict(kwargs)
+        n = cached.__wrapped__.__code__.co_argcount - 1  # the child id's position
+        if len(args) > n:
+            args[n] = current_child_id() if args[n] is None else args[n]
+        else:  # by name: a positional one would bind to the key when the key is passed by name too
+            kwargs["child_id"] = current_child_id() if kwargs.get("child_id") is None else kwargs["child_id"]
+        return args, kwargs
+
+    def wrapper(*args, **kwargs):
+        args, kwargs = resolve(args, kwargs)
+        return cached(*args, **kwargs)
+
+    def invalidate(*args, **kwargs):
+        args, kwargs = resolve(args, kwargs)
+        cached.invalidate(*args, **kwargs)
+
+    def uncached(*args, **kwargs):
+        args, kwargs = resolve(args, kwargs)
+        return cached.__wrapped__(*args, **kwargs)
+
+    wrapper.__name__, wrapper.__qualname__, wrapper.__doc__ = cached.__name__.lstrip("_"), cached.__qualname__.lstrip("_"), cached.__doc__
+    wrapper.invalidate, wrapper.invalidate_all, wrapper.__wrapped__, wrapper.cached = invalidate, cached.invalidate_all, uncached, cached
+    return wrapper
+
+
+@cache.cache(ttl=500, modes=(CacheMode.settings, CacheMode.nodes))
+def _hconfig(key: ConfigEnum, child_id: int):  # -> str | int | StrEnum | None:
     value = None
     try:
         if key.type == bool:
@@ -108,6 +136,9 @@ def hconfig(key: ConfigEnum, child_id: int | None = None):  # -> str | int | Str
     return value
 
 
+hconfig = _with_child(_hconfig)
+
+
 def set_hconfig(key: ConfigEnum, value: str | int | bool, child_id: int | None = None, commit: bool = True):
     if child_id is None:
         child_id = current_child_id()
@@ -115,14 +146,7 @@ def set_hconfig(key: ConfigEnum, value: str | int | bool, child_id: int | None =
     if key.type is int and value is not None:
         int(value)  # for testing int
 
-    # hconfig.invalidate(key, child_id)
-    # get_hconfigs.invalidate(child_id)
     hconfig.invalidate(key, child_id)
-    hconfig.invalidate(key, child_id=child_id)
-    hconfig.invalidate(key=key, child_id=child_id)
-    if child_id == current_child_id():
-        hconfig.invalidate(key)
-    # hconfig.invalidate_all()
     get_hconfigs.invalidate_all()
     # The installer reads this one (all-configs): without it a feature enabled just before Install/Apply is still off for up to 500 s.
     get_hconfigs_json.invalidate_all()
@@ -178,10 +202,7 @@ def __parse_hconfig(u: StrConfig) -> Any:
 
 
 @cache.cache(ttl=500, modes=(CacheMode.settings, CacheMode.nodes))
-def get_hconfigs(child_id: int | None = None) -> dict[ConfigEnum, bool | int | str]:
-    if child_id is None:
-        child_id = current_child_id()
-
+def _get_hconfigs(child_id: int) -> dict[ConfigEnum, bool | int | str]:
     return {
         u.key: __parse_hconfig(u)
         for u in [
@@ -191,9 +212,15 @@ def get_hconfigs(child_id: int | None = None) -> dict[ConfigEnum, bool | int | s
     }
 
 
+get_hconfigs = _with_child(_get_hconfigs)
+
+
 @cache.cache(ttl=500, modes=(CacheMode.settings, CacheMode.nodes))
-def get_hconfigs_json(child_id: int | None = None) -> dict[str, bool | int | str]:
+def _get_hconfigs_json(child_id: int) -> dict[str, bool | int | str]:
     return {str(k): v for k, v in get_hconfigs(child_id).items()}
+
+
+get_hconfigs_json = _with_child(_get_hconfigs_json)
 
 
 def get_hconfigs_childs_json(child_ids: list[int]):

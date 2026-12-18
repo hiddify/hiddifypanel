@@ -10,6 +10,8 @@ export interface ProtocolSwitch {
   category: string
   enabled: boolean
   apply_mode: ApplyMode
+  /** Every proxy that needs this switch is turned off on the Proxies page: turning it on adds no config. */
+  proxies_off: boolean
 }
 
 export interface ProtocolSwitchesOut {

@@ -36,7 +36,7 @@ def build_client_template_context(user: User, sublink_domain: str, user_agent: s
     When ``domain_names`` is given, those domains are used instead of the ones the
     sublink domain would expose.
     """
-    bases = get_bases(sublink_domain, _common_proxy_core_cache_token(), domain_names)
+    bases = get_bases(sublink_domain, _common_proxy_core_cache_token(), domain_names, Child.current().id)
     user_var = UserVar.from_user(user)
     platform_var = get_platform_var(user_agent)
     # Telegram links only when the caller sets include_telegram_links (mtproxies API).
@@ -62,8 +62,10 @@ class BaseVar(BaseModel):
 
 
 @cache.cache(600)
-def get_bases(sublink_domain: str, common_core_token: str = "", domain_names: list[str] | None = None) -> list[BaseVar]:
-    del common_core_token  # cache key only; selection is re-read from hconfig below
+def get_bases(sublink_domain: str, common_core_token: str = "", domain_names: list[str] | None = None, child_id: int = 0) -> list[BaseVar]:
+    # cache key only: the selection is re-read from hconfig below, and child_id is the panel whose proxies are served
+    # (Child.current(), passed in so that two children never share one cached list)
+    del common_core_token
     # In the proxies' own order (it was the database's, whatever sort_order said)
     proxies: list[CustomProxy] = CustomProxy.query.options(selectinload(CustomProxy.client_cores)).filter(CustomProxy.enable == True).order_by(CustomProxy.sort_order, CustomProxy.id).all()
     child_hconfigs: dict[int, HConfigVar] = get_all_hconfigs()
@@ -71,13 +73,14 @@ def get_bases(sublink_domain: str, common_core_token: str = "", domain_names: li
     domains: list[DomainIPVar] = get_domains_by_name(domain_names) if domain_names is not None else get_availble_domains(sublink_domain)
     shared_cert = select_shared_certificate()
     all_bases = []
+    own_child_id = Child.current().id
     for p in proxies:
         if not p.enable:
             continue
         child_id = int(p.child_id or 0)
         # Only this panel's own proxies, as the server builder does: another child's proxies (no-inbound
         # ones too, e.g. its node configs) are not served here and would come out twice ("tag §1").
-        if child_id != Child.current().id:
+        if child_id != own_child_id:
             continue
         proxy_var = ClientBuilderProxyVar.from_custom_proxy(p, child_hconfigs[child_id])
         reality_on = bool(child_hconfigs[child_id].reality_enable)
