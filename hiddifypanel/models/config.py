@@ -107,7 +107,7 @@ def _with_child(cached, uncached_keys: frozenset[str] = frozenset()):
     def wrapper(*args, **kwargs):
         args, kwargs = resolve(args, kwargs)
         if uncached_keys and str(getattr(args[0], "value", args[0])) in uncached_keys:
-            return cached.__wrapped__(*args)
+            return cached.__wrapped__(*args)  # already resolved
         return cached(*args, **kwargs)
 
     def invalidate(*args, **kwargs):

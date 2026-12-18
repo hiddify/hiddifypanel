@@ -149,15 +149,3 @@ def test_cache_is_cleared_by_the_outer_commit_not_a_savepoint(db_app):
         db_app.session.commit()
         assert invalidate.call_count == 1 and CacheMode.settings in invalidate.call_args.args
 
-
-def test_a_rollback_clears_what_the_session_may_have_cached(db_app):
-    from unittest import mock
-
-    from hiddifypanel.cache import CacheMode, cache
-    from hiddifypanel.models import BoolConfig, ConfigEnum
-
-    with mock.patch.object(cache, "invalidate") as invalidate:
-        db_app.session.add(BoolConfig(key=ConfigEnum.wireguard_enable, value=True, child_id=0))
-        db_app.session.flush()
-        db_app.session.rollback()
-        assert invalidate.call_count == 1 and CacheMode.settings in invalidate.call_args.args

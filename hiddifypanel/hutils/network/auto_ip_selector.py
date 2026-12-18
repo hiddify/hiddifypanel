@@ -159,16 +159,21 @@ def get_clean_ip(ips: str | list[str], resolve: bool = False) -> str:
     default_asn = request.args.get("asn", "") if has_request_context() else ""
     # The panel's country is an argument, not read inside: the cached answer must not be shared by children with
     # different countries.
-    # MaxMind's ISO code: the panel stores China as "zh"
-    home_country = {"zh": "cn"}.get(country := str(hconfig(ConfigEnum.country) or "").lower(), country)
-    return get_clean_ip_user(user_ip, ips, default_asn, home_country)
+    return get_clean_ip_user(user_ip, ips, default_asn, home_country=panel_country_iso())
+
+
+def panel_country_iso() -> str:
+    """The panel's country (Settings) as the lowercase ISO code MaxMind gives for a user: the panel stores China as
+    "zh"."""
+    country = str(hconfig(ConfigEnum.country) or "").lower()
+    return {"zh": "cn"}.get(country, country)
 
 
 split_pattern = re.compile(r"[ \t\r\n;,]+")
 
 
 @cache.cache(300)
-def get_clean_ip_user(user_ip, ipliststr: str, default_asn: str = "", home_country: str | None = None) -> tuple[str, str]:
+def get_clean_ip_user(user_ip, ipliststr: str, default_asn: str = "", *, home_country: str) -> tuple[str, str]:
     ipliststr = ipliststr.strip()
     if not ipliststr:
         ipliststr = DEFAULT_IPs.strip()

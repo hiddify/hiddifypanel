@@ -117,12 +117,7 @@ def _invalidate_cache_after_commit(session: Session) -> None:
 def _clear_cache_invalidation_flag(session: Session) -> None:
     if session.in_nested_transaction():
         return  # a SAVEPOINT rolled back: the outer transaction's changes are still to be committed
-    modes = session.info.pop(_FLAG, None)
-    if modes:
-        # A read in this session after a flush may have cached a value that is now rolled back.
-        from hiddifypanel.cache import cache
-
-        cache.invalidate(*modes)
+    session.info.pop(_FLAG, None)
 
 
 _register_collection_listeners()
