@@ -101,6 +101,16 @@ def test_public_functions_are_wrapped():
         assert callable(f.invalidate) and callable(f.invalidate_all) and callable(f.__wrapped__)
 
 
+
+def test_bookkeeping_settings_are_not_cached(app):
+    cached = FakeCached(setting)
+    f = _with_child(cached, uncached_keys=frozenset({"parent_sync_cursor"}))
+    g.child = SimpleNamespace(id=0)
+    assert f("parent_sync_cursor") == "parent_sync_cursor@0"
+    assert f("other") == "other@0"
+    assert [dict(k)["key"] for op, k in cached.keys] == ["other"]  # only the other one went through the cache
+
+
 @pytest.fixture
 def db_app():
     from hiddifypanel.database import db
@@ -115,21 +125,39 @@ def db_app():
         db.drop_all()
 
 
-def test_a_written_setting_is_forgotten_again_after_the_commit(db_app):
-    # A read between set_hconfig() and the commit caches the old value; the commit's own clearing skips bookkeeping
-    # settings such as parent_sync_cursor. So the written keys are cleared once more after the commit.
+def test_cache_is_cleared_by_the_outer_commit_not_a_savepoint(db_app):
+    # outbounds._config_changed saves inside begin_nested(): releasing that SAVEPOINT fires after_commit too
     from unittest import mock
 
-    from hiddifypanel.models import config
-    from hiddifypanel.models.config_enum import ConfigEnum
+    from hiddifypanel.cache import CacheMode, cache
+    from hiddifypanel.models import BoolConfig, ConfigEnum
 
-    with mock.patch.object(config, "_forget_cached") as forget:
-        config.set_hconfig(ConfigEnum.parent_sync_cursor, "7", child_id=0, commit=False)
-        assert forget.call_args_list == [mock.call(ConfigEnum.parent_sync_cursor, 0)]  # before the write
+    with mock.patch.object(cache, "invalidate") as invalidate, mock.patch("hiddifypanel.hutils.node.child.schedule_notify_parent_config_changed"):
+        db_app.session.add(BoolConfig(key=ConfigEnum.wireguard_enable, value=True, child_id=0))
+        db_app.session.flush()
+        with db_app.session.begin_nested():
+            db_app.session.add(BoolConfig(key=ConfigEnum.vless_enable, value=True, child_id=0))
+        invalidate.assert_not_called()
+        try:
+            with db_app.session.begin_nested():
+                db_app.session.add(BoolConfig(key=ConfigEnum.trojan_enable, value=True, child_id=0))
+                db_app.session.flush()
+                raise ValueError
+        except ValueError:
+            pass
+        invalidate.assert_not_called()
         db_app.session.commit()
-        assert forget.call_args_list[1:] == [mock.call(ConfigEnum.parent_sync_cursor, 0)]  # and after the commit
+        assert invalidate.call_count == 1 and CacheMode.settings in invalidate.call_args.args
 
-        config.set_hconfig(ConfigEnum.parent_sync_cursor, "8", child_id=0, commit=False)
+
+def test_a_rollback_clears_what_the_session_may_have_cached(db_app):
+    from unittest import mock
+
+    from hiddifypanel.cache import CacheMode, cache
+    from hiddifypanel.models import BoolConfig, ConfigEnum
+
+    with mock.patch.object(cache, "invalidate") as invalidate:
+        db_app.session.add(BoolConfig(key=ConfigEnum.wireguard_enable, value=True, child_id=0))
+        db_app.session.flush()
         db_app.session.rollback()
-        db_app.session.commit()
-        assert forget.call_count == 3  # a rolled back write is not cleared after a later commit
+        assert invalidate.call_count == 1 and CacheMode.settings in invalidate.call_args.args

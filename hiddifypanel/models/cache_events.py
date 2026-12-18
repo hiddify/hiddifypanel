@@ -9,8 +9,6 @@ from hiddifypanel.cache import CacheMode
 _FLAG = "invalidate_function_cache"
 _NODE_TIME_KEYS = frozenset({"last_node_to_parent_time", "last_parent_to_node_time"})
 _SERVER_IP_HEALTH_KEYS = frozenset({"health_status", "last_health_check", "last_health_error"})
-#: Settings the panel itself writes all the time (usage checks, node sync): no config is built from them.
-_BOOKKEEPING_SETTINGS = frozenset({"last_priodic_usage_check", "last_users_sync", "parent_sync_cursor"})
 
 
 def _has_non_skipped_column_changes(obj, skip_keys: frozenset[str]) -> bool:
@@ -35,7 +33,7 @@ _USER_USAGE_KEYS = frozenset({"current_usage", "last_online", "last_reset_time",
 def changed_cache_modes(session: Session) -> set[CacheMode]:
     """The CacheModes whose data this session adds, deletes or changes (what to clear after the commit)."""
     from hiddifypanel.models.child import Child
-    from hiddifypanel.models.config import BoolConfig, StrConfig
+    from hiddifypanel.models.config import BOOKKEEPING_SETTINGS, BoolConfig, StrConfig
     from hiddifypanel.models.custom_proxy import CustomProxy, CustomProxyClientCore, ProxyTemplate
     from hiddifypanel.models.domain import Domain
     from hiddifypanel.models.proxy_base_config import ProxyBaseConfig
@@ -50,7 +48,7 @@ def changed_cache_modes(session: Session) -> set[CacheMode]:
         if isinstance(obj, (ProxyTemplate, ProxyBaseConfig)):
             return CacheMode.templates
         if isinstance(obj, (BoolConfig, StrConfig)):
-            return None if str(getattr(obj.key, "value", obj.key)) in _BOOKKEEPING_SETTINGS else CacheMode.settings
+            return None if str(getattr(obj.key, "value", obj.key)) in BOOKKEEPING_SETTINGS else CacheMode.settings
         if isinstance(obj, Child):
             return CacheMode.nodes if not dirty or child_has_non_time_changes(obj) else None
         if isinstance(obj, ServerIp):
@@ -96,6 +94,8 @@ def _flag_cache_invalidation(session: Session, flush_context, instances) -> None
 
 @event.listens_for(Session, "after_commit")
 def _invalidate_cache_after_commit(session: Session) -> None:
+    if session.in_nested_transaction():
+        return  # a SAVEPOINT released (begin_nested): nothing is committed yet, the outer commit clears
     modes = session.info.pop(_FLAG, None)
     if not modes:
         return
@@ -115,7 +115,14 @@ def _invalidate_cache_after_commit(session: Session) -> None:
 
 @event.listens_for(Session, "after_rollback")
 def _clear_cache_invalidation_flag(session: Session) -> None:
-    session.info.pop(_FLAG, None)
+    if session.in_nested_transaction():
+        return  # a SAVEPOINT rolled back: the outer transaction's changes are still to be committed
+    modes = session.info.pop(_FLAG, None)
+    if modes:
+        # A read in this session after a flush may have cached a value that is now rolled back.
+        from hiddifypanel.cache import cache
+
+        cache.invalidate(*modes)
 
 
 _register_collection_listeners()
