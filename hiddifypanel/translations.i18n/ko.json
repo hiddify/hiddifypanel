@@ -823,6 +823,61 @@
       "takes": "소요 시간 (대략)",
       "title": "적용 및 상태",
       "watch": "지켜보기",
+      "version": {
+        "current": "현재 버전",
+        "check": "업데이트 확인",
+        "checking": "확인하는 중…",
+        "newHint": "아래 업데이트 버튼으로 패널을 업데이트하세요.",
+        "latest": "패널이 최신 버전입니다",
+        "latestHint": "{version}이(가) 가장 최신 버전입니다.",
+        "failed": "업데이트를 확인하지 못했습니다",
+        "failedHint": "서버에서 GitHub에 연결할 수 없습니다. 나중에 다시 시도하세요.",
+        "channel": {
+          "release": "릴리스",
+          "beta": "베타",
+          "develop": "Develop"
+        },
+        "app": "Hiddify 패널",
+        "newTitle": "새 버전",
+        "newBadge": "새 버전",
+        "daily": "패널이 하루에 한 번 자동으로 확인합니다",
+        "lastChecked": "마지막 확인: {when}",
+        "checkShort": "지금 확인",
+        "checkingShort": "확인하는 중…",
+        "changelog": "변경 내역",
+        "changelogHint": "버전별 새로운 소식",
+        "installed": "설치됨",
+        "yourChannel": "내 채널",
+        "published": "게시일 {when}",
+        "notes": "릴리스 노트",
+        "changesFailed": "변경 사항을 불러오지 못했습니다",
+        "retry": "다시 시도",
+        "noChanges": "이 버전들 사이에 변경 사항이 없습니다",
+        "all": "전체",
+        "kind": {
+          "feat": "새 기능",
+          "fix": "수정",
+          "perf": "성능",
+          "style": "디자인",
+          "other": "기타 변경 사항"
+        },
+        "openCommit": "커밋 열기",
+        "openPr": "pull request 열기",
+        "noReleases": "아직 릴리스가 없습니다",
+        "partial": "GitHub에는 {total}개 중 처음 250개의 커밋만 표시됩니다. 전체는 GitHub에서 확인하세요.",
+        "onGithub": "GitHub에서 보기",
+        "close": "닫기",
+        "track": {
+          "release": "릴리스",
+          "beta": "베타"
+        },
+        "changesIn": "이 버전의 변경 사항",
+        "noVersion": "아직 버전이 없습니다",
+        "developTitle": "develop 버전을 사용 중입니다",
+        "developHint": "dev 브랜치를 따라갑니다. 업데이트하면 최신 변경 사항이 설치됩니다."
+      },
+      "busyTitle": "{running} 실행 중",
+      "busyText": "끝나는 즉시 {action}을(를) 시작할 수 있습니다. 이 버튼은 자동으로 켜집니다.",
       "details": {
         "allRunning": "모든 서비스 실행 중",
         "hide": "세부 정보 숨기기",
@@ -904,6 +959,16 @@
         "pathChanges": "이 백업은 다른 패널의 것입니다. 복원 후 관리자 링크가 변경됩니다. 완료되면 새 링크가 표시됩니다.",
         "replaceOwner": "백업 소유자의 GUID 유지",
         "replaceOwnerHint": "이 패널의 소유자가 백업 소유자의 GUID를 사용하므로 이전 관리자 링크가 계속 작동합니다. 사용자를 복원하지 않아도 작동합니다. 현재 관리자 링크는 변경됩니다.",
+        "keepPanelId": "백업의 패널 ID 유지",
+        "keepPanelIdHint": "노드와 함께 패널을 옮길 때 사용합니다. 백업의 노드가 이 패널과 계속 작동합니다. 기본값은 꺼짐입니다.",
+        "keepPanelIdTitle": "백업의 패널 ID를 유지할까요?",
+        "keepPanelIdIntro": "패널마다 ID가 있습니다. 노드는 이 ID로 자신의 패널을 알아보고, 같은 ID의 패널이 보낸 명령만 받습니다.",
+        "keepPanelIdOff": "끔(대부분 권장): 이 패널이 자신의 ID를 유지합니다. 백업의 노드는 이 패널을 받아들이지 않으므로, 복원 후 노드 페이지에서 노드를 각각 다시 추가하고 이전 노드는 삭제하세요. 노드도 새 서버로 옮겼다면 어차피 새 노드이니 꺼 두세요.",
+        "keepPanelIdOn": "켬: 이 패널이 백업 패널의 ID를 가져옵니다. 이전 노드가 아직 실행 중이고 이 패널의 도메인이 이제 이 서버를 가리킨다면, 다시 추가하지 않아도 계속 작동합니다.",
+        "keepPanelIdWarn": "이전 패널을 완전히 끈 경우에만 켜세요. ID가 같은 패널 두 개가 같은 노드를 함께 제어하면 노드가 사용자와 사용량을 뒤섞게 됩니다.",
+        "keepPanelIdConfirm": "켜기",
+        "keepPanelIdCancel": "끈 채로 두기",
+        "otherServerNodes": "이 백업은 다른 서버의 것입니다. 노드는 대기 상태로 복원되며, 연결될 때까지 이 패널은 기다리지 않습니다. 노드도 새 서버로 옮겼다면 복원 후 노드 페이지에서 추가하고 이전 노드는 삭제하세요.",
         "run": "복원",
         "running": "백업 복원 중",
         "sub": "이 패널 또는 다른 패널의 백업을 불러옵니다.",
@@ -936,7 +1001,34 @@
       "name": "이름",
       "new": "새 기본 구성",
       "side": "측면",
-      "version": "버전"
+      "version": "버전",
+      "discardMessage": "이 기본 구성의 변경 사항이 아직 저장되지 않았습니다.",
+      "editTitle": "기본 구성 편집",
+      "more": "더 보기",
+      "saveFailed": "기본 구성을 저장하지 못했습니다",
+      "importOtherKind": "이 파일은 {side} / {core} 기본 구성용입니다. 새 기본 구성에서 가져오세요.",
+      "deleteFailed": "{name}을(를) 삭제하지 못했습니다",
+      "allCores": "모든 코어",
+      "builtinAlwaysOn": "기본 제공 기본 구성은 항상 켜져 있습니다",
+      "all": "전체",
+      "clearSearch": "검색 지우기",
+      "duplicateFailed": "기본 구성을 복제하지 못했습니다",
+      "enableLabel": "{name} 사용",
+      "off": "끔",
+      "on": "켬",
+      "refresh": "새로 고침",
+      "searchPlaceholder": "이름, 설명, 코어 또는 버전 검색",
+      "status": "상태",
+      "subtitle": "각 코어가 시작하는 전체 구성입니다. 프록시와 템플릿이 내용을 채웁니다. 눌러서 편집하세요.",
+      "toggleFailed": "{name}을(를) 전환하지 못했습니다",
+      "sides": {
+        "client": "클라이언트",
+        "server": "서버"
+      },
+      "sideHints": {
+        "client": "사용자가 앱에서 받는 구성의 틀",
+        "server": "서버가 직접 실행하는 것"
+      }
     },
     "broadcast": {
       "audience": {
@@ -1917,7 +2009,8 @@
         "validUntil": "{date}까지 유효",
         "vpnHint": "웹사이트와 IP 데이터베이스는 보통 데이터센터 주소를 VPN 또는 프록시 서버로 취급합니다.",
         "website": "웹사이트",
-        "yes": "예"
+        "yes": "예",
+        "completeInfo": "전체 IP 정보"
       },
       "kpi": {
         "busiestDay": "가장 붐빈 날",
@@ -2230,10 +2323,12 @@
         "group": {
           "ip": "IP 기반",
           "l7": "L7 게이트웨이",
-          "sni": "SNI 게이트웨이"
+          "sni": "SNI 게이트웨이",
+          "dns": "DNS 터널"
         },
         "noneFit": "이 유형의 도메인에 맞는 사용자 지정 프록시가 없어 기본 제공 프록시를 사용합니다.",
         "noneTicked": "선택한 것이 없습니다. 자동과 같이 작동합니다.",
+        "dnsNone": "이 도메인에 응답할 DNS 터널을 고르세요. 고르기 전에는 아무것도 실행되지 않습니다.",
         "off": "끔",
         "pick": "선택",
         "pickHint": "선택한 프록시만 사용",
@@ -2910,6 +3005,7 @@
         "node_parent_rejected": "아래 기술 정보를 복사하세요. 이 패널이 거부한 이유가 나와 있습니다. 여기서 문제를 해결한 뒤 다시 시도하세요.",
         "node_parent_timeout": "1분 기다렸다가 다시 시도하세요.",
         "node_timeout": "노드가 바쁘거나 재시작 중일 수 있습니다. 1분 기다렸다가 다시 시도하세요.",
+        "registered_elsewhere": "이 패널의 도메인이 아직 다른 서버(예: 새 서버로 옮기기 전의 이전 서버)를 가리키고 있을 수 있습니다. 도메인을 이 서버로 연결하거나, 이 서버를 가리키는 도메인으로 패널을 연 다음 다시 시도하세요.",
         "rejected": "노드가 이미 다른 패널에 속해 있거나 그 패널이 오래되었을 수 있습니다. 노드의 패널을 업데이트하세요. 다른 패널에 속해 있다면 먼저 그곳에서 제거하세요. 그런 다음 다시 시도하세요.",
         "self": "다른 서버(노드)의 관리자 링크를 입력하세요.",
         "timeout": "노드가 바쁘거나 재시작 중일 수 있습니다. 1분 기다렸다가 다시 시도하세요.",
@@ -2938,6 +3034,7 @@
         "node_parent_rejected": "노드가 이 패널에 도달했지만, 이 패널이 거부했습니다.",
         "node_parent_timeout": "이 패널이 노드에 제시간에 응답하지 않았습니다(노드의 데이터를 저장하느라 바빴을 가능성이 큽니다).",
         "node_timeout": "노드가 응답하는 데 너무 오래 걸렸습니다.",
+        "registered_elsewhere": "노드는 응답했지만 이 패널에 참여하지 않았습니다. 이 패널의 주소에서 다른 패널에 연결되었을 가능성이 큽니다.",
         "rejected": "노드가 이 패널에 가입하기를 거부했습니다.",
         "self": "노드가 아니라 이 패널 자신의 링크입니다.",
         "timeout": "노드가 응답하는 데 너무 오래 걸렸습니다.",
@@ -3050,6 +3147,12 @@
           "max_users": "현재 사용자 할당량은 {total}명입니다.",
           "max_active_users": "현재 활성 사용자 할당량은 {total}명입니다."
         }
+      },
+      "update": {
+        "title": "새 패널 버전 {version}",
+        "current": "현재 {version}을(를) 사용 중입니다.",
+        "heading": "새 패널 버전",
+        "cta": "업데이트로 이동"
       }
     },
     "operatorIps": {
@@ -3513,9 +3616,46 @@
       "uploadTcpUdp": "업로드 TCP 또는 UDP",
       "version": "버전",
       "wireguardTemplate": "WireGuard .conf 템플릿",
+      "subtitle": "서버가 제공하는 인바운드와 사용자가 받는 링크입니다. 눌러서 편집하세요. 기본 제공 항목은 복제해 사용자 지정할 수 있습니다.",
+      "more": "더 보기",
+      "discardMessage": "이 프록시의 변경 사항이 아직 저장되지 않았습니다.",
+      "editTitle": "프록시 편집",
+      "refresh": "새로 고침",
+      "searchPlaceholder": "이름, 프로토콜, 전송, 모드 또는 태그 검색",
+      "clearSearch": "검색 지우기",
+      "stateAll": "전체",
+      "stateOn": "켬",
+      "stateOff": "끔",
+      "tlsFilter": "TLS",
+      "actionsMenu": "추가 작업",
+      "enableLabel": "{name} 켜기 또는 끄기",
+      "deleteFailed": "{name}을(를) 삭제하지 못했습니다",
+      "duplicateFailed": "{name}을(를) 복제하지 못했습니다",
+      "modeHints": {
+        "domains_l7_gateway": "패널의 웹 게이트웨이 뒤: 포트 하나로 경로나 호스트에 따라 연결됩니다",
+        "domains_sni_gateway": "TLS 서버 이름에 따라 연결됩니다",
+        "domains_dns_gateway": "DNS 쿼리로 전달됩니다",
+        "ip": "서버 IP와 전용 포트로 바로 연결됩니다",
+        "no_inbound": "클라이언트 전용: 이 서버에 인바운드 없음",
+        "domains_auto_public_ports": "도메인마다 각자의 공개 포트 사용",
+        "domains_single_public_port": "모든 도메인이 공개 포트 하나 사용",
+        "other": ""
+      },
+      "otherMode": "기타",
+      "overrideOn": "직접 입력한 값을 사용합니다(눌러서 카탈로그 값으로 되돌리기)",
+      "overrideOff": "카탈로그 값을 사용합니다(눌러서 직접 입력하기)",
+      "sectionIdentity": "식별 정보",
+      "sectionConnection": "연결",
+      "sectionRouting": "라우팅 및 포트",
+      "sectionServer": "서버",
+      "sectionClients": "클라이언트 구성",
+      "builtinBadge": "기본 제공",
+      "customBadge": "사용자 지정",
+      "routingFooter": "클라이언트가 이 프록시에 접속하는 방식: 패널의 게이트웨이를 거치거나 포트로 바로 접속합니다.",
       "sublinkUri": {
         "fragment": "uri.fragment",
         "host": "uri.host",
+        "password": "uri.password",
         "path": "uri.path",
         "port": "uri.port",
         "protocol": "uri.protocol",
@@ -3619,7 +3759,9 @@
       "title": "QR 코드",
       "tooLong": "이 텍스트는 QR 코드 하나에 담기에 너무 깁니다.",
       "tooLongHiddify": "이 텍스트는 Hiddify 스타일에는 너무 길지만 기본 스타일에는 들어갑니다.",
-      "usePlain": "기본 스타일 사용"
+      "usePlain": "기본 스타일 사용",
+      "startCamera": "카메라 시작",
+      "stopCamera": "카메라 중지"
     },
     "quickSetup": {
       "back": "뒤로",
@@ -4219,7 +4361,23 @@
       "slug": "슬러그",
       "slugDuplicate": "이 템플릿 슬러그는 이미 사용 중입니다. 다른 슬러그를 선택하세요.",
       "slugHint": "core/category 뒤의 부분만 편집할 수 있습니다",
-      "sysTooltip": "기본 제공(시스템) 항목"
+      "sysTooltip": "기본 제공(시스템) 항목",
+      "details": "상세 정보",
+      "discardMessage": "이 템플릿의 변경 사항이 아직 저장되지 않았습니다.",
+      "editTitle": "템플릿 편집",
+      "saveFailed": "템플릿을 저장하지 못했습니다",
+      "allCategories": "전체",
+      "allCores": "모든 코어",
+      "clearSearch": "검색 지우기",
+      "duplicateFailed": "템플릿을 복제하지 못했습니다",
+      "refresh": "새로 고침",
+      "searchPlaceholder": "설명, slug 또는 코어 검색",
+      "subtitle": "모든 코어의 구성 템플릿입니다. 눌러서 편집하세요. 기본 제공 항목은 복제해 사용자 지정할 수 있습니다.",
+      "categories": {
+        "base_config": "기본 구성",
+        "client_outbound": "클라이언트 아웃바운드",
+        "server_inbound": "서버 인바운드"
+      }
     },
     "templateVariables": {
       "access": "접근",
@@ -4230,7 +4388,31 @@
       "listTitle": "템플릿 변수",
       "loadValues": "현재 값 불러오기",
       "name": "이름",
-      "skipHint": "SKIP을 출력하거나 skip()을 호출하면 조건이 충족되지 않을 때 이 프록시의 렌더링을 건너뜁니다"
+      "skipHint": "SKIP을 출력하거나 skip()을 호출하면 조건이 충족되지 않을 때 이 프록시의 렌더링을 건너뜁니다",
+      "valuesFailed": "현재 값을 불러오지 못했습니다.",
+      "loadFailed": "변수를 불러오지 못했습니다.",
+      "all": "전체",
+      "clear": "검색 지우기",
+      "copyFailed": "복사하지 못했습니다. 대신 텍스트를 선택하세요",
+      "copySnippet": "{snippet} 복사",
+      "refresh": "새로 고침",
+      "searchPlaceholder": "이름, 값 또는 설명 검색",
+      "subtitle": "템플릿이 읽을 수 있는 모든 항목입니다. 변수를 복사해 붙여넣을 준비를 하세요.",
+      "groups": {
+        "context": "템플릿 컨텍스트",
+        "custom_proxy": "사용자 지정 프록시",
+        "domain": "도메인",
+        "hconfig": "패널 설정",
+        "loop": "반복문과 인바운드",
+        "platform": "클라이언트 플랫폼",
+        "proxy": "프록시",
+        "user": "사용자",
+        "users": "사용자 목록"
+      },
+      "sample": {
+        "domain": "첫 번째 도메인의 값",
+        "user": "첫 번째 활성 사용자의 값"
+      }
     },
     "theme": {
       "caddy": "Smart Caddy 테마",
@@ -4855,6 +5037,12 @@
         },
         "missing": "지금은 일반 이모지:"
       }
+    },
+    "editorSheet": {
+      "unsaved": "저장되지 않음",
+      "discardTitle": "변경 사항을 되돌릴까요?",
+      "discard": "되돌리기",
+      "keepEditing": "계속 편집"
     }
   },
   "adminuser": {
@@ -5540,6 +5728,9 @@
     "up_starting": "업데이트를 시작하는 중…",
     "bl_no_key": "이 휴대폰에는 잠금 키가 없습니다. 패널에서 관리자 링크를 다시 열어 잠금을 새로 설정하세요.",
     "bu_expired": "이 확인은 더 이상 유효하지 않습니다(이미 눌렀거나 오래됨). 작업을 다시 선택하세요.",
+    "am_owner": "소유자",
+    "am_admin": "관리자",
+    "am_at_your_limit": "내 한도는 {n}입니다. 내 아래 관리자는 그보다 더 받을 수 없습니다.",
     "bl_no_page": "이 작업은 잠겨 있으며 지문 페이지를 열 수 없습니다. 패널에 유효한 인증서가 있는 도메인이 필요합니다."
   },
   "cdn": "🔀 CDN (Cloudflare 프록시 등)",

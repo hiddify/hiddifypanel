@@ -1920,7 +1920,8 @@
                 "validUntil": "valid until {date}",
                 "vpnHint": "Websites and IP databases usually treat datacenter addresses as VPN or proxy servers.",
                 "website": "Website",
-                "yes": "Yes"
+                "yes": "Yes",
+                "completeInfo": "Complete IP Info"
             },
             "kpi": {
                 "busiestDay": "Busiest Day",
@@ -3758,7 +3759,9 @@
             "title": "QR Code",
             "tooLong": "This text is too long for one QR code.",
             "tooLongHiddify": "This text is too long for the Hiddify style, but fits in the plain style.",
-            "usePlain": "Use Plain"
+            "usePlain": "Use Plain",
+            "startCamera": "Start Camera",
+            "stopCamera": "Stop Camera"
         },
         "quickSetup": {
             "back": "Back",

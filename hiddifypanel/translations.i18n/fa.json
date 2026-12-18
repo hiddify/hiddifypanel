@@ -1891,7 +1891,7 @@
                 "registry": "رجیستری",
                 "relayName": "رله «{name}»",
                 "retry": "تلاش دوباره",
-                "route": "Route",
+                "route": "مسیر",
                 "sources": "این محصول از داده‌های GeoLite ساخت MaxMind استفاده می‌کند (https://www.maxmind.com). منابع دیگر: رجیستری‌های منطقه‌ای اینترنت (RDAP)، Tor Project، Spamhaus DROP (The Spamhaus Project)، abuse.ch، فهرست هانی‌پات NetAPI (https://netapi.com، CC BY 4.0) و bad-asn-list (MIT).",
                 "src": {
                     "abusech": "abuse.ch Feodo Tracker · SSL Blacklist",
@@ -1920,7 +1920,8 @@
                 "validUntil": "معتبر تا {date}",
                 "vpnHint": "سایت‌ها و دیتابیس‌های IP معمولاً آدرس‌های دیتاسنتر را سرور VPN یا پروکسی می‌دانند.",
                 "website": "وب‌سایت",
-                "yes": "بله"
+                "yes": "بله",
+                "completeInfo": "اطلاعات کامل IP"
             },
             "kpi": {
                 "busiestDay": "پرمصرف‌ترین روز",
@@ -3760,7 +3761,9 @@
             "title": "کد QR",
             "tooLong": "این متن برای یک کد QR بیش از حد طولانی است.",
             "tooLongHiddify": "این متن برای سبک هیدیفای طولانی است، اما در سبک ساده جا می‌شود.",
-            "usePlain": "استفاده از ساده"
+            "usePlain": "استفاده از ساده",
+            "startCamera": "شروع دوربین",
+            "stopCamera": "توقف دوربین"
         },
         "quickSetup": {
             "back": "قبلی",

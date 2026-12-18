@@ -959,6 +959,16 @@
                 "pathChanges": "Cette sauvegarde provient d'un autre panneau : après la restauration, le lien d'administration change. Les nouveaux liens s'affichent à la fin.",
                 "replaceOwner": "Conserver le GUID du propriétaire de la sauvegarde",
                 "replaceOwnerHint": "Le propriétaire de ce panneau reprend le GUID du propriétaire de la sauvegarde, afin que les anciens liens d'administration continuent de fonctionner. Fonctionne sans restaurer les utilisateurs. Votre lien d'administration actuel change.",
+                "keepPanelId": "Conserver l'ID du panneau de la sauvegarde",
+                "keepPanelIdHint": "Pour déplacer un panneau avec ses nœuds : les nœuds de la sauvegarde continuent de fonctionner avec ce panneau. Désactivé par défaut.",
+                "keepPanelIdTitle": "Conserver l'ID du panneau de la sauvegarde ?",
+                "keepPanelIdIntro": "Chaque panneau a un ID. Ses nœuds le reconnaissent grâce à lui et n'acceptent des ordres que d'un panneau portant cet ID.",
+                "keepPanelIdOff": "Désactivé (recommandé dans la plupart des cas) : ce panneau garde son propre ID. Les nœuds de la sauvegarde ne l'acceptent pas : après la restauration, ajoutez chaque nœud à nouveau depuis la page Nœuds et supprimez les anciens. Si vos nœuds ont aussi changé de serveur, ce sont de toute façon de nouveaux nœuds : laissez cette option désactivée.",
+                "keepPanelIdOn": "Activé : ce panneau prend l'ID du panneau de la sauvegarde. Les anciens nœuds, s'ils fonctionnent encore et si le domaine de ce panneau pointe maintenant vers ce serveur, continuent de fonctionner avec lui sans qu'il soit nécessaire de les rajouter.",
+                "keepPanelIdWarn": "Ne l'activez que si l'ancien panneau est éteint définitivement. Deux panneaux ayant le même ID contrôlent les mêmes nœuds, et les nœuds mélangent leurs utilisateurs et leur consommation.",
+                "keepPanelIdConfirm": "Activer",
+                "keepPanelIdCancel": "Laisser désactivé",
+                "otherServerNodes": "Cette sauvegarde provient d'un autre serveur. Ses nœuds reviennent en attente : ce panneau ne les attend pas tant qu'ils ne se sont pas connectés. Si vos nœuds ont aussi changé de serveur, ajoutez-les depuis la page Nœuds après la restauration et supprimez les anciens.",
                 "run": "Restaurer",
                 "running": "Restauration de la sauvegarde",
                 "sub": "Récupérez une sauvegarde de ce panneau ou d'un autre.",
@@ -991,7 +1001,34 @@
             "name": "Nom",
             "new": "Nouvelle configuration de base",
             "side": "Côté",
-            "version": "Version"
+            "version": "Version",
+            "discardMessage": "Vos modifications de cette configuration de base ne sont pas encore enregistrées.",
+            "editTitle": "Modifier la configuration de base",
+            "more": "Plus",
+            "saveFailed": "Impossible d'enregistrer la configuration de base",
+            "importOtherKind": "Ce fichier est destiné à une configuration de base {side} / {core}. Importez-le depuis Nouvelle configuration de base.",
+            "deleteFailed": "Impossible de supprimer {name}",
+            "allCores": "Tous les cœurs",
+            "builtinAlwaysOn": "Les configurations de base intégrées sont toujours activées",
+            "all": "Toutes",
+            "clearSearch": "Effacer la recherche",
+            "duplicateFailed": "Impossible de dupliquer la configuration de base",
+            "enableLabel": "Utiliser {name}",
+            "off": "Désactivée",
+            "on": "Activée",
+            "refresh": "Recharger",
+            "searchPlaceholder": "Rechercher par nom, description, cœur ou version",
+            "status": "État",
+            "subtitle": "La configuration complète dont part chaque cœur ; les proxys et les modèles la complètent. Touchez-en une pour la modifier.",
+            "toggleFailed": "Impossible de changer l'état de {name}",
+            "sides": {
+                "client": "Client",
+                "server": "Serveur"
+            },
+            "sideHints": {
+                "client": "Le squelette des configurations que les utilisateurs reçoivent dans leurs applications",
+                "server": "Ce que le serveur exécute lui-même"
+            }
         },
         "broadcast": {
             "audience": {
@@ -1787,7 +1824,7 @@
                     "timezone": "Fuseau horaire",
                     "model": "Modèle",
                     "vendor": "Fabricant",
-                    "microarch": "Micro-architecture",
+                    "microarch": "Microarchitecture",
                     "generation": "Génération",
                     "familyModel": "Famille · Modèle · Stepping",
                     "architecture": "Architecture",
@@ -1972,7 +2009,8 @@
                 "validUntil": "valide jusqu'au {date}",
                 "vpnHint": "Les sites web et les bases de données d'IP traitent généralement les adresses de centres de données comme des serveurs VPN ou proxy.",
                 "website": "Site web",
-                "yes": "Oui"
+                "yes": "Oui",
+                "completeInfo": "Infos IP complètes"
             },
             "kpi": {
                 "busiestDay": "Jour le plus chargé",
@@ -2285,10 +2323,12 @@
                 "group": {
                     "ip": "Basé sur IP",
                     "l7": "Passerelle L7",
-                    "sni": "Passerelle SNI"
+                    "sni": "Passerelle SNI",
+                    "dns": "Tunnel DNS"
                 },
                 "noneFit": "Aucun proxy personnalisé ne convient à ce type de domaine ; les proxys intégrés sont utilisés.",
                 "noneTicked": "Rien de choisi : fonctionne comme Automatique.",
+                "dnsNone": "Choisissez le tunnel DNS qui répond pour ce domaine : tant que vous n'en choisissez pas, aucun ne fonctionne sur ce domaine.",
                 "off": "désactivé",
                 "pick": "Choisir",
                 "pickHint": "Uniquement les proxys que vous choisissez",
@@ -2965,6 +3005,7 @@
                 "node_parent_rejected": "Copiez les détails techniques ci-dessous : ils indiquent pourquoi ce panneau a refusé. Corrigez cela ici et réessayez.",
                 "node_parent_timeout": "Attendez une minute et réessayez.",
                 "node_timeout": "Le nœud est peut-être occupé ou en cours de redémarrage. Attendez une minute et réessayez.",
+                "registered_elsewhere": "Le domaine de ce panneau pointe peut-être encore vers un autre serveur (par exemple l'ancien, après un déplacement vers de nouveaux serveurs). Faites pointer le domaine vers ce serveur, ou ouvrez ce panneau via un domaine qui pointe ici, puis réessayez.",
                 "rejected": "Le nœud appartient peut-être déjà à un autre panneau, ou son panneau est ancien. Mettez à jour le panneau du nœud ; s'il appartient à un autre panneau, supprimez-le d'abord de celui-ci. Puis réessayez.",
                 "self": "Saisissez le lien d'administration de l'autre serveur (le nœud).",
                 "timeout": "Le nœud est peut-être occupé ou en cours de redémarrage. Attendez une minute et réessayez.",
@@ -2993,6 +3034,7 @@
                 "node_parent_rejected": "Le nœud a joint ce panneau, mais ce panneau l'a refusé.",
                 "node_parent_timeout": "Ce panneau n'a pas répondu au nœud à temps (il était probablement occupé à enregistrer les données du nœud).",
                 "node_timeout": "Le nœud a mis trop de temps à répondre.",
+                "registered_elsewhere": "Le nœud a répondu, mais il n'a pas rejoint ce panneau : il a probablement joint un autre panneau à l'adresse de ce panneau.",
                 "rejected": "Le nœud a refusé de rejoindre ce panneau.",
                 "self": "C'est le lien de ce même panneau, pas celui du nœud.",
                 "timeout": "Le nœud a mis trop de temps à répondre.",
@@ -3574,9 +3616,46 @@
             "uploadTcpUdp": "TCP ou UDP pour l'envoi",
             "version": "Version",
             "wireguardTemplate": "Modèle .conf WireGuard",
+            "subtitle": "Les entrants proposés par le serveur et les liens reçus par les utilisateurs. Touchez-en un pour le modifier ; les proxys intégrés peuvent être dupliqués et personnalisés.",
+            "more": "Plus",
+            "discardMessage": "Vos modifications de ce proxy ne sont pas encore enregistrées.",
+            "editTitle": "Modifier le proxy",
+            "refresh": "Actualiser",
+            "searchPlaceholder": "Rechercher par nom, protocole, transport, mode ou étiquette",
+            "clearSearch": "Effacer la recherche",
+            "stateAll": "Tous",
+            "stateOn": "Activés",
+            "stateOff": "Désactivés",
+            "tlsFilter": "TLS",
+            "actionsMenu": "Plus d'actions",
+            "enableLabel": "Activer ou désactiver {name}",
+            "deleteFailed": "Impossible de supprimer {name}",
+            "duplicateFailed": "Impossible de dupliquer {name}",
+            "modeHints": {
+                "domains_l7_gateway": "Derrière la passerelle web du panneau : un seul port, routage par chemin ou par hôte",
+                "domains_sni_gateway": "Routage selon le nom de serveur TLS",
+                "domains_dns_gateway": "Transporté par des requêtes DNS",
+                "ip": "Directement vers l'IP du serveur et son propre port",
+                "no_inbound": "Client uniquement : aucun entrant sur ce serveur",
+                "domains_auto_public_ports": "Chaque domaine sur son propre port public",
+                "domains_single_public_port": "Tous les domaines sur un seul port public",
+                "other": ""
+            },
+            "otherMode": "Autre",
+            "overrideOn": "Votre propre valeur est utilisée (touchez pour revenir à celle du catalogue)",
+            "overrideOff": "La valeur du catalogue est utilisée (touchez pour utiliser la vôtre)",
+            "sectionIdentity": "Identité",
+            "sectionConnection": "Connexion",
+            "sectionRouting": "Routage et ports",
+            "sectionServer": "Serveur",
+            "sectionClients": "Configurations clientes",
+            "builtinBadge": "Intégré",
+            "customBadge": "Personnalisé",
+            "routingFooter": "Comment les clients atteignent ce proxy : par la passerelle du panneau, ou directement par ses ports.",
             "sublinkUri": {
                 "fragment": "uri.fragment",
                 "host": "uri.host",
+                "password": "uri.password",
                 "path": "uri.path",
                 "port": "uri.port",
                 "protocol": "uri.protocol",
@@ -3680,7 +3759,9 @@
             "title": "Code QR",
             "tooLong": "Ce texte est trop long pour un seul code QR.",
             "tooLongHiddify": "Ce texte est trop long pour le style Hiddify, mais tient dans le style simple.",
-            "usePlain": "Utiliser le style simple"
+            "usePlain": "Utiliser le style simple",
+            "startCamera": "Démarrer la caméra",
+            "stopCamera": "Arrêter la caméra"
         },
         "quickSetup": {
             "back": "Retour",
@@ -4280,11 +4361,51 @@
             "slug": "Slug",
             "slugDuplicate": "Ce slug de modèle est déjà utilisé. Choisissez un autre slug.",
             "slugHint": "Seule la partie après cœur/catégorie peut être modifiée",
-            "sysTooltip": "Élément intégré (système)"
+            "sysTooltip": "Élément intégré (système)",
+            "details": "Détails",
+            "discardMessage": "Vos modifications de ce modèle ne sont pas encore enregistrées.",
+            "editTitle": "Modifier le modèle",
+            "saveFailed": "Impossible d'enregistrer le modèle",
+            "allCategories": "Toutes",
+            "allCores": "Tous les cœurs",
+            "clearSearch": "Effacer la recherche",
+            "duplicateFailed": "Impossible de dupliquer le modèle",
+            "refresh": "Recharger",
+            "searchPlaceholder": "Rechercher par description, slug ou cœur",
+            "subtitle": "Les modèles de configuration de chaque cœur. Touchez-en un pour le modifier ; les modèles intégrés peuvent être dupliqués et personnalisés.",
+            "categories": {
+                "base_config": "Configuration de base",
+                "client_outbound": "Sortant client",
+                "server_inbound": "Entrant serveur"
+            }
         },
         "templateVariables": {
             "group": "Groupe",
-            "listTitle": "Variables de modèle"
+            "listTitle": "Variables de modèle",
+            "valuesFailed": "Impossible de charger les valeurs actuelles.",
+            "loadFailed": "Impossible de charger les variables.",
+            "all": "Toutes",
+            "clear": "Effacer la recherche",
+            "copyFailed": "Copie impossible, sélectionnez plutôt le texte",
+            "copySnippet": "Copier {snippet}",
+            "refresh": "Recharger",
+            "searchPlaceholder": "Rechercher par nom, valeur ou description",
+            "subtitle": "Tout ce qu'un modèle peut lire. Copiez une variable pour l'avoir prête à coller.",
+            "groups": {
+                "context": "Contexte du modèle",
+                "custom_proxy": "Proxy personnalisé",
+                "domain": "Domaine",
+                "hconfig": "Paramètres du panneau",
+                "loop": "Boucles et entrants",
+                "platform": "Plateforme cliente",
+                "proxy": "Proxy",
+                "user": "Utilisateur",
+                "users": "Liste des utilisateurs"
+            },
+            "sample": {
+                "domain": "Valeurs du premier domaine",
+                "user": "Valeurs du premier utilisateur actif"
+            }
         },
         "theme": {
             "caddy": "Thème Smart Caddy",
@@ -4310,7 +4431,7 @@
             "glassMore": "Plus de verre",
             "hiddify": "Hiddify",
             "light": "Mode clair",
-            "liquid": "Liquid Glass",
+            "liquid": "Verre liquide",
             "liquidHint": "Un aspect proche d'iOS : commandes arrondies, verre sur des couleurs qui coulent lentement. Fonctionne en clair et en sombre, dans la couleur choisie ci-dessus.",
             "menu": "Apparence et langue",
             "mode": "Clair ou sombre",
@@ -4909,6 +5030,12 @@
                 },
                 "missing": "Classiques pour l’instant :"
             }
+        },
+        "editorSheet": {
+            "unsaved": "Non enregistré",
+            "discardTitle": "Abandonner les modifications ?",
+            "discard": "Abandonner",
+            "keepEditing": "Continuer la modification"
         }
     },
     "adminuser": {
@@ -5452,7 +5579,7 @@
         "bu_working": "En cours…",
         "bu_done": "{what} : terminé pour {n} utilisateurs.",
         "bu_skipped": "{n} ignorés (une de vos limites ou le dernier utilisateur du panneau).",
-        "am_title": "Admins",
+        "am_title": "Administrateurs",
         "am_count": "{n} admins et agents sous votre compte",
         "am_none": "Personne sous votre compte pour l’instant.",
         "am_new_agent": "➕ Nouvel agent",
@@ -5468,7 +5595,7 @@
         "am_has_telegram": "Lié à Telegram",
         "am_copy_link": "📋 Lien du panneau",
         "am_limit_up": "Limite augmentée de {n}",
-        "op_apply_title": "Apply",
+        "op_apply_title": "Appliquer",
         "op_apply_hint": "Applique les réglages du panneau aux services du serveur (la page Apply).",
         "op_running": "En cours : {what}",
         "op_last_apply": "Dernier Apply",
@@ -5505,7 +5632,7 @@
         "bl_hint": "Les actions verrouillées demandent votre empreinte ou votre visage (dans Telegram) avant de s’exécuter. Il faut un téléphone avec biométrie.",
         "bl_del": "Supprimer un utilisateur",
         "bl_bulk": "Actions groupées",
-        "bl_apply": "Apply",
+        "bl_apply": "Appliquer",
         "bl_backup": "Sauvegarde",
         "bl_admin": "Modifier un admin",
         "bl_ask": "« {what} » est verrouillé : confirmez avec votre empreinte ou votre visage.",
@@ -5596,7 +5723,7 @@
         "bu_expired": "Cette confirmation n'est plus valide (déjà utilisée ou trop ancienne). Choisissez à nouveau l'action.",
         "bl_no_page": "Cette action est verrouillée et la page d'empreinte digitale ne peut pas s'ouvrir : le panneau a besoin d'un domaine avec un certificat valide.",
         "am_owner": "Propriétaire",
-        "am_admin": "Admin",
+        "am_admin": "Administrateur",
         "am_at_your_limit": "Votre propre limite est de {n} : un admin sous votre responsabilité ne peut pas en recevoir plus."
     },
     "cdn": "🔀 CDN (Cloudflare Proxy, ...)",

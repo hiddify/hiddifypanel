@@ -960,6 +960,16 @@
                 "pathChanges": "此备份来自另一个面板：恢复后管理员链接会改变。完成后将显示新链接。",
                 "replaceOwner": "保留备份所有者的 GUID",
                 "replaceOwnerHint": "此面板的所有者将采用备份所有者的 GUID，因此旧的管理员链接仍然有效。无需恢复用户即可使用。您当前的管理员链接会改变。",
+                "keepPanelId": "保留备份中的面板 ID",
+                "keepPanelIdHint": "用于连同节点一起迁移面板：备份中的节点将继续与此面板配合工作。默认关闭。",
+                "keepPanelIdTitle": "保留备份中的面板 ID？",
+                "keepPanelIdIntro": "每个面板都有一个 ID。节点通过它来识别自己的面板，并且只接受带有该 ID 的面板下达的指令。",
+                "keepPanelIdOff": "关闭（大多数情况下推荐）：此面板保留自己的 ID。备份中的节点不会接受它，因此恢复后请在“节点”页面重新添加每个节点，并删除旧节点。如果您的节点也已迁移到新服务器，那它们本来就是新节点：请保持关闭。",
+                "keepPanelIdOn": "开启：此面板采用备份中面板的 ID。如果旧节点仍在运行，且此面板的域名现在已指向本服务器，它们无需重新添加即可继续与此面板配合工作。",
+                "keepPanelIdWarn": "仅当旧面板已永久停用时才开启。两个面板使用同一个 ID 会同时控制相同的节点，节点会混淆它们的用户和流量。",
+                "keepPanelIdConfirm": "开启",
+                "keepPanelIdCancel": "保持关闭",
+                "otherServerNodes": "此备份来自另一台服务器。其中的节点会以“等待中”的状态恢复：在它们连接之前，此面板不会等待它们。如果您的节点也已迁移到新服务器，请在恢复后从“节点”页面添加它们，并删除旧节点。",
                 "run": "恢复",
                 "running": "正在恢复备份",
                 "sub": "恢复来自此面板或另一个面板的备份。",
@@ -992,7 +1002,34 @@
             "name": "名称",
             "new": "新建基础配置",
             "side": "端",
-            "version": "版本"
+            "version": "版本",
+            "discardMessage": "您对此基础配置的更改尚未保存。",
+            "editTitle": "编辑基础配置",
+            "more": "更多",
+            "saveFailed": "无法保存该基础配置",
+            "importOtherKind": "此文件属于 {side} / {core} 基础配置。请从“新建基础配置”导入。",
+            "deleteFailed": "无法删除 {name}",
+            "allCores": "所有核心",
+            "builtinAlwaysOn": "内置基础配置始终开启",
+            "all": "全部",
+            "clearSearch": "清除搜索",
+            "duplicateFailed": "无法复制该基础配置",
+            "enableLabel": "使用 {name}",
+            "off": "关",
+            "on": "开",
+            "refresh": "重新加载",
+            "searchPlaceholder": "搜索名称、描述、核心或版本",
+            "status": "状态",
+            "subtitle": "每个核心启动时使用的完整配置；代理和模板会填充其中的内容。点按一项即可编辑。",
+            "toggleFailed": "无法切换 {name}",
+            "sides": {
+                "client": "客户端",
+                "server": "服务器"
+            },
+            "sideHints": {
+                "client": "用户在其应用中获得的配置的外壳",
+                "server": "服务器自身运行的内容"
+            }
         },
         "common": {
             "actions": "操作",
@@ -1516,7 +1553,8 @@
                 "validUntil": "有效期至 {date}",
                 "vpnHint": "网站和 IP 数据库通常会把数据中心地址当作 VPN 或代理服务器。",
                 "website": "网站",
-                "yes": "是"
+                "yes": "是",
+                "completeInfo": "完整 IP 信息"
             },
             "kpi": {
                 "busiestDay": "最繁忙的一天",
@@ -1829,10 +1867,12 @@
                 "group": {
                     "ip": "基于 IP",
                     "l7": "L7 网关",
-                    "sni": "SNI 网关"
+                    "sni": "SNI 网关",
+                    "dns": "DNS 隧道"
                 },
                 "noneFit": "没有适合此类域名的自定义代理；将使用内置代理。",
                 "noneTicked": "未选择任何项：效果与自动相同。",
+                "dnsNone": "选择为此域名应答的 DNS 隧道：选择之前，此域名上不会运行任何隧道。",
                 "off": "关闭",
                 "pick": "选择",
                 "pickHint": "仅您选择的代理",
@@ -2286,6 +2326,7 @@
                 "node_parent_rejected": "节点已连接到此面板，但此面板拒绝了它。",
                 "node_parent_timeout": "此面板未及时响应节点（可能正忙于保存节点的数据）。",
                 "node_timeout": "节点响应时间过长。",
+                "registered_elsewhere": "节点有响应，但没有加入此面板：它可能连到了此面板地址上的另一个面板。",
                 "unknown": "添加节点失败，原因是此面板无法识别的错误。"
             },
             "info": {
@@ -2372,6 +2413,7 @@
                 "node_parent_rejected": "请复制下方的技术详情：其中说明了此面板拒绝的原因。在这里修复后再重试。",
                 "node_parent_timeout": "请等一分钟后重试。",
                 "node_timeout": "节点可能正忙或正在重启。请等一分钟后重试。",
+                "registered_elsewhere": "此面板的域名可能仍指向另一台服务器（例如迁移到新服务器后的旧服务器）。请将域名指向本服务器，或通过指向这里的域名打开此面板，然后重试。",
                 "rejected": "该节点可能已属于另一个面板，或其面板版本过旧。请更新节点的面板；如果它属于另一个面板，请先在那里将其移除。然后重试。",
                 "self": "请输入另一台服务器（节点）的管理员链接。",
                 "timeout": "节点可能正忙或正在重启。请等一分钟后重试。",
@@ -2892,7 +2934,43 @@
             "quickEnable": "立即启用",
             "quickEnableDone": "设置已保存，代理已启用",
             "quickEnableHint": "此代理需要以下设置。请在此设置并立即启用：",
-            "wireguardTemplate": "WireGuard .conf 模板"
+            "wireguardTemplate": "WireGuard .conf 模板",
+            "subtitle": "服务器提供的入站以及用户获得的链接。点按一项即可编辑；内置项可以复制并自定义。",
+            "more": "更多",
+            "discardMessage": "您对此代理的更改尚未保存。",
+            "editTitle": "编辑代理",
+            "refresh": "刷新",
+            "searchPlaceholder": "搜索名称、协议、传输方式、模式或标签",
+            "clearSearch": "清除搜索",
+            "stateAll": "全部",
+            "stateOn": "开",
+            "stateOff": "关",
+            "tlsFilter": "TLS",
+            "actionsMenu": "更多操作",
+            "enableLabel": "开启或关闭 {name}",
+            "deleteFailed": "无法删除 {name}",
+            "duplicateFailed": "无法复制 {name}",
+            "modeHints": {
+                "domains_l7_gateway": "位于面板的网页网关之后：一个端口，按路径或主机名转发",
+                "domains_sni_gateway": "按 TLS 服务器名称转发",
+                "domains_dns_gateway": "通过 DNS 查询传输",
+                "ip": "直接连接服务器的 IP 及其专用端口",
+                "no_inbound": "仅客户端：此服务器上没有入站",
+                "domains_auto_public_ports": "每个域名使用各自的公共端口",
+                "domains_single_public_port": "所有域名共用一个公共端口",
+                "other": ""
+            },
+            "otherMode": "其他",
+            "overrideOn": "正在使用您自己的值（点按可改回目录中的值）",
+            "overrideOff": "正在使用目录中的值（点按可使用您自己的值）",
+            "sectionIdentity": "标识",
+            "sectionConnection": "连接",
+            "sectionRouting": "路由和端口",
+            "sectionServer": "服务器",
+            "sectionClients": "客户端配置",
+            "builtinBadge": "内置",
+            "customBadge": "自定义",
+            "routingFooter": "客户端如何连接此代理：通过面板的网关，或直接连接其端口。"
         },
         "pwa": {
             "gotIt": "知道了",
@@ -3403,15 +3481,55 @@
             "slug": "Slug",
             "slugDuplicate": "此模板 slug 已被使用。请选择不同的 slug。",
             "slugHint": "只能编辑 core/category 之后的部分",
-            "sysTooltip": "内置（系统）项"
+            "sysTooltip": "内置（系统）项",
+            "details": "详情",
+            "discardMessage": "您对此模板的更改尚未保存。",
+            "editTitle": "编辑模板",
+            "saveFailed": "无法保存该模板",
+            "allCategories": "全部",
+            "allCores": "所有核心",
+            "clearSearch": "清除搜索",
+            "duplicateFailed": "无法复制该模板",
+            "refresh": "重新加载",
+            "searchPlaceholder": "搜索描述、标识或核心",
+            "subtitle": "所有核心的配置模板。点按一项即可编辑；内置项可以复制并自定义。",
+            "categories": {
+                "base_config": "基础配置",
+                "client_outbound": "客户端出站",
+                "server_inbound": "服务器入站"
+            }
         },
         "templateVariables": {
             "group": "分组",
-            "listTitle": "模板变量"
+            "listTitle": "模板变量",
+            "valuesFailed": "无法加载当前的值。",
+            "loadFailed": "无法加载变量。",
+            "all": "全部",
+            "clear": "清除搜索",
+            "copyFailed": "无法复制，请改为手动选择文本",
+            "copySnippet": "复制 {snippet}",
+            "refresh": "重新加载",
+            "searchPlaceholder": "搜索名称、值或描述",
+            "subtitle": "模板可以读取的所有内容。复制变量即可准备粘贴。",
+            "groups": {
+                "context": "模板上下文",
+                "custom_proxy": "自定义代理",
+                "domain": "域名",
+                "hconfig": "面板设置",
+                "loop": "循环和入站",
+                "platform": "客户端平台",
+                "proxy": "代理",
+                "user": "用户",
+                "users": "用户列表"
+            },
+            "sample": {
+                "domain": "来自第一个域名的值",
+                "user": "来自第一个活跃用户的值"
+            }
         },
         "theme": {
             "caddy": "Smart Caddy 主题",
-            "caddyShort": "Smart Caddy",
+            "caddyShort": "智能 Caddy",
             "color": "主题",
             "colors": {
                 "blue": "蓝色",
@@ -3880,6 +3998,12 @@
                 },
                 "missing": "暂用普通表情："
             }
+        },
+        "editorSheet": {
+            "unsaved": "未保存",
+            "discardTitle": "放弃更改？",
+            "discard": "放弃",
+            "keepEditing": "继续编辑"
         },
         "broadcast": {
             "audience": {
@@ -4615,7 +4739,9 @@
             "title": "二维码",
             "tooLong": "此文本太长，无法放进一个二维码。",
             "tooLongHiddify": "此文本对 Hiddify 样式来说太长，但可用普通样式。",
-            "usePlain": "使用普通样式"
+            "usePlain": "使用普通样式",
+            "startCamera": "开启摄像头",
+            "stopCamera": "关闭摄像头"
         },
         "ssh": {
             "add": "新建 / 上传",
@@ -4706,6 +4832,7 @@
             "noCommands": "还没有保存的命令：请在下方添加。",
             "noConnected": "还没有打开任何连接。",
             "noOutput": "无输出",
+            "noSecret": "没有已保存的密码或密钥",
             "none": "无",
             "note": "面板从它自己的服务器发起连接。密码和密钥仅用于本次连接，不会被保存。",
             "noteSaved": "面板从它自己的服务器发起连接。连接及其密码或密钥会保存在此浏览器中，并针对您的账户加密。",
@@ -5469,7 +5596,7 @@
         "am_has_telegram": "已绑定 Telegram",
         "am_copy_link": "📋 面板链接",
         "am_limit_up": "限额增加了 {n}",
-        "op_apply_title": "Apply",
+        "op_apply_title": "应用",
         "op_apply_hint": "将面板的设置应用到服务器的服务（Apply 页面）。",
         "op_running": "正在运行：{what}",
         "op_last_apply": "上次 Apply",
@@ -5506,7 +5633,7 @@
         "bl_hint": "被锁定的操作在执行前会要求指纹或面容验证（在 Telegram 内）。需要支持生物识别的手机。",
         "bl_del": "删除用户",
         "bl_bulk": "批量操作",
-        "bl_apply": "Apply",
+        "bl_apply": "应用",
         "bl_backup": "备份",
         "bl_admin": "修改管理员",
         "bl_ask": "“{what}”已锁定：请用指纹或面容确认。",
@@ -5629,8 +5756,8 @@
             "label": "ACME 账户"
         },
         "acme_email": {
-            "description": "Contact email of the Let's Encrypt and ZeroSSL accounts the panel gets certificates with. Changing it registers new accounts.",
-            "label": "📧 Certificate (ACME) Email"
+            "description": "面板用来获取证书的 Let's Encrypt 和 ZeroSSL 账户的联系邮箱。更改后会注册新账户。",
+            "label": "📧 证书 (ACME) 邮箱"
         },
         "additional_configs": {
             "description": "将额外配置合并到生成的订阅中",
@@ -5705,8 +5832,8 @@
             "label": "🔄 自动更新"
         },
         "backup_keep_days": {
-            "description": "Automatic backups older than this are deleted so they do not fill the disk. 0 keeps them all",
-            "label": "🗄️ Keep Backups (days)"
+            "description": "超过此天数的自动备份会被删除，以免占满磁盘。0 表示全部保留",
+            "label": "🗄️ 备份保留天数"
         },
         "block_iran_sites": {
             "description": "封锁国内网站以防止被政府发现",
@@ -6105,7 +6232,7 @@
             "label": "OpenVPN 证书"
         },
         "openvpn_enable": {
-            "description": "Enable OpenVPN (served by hiddify-core). The OpenVPN apps import the profile from the user page; the Hiddify app 5+ gets it in the subscription",
+            "description": "启用 OpenVPN（由 hiddify-core 提供）。OpenVPN 应用可从用户页面导入配置文件；Hiddify 应用 5 及以上版本会在订阅中获得它",
             "label": "OpenVPN"
         },
         "openvpn_private_key": {
@@ -6641,7 +6768,7 @@
             "label": "🔰 Websocket"
         },
         "xhttp_different_up_down_enable": {
-            "description": "Allow XHTTP configs whose upload and download use different domains or settings. ⚠️ Many clients do not support this, so it is disabled by default.",
+            "description": "允许上传和下载使用不同域名或不同设置的 XHTTP 配置。⚠️ 许多客户端不支持，因此默认关闭。",
             "label": "🈁 XHTTP with different upload/download"
         },
         "xhttp_enable": {

@@ -823,6 +823,61 @@
       "takes": "Taxminan qancha vaqt oladi",
       "title": "Qoʻllash va holat",
       "watch": "Kuzatish",
+      "version": {
+        "current": "Joriy versiya",
+        "check": "Yangilanishlarni tekshirish",
+        "checking": "Tekshirilmoqda…",
+        "newHint": "Panelni pastdagi Yangilash tugmasi bilan yangilang.",
+        "latest": "Panelingiz eng soʻnggi versiyada",
+        "latestHint": "{version} — eng yangi versiya.",
+        "failed": "Yangilanishlarni tekshirib boʻlmadi",
+        "failedHint": "Serverdan GitHub ga ulanib boʻlmadi. Keyinroq qayta urinib koʻring.",
+        "channel": {
+          "release": "Chiqarilgan",
+          "beta": "Beta",
+          "develop": "Develop"
+        },
+        "app": "Hiddify paneli",
+        "newTitle": "Yangi versiya",
+        "newBadge": "Yangi",
+        "daily": "Panel kuniga bir marta oʻzi tekshiradi",
+        "lastChecked": "oxirgi tekshiruv {when}",
+        "checkShort": "Hozir tekshirish",
+        "checkingShort": "Tekshirilmoqda…",
+        "changelog": "Yangiliklar",
+        "changelogHint": "Har bir versiyadagi yangiliklar",
+        "installed": "Oʻrnatilgan",
+        "yourChannel": "Sizning kanalingiz",
+        "published": "Chop etilgan: {when}",
+        "notes": "Versiya izohlari",
+        "changesFailed": "Oʻzgarishlarni yuklab boʻlmadi",
+        "retry": "Qayta urinish",
+        "noChanges": "Bu versiyalar orasida oʻzgarish yoʻq",
+        "all": "Hammasi",
+        "kind": {
+          "feat": "Yangi imkoniyatlar",
+          "fix": "Tuzatishlar",
+          "perf": "Tezlik",
+          "style": "Dizayn",
+          "other": "Boshqa oʻzgarishlar"
+        },
+        "openCommit": "Commit ni ochish",
+        "openPr": "Pull request ni ochish",
+        "noReleases": "Hozircha versiya topilmadi",
+        "partial": "GitHub jami {total} ta commitdan faqat birinchi 250 tasini koʻrsatadi; hammasini GitHub da koʻring.",
+        "onGithub": "GitHub da koʻrish",
+        "close": "Yopish",
+        "track": {
+          "release": "Chiqarilgan",
+          "beta": "Beta"
+        },
+        "changesIn": "Bu versiyadagi oʻzgarishlar",
+        "noVersion": "Hozircha versiya yoʻq",
+        "developTitle": "Siz develop versiyadasiz",
+        "developHint": "U dev tarmogʻini kuzatadi: Yangilash uning eng yangi oʻzgarishlarini oʻrnatadi."
+      },
+      "busyTitle": "{running} ishlayapti",
+      "busyText": "{action} u tugashi bilan boshlanishi mumkin. Bu tugma oʻzi yoqiladi.",
       "details": {
         "allRunning": "Barcha xizmatlar ishlayapti",
         "hide": "Tafsilotlarni yashirish",
@@ -904,6 +959,16 @@
         "pathChanges": "Bu zaxira nusxa boshqa paneldan: tiklangandan soʻng admin havolasi oʻzgaradi. Yangi havolalar tugagach koʻrsatiladi.",
         "replaceOwner": "Zaxira nusxa egasining GUID ini saqlash",
         "replaceOwnerHint": "Bu panel egasi zaxira nusxa egasining GUID ini oladi, shuning uchun eski admin havolalari ishlashda davom etadi. Foydalanuvchilarni tiklamasdan ishlaydi. Joriy admin havolangiz oʻzgaradi.",
+        "keepPanelId": "Zaxira nusxadagi panel ID sini saqlash",
+        "keepPanelIdHint": "Panelni tugunlari bilan birga koʻchirish uchun: zaxira nusxadagi tugunlar shu panel bilan ishlashda davom etadi. Standart holatda oʻchiq.",
+        "keepPanelIdTitle": "Zaxira nusxadagi panel ID sini saqlaysizmi?",
+        "keepPanelIdIntro": "Har bir panelning ID si bor. Uning tugunlari panelini shu ID orqali taniydi va buyruqlarni faqat shu ID dagi paneldan qabul qiladi.",
+        "keepPanelIdOff": "Oʻchiq (koʻp hollarda tavsiya etiladi): bu panel oʻz ID sini saqlab qoladi. Zaxira nusxadagi tugunlar uni qabul qilmaydi, shuning uchun tiklashdan keyin har bir tugunni Tugunlar sahifasidan qayta qoʻshing va eskilarini olib tashlang. Agar tugunlaringiz yangi serverlarga ham koʻchgan boʻlsa, ular baribir yangi tugunlar: buni oʻchiq qoldiring.",
+        "keepPanelIdOn": "Yoqilgan: bu panel zaxira nusxadagi panelning ID sini oladi. Eski tugunlar, agar hali ishlayotgan boʻlsa va bu panelning domeni endi shu serverga yoʻnaltirilgan boʻlsa, qayta qoʻshilmasdan u bilan ishlashda davom etadi.",
+        "keepPanelIdWarn": "Buni faqat eski panel butunlay oʻchirilgan boʻlsa yoqing. Bir xil ID dagi ikkita panel bir xil tugunlarni boshqaradi, tugunlar esa ularning foydalanuvchilari va trafigini aralashtirib yuboradi.",
+        "keepPanelIdConfirm": "Yoqish",
+        "keepPanelIdCancel": "Oʻchiq qoldirish",
+        "otherServerNodes": "Bu zaxira nusxa boshqa serverdan. Uning tugunlari kutish holatida qaytadi: bu panel ular ulanmaguncha ularni kutmaydi. Agar tugunlaringiz yangi serverlarga ham koʻchgan boʻlsa, tiklashdan keyin ularni Tugunlar sahifasidan qoʻshing va eskilarini olib tashlang.",
         "run": "Tiklash",
         "running": "Zaxira nusxa tiklanmoqda",
         "sub": "Shu paneldan yoki boshqasidan zaxira nusxani qaytaring.",
@@ -936,7 +1001,34 @@
       "name": "Nomi",
       "new": "Yangi asosiy konfiguratsiya",
       "side": "Tomon",
-      "version": "Versiya"
+      "version": "Versiya",
+      "discardMessage": "Bu asosiy konfiguratsiyadagi oʻzgarishlaringiz hali saqlanmagan.",
+      "editTitle": "Asosiy konfiguratsiyani tahrirlash",
+      "more": "Yana",
+      "saveFailed": "Asosiy konfiguratsiyani saqlab boʻlmadi",
+      "importOtherKind": "Bu fayl {side} / {core} asosiy konfiguratsiyasi uchun. Uni Yangi asosiy konfiguratsiya orqali import qiling.",
+      "deleteFailed": "{name} ni oʻchirib boʻlmadi",
+      "allCores": "Barcha yadrolar",
+      "builtinAlwaysOn": "Oʻrnatilgan asosiy konfiguratsiyalar doim yoqilgan",
+      "all": "Hammasi",
+      "clearSearch": "Qidiruvni tozalash",
+      "duplicateFailed": "Asosiy konfiguratsiyadan nusxa olib boʻlmadi",
+      "enableLabel": "{name} dan foydalanish",
+      "off": "Oʻchiq",
+      "on": "Yoqilgan",
+      "refresh": "Qayta yuklash",
+      "searchPlaceholder": "Nom, tavsif, yadro yoki versiya boʻyicha qidirish",
+      "status": "Holati",
+      "subtitle": "Har bir yadro boshlanadigan toʻliq konfiguratsiya; proksilar va shablonlar uni toʻldiradi. Tahrirlash uchun birini bosing.",
+      "toggleFailed": "{name} ni almashtirib boʻlmadi",
+      "sides": {
+        "client": "Klient",
+        "server": "Server"
+      },
+      "sideHints": {
+        "client": "Foydalanuvchilar ilovalarida oladigan konfiguratsiyalarning qobigʻi",
+        "server": "Serverning oʻzi ishga tushiradigan narsa"
+      }
     },
     "broadcast": {
       "audience": {
@@ -1917,7 +2009,8 @@
         "validUntil": "{date} gacha amal qiladi",
         "vpnHint": "Veb-saytlar va IP bazalari maʼlumotlar markazi manzillarini odatda VPN yoki proksi server deb hisoblaydi.",
         "website": "Veb-sayt",
-        "yes": "Ha"
+        "yes": "Ha",
+        "completeInfo": "IP haqida toʻliq maʼlumot"
       },
       "kpi": {
         "busiestDay": "Eng gavjum kun",
@@ -2230,10 +2323,12 @@
         "group": {
           "ip": "IP asosidagi",
           "l7": "L7 shlyuz",
-          "sni": "SNI shlyuz"
+          "sni": "SNI shlyuz",
+          "dns": "DNS tunnel"
         },
         "noneFit": "Bu turdagi domenga mos maxsus proksi yoʻq; oʻrnatilgan proksilar ishlatiladi.",
         "noneTicked": "Hech narsa tanlanmagan: Avtomatik kabi ishlaydi.",
+        "dnsNone": "Bu domen uchun javob beradigan DNS tunnelni tanlang: tanlamaguningizcha unda hech biri ishlamaydi.",
         "off": "oʻchiq",
         "pick": "Tanlash",
         "pickHint": "Faqat siz tanlagan proksilar",
@@ -2910,6 +3005,7 @@
         "node_parent_rejected": "Quyidagi texnik tafsilotlarni nusxalang: ular bu panel nega rad etganini aytadi. Buni shu yerda tuzating va qayta urinib koʻring.",
         "node_parent_timeout": "Bir daqiqa kuting va qayta urinib koʻring.",
         "node_timeout": "Tugun band yoki qayta ishga tushayotgan boʻlishi mumkin. Bir daqiqa kuting va qayta urinib koʻring.",
+        "registered_elsewhere": "Bu panelning domeni hali ham boshqa serverga yoʻnaltirilgan boʻlishi mumkin (masalan, yangi serverlarga koʻchgandan keyin eskisiga). Domenni shu serverga yoʻnaltiring yoki bu panelni shu yerga yoʻnaltirilgan domen orqali oching, soʻng qayta urinib koʻring.",
         "rejected": "Tugun allaqachon boshqa panelga tegishli boʻlishi yoki uning paneli eski boʻlishi mumkin. Tugun panelini yangilang; boshqa panelga tegishli boʻlsa, avval uni u yerda olib tashlang. Soʻng qayta urinib koʻring.",
         "self": "Boshqa serverning (tugunning) admin havolasini kiriting.",
         "timeout": "Tugun band yoki qayta ishga tushayotgan boʻlishi mumkin. Bir daqiqa kuting va qayta urinib koʻring.",
@@ -2938,6 +3034,7 @@
         "node_parent_rejected": "Tugun bu panelga yetib keldi, lekin bu panel uni rad etdi.",
         "node_parent_timeout": "Bu panel tugunga oʻz vaqtida javob bermadi (ehtimol tugun maʼlumotlarini saqlash bilan band edi).",
         "node_timeout": "Tugun javob berishga juda koʻp vaqt oldi.",
+        "registered_elsewhere": "Tugun javob berdi, lekin bu panelga qoʻshilmadi: u, ehtimol, bu panelning manzilida boshqa panelga ulangan.",
         "rejected": "Tugun bu panelga qoʻshilishni rad etdi.",
         "self": "Bu tugunning emas, shu panelning oʻzining havolasi.",
         "timeout": "Tugun javob berishga juda koʻp vaqt oldi.",
@@ -3050,6 +3147,12 @@
           "max_users": "Foydalanuvchi kvotangiz endi {total} ta.",
           "max_active_users": "Faol foydalanuvchi kvotangiz endi {total} ta."
         }
+      },
+      "update": {
+        "title": "Panelning yangi versiyasi {version}",
+        "current": "Sizda {version} bor.",
+        "heading": "Panelning yangi versiyasi",
+        "cta": "Yangilashga oʻtish"
       }
     },
     "operatorIps": {
@@ -3513,9 +3616,46 @@
       "uploadTcpUdp": "Yuklash TCP yoki UDP",
       "version": "Versiya",
       "wireguardTemplate": "WireGuard .conf shabloni",
+      "subtitle": "Server taklif qiladigan kiruvchilar va foydalanuvchilar oladigan havolalar. Tahrirlash uchun birini bosing; oʻrnatilganlardan nusxa olib, moslashtirish mumkin.",
+      "more": "Yana",
+      "discardMessage": "Bu proksidagi oʻzgarishlaringiz hali saqlanmagan.",
+      "editTitle": "Proksini tahrirlash",
+      "refresh": "Yangilash",
+      "searchPlaceholder": "Nom, protokol, transport, rejim yoki teg boʻyicha qidirish",
+      "clearSearch": "Qidiruvni tozalash",
+      "stateAll": "Hammasi",
+      "stateOn": "Yoqilgan",
+      "stateOff": "Oʻchiq",
+      "tlsFilter": "TLS",
+      "actionsMenu": "Boshqa amallar",
+      "enableLabel": "{name} yoqilgan yoki oʻchiq",
+      "deleteFailed": "{name} ni oʻchirib boʻlmadi",
+      "duplicateFailed": "{name} dan nusxa olib boʻlmadi",
+      "modeHints": {
+        "domains_l7_gateway": "Panelning veb-shlyuzi ortida: bitta port, yoʻl yoki host boʻyicha yoʻnaltiriladi",
+        "domains_sni_gateway": "TLS server nomi boʻyicha yoʻnaltiriladi",
+        "domains_dns_gateway": "DNS soʻrovlari orqali yetkaziladi",
+        "ip": "Toʻgʻridan-toʻgʻri serverning IP siga va oʻz portiga",
+        "no_inbound": "Faqat klient uchun: bu serverda kiruvchi yoʻq",
+        "domains_auto_public_ports": "Har bir domen oʻz ochiq portida",
+        "domains_single_public_port": "Barcha domenlar bitta ochiq portda",
+        "other": ""
+      },
+      "otherMode": "Boshqa",
+      "overrideOn": "Oʻzingizning qiymatingiz ishlatilmoqda (katalogdagisiga qaytish uchun bosing)",
+      "overrideOff": "Katalogdagi qiymat ishlatilmoqda (oʻzingiznikini ishlatish uchun bosing)",
+      "sectionIdentity": "Identifikatsiya",
+      "sectionConnection": "Ulanish",
+      "sectionRouting": "Yoʻnaltirish va portlar",
+      "sectionServer": "Server",
+      "sectionClients": "Klient konfiguratsiyalari",
+      "builtinBadge": "Oʻrnatilgan",
+      "customBadge": "Maxsus",
+      "routingFooter": "Klientlar bu proksiga qanday yetib boradi: panelning shlyuzi orqali yoki toʻgʻridan-toʻgʻri uning portlariga.",
       "sublinkUri": {
         "fragment": "uri.fragment",
         "host": "uri.host",
+        "password": "uri.password",
         "path": "uri.path",
         "port": "uri.port",
         "protocol": "uri.protocol",
@@ -3619,7 +3759,9 @@
       "title": "QR kod",
       "tooLong": "Bu matn bitta QR kod uchun juda uzun.",
       "tooLongHiddify": "Bu matn Hiddify uslubi uchun juda uzun, lekin oddiy uslubga sigʻadi.",
-      "usePlain": "Oddiyni ishlatish"
+      "usePlain": "Oddiyni ishlatish",
+      "startCamera": "Kamerani yoqish",
+      "stopCamera": "Kamerani oʻchirish"
     },
     "quickSetup": {
       "back": "Orqaga",
@@ -4219,7 +4361,23 @@
       "slug": "Slug",
       "slugDuplicate": "Bu shablon slugi allaqachon ishlatilmoqda. Boshqa slug tanlang.",
       "slugHint": "Faqat core/category dan keyingi qismni tahrirlash mumkin",
-      "sysTooltip": "Oʻrnatilgan (tizim) element"
+      "sysTooltip": "Oʻrnatilgan (tizim) element",
+      "details": "Tafsilotlar",
+      "discardMessage": "Bu shablondagi oʻzgarishlaringiz hali saqlanmagan.",
+      "editTitle": "Shablonni tahrirlash",
+      "saveFailed": "Shablonni saqlab boʻlmadi",
+      "allCategories": "Hammasi",
+      "allCores": "Barcha yadrolar",
+      "clearSearch": "Qidiruvni tozalash",
+      "duplicateFailed": "Shablondan nusxa olib boʻlmadi",
+      "refresh": "Qayta yuklash",
+      "searchPlaceholder": "Tavsif, slug yoki yadro boʻyicha qidirish",
+      "subtitle": "Har bir yadroning konfiguratsiya shablonlari. Tahrirlash uchun birini bosing; oʻrnatilganlardan nusxa olib, moslashtirish mumkin.",
+      "categories": {
+        "base_config": "Asosiy konfiguratsiya",
+        "client_outbound": "Klient chiquvchisi",
+        "server_inbound": "Server kiruvchisi"
+      }
     },
     "templateVariables": {
       "access": "Kirish",
@@ -4230,7 +4388,31 @@
       "listTitle": "Shablon oʻzgaruvchilari",
       "loadValues": "Joriy qiymatlarni yuklash",
       "name": "Nomi",
-      "skipHint": "Shart bajarilmaganda bu proksini renderlashni oʻtkazib yuborish uchun SKIP chiqaring yoki skip() ni chaqiring"
+      "skipHint": "Shart bajarilmaganda bu proksini renderlashni oʻtkazib yuborish uchun SKIP chiqaring yoki skip() ni chaqiring",
+      "valuesFailed": "Joriy qiymatlarni yuklab boʻlmadi.",
+      "loadFailed": "Oʻzgaruvchilarni yuklab boʻlmadi.",
+      "all": "Hammasi",
+      "clear": "Qidiruvni tozalash",
+      "copyFailed": "Nusxa olib boʻlmadi, oʻrniga matnni belgilang",
+      "copySnippet": "{snippet} nusxasini olish",
+      "refresh": "Qayta yuklash",
+      "searchPlaceholder": "Nom, qiymat yoki tavsif boʻyicha qidirish",
+      "subtitle": "Shablon oʻqiy oladigan hamma narsa. Oʻzgaruvchidan nusxa olsangiz, u joylashtirishga tayyor boʻladi.",
+      "groups": {
+        "context": "Shablon konteksti",
+        "custom_proxy": "Maxsus proksi",
+        "domain": "Domen",
+        "hconfig": "Panel sozlamalari",
+        "loop": "Sikllar va kiruvchilar",
+        "platform": "Klient platformasi",
+        "proxy": "Proksi",
+        "user": "Foydalanuvchi",
+        "users": "Foydalanuvchilar roʻyxati"
+      },
+      "sample": {
+        "domain": "Birinchi domendagi qiymatlar",
+        "user": "Birinchi faol foydalanuvchidagi qiymatlar"
+      }
     },
     "theme": {
       "caddy": "Smart Caddy mavzusi",
@@ -4855,6 +5037,12 @@
         },
         "missing": "Hozircha oddiy:"
       }
+    },
+    "editorSheet": {
+      "unsaved": "Saqlanmagan",
+      "discardTitle": "Oʻzgarishlar bekor qilinsinmi?",
+      "discard": "Bekor qilish",
+      "keepEditing": "Tahrirlashda davom etish"
     }
   },
   "adminuser": {
@@ -5540,6 +5728,9 @@
     "up_starting": "Yangilanish boshlanmoqda…",
     "bl_no_key": "Bu telefonda qulf kalitingiz yo‘q. Qulflarni qayta sozlash uchun admin havolangizni paneldan yana oching.",
     "bu_expired": "Bu tasdiq endi amal qilmaydi (avval bosilgan yoki eskirgan). Amalni qaytadan tanlang.",
+    "am_owner": "Egasi",
+    "am_admin": "Admin",
+    "am_at_your_limit": "Sizning oʻz limitingiz {n}: sizdan pastdagi admin bundan koʻp ola olmaydi.",
     "bl_no_page": "Bu amal qulflangan va barmoq izi sahifasini ochib bo‘lmaydi: panelga yaroqli sertifikatli domen kerak."
   },
   "cdn": "🔀 CDN (Cloudflare Proxy, ...)",

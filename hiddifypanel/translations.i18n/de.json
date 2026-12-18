@@ -823,6 +823,61 @@
       "takes": "Ungefähre Dauer",
       "title": "Anwenden & Status",
       "watch": "Verfolgen",
+      "version": {
+        "current": "Aktuelle Version",
+        "check": "Nach Updates suchen",
+        "checking": "Suche läuft…",
+        "newHint": "Aktualisieren Sie das Panel mit der Schaltfläche „Aktualisieren“ unten.",
+        "latest": "Ihr Panel ist auf dem neuesten Stand",
+        "latestHint": "{version} ist die neueste Version.",
+        "failed": "Die Suche nach Updates ist fehlgeschlagen",
+        "failedHint": "GitHub war vom Server aus nicht erreichbar. Versuchen Sie es später erneut.",
+        "channel": {
+          "release": "Release",
+          "beta": "Beta",
+          "develop": "Develop"
+        },
+        "app": "Hiddify Panel",
+        "newTitle": "Neue Version",
+        "newBadge": "Neu",
+        "daily": "Das Panel prüft einmal am Tag von selbst",
+        "lastChecked": "zuletzt geprüft {when}",
+        "checkShort": "Jetzt prüfen",
+        "checkingShort": "Suche läuft…",
+        "changelog": "Was ist neu",
+        "changelogHint": "Was jede Version Neues bringt",
+        "installed": "Installiert",
+        "yourChannel": "Ihr Kanal",
+        "published": "Veröffentlicht {when}",
+        "notes": "Versionshinweise",
+        "changesFailed": "Die Änderungen konnten nicht geladen werden",
+        "retry": "Erneut versuchen",
+        "noChanges": "Keine Änderungen zwischen diesen Versionen",
+        "all": "Alle",
+        "kind": {
+          "feat": "Neue Funktionen",
+          "fix": "Fehlerbehebungen",
+          "perf": "Leistung",
+          "style": "Design",
+          "other": "Weitere Änderungen"
+        },
+        "openCommit": "Commit öffnen",
+        "openPr": "Pull Request öffnen",
+        "noReleases": "Noch kein Release gefunden",
+        "partial": "GitHub listet nur die ersten 250 von {total} Commits auf; alle sehen Sie auf GitHub.",
+        "onGithub": "Auf GitHub ansehen",
+        "close": "Schließen",
+        "track": {
+          "release": "Release",
+          "beta": "Beta"
+        },
+        "changesIn": "Änderungen in dieser Version",
+        "noVersion": "Noch keine Version",
+        "developTitle": "Sie nutzen die Develop-Version",
+        "developHint": "Sie folgt dem Branch dev: Ein Update installiert dessen neueste Änderungen."
+      },
+      "busyTitle": "{running} läuft",
+      "busyText": "{action} kann starten, sobald dies fertig ist. Diese Schaltfläche wird von selbst wieder aktiv.",
       "details": {
         "allRunning": "Alle Dienste laufen",
         "hide": "Details ausblenden",
@@ -904,6 +959,16 @@
         "pathChanges": "Dieses Backup stammt von einem anderen Panel: Nach der Wiederherstellung ändert sich der Admin-Link. Die neuen Links werden nach Abschluss angezeigt.",
         "replaceOwner": "GUID des Backup-Besitzers beibehalten",
         "replaceOwnerHint": "Der Besitzer dieses Panels übernimmt die GUID des Besitzers des Backups, damit die alten Admin-Links weiter funktionieren. Funktioniert auch ohne Wiederherstellung der Benutzer. Ihr aktueller Admin-Link ändert sich.",
+        "keepPanelId": "Panel-ID des Backups beibehalten",
+        "keepPanelIdHint": "Zum Umziehen eines Panels samt Nodes: Die Nodes des Backups arbeiten weiter mit diesem Panel. Standardmäßig aus.",
+        "keepPanelIdTitle": "Panel-ID des Backups beibehalten?",
+        "keepPanelIdIntro": "Jedes Panel hat eine ID. Seine Nodes erkennen ihr Panel daran und nehmen Befehle nur von einem Panel mit dieser ID an.",
+        "keepPanelIdOff": "Aus (in den meisten Fällen empfohlen): Dieses Panel behält seine eigene ID. Die Nodes im Backup akzeptieren es nicht. Fügen Sie daher nach der Wiederherstellung jeden Node auf der Seite „Nodes“ neu hinzu und entfernen Sie die alten. Wenn Ihre Nodes ebenfalls auf neue Server umgezogen sind, sind es ohnehin neue Nodes: Lassen Sie die Option aus.",
+        "keepPanelIdOn": "An: Dieses Panel übernimmt die ID des Backup-Panels. Die alten Nodes arbeiten weiter damit, ohne erneut hinzugefügt zu werden, sofern sie noch laufen und die Domain dieses Panels jetzt auf diesen Server zeigt.",
+        "keepPanelIdWarn": "Schalten Sie die Option nur ein, wenn das alte Panel dauerhaft abgeschaltet ist. Zwei Panels mit derselben ID steuern dieselben Nodes, und die Nodes vermischen ihre Benutzer und ihren Verbrauch.",
+        "keepPanelIdConfirm": "Einschalten",
+        "keepPanelIdCancel": "Aus lassen",
+        "otherServerNodes": "Dieses Backup stammt von einem anderen Server. Seine Nodes kommen als wartend zurück: Dieses Panel wartet nicht auf sie, bis sie sich verbinden. Wenn Ihre Nodes ebenfalls auf neue Server umgezogen sind, fügen Sie sie nach der Wiederherstellung auf der Seite „Nodes“ hinzu und entfernen Sie die alten.",
         "run": "Wiederherstellen",
         "running": "Backup wird wiederhergestellt",
         "sub": "Spielen Sie ein Backup dieses oder eines anderen Panels wieder ein.",
@@ -936,7 +1001,34 @@
       "name": "Name",
       "new": "Neue Basiskonfiguration",
       "side": "Seite",
-      "version": "Version"
+      "version": "Version",
+      "discardMessage": "Ihre Änderungen an dieser Basiskonfiguration sind noch nicht gespeichert.",
+      "editTitle": "Basiskonfiguration bearbeiten",
+      "more": "Mehr",
+      "saveFailed": "Die Basiskonfiguration konnte nicht gespeichert werden",
+      "importOtherKind": "Diese Datei gehört zu einer Basiskonfiguration für {side} / {core}. Importieren Sie sie über „Neue Basiskonfiguration“.",
+      "deleteFailed": "{name} konnte nicht gelöscht werden",
+      "allCores": "Alle Cores",
+      "builtinAlwaysOn": "Eingebaute Basiskonfigurationen sind immer an",
+      "all": "Alle",
+      "clearSearch": "Suche löschen",
+      "duplicateFailed": "Die Basiskonfiguration konnte nicht dupliziert werden",
+      "enableLabel": "{name} verwenden",
+      "off": "Aus",
+      "on": "An",
+      "refresh": "Neu laden",
+      "searchPlaceholder": "Name, Beschreibung, Core oder Version suchen",
+      "status": "Status",
+      "subtitle": "Die vollständige Konfiguration, von der jeder Core ausgeht; Proxys und Vorlagen füllen sie aus. Tippen Sie auf eine, um sie zu bearbeiten.",
+      "toggleFailed": "{name} konnte nicht umgeschaltet werden",
+      "sides": {
+        "client": "Client",
+        "server": "Server"
+      },
+      "sideHints": {
+        "client": "Das Grundgerüst der Konfigurationen, die Benutzer in ihren Apps erhalten",
+        "server": "Was der Server selbst ausführt"
+      }
     },
     "broadcast": {
       "audience": {
@@ -1917,7 +2009,8 @@
         "validUntil": "gültig bis {date}",
         "vpnHint": "Websites und IP-Datenbanken behandeln Rechenzentrumsadressen meist als VPN- oder Proxy-Server.",
         "website": "Website",
-        "yes": "Ja"
+        "yes": "Ja",
+        "completeInfo": "Vollständige IP-Informationen"
       },
       "kpi": {
         "busiestDay": "Aktivster Tag",
@@ -2230,10 +2323,12 @@
         "group": {
           "ip": "IP-basiert",
           "l7": "L7-Gateway",
-          "sni": "SNI-Gateway"
+          "sni": "SNI-Gateway",
+          "dns": "DNS-Tunnel"
         },
         "noneFit": "Kein benutzerdefinierter Proxy passt zu dieser Art von Domain; die eingebauten Proxys werden verwendet.",
         "noneTicked": "Nichts ausgewählt: funktioniert wie Automatisch.",
+        "dnsNone": "Wählen Sie den DNS-Tunnel, der für diese Domain antwortet: Solange Sie keinen wählen, läuft keiner darauf.",
         "off": "aus",
         "pick": "Auswählen",
         "pickHint": "Nur die Proxys, die Sie auswählen",
@@ -2910,6 +3005,7 @@
         "node_parent_rejected": "Kopieren Sie die technischen Details unten: Sie nennen den Grund, warum dieses Panel abgelehnt hat. Beheben Sie ihn hier und versuchen Sie es erneut.",
         "node_parent_timeout": "Warten Sie eine Minute und versuchen Sie es erneut.",
         "node_timeout": "Der Node ist möglicherweise ausgelastet oder startet neu. Warten Sie eine Minute und versuchen Sie es erneut.",
+        "registered_elsewhere": "Die Domain dieses Panels zeigt möglicherweise noch auf einen anderen Server (z. B. den alten nach dem Umzug auf neue Server). Lassen Sie die Domain auf diesen Server zeigen oder öffnen Sie dieses Panel über eine Domain, die hierher zeigt, und versuchen Sie es dann erneut.",
         "rejected": "Der Node gehört möglicherweise bereits zu einem anderen Panel, oder sein Panel ist alt. Aktualisieren Sie das Panel des Nodes; gehört er zu einem anderen Panel, entfernen Sie ihn dort zuerst. Versuchen Sie es dann erneut.",
         "self": "Geben Sie den Admin-Link des anderen Servers (des Nodes) ein.",
         "timeout": "Der Node ist möglicherweise ausgelastet oder startet neu. Warten Sie eine Minute und versuchen Sie es erneut.",
@@ -2938,6 +3034,7 @@
         "node_parent_rejected": "Der Node hat dieses Panel erreicht, aber dieses Panel hat ihn abgelehnt.",
         "node_parent_timeout": "Dieses Panel hat dem Node nicht rechtzeitig geantwortet (es war wahrscheinlich mit dem Speichern der Daten des Nodes beschäftigt).",
         "node_timeout": "Der Node hat zu lange für die Antwort gebraucht.",
+        "registered_elsewhere": "Der Node hat geantwortet, ist diesem Panel aber nicht beigetreten: Wahrscheinlich hat er unter der Adresse dieses Panels ein anderes Panel erreicht.",
         "rejected": "Der Node hat es abgelehnt, diesem Panel beizutreten.",
         "self": "Das ist der Link dieses Panels selbst, nicht der des Nodes.",
         "timeout": "Der Node hat zu lange für die Antwort gebraucht.",
@@ -3050,6 +3147,12 @@
           "max_users": "Ihr Benutzer-Kontingent beträgt jetzt {total}.",
           "max_active_users": "Ihr Kontingent für aktive Benutzer beträgt jetzt {total}."
         }
+      },
+      "update": {
+        "title": "Neue Panel-Version {version}",
+        "current": "Sie haben {version}.",
+        "heading": "Neue Panel-Version",
+        "cta": "Zum Update"
       }
     },
     "operatorIps": {
@@ -3513,9 +3616,46 @@
       "uploadTcpUdp": "Upload über TCP oder UDP",
       "version": "Version",
       "wireguardTemplate": "WireGuard-.conf-Vorlage",
+      "subtitle": "Die Inbounds, die der Server anbietet, und die Links, die Benutzer erhalten. Tippen Sie auf einen Eintrag, um ihn zu bearbeiten; eingebaute lassen sich duplizieren und anpassen.",
+      "more": "Mehr",
+      "discardMessage": "Ihre Änderungen an diesem Proxy sind noch nicht gespeichert.",
+      "editTitle": "Proxy bearbeiten",
+      "refresh": "Aktualisieren",
+      "searchPlaceholder": "Name, Protokoll, Transport, Modus oder Tag suchen",
+      "clearSearch": "Suche löschen",
+      "stateAll": "Alle",
+      "stateOn": "An",
+      "stateOff": "Aus",
+      "tlsFilter": "TLS",
+      "actionsMenu": "Weitere Aktionen",
+      "enableLabel": "{name} an oder aus",
+      "deleteFailed": "{name} konnte nicht gelöscht werden",
+      "duplicateFailed": "{name} konnte nicht dupliziert werden",
+      "modeHints": {
+        "domains_l7_gateway": "Hinter dem Web-Gateway des Panels: ein Port, geleitet nach Pfad oder Host",
+        "domains_sni_gateway": "Geleitet nach dem TLS-Servernamen",
+        "domains_dns_gateway": "Übertragen über DNS-Anfragen",
+        "ip": "Direkt zur IP des Servers und zu seinem eigenen Port",
+        "no_inbound": "Nur für Clients: kein Inbound auf diesem Server",
+        "domains_auto_public_ports": "Jede Domain auf ihrem eigenen öffentlichen Port",
+        "domains_single_public_port": "Alle Domains auf einem öffentlichen Port",
+        "other": ""
+      },
+      "otherMode": "Andere",
+      "overrideOn": "Ihr eigener Wert wird verwendet (tippen, um zum Wert des Katalogs zurückzukehren)",
+      "overrideOff": "Der Wert des Katalogs wird verwendet (tippen, um Ihren eigenen zu verwenden)",
+      "sectionIdentity": "Identität",
+      "sectionConnection": "Verbindung",
+      "sectionRouting": "Routing und Ports",
+      "sectionServer": "Server",
+      "sectionClients": "Client-Konfigurationen",
+      "builtinBadge": "Eingebaut",
+      "customBadge": "Benutzerdefiniert",
+      "routingFooter": "Wie Clients diesen Proxy erreichen: über das Gateway des Panels oder direkt über seine Ports.",
       "sublinkUri": {
         "fragment": "uri.fragment",
         "host": "uri.host",
+        "password": "uri.password",
         "path": "uri.path",
         "port": "uri.port",
         "protocol": "uri.protocol",
@@ -3619,7 +3759,9 @@
       "title": "QR-Code",
       "tooLong": "Dieser Text ist für einen QR-Code zu lang.",
       "tooLongHiddify": "Dieser Text ist für den Hiddify-Stil zu lang, passt aber in den einfachen Stil.",
-      "usePlain": "Einfach verwenden"
+      "usePlain": "Einfach verwenden",
+      "startCamera": "Kamera starten",
+      "stopCamera": "Kamera stoppen"
     },
     "quickSetup": {
       "back": "Zurück",
@@ -4219,7 +4361,23 @@
       "slug": "Slug",
       "slugDuplicate": "Dieser Vorlagen-Slug wird bereits verwendet. Wählen Sie einen anderen Slug.",
       "slugHint": "Nur der Teil nach Core/Kategorie kann bearbeitet werden",
-      "sysTooltip": "Eingebautes (System-)Element"
+      "sysTooltip": "Eingebautes (System-)Element",
+      "details": "Details",
+      "discardMessage": "Ihre Änderungen an dieser Vorlage sind noch nicht gespeichert.",
+      "editTitle": "Vorlage bearbeiten",
+      "saveFailed": "Die Vorlage konnte nicht gespeichert werden",
+      "allCategories": "Alle",
+      "allCores": "Alle Cores",
+      "clearSearch": "Suche löschen",
+      "duplicateFailed": "Die Vorlage konnte nicht dupliziert werden",
+      "refresh": "Neu laden",
+      "searchPlaceholder": "Beschreibung, Slug oder Core suchen",
+      "subtitle": "Konfigurationsvorlagen aller Cores. Tippen Sie auf eine, um sie zu bearbeiten; eingebaute lassen sich duplizieren und anpassen.",
+      "categories": {
+        "base_config": "Basiskonfiguration",
+        "client_outbound": "Client-Outbound",
+        "server_inbound": "Server-Inbound"
+      }
     },
     "templateVariables": {
       "access": "Zugriff",
@@ -4230,7 +4388,31 @@
       "listTitle": "Vorlagenvariablen",
       "loadValues": "Aktuelle Werte laden",
       "name": "Name",
-      "skipHint": "Geben Sie SKIP aus oder rufen Sie skip() auf, um das Rendern dieses Proxys zu überspringen, wenn eine Bedingung nicht erfüllt ist"
+      "skipHint": "Geben Sie SKIP aus oder rufen Sie skip() auf, um das Rendern dieses Proxys zu überspringen, wenn eine Bedingung nicht erfüllt ist",
+      "valuesFailed": "Die aktuellen Werte konnten nicht geladen werden.",
+      "loadFailed": "Die Variablen konnten nicht geladen werden.",
+      "all": "Alle",
+      "clear": "Suche löschen",
+      "copyFailed": "Kopieren nicht möglich, markieren Sie stattdessen den Text",
+      "copySnippet": "{snippet} kopieren",
+      "refresh": "Neu laden",
+      "searchPlaceholder": "Name, Wert oder Beschreibung suchen",
+      "subtitle": "Alles, was eine Vorlage lesen kann. Kopieren Sie eine Variable, um sie einfügebereit zu haben.",
+      "groups": {
+        "context": "Vorlagenkontext",
+        "custom_proxy": "Benutzerdefinierter Proxy",
+        "domain": "Domain",
+        "hconfig": "Panel-Einstellungen",
+        "loop": "Schleifen und Inbounds",
+        "platform": "Client-Plattform",
+        "proxy": "Proxy",
+        "user": "Benutzer",
+        "users": "Benutzerliste"
+      },
+      "sample": {
+        "domain": "Werte der ersten Domain",
+        "user": "Werte des ersten aktiven Benutzers"
+      }
     },
     "theme": {
       "caddy": "Smart-Caddy-Design",
@@ -4245,7 +4427,7 @@
         "pink": "Rosa",
         "purple": "Lila",
         "red": "Rot",
-        "spacegray": "Space Gray",
+        "spacegray": "Space Grau",
         "yellow": "Gelb"
       },
       "dark": "Dunkler Modus",
@@ -4855,6 +5037,12 @@
         },
         "missing": "Vorerst einfach:"
       }
+    },
+    "editorSheet": {
+      "unsaved": "Nicht gespeichert",
+      "discardTitle": "Änderungen verwerfen?",
+      "discard": "Verwerfen",
+      "keepEditing": "Weiter bearbeiten"
     }
   },
   "adminuser": {
@@ -5158,8 +5346,8 @@
     "get_app_store": "⬇️ App Store",
     "get_google_play": "⬇️ Google Play",
     "get_apk": "📦 APK-Datei",
-    "get_setup": "⬇️ Installer",
-    "get_portable": "📦 Portable",
+    "get_setup": "⬇️ Installationsprogramm",
+    "get_portable": "📦 Portabel",
     "get_dmg": "⬇️ Download für Mac",
     "get_appimage": "⬇️ AppImage",
     "copy_link": "📋 Meinen Link kopieren",
@@ -5540,6 +5728,9 @@
     "up_starting": "Update wird gestartet…",
     "bl_no_key": "Dieses Telefon hat Ihren Sperrschlüssel nicht. Öffnen Sie Ihren Admin-Link erneut im Panel, um die Sperren neu einzurichten.",
     "bu_expired": "Diese Bestätigung ist nicht mehr gültig (bereits gedrückt oder veraltet). Wählen Sie die Aktion erneut.",
+    "am_owner": "Inhaber",
+    "am_admin": "Admin",
+    "am_at_your_limit": "Ihr eigenes Limit ist {n}: Ein Admin unter Ihnen kann nicht mehr erhalten.",
     "bl_no_page": "Diese Aktion ist gesperrt und die Fingerabdruck-Seite kann nicht geöffnet werden: Das Panel benötigt eine Domain mit gültigem Zertifikat."
   },
   "cdn": "🔀 CDN (Cloudflare-Proxy, ...)",
