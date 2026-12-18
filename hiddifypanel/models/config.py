@@ -82,13 +82,14 @@ def _with_child(cached):
     cache is used. Otherwise ``f(key)`` called for a node (g.child) and for this panel share one cache key, and each one
     reads the other's value (a switch saved as off showed on again)."""
 
+    n = cached.__wrapped__.__code__.co_argcount - 1  # the child id's position
+
     def resolve(args, kwargs):
-        args, kwargs = list(args), dict(kwargs)
-        n = cached.__wrapped__.__code__.co_argcount - 1  # the child id's position
         if len(args) > n:
-            args[n] = current_child_id() if args[n] is None else args[n]
-        else:  # by name: a positional one would bind to the key when the key is passed by name too
-            kwargs["child_id"] = current_child_id() if kwargs.get("child_id") is None else kwargs["child_id"]
+            if args[n] is None:
+                args = (*args[:n], current_child_id(), *args[n + 1 :])
+        elif kwargs.get("child_id") is None:  # by name: a positional one would bind to the key when the key is named too
+            kwargs["child_id"] = current_child_id()
         return args, kwargs
 
     def wrapper(*args, **kwargs):
@@ -147,9 +148,9 @@ def set_hconfig(key: ConfigEnum, value: str | int | bool, child_id: int | None =
         int(value)  # for testing int
 
     hconfig.invalidate(key, child_id)
-    get_hconfigs.invalidate_all()
+    get_hconfigs.invalidate(child_id)
     # The installer reads this one (all-configs): without it a feature enabled just before Install/Apply is still off for up to 500 s.
-    get_hconfigs_json.invalidate_all()
+    get_hconfigs_json.invalidate(child_id)
     old_v = None
     if key.type == bool:
         dbconf = db.session.query(BoolConfig).filter(BoolConfig.key == key, BoolConfig.child_id == child_id).first()

@@ -63,24 +63,22 @@ class BaseVar(BaseModel):
 
 @cache.cache(600)
 def get_bases(sublink_domain: str, common_core_token: str = "", domain_names: list[str] | None = None, child_id: int = 0) -> list[BaseVar]:
-    # cache key only: the selection is re-read from hconfig below, and child_id is the panel whose proxies are served
-    # (Child.current(), passed in so that two children never share one cached list)
-    del common_core_token
+    """``child_id``: the panel whose proxies are served (the caller's Child.current()), a parameter so that two children
+    never share one cached list."""
+    del common_core_token  # cache key only; selection is re-read from hconfig below
     # In the proxies' own order (it was the database's, whatever sort_order said)
     proxies: list[CustomProxy] = CustomProxy.query.options(selectinload(CustomProxy.client_cores)).filter(CustomProxy.enable == True).order_by(CustomProxy.sort_order, CustomProxy.id).all()
     child_hconfigs: dict[int, HConfigVar] = get_all_hconfigs()
     # ``domain_names is not None``: explicit list (including []) — never fall back to "all".
-    domains: list[DomainIPVar] = get_domains_by_name(domain_names) if domain_names is not None else get_availble_domains(sublink_domain)
+    domains: list[DomainIPVar] = get_domains_by_name(domain_names) if domain_names is not None else get_availble_domains(sublink_domain, child_id)
     shared_cert = select_shared_certificate()
     all_bases = []
-    own_child_id = Child.current().id
     for p in proxies:
         if not p.enable:
             continue
-        child_id = int(p.child_id or 0)
         # Only this panel's own proxies, as the server builder does: another child's proxies (no-inbound
         # ones too, e.g. its node configs) are not served here and would come out twice ("tag §1").
-        if child_id != own_child_id:
+        if int(p.child_id or 0) != child_id:
             continue
         proxy_var = ClientBuilderProxyVar.from_custom_proxy(p, child_hconfigs[child_id])
         reality_on = bool(child_hconfigs[child_id].reality_enable)
@@ -220,8 +218,7 @@ def _proxy_domain_rows(domains: list[Domain]) -> list[Domain]:
 
 
 @cache.cache(600)
-def get_availble_domains(sublink_domain: str | None):
-    child_id = Child.current().id
+def get_availble_domains(sublink_domain: str | None, child_id: int):
     only_allow_sub_link = Domain.child_has_sub_link_only(0)
 
     if not sublink_domain:

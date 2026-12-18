@@ -137,9 +137,7 @@ def _forget(*keys: ConfigEnum) -> None:
 
     child_id = Child.current().id
     for key in keys:
-        hconfig.invalidate(key)
         hconfig.invalidate(key, child_id)
-        hconfig.invalidate(key=key, child_id=child_id)
 
 
 class TelegramBotApi(MethodView):

@@ -14,7 +14,7 @@ from hiddifypanel.auth import login_required
 from hiddifypanel.database import db
 from hiddifypanel.models import BoolConfig, Child, ConfigEnum, Role, set_hconfig
 from hiddifypanel.models.config_enum import ApplyMode, is_protocol_switch
-from hiddifypanel.models.custom_proxy import CustomProxy, CustomProxyMode
+from hiddifypanel.models.custom_proxy import CustomProxy
 from hiddifypanel.panel.commercial.restapi.v2.pydantic_schema import ApiModel
 
 # Descriptions are translations with a few links/line breaks; the page renders this sanitized HTML.
@@ -47,12 +47,9 @@ class ProtocolSwitchesIn(ApiModel):
 
 
 def _switches_with_only_disabled_proxies(child_id: int) -> set[ConfigEnum]:
-    from hiddifypanel.proxy_v3.context_vars.builder.utils import parent_enable_keys, parent_enable_keys_for
-
     needed, needed_by_enabled = set(), set()
     for proxy in CustomProxy.query.filter(CustomProxy.child_id == child_id).all():
-        # the same keys as CustomProxy.blocked_parent_enables: client-only proxies follow only their category switches
-        keys = parent_enable_keys(categories=proxy.categories) if proxy.mode == CustomProxyMode.no_inbound else parent_enable_keys_for(proxy)
+        keys = proxy.parent_enable_keys()
         needed.update(keys)
         if proxy._enable:
             needed_by_enabled.update(keys)
