@@ -12,8 +12,9 @@ from hiddifypanel import current_app as app
 from hiddifypanel import hutils
 from hiddifypanel.auth import login_required
 from hiddifypanel.database import db
-from hiddifypanel.models import BoolConfig, Child, ConfigEnum, Role, hconfig, set_hconfig
+from hiddifypanel.models import BoolConfig, Child, ConfigEnum, Role, set_hconfig
 from hiddifypanel.models.config_enum import ApplyMode, is_protocol_switch
+from hiddifypanel.models.custom_proxy import CustomProxy
 from hiddifypanel.panel.commercial.restapi.v2.pydantic_schema import ApiModel
 
 # Descriptions are translations with a few links/line breaks; the page renders this sanitized HTML.
@@ -31,6 +32,8 @@ class ProtocolSwitch(ApiModel):
     enabled: bool
     # What saving a change needs: nothing | apply_config | reinstall
     apply_mode: str
+    # Every proxy that needs this switch is turned off on the Proxies page: turning it on adds no config.
+    proxies_off: bool = False
 
 
 class ProtocolSwitchesOut(ApiModel):
@@ -43,8 +46,20 @@ class ProtocolSwitchesIn(ApiModel):
     values: dict[str, bool] = Field(description="config key -> enabled")
 
 
+def _switches_with_only_disabled_proxies(child_id: int) -> set[ConfigEnum]:
+    needed, needed_by_enabled = set(), set()
+    for proxy in CustomProxy.query.filter(CustomProxy.child_id == child_id).all():
+        keys = proxy.parent_enable_keys()
+        needed.update(keys)
+        if proxy._enable:
+            needed_by_enabled.update(keys)
+    return needed - needed_by_enabled
+
+
 def _switches() -> list[ProtocolSwitch]:
-    rows = BoolConfig.query.filter(BoolConfig.child_id == Child.current().id).all()
+    child_id = Child.current().id
+    rows = BoolConfig.query.filter(BoolConfig.child_id == child_id).all()
+    proxies_off = _switches_with_only_disabled_proxies(child_id)
     return [
         ProtocolSwitch(
             key=str(row.key),
@@ -53,6 +68,7 @@ def _switches() -> list[ProtocolSwitch]:
             category=str(row.key.category),
             enabled=bool(row.value),
             apply_mode=str(row.key.apply_mode.value if isinstance(row.key.apply_mode, ApplyMode) else row.key.apply_mode),
+            proxies_off=row.key in proxies_off,
         )
         for row in rows
         if is_protocol_switch(row.key)
@@ -73,13 +89,16 @@ class ProtocolSwitchesApi(MethodView):
         """Proxy: Update global protocol switches"""
         restart_mode = ApplyMode.nothing
         changed = False
+        child_id = Child.current().id
+        # The saved values, not hconfig(): its cache may still hold the value from before another save.
+        saved = {row.key: bool(row.value) for row in BoolConfig.query.filter(BoolConfig.child_id == child_id).all()}
         for raw_key, enabled in data.values.items():
             key = ConfigEnum[raw_key]
             if key == ConfigEnum.not_found or key.type is not bool or not is_protocol_switch(key):
                 abort(400, f"Unknown protocol switch: {raw_key}")
-            if bool(hconfig(key)) == bool(enabled):
+            if bool(saved.get(key)) == bool(enabled):  # a missing row is off, as hconfig() reads it
                 continue
-            set_hconfig(key, bool(enabled), commit=False)
+            set_hconfig(key, bool(enabled), child_id, commit=False)
             changed = True
             mode = key.apply_mode if isinstance(key.apply_mode, ApplyMode) else ApplyMode(key.apply_mode)
             if _APPLY_RANK.get(mode, 0) > _APPLY_RANK[restart_mode]:

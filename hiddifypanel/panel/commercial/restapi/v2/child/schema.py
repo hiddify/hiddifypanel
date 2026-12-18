@@ -29,6 +29,10 @@ class ClientConfigsIn(ApiModel):
     user_agent: str = Field(default="", description="The client user agent, used to pick the template version")
     pretty: bool = Field(default=True, description="Indent the json based cores")
     raw: bool = Field(default=False, description="When true, return the config body only (no JSON envelope)")
+    clean_ip_operator: list[str] = Field(
+        default_factory=list,
+        description="[short name, AS number] of the user's operator, for the clean IPs of CDN domains (the request comes from the parent, not the user)",
+    )
 
 
 class ClientConfigsOut(ApiModel):
