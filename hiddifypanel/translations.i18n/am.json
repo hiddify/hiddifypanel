@@ -3682,7 +3682,18 @@
         "platform": "መሣሪያዎ",
         "tabAndroid": "Android · Chrome",
         "tabDesktop": "{os} · Chrome",
-        "tabIos": "iPhone · Safari"
+        "tabIos": "iPhone · Safari",
+        "mock": {
+          "share": "አጋራ",
+          "addToHomeScreen": "ወደ መነሻ ማያ አክል",
+          "cancel": "ሰርዝ",
+          "add": "አክል",
+          "openAsWebApp": "እንደ ድር መተግበሪያ ክፈት",
+          "addToHomeScreenAndroid": "ወደ መነሻ ማያ አክል",
+          "installApp": "መተግበሪያ ጫን",
+          "install": "ጫን",
+          "installAppQ": "መተግበሪያ ይጫን?"
+        }
       },
       "install": "ጫን",
       "installButton": "እንደ መተግበሪያ ጫን",
@@ -4329,7 +4340,17 @@
       "scan": "ወይም በስልክዎ ካሜራ ይህን ይቃኙ።",
       "stepCreate": "አዲስ ተጠቃሚ በቀጥታ በውይይቱ ውስጥ ይፍጠሩ",
       "stepStart": "ቦቱን ይጀምሩ፦ ምናሌው ይከፈታል",
-      "stepUsers": "ተጠቃሚዎችዎን እና የውሂብ አጠቃቀማቸውን ይመልከቱ"
+      "stepUsers": "ተጠቃሚዎችዎን እና የውሂብ አጠቃቀማቸውን ይመልከቱ",
+      "mock": {
+        "admin": "አስተዳዳሪ",
+        "users": "ተጠቃሚዎች",
+        "newUser": "አዲስ ተጠቃሚ",
+        "backup": "ምትኬ",
+        "status": "ሁኔታ",
+        "userCreated": "ተጠቃሚ ተፈጥሯል",
+        "link": "ማገናኛ",
+        "newUserMsg": "30 GB · 30 ቀናት"
+      }
     },
     "template": {
       "builtin": "አብሮ የተሰራ",

@@ -2946,7 +2946,18 @@
                 "platform": "သင့်စက်",
                 "tabAndroid": "Android · Chrome",
                 "tabDesktop": "{os} · Chrome",
-                "tabIos": "iPhone · Safari"
+                "tabIos": "iPhone · Safari",
+                "mock": {
+                    "share": "Share",
+                    "addToHomeScreen": "Add to Home Screen",
+                    "cancel": "Cancel",
+                    "add": "Add",
+                    "openAsWebApp": "Open as Web App",
+                    "addToHomeScreenAndroid": "Add to home screen",
+                    "installApp": "Install app",
+                    "install": "Install",
+                    "installAppQ": "Install app?"
+                }
             },
             "installNow": "ယခု install လုပ်ရန်",
             "later": "နောက်မှ",
@@ -3406,7 +3417,17 @@
             "scan": "သို့မဟုတ် သင့်ဖုန်းကင်မရာဖြင့် ဤကုဒ်ကို စကန်ဖတ်ပါ။",
             "stepCreate": "chat ထဲမှာပဲ အသုံးပြုသူအသစ် ဖန်တီးပါ",
             "stepStart": "ဘော့ကို စတင်ပါ- မီနူး ပွင့်လာမည်",
-            "stepUsers": "အသုံးပြုသူများနှင့် ၎င်းတို့၏ အသုံးပြုမှုကို ကြည့်ပါ"
+            "stepUsers": "အသုံးပြုသူများနှင့် ၎င်းတို့၏ အသုံးပြုမှုကို ကြည့်ပါ",
+            "mock": {
+                "admin": "Admin",
+                "users": "အသုံးပြုသူများ",
+                "newUser": "အသုံးပြုသူအသစ်",
+                "backup": "Backup",
+                "status": "အခြေအနေ",
+                "userCreated": "အသုံးပြုသူ ဖန်တီးပြီး",
+                "link": "လင့်ခ်",
+                "newUserMsg": "30 GB · ရက် 30"
+            }
         },
         "template": {
             "builtin": "ပါပြီးသား",

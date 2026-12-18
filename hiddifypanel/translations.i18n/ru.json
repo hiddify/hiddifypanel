@@ -2989,7 +2989,18 @@
                 "platform": "Ваше устройство",
                 "tabAndroid": "Android · Chrome",
                 "tabDesktop": "{os} · Chrome",
-                "tabIos": "iPhone · Safari"
+                "tabIos": "iPhone · Safari",
+                "mock": {
+                    "share": "Поделиться",
+                    "addToHomeScreen": "На экран «Домой»",
+                    "cancel": "Отменить",
+                    "add": "Добавить",
+                    "openAsWebApp": "Открыть как веб-приложение",
+                    "addToHomeScreenAndroid": "Добавить на главный экран",
+                    "installApp": "Установить приложение",
+                    "install": "Установить",
+                    "installAppQ": "Установить приложение?"
+                }
             },
             "installNow": "Установить сейчас",
             "later": "Не сейчас",
@@ -3449,7 +3460,17 @@
             "scan": "Или отсканируйте это камерой телефона.",
             "stepCreate": "Создавайте пользователя прямо в чате",
             "stepStart": "Запустите бота: откроется его меню",
-            "stepUsers": "Смотрите пользователей и их трафик"
+            "stepUsers": "Смотрите пользователей и их трафик",
+            "mock": {
+                "admin": "Админ",
+                "users": "Пользователи",
+                "newUser": "Новый пользователь",
+                "backup": "Резервные копии",
+                "status": "Статус",
+                "userCreated": "Пользователь создан",
+                "link": "ссылка",
+                "newUserMsg": "30 ГБ · 30 дней"
+            }
         },
         "template": {
             "builtin": "Встроенный",

@@ -3682,7 +3682,18 @@
         "platform": "আপনার ডিভাইস",
         "tabAndroid": "Android · Chrome",
         "tabDesktop": "{os} · Chrome",
-        "tabIos": "iPhone · Safari"
+        "tabIos": "iPhone · Safari",
+        "mock": {
+          "share": "Share",
+          "addToHomeScreen": "Add to Home Screen",
+          "cancel": "Cancel",
+          "add": "Add",
+          "openAsWebApp": "Open as Web App",
+          "addToHomeScreenAndroid": "Add to home screen",
+          "installApp": "Install app",
+          "install": "Install",
+          "installAppQ": "Install app?"
+        }
       },
       "install": "ইনস্টল করুন",
       "installButton": "অ্যাপ হিসেবে ইনস্টল করুন",
@@ -4329,7 +4340,17 @@
       "scan": "অথবা আপনার ফোনের ক্যামেরা দিয়ে এটি স্ক্যান করুন।",
       "stepCreate": "চ্যাটেই একজন নতুন ইউজার তৈরি করুন",
       "stepStart": "বট চালু করুন: এর মেনু খুলবে",
-      "stepUsers": "আপনার ইউজার ও তাদের ব্যবহার দেখুন"
+      "stepUsers": "আপনার ইউজার ও তাদের ব্যবহার দেখুন",
+      "mock": {
+        "admin": "অ্যাডমিন",
+        "users": "ইউজার",
+        "newUser": "নতুন ইউজার",
+        "backup": "ব্যাকআপ",
+        "status": "স্ট্যাটাস",
+        "userCreated": "ইউজার তৈরি হয়েছে",
+        "link": "লিংক",
+        "newUserMsg": "30 GB · 30 দিন"
+      }
     },
     "template": {
       "builtin": "বিল্ট-ইন",

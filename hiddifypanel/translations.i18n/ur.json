@@ -3682,7 +3682,18 @@
         "platform": "آپ کا آلہ",
         "tabAndroid": "Android · Chrome",
         "tabDesktop": "{os} · Chrome",
-        "tabIos": "iPhone · Safari"
+        "tabIos": "iPhone · Safari",
+        "mock": {
+          "share": "Share",
+          "addToHomeScreen": "Add to Home Screen",
+          "cancel": "Cancel",
+          "add": "Add",
+          "openAsWebApp": "Open as Web App",
+          "addToHomeScreenAndroid": "Add to home screen",
+          "installApp": "Install app",
+          "install": "Install",
+          "installAppQ": "Install app?"
+        }
       },
       "install": "انسٹال کریں",
       "installButton": "ایپ کے طور پر انسٹال کریں",
@@ -4329,7 +4340,17 @@
       "scan": "یا اسے اپنے فون کے کیمرے سے اسکین کریں۔",
       "stepCreate": "چیٹ ہی میں نیا صارف بنائیں",
       "stepStart": "بوٹ شروع کریں: اس کا مینو کھل جاتا ہے",
-      "stepUsers": "اپنے صارفین اور ان کا استعمال دیکھیں"
+      "stepUsers": "اپنے صارفین اور ان کا استعمال دیکھیں",
+      "mock": {
+        "admin": "ایڈمن",
+        "users": "صارفین",
+        "newUser": "نیا صارف",
+        "backup": "بیک اپ",
+        "status": "اسٹیٹس",
+        "userCreated": "صارف بن گیا",
+        "link": "لنک",
+        "newUserMsg": "30 GB · 30 دن"
+      }
     },
     "template": {
       "builtin": "بلٹ اِن",

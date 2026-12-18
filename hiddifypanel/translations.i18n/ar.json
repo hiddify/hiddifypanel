@@ -3682,7 +3682,18 @@
         "platform": "جهازك",
         "tabAndroid": "Android · Chrome",
         "tabDesktop": "{os} · Chrome",
-        "tabIos": "iPhone · Safari"
+        "tabIos": "iPhone · Safari",
+        "mock": {
+          "share": "مشاركة",
+          "addToHomeScreen": "إضافة إلى الشاشة الرئيسية",
+          "cancel": "إلغاء",
+          "add": "إضافة",
+          "openAsWebApp": "فتح كتطبيق ويب",
+          "addToHomeScreenAndroid": "إضافة إلى الشاشة الرئيسية",
+          "installApp": "تثبيت التطبيق",
+          "install": "تثبيت",
+          "installAppQ": "تثبيت التطبيق؟"
+        }
       },
       "install": "تثبيت",
       "installButton": "تثبيت كتطبيق",
@@ -4329,7 +4340,17 @@
       "scan": "أو امسح هذا برمز الكاميرا في هاتفك.",
       "stepCreate": "أنشئ مستخدمًا جديدًا مباشرة في المحادثة",
       "stepStart": "ابدأ البوت: تفتح قائمته",
-      "stepUsers": "اطّلع على مستخدميك واستهلاكهم"
+      "stepUsers": "اطّلع على مستخدميك واستهلاكهم",
+      "mock": {
+        "admin": "المشرف",
+        "users": "المستخدمون",
+        "newUser": "مستخدم جديد",
+        "backup": "نسخة احتياطية",
+        "status": "الحالة",
+        "userCreated": "تم إنشاء المستخدم",
+        "link": "الرابط",
+        "newUserMsg": "30 GB · 30 يومًا"
+      }
     },
     "template": {
       "builtin": "مدمج",

@@ -3682,7 +3682,18 @@
         "platform": "Дастгоҳи шумо",
         "tabAndroid": "Android · Chrome",
         "tabDesktop": "{os} · Chrome",
-        "tabIos": "iPhone · Safari"
+        "tabIos": "iPhone · Safari",
+        "mock": {
+          "share": "Мубодила",
+          "addToHomeScreen": "Илова кардан ба экрани асосӣ",
+          "cancel": "Бекор кардан",
+          "add": "Илова кардан",
+          "openAsWebApp": "Кушодан ҳамчун барномаи веб",
+          "addToHomeScreenAndroid": "Илова кардан ба экрани асосӣ",
+          "installApp": "Насби барнома",
+          "install": "Насб",
+          "installAppQ": "Насби барнома?"
+        }
       },
       "install": "Насб кардан",
       "installButton": "Ҳамчун барнома насб кардан",
@@ -4329,7 +4340,17 @@
       "scan": "Ё инро бо камераи телефони худ скан кунед.",
       "stepCreate": "Дар худи чат корбари нав эҷод кунед",
       "stepStart": "Ботро оғоз кунед: менюи он кушода мешавад",
-      "stepUsers": "Корбарон ва истифодаи онҳоро бубинед"
+      "stepUsers": "Корбарон ва истифодаи онҳоро бубинед",
+      "mock": {
+        "admin": "Админ",
+        "users": "Корбарон",
+        "newUser": "Корбари нав",
+        "backup": "Нусхаи эҳтиётӣ",
+        "status": "Ҳолат",
+        "userCreated": "Корбар эҷод шуд",
+        "link": "истинод",
+        "newUserMsg": "30 ГБ · 30 рӯз"
+      }
     },
     "template": {
       "builtin": "Дарунсохт",

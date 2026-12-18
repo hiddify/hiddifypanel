@@ -3682,7 +3682,18 @@
         "platform": "Ihr Gerät",
         "tabAndroid": "Android · Chrome",
         "tabDesktop": "{os} · Chrome",
-        "tabIos": "iPhone · Safari"
+        "tabIos": "iPhone · Safari",
+        "mock": {
+          "share": "Teilen",
+          "addToHomeScreen": "Zum Home-Bildschirm",
+          "cancel": "Abbrechen",
+          "add": "Hinzufügen",
+          "openAsWebApp": "Als Web-App öffnen",
+          "addToHomeScreenAndroid": "Zum Startbildschirm hinzufügen",
+          "installApp": "App installieren",
+          "install": "Installieren",
+          "installAppQ": "App installieren?"
+        }
       },
       "install": "Installieren",
       "installButton": "Als App installieren",
@@ -4329,7 +4340,17 @@
       "scan": "Oder scannen Sie dies mit der Kamera Ihres Handys.",
       "stepCreate": "Direkt im Chat einen neuen Benutzer erstellen",
       "stepStart": "Starten Sie den Bot: Sein Menü öffnet sich",
-      "stepUsers": "Ihre Benutzer und deren Nutzung ansehen"
+      "stepUsers": "Ihre Benutzer und deren Nutzung ansehen",
+      "mock": {
+        "admin": "Admin",
+        "users": "Benutzer",
+        "newUser": "Neuer Benutzer",
+        "backup": "Backup",
+        "status": "Status",
+        "userCreated": "Benutzer erstellt",
+        "link": "Link",
+        "newUserMsg": "30 GB · 30 Tage"
+      }
     },
     "template": {
       "builtin": "Eingebaut",

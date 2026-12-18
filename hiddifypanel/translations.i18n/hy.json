@@ -3682,7 +3682,18 @@
         "platform": "Ձեր սարքը",
         "tabAndroid": "Android · Chrome",
         "tabDesktop": "{os} · Chrome",
-        "tabIos": "iPhone · Safari"
+        "tabIos": "iPhone · Safari",
+        "mock": {
+          "share": "Կիսվել",
+          "addToHomeScreen": "Ավելացնել հիմնական էկրանին",
+          "cancel": "Չեղարկել",
+          "add": "Ավելացնել",
+          "openAsWebApp": "Բացել որպես վեբ հավելված",
+          "addToHomeScreenAndroid": "Ավելացնել հիմնական էկրանին",
+          "installApp": "Տեղադրել հավելվածը",
+          "install": "Տեղադրել",
+          "installAppQ": "Տեղադրե՞լ հավելվածը"
+        }
       },
       "install": "Տեղադրել",
       "installButton": "Տեղադրել որպես հավելված",
@@ -4329,7 +4340,17 @@
       "scan": "Կամ սկանավորեք սա ձեր հեռախոսի տեսախցիկով։",
       "stepCreate": "Ստեղծեք նոր օգտատեր ուղիղ չատում",
       "stepStart": "Սկսեք բոտը. նրա ընտրացանկը բացվում է",
-      "stepUsers": "Տեսեք ձեր օգտատերերին և նրանց օգտագործումը"
+      "stepUsers": "Տեսեք ձեր օգտատերերին և նրանց օգտագործումը",
+      "mock": {
+        "admin": "Ադմին",
+        "users": "Օգտատերեր",
+        "newUser": "Նոր օգտատեր",
+        "backup": "Պահուստային պատճեն",
+        "status": "Կարգավիճակ",
+        "userCreated": "Օգտատերը ստեղծվեց",
+        "link": "հղում",
+        "newUserMsg": "30 ԳԲ · 30 օր"
+      }
     },
     "template": {
       "builtin": "Ներկառուցված",

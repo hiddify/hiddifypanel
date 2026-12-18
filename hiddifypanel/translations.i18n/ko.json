@@ -3682,7 +3682,18 @@
         "platform": "내 기기",
         "tabAndroid": "Android · Chrome",
         "tabDesktop": "{os} · Chrome",
-        "tabIos": "iPhone · Safari"
+        "tabIos": "iPhone · Safari",
+        "mock": {
+          "share": "공유",
+          "addToHomeScreen": "홈 화면에 추가",
+          "cancel": "취소",
+          "add": "추가",
+          "openAsWebApp": "웹 앱으로 열기",
+          "addToHomeScreenAndroid": "홈 화면에 추가",
+          "installApp": "앱 설치",
+          "install": "설치",
+          "installAppQ": "앱을 설치하시겠습니까?"
+        }
       },
       "install": "설치",
       "installButton": "앱으로 설치",
@@ -4329,7 +4340,17 @@
       "scan": "또는 휴대폰 카메라로 이것을 스캔하세요.",
       "stepCreate": "채팅에서 바로 새 사용자 만들기",
       "stepStart": "봇을 시작하세요. 메뉴가 열립니다",
-      "stepUsers": "사용자와 사용량 보기"
+      "stepUsers": "사용자와 사용량 보기",
+      "mock": {
+        "admin": "관리자",
+        "users": "사용자",
+        "newUser": "새 사용자",
+        "backup": "백업",
+        "status": "상태",
+        "userCreated": "사용자 생성됨",
+        "link": "링크",
+        "newUserMsg": "30GB · 30일"
+      }
     },
     "template": {
       "builtin": "기본 제공",

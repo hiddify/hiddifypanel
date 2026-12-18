@@ -3682,7 +3682,18 @@
         "platform": "Qurilmangiz",
         "tabAndroid": "Android · Chrome",
         "tabDesktop": "{os} · Chrome",
-        "tabIos": "iPhone · Safari"
+        "tabIos": "iPhone · Safari",
+        "mock": {
+          "share": "Ulashish",
+          "addToHomeScreen": "Bosh ekranga qoʻshish",
+          "cancel": "Bekor qilish",
+          "add": "Qoʻshish",
+          "openAsWebApp": "Veb-ilova sifatida ochish",
+          "addToHomeScreenAndroid": "Bosh ekranga qoʻshish",
+          "installApp": "Ilovani oʻrnatish",
+          "install": "Oʻrnatish",
+          "installAppQ": "Ilova oʻrnatilsinmi?"
+        }
       },
       "install": "Oʻrnatish",
       "installButton": "Ilova sifatida oʻrnatish",
@@ -4329,7 +4340,17 @@
       "scan": "Yoki buni telefoningiz kamerasi bilan skanerlang.",
       "stepCreate": "Chatning oʻzida yangi foydalanuvchi yarating",
       "stepStart": "Botni ishga tushiring: uning menyusi ochiladi",
-      "stepUsers": "Foydalanuvchilaringiz va ularning sarfini koʻring"
+      "stepUsers": "Foydalanuvchilaringiz va ularning sarfini koʻring",
+      "mock": {
+        "admin": "Admin",
+        "users": "Foydalanuvchilar",
+        "newUser": "Yangi foydalanuvchi",
+        "backup": "Zaxira nusxa",
+        "status": "Holat",
+        "userCreated": "Foydalanuvchi yaratildi",
+        "link": "havola",
+        "newUserMsg": "30 GB · 30 kun"
+      }
     },
     "template": {
       "builtin": "Oʻrnatilgan",

@@ -3682,7 +3682,18 @@
         "platform": "Uw apparaat",
         "tabAndroid": "Android · Chrome",
         "tabDesktop": "{os} · Chrome",
-        "tabIos": "iPhone · Safari"
+        "tabIos": "iPhone · Safari",
+        "mock": {
+          "share": "Delen",
+          "addToHomeScreen": "Zet op beginscherm",
+          "cancel": "Annuleer",
+          "add": "Voeg toe",
+          "openAsWebApp": "Open als web-app",
+          "addToHomeScreenAndroid": "Toevoegen aan startscherm",
+          "installApp": "App installeren",
+          "install": "Installeren",
+          "installAppQ": "App installeren?"
+        }
       },
       "install": "Installeren",
       "installButton": "Installeren als app",
@@ -4329,7 +4340,17 @@
       "scan": "Of scan dit met de camera van uw telefoon.",
       "stepCreate": "Maak direct in de chat een nieuwe gebruiker aan",
       "stepStart": "Start de bot: zijn menu opent",
-      "stepUsers": "Bekijk uw gebruikers en hun verbruik"
+      "stepUsers": "Bekijk uw gebruikers en hun verbruik",
+      "mock": {
+        "admin": "Admin",
+        "users": "Gebruikers",
+        "newUser": "Nieuwe gebruiker",
+        "backup": "Back-up",
+        "status": "Status",
+        "userCreated": "Gebruiker aangemaakt",
+        "link": "link",
+        "newUserMsg": "30 GB · 30 dagen"
+      }
     },
     "template": {
       "builtin": "Ingebouwd",

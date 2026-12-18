@@ -3682,7 +3682,18 @@
         "platform": "Enjamyňyz",
         "tabAndroid": "Android · Chrome",
         "tabDesktop": "{os} · Chrome",
-        "tabIos": "iPhone · Safari"
+        "tabIos": "iPhone · Safari",
+        "mock": {
+          "share": "Paýlaş",
+          "addToHomeScreen": "Esasy ekrana goş",
+          "cancel": "Ýatyr",
+          "add": "Goş",
+          "openAsWebApp": "Web programma hökmünde aç",
+          "addToHomeScreenAndroid": "Esasy ekrana goş",
+          "installApp": "Programmany gur",
+          "install": "Gur",
+          "installAppQ": "Programma guralsynmy?"
+        }
       },
       "install": "Gur",
       "installButton": "Programma hökmünde gur",
@@ -4329,7 +4340,17 @@
       "scan": "Ýa-da muny telefonyňyzyň kamerasy bilen skan ediň.",
       "stepCreate": "Täze ulanyjyny göni çatda dörediň",
       "stepStart": "Boty başladyň: onuň menýusy açylýar",
-      "stepUsers": "Ulanyjylaryňyzy we olaryň ulanyşyny görüň"
+      "stepUsers": "Ulanyjylaryňyzy we olaryň ulanyşyny görüň",
+      "mock": {
+        "admin": "Admin",
+        "users": "Ulanyjylar",
+        "newUser": "Täze ulanyjy",
+        "backup": "Ätiýaçlyk nusga",
+        "status": "Ýagdaý",
+        "userCreated": "Ulanyjy döredildi",
+        "link": "salgy",
+        "newUserMsg": "30 GB · 30 gün"
+      }
     },
     "template": {
       "builtin": "Ýerleşdirilen",

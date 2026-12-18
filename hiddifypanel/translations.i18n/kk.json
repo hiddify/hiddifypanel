@@ -3682,7 +3682,18 @@
         "platform": "Құрылғыңыз",
         "tabAndroid": "Android · Chrome",
         "tabDesktop": "{os} · Chrome",
-        "tabIos": "iPhone · Safari"
+        "tabIos": "iPhone · Safari",
+        "mock": {
+          "share": "Бөлісу",
+          "addToHomeScreen": "Басты экранға қосу",
+          "cancel": "Бас тарту",
+          "add": "Қосу",
+          "openAsWebApp": "Веб-қолданба ретінде ашу",
+          "addToHomeScreenAndroid": "Басты экранға қосу",
+          "installApp": "Қолданбаны орнату",
+          "install": "Орнату",
+          "installAppQ": "Қолданбаны орнату керек пе?"
+        }
       },
       "install": "Орнату",
       "installButton": "Қолданба ретінде орнату",
@@ -4329,7 +4340,17 @@
       "scan": "Немесе мұны телефоныңыздың камерасымен сканерлеңіз.",
       "stepCreate": "Жаңа пайдаланушыны тікелей чатта жасаңыз",
       "stepStart": "Ботты іске қосыңыз: оның мәзірі ашылады",
-      "stepUsers": "Пайдаланушыларыңызды және олардың пайдалануын көріңіз"
+      "stepUsers": "Пайдаланушыларыңызды және олардың пайдалануын көріңіз",
+      "mock": {
+        "admin": "Админ",
+        "users": "Пайдаланушылар",
+        "newUser": "Жаңа пайдаланушы",
+        "backup": "Сақтық көшірме",
+        "status": "Күй",
+        "userCreated": "Пайдаланушы жасалды",
+        "link": "сілтеме",
+        "newUserMsg": "30 ГБ · 30 күн"
+      }
     },
     "template": {
       "builtin": "Кірістірілген",

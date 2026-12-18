@@ -3682,7 +3682,18 @@
         "platform": "Cihazınız",
         "tabAndroid": "Android · Chrome",
         "tabDesktop": "{os} · Chrome",
-        "tabIos": "iPhone · Safari"
+        "tabIos": "iPhone · Safari",
+        "mock": {
+          "share": "Paylaş",
+          "addToHomeScreen": "Ana Ekrana Ekle",
+          "cancel": "İptal",
+          "add": "Ekle",
+          "openAsWebApp": "Web Uygulaması Olarak Aç",
+          "addToHomeScreenAndroid": "Ana ekrana ekle",
+          "installApp": "Uygulamayı yükle",
+          "install": "Yükle",
+          "installAppQ": "Uygulama yüklensin mi?"
+        }
       },
       "install": "Yükle",
       "installButton": "Uygulama olarak yükle",
@@ -4329,7 +4340,17 @@
       "scan": "Veya bunu telefonunuzun kamerasıyla tarayın.",
       "stepCreate": "Sohbetin içinde yeni bir kullanıcı oluşturun",
       "stepStart": "Botu başlatın: menüsü açılır",
-      "stepUsers": "Kullanıcılarınızı ve kullanımlarını görün"
+      "stepUsers": "Kullanıcılarınızı ve kullanımlarını görün",
+      "mock": {
+        "admin": "Yönetici",
+        "users": "Kullanıcılar",
+        "newUser": "Yeni kullanıcı",
+        "backup": "Yedek",
+        "status": "Durum",
+        "userCreated": "Kullanıcı oluşturuldu",
+        "link": "bağlantı",
+        "newUserMsg": "30 GB · 30 gün"
+      }
     },
     "template": {
       "builtin": "Yerleşik",

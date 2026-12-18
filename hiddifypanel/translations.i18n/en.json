@@ -3685,7 +3685,18 @@
                 "platform": "Your device",
                 "tabAndroid": "Android · Chrome",
                 "tabDesktop": "{os} · Chrome",
-                "tabIos": "iPhone · Safari"
+                "tabIos": "iPhone · Safari",
+                "mock": {
+                    "share": "Share",
+                    "addToHomeScreen": "Add to Home Screen",
+                    "cancel": "Cancel",
+                    "add": "Add",
+                    "openAsWebApp": "Open as Web App",
+                    "addToHomeScreenAndroid": "Add to home screen",
+                    "installApp": "Install app",
+                    "install": "Install",
+                    "installAppQ": "Install app?"
+                }
             },
             "iconColor": "Icon color",
             "iconColorCustom": "Your own color",
@@ -4329,7 +4340,17 @@
             "scan": "Or scan this with your phone's camera.",
             "stepCreate": "Create a new user right in the chat",
             "stepStart": "Start the bot: its menu opens",
-            "stepUsers": "See your users and their usage"
+            "stepUsers": "See your users and their usage",
+            "mock": {
+                "admin": "Admin",
+                "users": "Users",
+                "newUser": "New user",
+                "backup": "Backup",
+                "status": "Status",
+                "userCreated": "User created",
+                "link": "link",
+                "newUserMsg": "30 GB · 30 days"
+            }
         },
         "template": {
             "details": "Details",

@@ -3682,7 +3682,18 @@
         "platform": "Ваш пристрій",
         "tabAndroid": "Android · Chrome",
         "tabDesktop": "{os} · Chrome",
-        "tabIos": "iPhone · Safari"
+        "tabIos": "iPhone · Safari",
+        "mock": {
+          "share": "Поділитися",
+          "addToHomeScreen": "На екран «Додому»",
+          "cancel": "Скасувати",
+          "add": "Додати",
+          "openAsWebApp": "Відкрити як веб-застосунок",
+          "addToHomeScreenAndroid": "Додати на головний екран",
+          "installApp": "Установити застосунок",
+          "install": "Установити",
+          "installAppQ": "Установити застосунок?"
+        }
       },
       "install": "Встановити",
       "installButton": "Встановити як застосунок",
@@ -4329,7 +4340,17 @@
       "scan": "Або відскануйте це камерою телефона.",
       "stepCreate": "Створюйте нового користувача прямо в чаті",
       "stepStart": "Запустіть бота: відкриється його меню",
-      "stepUsers": "Дивіться своїх користувачів і їхнє використання"
+      "stepUsers": "Дивіться своїх користувачів і їхнє використання",
+      "mock": {
+        "admin": "Адмін",
+        "users": "Користувачі",
+        "newUser": "Новий користувач",
+        "backup": "Резервна копія",
+        "status": "Стан",
+        "userCreated": "Користувача створено",
+        "link": "посилання",
+        "newUserMsg": "30 ГБ · 30 днів"
+      }
     },
     "template": {
       "builtin": "Вбудований",

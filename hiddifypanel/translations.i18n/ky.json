@@ -3682,7 +3682,18 @@
         "platform": "Түзмөгүңүз",
         "tabAndroid": "Android · Chrome",
         "tabDesktop": "{os} · Chrome",
-        "tabIos": "iPhone · Safari"
+        "tabIos": "iPhone · Safari",
+        "mock": {
+          "share": "Бөлүшүү",
+          "addToHomeScreen": "Башкы экранга кошуу",
+          "cancel": "Жокко чыгаруу",
+          "add": "Кошуу",
+          "openAsWebApp": "Веб-колдонмо катары ачуу",
+          "addToHomeScreenAndroid": "Башкы экранга кошуу",
+          "installApp": "Колдонмону орнотуу",
+          "install": "Орнотуу",
+          "installAppQ": "Колдонмо орнотулсунбу?"
+        }
       },
       "install": "Орнотуу",
       "installButton": "Колдонмо катары орнотуу",
@@ -4329,7 +4340,17 @@
       "scan": "Же муну телефонуңуздун камерасы менен скандаңыз.",
       "stepCreate": "Жаңы колдонуучуну чатта эле түзүңүз",
       "stepStart": "Ботту баштаңыз: анын менюсу ачылат",
-      "stepUsers": "Колдонуучуларыңызды жана алардын колдонуусун көрүңүз"
+      "stepUsers": "Колдонуучуларыңызды жана алардын колдонуусун көрүңүз",
+      "mock": {
+        "admin": "Админ",
+        "users": "Колдонуучулар",
+        "newUser": "Жаңы колдонуучу",
+        "backup": "Камдык көчүрмө",
+        "status": "Абал",
+        "userCreated": "Колдонуучу түзүлдү",
+        "link": "шилтеме",
+        "newUserMsg": "30 ГБ · 30 күн"
+      }
     },
     "template": {
       "builtin": "Камтылган",

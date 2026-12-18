@@ -3682,7 +3682,18 @@
                 "platform": "Votre appareil",
                 "tabAndroid": "Android · Chrome",
                 "tabDesktop": "{os} · Chrome",
-                "tabIos": "iPhone · Safari"
+                "tabIos": "iPhone · Safari",
+                "mock": {
+                    "share": "Partager",
+                    "addToHomeScreen": "Sur l'écran d'accueil",
+                    "cancel": "Annuler",
+                    "add": "Ajouter",
+                    "openAsWebApp": "Ouvrir comme application Web",
+                    "addToHomeScreenAndroid": "Ajouter à l'écran d'accueil",
+                    "installApp": "Installer l'application",
+                    "install": "Installer",
+                    "installAppQ": "Installer l'application ?"
+                }
             },
             "install": "Installer",
             "installButton": "Installer comme application",
@@ -4329,7 +4340,17 @@
             "scan": "Ou scannez ceci avec la caméra de votre téléphone.",
             "stepCreate": "Créez un nouvel utilisateur directement dans la discussion",
             "stepStart": "Démarrez le bot : son menu s'ouvre",
-            "stepUsers": "Consultez vos utilisateurs et leur consommation"
+            "stepUsers": "Consultez vos utilisateurs et leur consommation",
+            "mock": {
+                "admin": "Admin",
+                "users": "Utilisateurs",
+                "newUser": "Nouvel utilisateur",
+                "backup": "Sauvegarde",
+                "status": "État",
+                "userCreated": "Utilisateur créé",
+                "link": "lien",
+                "newUserMsg": "30 Go · 30 jours"
+            }
         },
         "template": {
             "builtin": "Intégré",

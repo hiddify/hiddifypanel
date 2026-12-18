@@ -3682,7 +3682,18 @@
         "platform": "आपका डिवाइस",
         "tabAndroid": "Android · Chrome",
         "tabDesktop": "{os} · Chrome",
-        "tabIos": "iPhone · Safari"
+        "tabIos": "iPhone · Safari",
+        "mock": {
+          "share": "शेयर करें",
+          "addToHomeScreen": "होम स्क्रीन में जोड़ें",
+          "cancel": "रद्द करें",
+          "add": "जोड़ें",
+          "openAsWebApp": "वेब ऐप के रूप में खोलें",
+          "addToHomeScreenAndroid": "होम स्क्रीन पर जोड़ें",
+          "installApp": "ऐप इंस्टॉल करें",
+          "install": "इंस्टॉल करें",
+          "installAppQ": "ऐप इंस्टॉल करें?"
+        }
       },
       "install": "इंस्टॉल करें",
       "installButton": "ऐप के रूप में इंस्टॉल करें",
@@ -4329,7 +4340,17 @@
       "scan": "या इसे अपने फ़ोन के कैमरे से स्कैन करें।",
       "stepCreate": "चैट में ही नया यूज़र बनाएँ",
       "stepStart": "बॉट शुरू करें: उसका मेनू खुल जाता है",
-      "stepUsers": "अपने यूज़र और उनका उपयोग देखें"
+      "stepUsers": "अपने यूज़र और उनका उपयोग देखें",
+      "mock": {
+        "admin": "एडमिन",
+        "users": "यूज़र",
+        "newUser": "नया यूज़र",
+        "backup": "बैकअप",
+        "status": "स्थिति",
+        "userCreated": "यूज़र बन गया",
+        "link": "लिंक",
+        "newUserMsg": "30 GB · 30 दिन"
+      }
     },
     "template": {
       "builtin": "बिल्ट-इन",

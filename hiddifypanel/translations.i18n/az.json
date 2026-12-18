@@ -3682,7 +3682,18 @@
         "platform": "Cihazınız",
         "tabAndroid": "Android · Chrome",
         "tabDesktop": "{os} · Chrome",
-        "tabIos": "iPhone · Safari"
+        "tabIos": "iPhone · Safari",
+        "mock": {
+          "share": "Paylaş",
+          "addToHomeScreen": "Ana ekrana əlavə et",
+          "cancel": "Ləğv et",
+          "add": "Əlavə et",
+          "openAsWebApp": "Veb tətbiq kimi aç",
+          "addToHomeScreenAndroid": "Ana ekrana əlavə et",
+          "installApp": "Tətbiqi quraşdır",
+          "install": "Quraşdır",
+          "installAppQ": "Tətbiqi quraşdırın?"
+        }
       },
       "install": "Quraşdır",
       "installButton": "Tətbiq kimi quraşdır",
@@ -4329,7 +4340,17 @@
       "scan": "Və ya bunu telefonunuzun kamerası ilə skan edin.",
       "stepCreate": "Söhbətdə birbaşa yeni istifadəçi yaradın",
       "stepStart": "Botu başladın: menyusu açılır",
-      "stepUsers": "İstifadəçilərinizi və onların istifadəsini görün"
+      "stepUsers": "İstifadəçilərinizi və onların istifadəsini görün",
+      "mock": {
+        "admin": "Admin",
+        "users": "İstifadəçilər",
+        "newUser": "Yeni istifadəçi",
+        "backup": "Ehtiyat nüsxə",
+        "status": "Status",
+        "userCreated": "İstifadəçi yaradıldı",
+        "link": "link",
+        "newUserMsg": "30 GB · 30 gün"
+      }
     },
     "template": {
       "builtin": "Daxili",

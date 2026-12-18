@@ -3682,7 +3682,18 @@
         "platform": "ستاسو وسیله",
         "tabAndroid": "Android · Chrome",
         "tabDesktop": "{os} · Chrome",
-        "tabIos": "iPhone · Safari"
+        "tabIos": "iPhone · Safari",
+        "mock": {
+          "share": "شریک کړئ",
+          "addToHomeScreen": "کور سکرین ته زیات کړئ",
+          "cancel": "لغوه کړئ",
+          "add": "زیات کړئ",
+          "openAsWebApp": "د ویب اپ په توګه پرانیزئ",
+          "addToHomeScreenAndroid": "کور سکرین ته زیات کړئ",
+          "installApp": "اپلیکېشن نصب کړئ",
+          "install": "نصب",
+          "installAppQ": "اپلیکېشن نصب کړئ؟"
+        }
       },
       "install": "نصب کړئ",
       "installButton": "د اپلیکېشن په توګه نصب کړئ",
@@ -4329,7 +4340,17 @@
       "scan": "یا دا د خپل موبایل کامرې سره سکین کړئ.",
       "stepCreate": "په چیټ کې مستقیم یو نوی کاروونکی جوړ کړئ",
       "stepStart": "بوټ پیل کړئ: د هغه مېنو پرانیستل کیږي",
-      "stepUsers": "خپل کاروونکي او د هغوی کارونه وګورئ"
+      "stepUsers": "خپل کاروونکي او د هغوی کارونه وګورئ",
+      "mock": {
+        "admin": "مدیر",
+        "users": "کاروونکي",
+        "newUser": "نوی کاروونکی",
+        "backup": "بیک‌اپ",
+        "status": "حالت",
+        "userCreated": "کاروونکی جوړ شو",
+        "link": "لینک",
+        "newUserMsg": "30 GB · 30 ورځې"
+      }
     },
     "template": {
       "builtin": "دننه جوړ شوی",

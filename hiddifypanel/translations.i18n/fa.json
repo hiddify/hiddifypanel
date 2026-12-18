@@ -3687,7 +3687,18 @@
                 "platform": "دستگاه شما",
                 "tabAndroid": "اندروید · کروم",
                 "tabDesktop": "{os} · کروم",
-                "tabIos": "آیفون · سافاری"
+                "tabIos": "آیفون · سافاری",
+                "mock": {
+                    "share": "اشتراک‌گذاری",
+                    "addToHomeScreen": "افزودن به صفحهٔ آغازین",
+                    "cancel": "لغو",
+                    "add": "افزودن",
+                    "openAsWebApp": "باز شدن به‌صورت وب‌اپ",
+                    "addToHomeScreenAndroid": "افزودن به صفحهٔ اصلی",
+                    "installApp": "نصب برنامه",
+                    "install": "نصب",
+                    "installAppQ": "برنامه نصب شود؟"
+                }
             },
             "iconColor": "رنگ آیکون",
             "iconColorCustom": "رنگ دلخواه",
@@ -4331,7 +4342,17 @@
             "scan": "یا این را با دوربین گوشی اسکن کنید.",
             "stepCreate": "کاربر جدید را همان‌جا در چت بسازید",
             "stepStart": "ربات را استارت کنید: منوی مدیریت باز می‌شود",
-            "stepUsers": "کاربران و مصرف آن‌ها را ببینید"
+            "stepUsers": "کاربران و مصرف آن‌ها را ببینید",
+            "mock": {
+                "admin": "ادمین",
+                "users": "کاربران",
+                "newUser": "کاربر جدید",
+                "backup": "پشتیبان",
+                "status": "وضعیت",
+                "userCreated": "کاربر ساخته شد",
+                "link": "لینک",
+                "newUserMsg": "۳۰ گیگ · ۳۰ روز"
+            }
         },
         "template": {
             "details": "جزئیات",
