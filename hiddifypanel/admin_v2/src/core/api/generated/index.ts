@@ -231,6 +231,25 @@ export interface BaseConfigPreviewInput extends Partial<GenerateExampleInput> {
   content: string
 }
 
+/** What a new custom proxy starts from: the built-in proxy with the same protocol, transport and TLS. */
+export interface CustomProxyStarterInput {
+  proto: string
+  transport?: string | null
+  tls_layer?: string | null
+  server_core?: string | null
+  mode?: string | null
+  /** what may differ without an exact combination: '' nothing, 'tls' (a transport was picked), 'any' (a protocol) */
+  loose?: '' | 'tls' | 'any'
+}
+
+export interface CustomProxyStarterResult {
+  found: boolean
+  exact: boolean
+  source_name: string | null
+  fields: Partial<CustomProxy> | null
+  available: { transport: string; tls_layer: string; core: string }[]
+}
+
 export interface GenerateBundleInput {
   domain?: string
   domain_id?: number
@@ -294,6 +313,8 @@ export const customProxiesApi = {
     getHttp()
       .post<GenerateExampleResult>(`/custom-proxies/${id}/generate-example/`, data ?? {})
       .then((r) => r.data),
+  starter: (data: CustomProxyStarterInput) =>
+    getHttp().post<CustomProxyStarterResult>('/custom-proxies/starter/', data).then((r) => r.data),
   generateBundle: (data?: GenerateBundleInput) =>
     getHttp().post<GenerateBundleResult>('/custom-proxies/generate-bundle/', data ?? {}).then((r) => r.data),
   listUsers: () => getHttp().get<PanelUserOption[]>('/user/').then((r) => r.data),
