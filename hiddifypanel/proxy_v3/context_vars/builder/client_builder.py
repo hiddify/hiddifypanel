@@ -1,6 +1,7 @@
 import ipaddress
 
 from pydantic import BaseModel, ConfigDict
+from sqlalchemy import func
 from sqlalchemy.orm import selectinload
 
 from hiddifypanel.cache import STATIC, CacheMode, cache
@@ -67,7 +68,7 @@ def get_bases(sublink_domain: str, common_core_token: str = "", domain_names: li
     never share one cached list."""
     del common_core_token  # cache key only; selection is re-read from hconfig below
     # In the proxies' own order (it was the database's, whatever sort_order said)
-    proxies: list[CustomProxy] = CustomProxy.query.options(selectinload(CustomProxy.client_cores)).filter(CustomProxy.enable == True).order_by(CustomProxy.sort_order, CustomProxy.id).all()
+    proxies: list[CustomProxy] = CustomProxy.query.options(selectinload(CustomProxy.client_cores)).filter(func.coalesce(CustomProxy.child_id, 0) == child_id, CustomProxy.enable == True).order_by(CustomProxy.sort_order, CustomProxy.id).all()
     child_hconfigs: dict[int, HConfigVar] = get_all_hconfigs()
     # ``domain_names is not None``: explicit list (including []) — never fall back to "all".
     domains: list[DomainIPVar] = get_domains_by_name(domain_names) if domain_names is not None else get_availble_domains(sublink_domain, child_id)
