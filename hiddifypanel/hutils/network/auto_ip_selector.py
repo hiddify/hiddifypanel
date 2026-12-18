@@ -198,24 +198,34 @@ def raw_user_operator() -> tuple[str, str]:
     env = request.environ if has_request_context() else {}
     if sent := env.get(_SENT_OPERATOR_KEY):
         return sent
+    if (known := env.get(_RAW_OPERATOR_KEY)) is not None:
+        return known
     info = maxmind.get_ip_info(get_real_user_ip())
     default_asn = request.args.get("asn", "") if has_request_context() else ""
     if default_asn and str(info.country).lower() != panel_country_iso():
-        asn_short, asn = default_asn, ""
+        found = _valid_operator(default_asn, "")
     else:
-        asn_short, asn = str(info.short_name or ""), str(info.asn or "")
+        found = _valid_operator(info.short_name, info.asn)
+    if has_request_context():
+        env[_RAW_OPERATOR_KEY] = found
+    return found
+
+
+def _valid_operator(asn_short, asn) -> tuple[str, str]:
+    """Only a real operator code and a numeric AS number; anything else is ""."""
+    asn_short, asn = str(asn_short or ""), str(asn or "")
     return (asn_short if is_operator_code(asn_short) else "", asn if asn.isdigit() else "")
 
 
 _OPERATOR_KEY = "hiddify.clean_ip_operator"
+_RAW_OPERATOR_KEY = "hiddify.clean_ip_operator_raw"
 _SENT_OPERATOR_KEY = "hiddify.clean_ip_operator_sent"
 
 
 def set_sent_operator(asn_short: str, asn: str) -> None:
     """On a node rendering configs for its parent: the request comes from the parent's address, so the clean IPs are
     picked for the user's operator the parent sent."""
-    asn_short, asn = str(asn_short), str(asn)
-    request.environ[_SENT_OPERATOR_KEY] = (asn_short if is_operator_code(asn_short) else "", asn if asn.isdigit() else "")
+    request.environ[_SENT_OPERATOR_KEY] = _valid_operator(asn_short, asn)
     request.environ.pop(_OPERATOR_KEY, None)
 
 
@@ -263,5 +273,6 @@ def pick_clean_ip(ipliststr: str, asn_short: str, asn: str) -> tuple[str, str]:
         # the text, not the split list: its lines group the addresses with their operators (parse_operator_groups)
         selected_server = __get_host_base_on_asn(ipliststr, asn_short, asn)
     else:
-        selected_server = random.sample(ips, 1)[0]
+        # as for operator rows: a range (CIDR) gives one address in it, not the range itself as the server
+        selected_server = pick_address(random.choice([ip for ip in ips if len(ip) > 5] or ips))
     return str(selected_server), asn_short

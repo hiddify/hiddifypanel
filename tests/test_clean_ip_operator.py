@@ -107,3 +107,15 @@ def test_maxmind_unknown_is_no_operator(req):
 
 def test_a_node_takes_only_real_codes_from_its_parent(req):
     assert req(sel.raw_user_operator, sent=("free text", "12a")) == ("", "")
+
+
+def test_a_range_without_codes_gives_one_address(req):
+    picks = {req(lambda: sel.get_clean_ip("2001:db8::/126")[0], codes=frozenset()) for _ in range(10)}
+    assert picks and all("/" not in p for p in picks)
+
+
+def test_no_usable_address_is_no_clean_ip():
+    from hiddifypanel.models.domain import Domain
+
+    with mock.patch.object(sel, "get_clean_ip", return_value=("", "MCI")):
+        assert Domain(cdn_ip="MCI").auto_cdn_ip() is None
