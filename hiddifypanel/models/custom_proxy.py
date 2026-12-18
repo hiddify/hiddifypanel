@@ -832,7 +832,7 @@ class CustomProxy(db.Model):  # type: ignore
             if not data.name.strip():
                 raise ValueError("name is required")
             dbproxy.name = data.name.strip()
-        if data.slug is not None:
+        if data.slug:  # a blank slug (a name typed and saved at once) is made from the name below, as a missing one
             if data.slug != dbproxy.slug:
                 other = CustomProxy.query.filter(CustomProxy.slug == data.slug, CustomProxy.child_id == dbproxy.child_id)
                 if dbproxy.id is not None:
@@ -1004,20 +1004,15 @@ class CustomProxy(db.Model):  # type: ignore
         tcp_ports = normalize_port_list(server_config.get("inbound_tcp_ports"))
         udp_ports = normalize_port_list(server_config.get("inbound_udp_ports"))
         if tcp_ports or udp_ports:
-            # Same old port -> same new port, so a port shared by TCP and UDP stays shared.
-            used = set(used_server_ports(child_id))
-            mapping: dict[int, int] = {}
-            for port in [*tcp_ports, *udp_ports]:
-                if port not in mapping:
-                    mapping[port] = new_free_port(used)
-                    used.add(mapping[port])
-            server_config["inbound_tcp_ports"] = [mapping[p] for p in tcp_ports]
-            server_config["inbound_udp_ports"] = [mapping[p] for p in udp_ports]
+            server_config["inbound_tcp_ports"], server_config["inbound_udp_ports"] = remap_to_free_ports(tcp_ports, udp_ports, child_id)
             data["server_config"] = server_config
         data["is_builtin"] = False
         data["server_override"] = False
+        # a copy is a custom proxy: not the common proxy, and its client cores can be removed
+        data["is_common_proxy"] = False
         for cc in data.get("client_config", {}).get("core_configs", []):
             cc.pop("override", None)
+            cc["is_builtin"] = False
         return CustomProxy.add_or_update(child_id=child_id, **data)
 
 
@@ -1424,6 +1419,18 @@ def used_server_ports(child_id: int, exclude_id: int | None = None) -> dict[int,
             if port:
                 used.setdefault(int(port), _proxy_label(row))
     return used
+
+
+def remap_to_free_ports(tcp_ports: list[int], udp_ports: list[int], child_id: int) -> tuple[list[int], list[int]]:
+    """Free ports for a proxy made from another one (a copy, a new one from a built-in): same old port -> same new
+    port, so a port shared by TCP and UDP stays shared."""
+    used = set(used_server_ports(child_id))
+    mapping: dict[int, int] = {}
+    for port in [*tcp_ports, *udp_ports]:
+        if port not in mapping:
+            mapping[port] = new_free_port(used)
+            used.add(mapping[port])
+    return [mapping[p] for p in tcp_ports], [mapping[p] for p in udp_ports]
 
 
 def new_free_port(used: set[int] | dict[int, str]) -> int:

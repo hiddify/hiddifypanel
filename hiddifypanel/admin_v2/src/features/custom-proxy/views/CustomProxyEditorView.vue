@@ -147,11 +147,11 @@
 
             <PxSection :title="t('proxy.sectionConnection')" icon="link" tint="#30b0c7">
               <div class="pxe-rows" :class="{ 'builtin-locked': structureLocked }">
-                <PxField v-if="!isNoInbound" :label="t('proxy.protocol')" input-id="proxy-proto">
-                  <Select id="proxy-proto" v-model="form.proto" :options="protoOptions" option-label="label" option-value="value" class="w-full" @change="onLinkSettingsChange" />
+                <PxField v-if="!isNoInbound" :label="t('proxy.protocol')" input-id="proxy-proto" :hint="isNew ? starterNote : undefined">
+                  <Select id="proxy-proto" v-model="form.proto" :options="protoOptions" option-label="label" option-value="value" class="w-full" @change="onLinkSettingsChange(); applyStarter('any')" />
                 </PxField>
                 <PxField v-if="!isNoInbound" :label="t('proxy.transport')" input-id="proxy-transport">
-                  <Select id="proxy-transport" v-model="form.transport" :options="transportOptions" option-label="label" option-value="value" class="w-full" @change="onLinkSettingsChange" />
+                  <Select id="proxy-transport" v-model="form.transport" :options="transportOptions" option-label="label" option-value="value" class="w-full" @change="onLinkSettingsChange(); applyStarter('tls')" />
                 </PxField>
               </div>
               <PxField
@@ -170,7 +170,7 @@
                   option-value="value"
                   class="w-full"
                   :disabled="isBuiltin && !isFieldOverridden('tls_layer')"
-                  @change="onTlsLayerChange"
+                  @change="onTlsLayerChange(); applyStarter('')"
                 />
               </PxField>
               <PxField
@@ -281,7 +281,7 @@
               <div class="pxe-rows" :class="{ 'builtin-locked': serverLocked }">
                 <PxField :label="t('proxy.serverCore')" input-id="server-core">
                   <!-- each core with its colour dot, as on the client core pills -->
-                  <Select id="server-core" v-model="form.server_config!.core" :options="meta?.server_cores ?? []" :option-label="coreName" class="w-full">
+                  <Select id="server-core" v-model="form.server_config!.core" :options="meta?.server_cores ?? []" :option-label="coreName" class="w-full" @change="applyStarter('')">
                     <template #value="{ value, placeholder }">
                       <span v-if="value" class="pxe-core-opt"><span class="pxe-core-opt__dot" :style="{ background: protoColor(value) }" aria-hidden="true" />{{ coreName(value) }}</span>
                       <span v-else>{{ placeholder }}</span>
@@ -551,6 +551,7 @@ import {
   type ClientCoreConfig,
   type CustomProxy,
   type CustomProxyMeta,
+  type CustomProxyStarterResult,
   type ProxyTemplate,
   type ProxyTransport,
   type TlsLayer,
@@ -830,10 +831,12 @@ const defaultForm = (): CustomProxy => ({
   slug: '',
   enable: true,
   mode: 'domains_l7_gateway',
+  // a combination the built-in proxies have (applyStarter fills its templates in): VLESS over TCP + TLS is only a
+  // REALITY one, served by another proxy's inbound
   proto: 'vless',
-  transport: 'tcp',
-  tls_layer: 'tls',
-  l7_reverse_proto: 'h2',
+  transport: 'ws',
+  tls_layer: 'tls_h1',
+  l7_reverse_proto: 'h1',
   download_tls_layer: null,
   download_domain_modes: [],
   categories: [],
@@ -1398,6 +1401,121 @@ function onLinkSettingsChange() {
   }
 }
 
+/*
+ * A new proxy takes its templates and link settings from the built-in proxy with the same protocol, transport and TLS
+ * (the form's own defaults are a VLESS + TCP + TLS link and a server inbound without a protocol, whatever is picked).
+ * Templates the admin changed since they were filled in are replaced only after asking.
+ */
+/** What the last fill-in set (starterState): the admin changed it when it differs, and is asked before a new one. */
+let starterApplied = ''
+/** The combination the current templates are for (starterCombo), '' when the form's own defaults are left. */
+let starterAppliedCombo = ''
+/** The templates the last fill-in set (templatesState): still those when equal. */
+let starterAppliedTemplates = ''
+let starterSeq = 0
+let starterPending: Promise<void> | null = null
+const starterNote = ref('')
+/** Server cores the built-in proxies have templates for (the others take a proxy's template as it is). */
+const STARTER_CORES = ['xray', 'hiddify-core']
+
+function templatesState(): string {
+  return JSON.stringify([form.server_config?.inbound_template ?? '', (form.client_config?.core_configs ?? []).map((c) => [c.core, c.outbounds_template ?? ''])])
+}
+
+/*
+ * What the admin may have set since the last fill-in. Not the mode (it is part of the combination, starterCombo) nor
+ * the domain modes as such: the form drops the ones a transport or TLS cannot use by itself (watchers), which is no
+ * change of the admin's; one the admin added is (domainModesAdded).
+ */
+function starterState(): string {
+  const sc = form.server_config
+  return JSON.stringify([
+    templatesState(),
+    domainModesAdded(),
+    form.categories ?? [],
+    form.l7_reverse_proto ?? null,
+    sc?.inbound_tcp_ports ?? [],
+    sc?.inbound_udp_ports ?? [],
+  ])
+}
+
+function domainModesAdded(): string[] {
+  return (form.domain_modes ?? []).filter((m) => !autoDomainModes.includes(m))
+}
+
+function starterCombo(): string {
+  return [form.proto, form.transport ?? '', form.tls_layer ?? '', form.server_config?.core ?? '', form.mode ?? ''].join(' / ')
+}
+
+/** ``loose``: what the admin just changed may pull the rest along ('any': the protocol; 'tls': the transport). */
+function applyStarter(loose: '' | 'tls' | 'any'): Promise<void> {
+  const run = fillFromStarter(loose)
+  starterPending = run.finally(() => {
+    if (starterPending === run) starterPending = null
+  })
+  return run
+}
+
+async function fillFromStarter(loose: '' | 'tls' | 'any') {
+  if (!isNew.value || isNoInbound.value || !form.proto) return
+  if (!STARTER_CORES.includes(form.server_config?.core ?? '')) {
+    starterNote.value = ''
+    return
+  }
+  const seq = ++starterSeq
+  const formSeq = loadSeq
+  let res: CustomProxyStarterResult
+  try {
+    res = await customProxiesApi.starter({ proto: form.proto, transport: form.transport, tls_layer: form.tls_layer, server_core: form.server_config?.core, mode: form.mode, loose })
+  } catch {
+    return // nothing filled in: the form keeps what it has
+  }
+  // an answer for a form that is gone (another proxy opened, or this one saved meanwhile) changes nothing
+  // nor for a mode without inbound picked meanwhile (it has no templates to take)
+  if (seq !== starterSeq || formSeq !== loadSeq || !isNew.value || isNoInbound.value) return
+  if (!res.found || !res.fields) {
+    starterNote.value = t('proxy.starterNone')
+    return
+  }
+  const name = res.source_name ?? ''
+  if (starterApplied !== starterState() && !window.confirm(t('proxy.starterReplace', { name }))) return
+  const f = res.fields
+  const modeChanged = (f.mode ?? form.mode) !== form.mode
+  form.mode = f.mode ?? form.mode
+  form.proto = f.proto ?? form.proto
+  form.transport = f.transport ?? undefined
+  form.tls_layer = f.tls_layer ?? null
+  form.l7_reverse_proto = f.l7_reverse_proto ?? null
+  form.download_tls_layer = f.download_tls_layer ?? null
+  form.download_domain_modes = [...(f.download_domain_modes ?? [])]
+  form.categories = [...(f.categories ?? [])]
+  form.domain_modes = [...(f.domain_modes ?? [])]
+  // the proxy's own tag stays: the built-in one already uses its own
+  form.server_config = { ...form.server_config!, ...f.server_config, tag: form.server_config?.tag ?? '', direct_port_access: form.server_config?.direct_port_access ?? false }
+  form.client_config = { ...form.client_config, core_configs: (f.client_config?.core_configs ?? []).map((c) => ({ ...c })) }
+  if (form.mode === 'domains_l7_gateway') {
+    if (!form.custom_path?.trim() || form.custom_path === '/random_auto') form.custom_path = generateCustomPath()
+  } else {
+    form.custom_path = ''
+  }
+  if (modeChanged && !['domains_l7_gateway', 'domains_auto_public_ports', 'domains_single_public_port'].includes(form.mode ?? '')) form.domain_ids = []
+  ensureClientCores()
+  syncActiveClientCoreTab()
+  ensureXhttpDownloadDefaults()
+  const record = () => {
+    modeBefore = form.mode
+    autoDomainModes = [...(form.domain_modes ?? [])]
+    starterApplied = starterState()
+    starterAppliedCombo = starterCombo()
+    starterAppliedTemplates = templatesState()
+  }
+  record()
+  await nextTick() // the form's own watchers adjust what was filled in: that is the filled-in state too
+  if (seq !== starterSeq || formSeq !== loadSeq) return // a newer fill-in or another form: its own note
+  record()
+  starterNote.value = res.exact ? t('proxy.starterFrom', { name }) : t('proxy.starterNear', { name })
+}
+
 function onTlsLayerChange() {
   if (domainModesEditable('domain_modes') && !transportTlsSupportsReality(form.transport, form.tls_layer)) {
     const next = withoutReality(form.domain_modes)
@@ -1452,7 +1570,38 @@ function onL7ReverseProtoChange() {
   ensureXhttpDownloadDefaults()
 }
 
+/** Each mode's default domain modes: kept when the admin had not changed them (a new form starts with the L7 ones). */
+const MODE_DEFAULT_DOMAIN_MODES: Record<string, string[]> = {
+  domains_l7_gateway: ['direct-valid'],
+  domains_sni_gateway: ['direct-valid', 'relay-valid'],
+  domains_dns_gateway: ['direct-dns'],
+  ip: ['direct-valid'],
+  domains_auto_public_ports: ['direct-valid', 'relay-valid'],
+  domains_single_public_port: ['direct-valid', 'relay-valid'],
+}
+/** The mode before the current change (onModeChange). */
+let modeBefore: string | undefined
+/** The domain modes the form set by itself last (a mode's defaults, a built-in's): not changed by the admin. */
+let autoDomainModes: string[] = []
+
 function onModeChange() {
+  const previous = modeBefore
+  modeBefore = form.mode
+  // what this function changes by itself (path, L7 protocol, TLS, ports) is no change of the admin's
+  const untouchedByAdmin = isNew.value && starterApplied === starterState()
+  // domain modes the admin did not change take the new mode's: on a new proxy (none, the previous mode's defaults,
+  // what the form set); on a saved one only across DNS gateway, whose domain modes no other mode can use
+  const previousDefaults = sameModes(form.domain_modes, MODE_DEFAULT_DOMAIN_MODES[previous ?? ''] ?? [])
+  const dnsSwitch = (previous === 'domains_dns_gateway') !== (form.mode === 'domains_dns_gateway')
+  const untouched = isNew.value
+    ? !form.domain_modes?.length || sameModes(form.domain_modes, autoDomainModes) || previousDefaults
+    : dnsSwitch && previousDefaults
+  if (untouched && form.mode && MODE_DEFAULT_DOMAIN_MODES[form.mode]) {
+    form.domain_modes = [...MODE_DEFAULT_DOMAIN_MODES[form.mode]]
+    autoDomainModes = [...form.domain_modes]
+  }
+  // DNS gateway set TLS to "http" (none): another mode takes the TLS of a proxy again
+  if (previous === 'domains_dns_gateway' && form.mode !== 'domains_dns_gateway' && form.tls_layer === 'http') form.tls_layer = defaultTlsLayerForProxy()
   if (form.mode === 'domains_l7_gateway') {
     if (!form.custom_path?.trim() || form.custom_path === '/random_auto') {
       form.custom_path = generateCustomPath()
@@ -1520,6 +1669,9 @@ function onModeChange() {
     form.server_config!.inbound_udp_ports = []
   }
   ensureXhttpDownloadDefaults()
+  if (untouchedByAdmin) starterApplied = starterState()
+  // a mode's templates differ (behind the L7 gateway the server has no TLS): a new proxy takes this mode's
+  if (isNew.value) void applyStarter('')
 }
 
 function ensureTemplateSlug(slug: string) {
@@ -1784,6 +1936,8 @@ watch(
 async function markClean() {
   await nextTick()
   await nextTick()
+  modeBefore = form.mode // the loaded or saved state: what a mode change starts from
+  autoDomainModes = isNew.value ? [...(form.domain_modes ?? [])] : []
   snapshot = savedState()
   checkDirty()
 }
@@ -1845,6 +1999,7 @@ function applyLoaded(data: CustomProxy) {
 
 async function load() {
   const seq = ++loadSeq
+  starterSeq++ // a fill-in answer still on its way is for the form that was here
   // the code editor focused for "insert template" goes with the form being reloaded
   activeInsertTarget.value = null
   if (quietReload && loaded.value) {
@@ -1888,6 +2043,13 @@ async function load() {
     } else {
       applyDefaultSublinkFromMeta()
       ensureClientCores()
+      autoDomainModes = [...(form.domain_modes ?? [])] // the form's own defaults: not the admin's
+      starterApplied = starterState()
+      starterAppliedCombo = ''
+      starterNote.value = ''
+      // the default combination's own templates, not a server inbound without a protocol
+      await applyStarter('')
+      if (seq !== loadSeq) return
       syncActiveClientCoreTab()
       if (clientCoreTabs.value.length) {
         focusClientConfig(0)
@@ -2098,6 +2260,13 @@ async function save() {
   }
 }
 async function saveNow() {
+  // a fill-in still on its way first (saving the old templates with the new protocol was the bug), then none after
+  if (starterPending) await starterPending
+  // not for a no-inbound proxy: it has no protocol, transport or server core fields, only client templates of its own
+  if (isNew.value && !isNoInbound.value && STARTER_CORES.includes(form.server_config?.core ?? '') && starterAppliedCombo && starterAppliedCombo !== starterCombo() && starterAppliedTemplates === templatesState()) {
+    // the templates are another combination's (none for the one picked): they would show as that one
+    if (!window.confirm(t('proxy.starterMismatch', { combo: starterAppliedCombo, picked: starterCombo() }))) return
+  }
   // A tag-only override does not touch the rendered body.
   const needsBodyValidation =
     !isBuiltin.value
