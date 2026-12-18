@@ -7,6 +7,7 @@ from loguru import logger
 
 from hiddifypanel import current_app as app
 from hiddifypanel.auth import login_required
+from hiddifypanel.hutils.network import auto_ip_selector
 from hiddifypanel.proxy_v3.config_builder.dump import render_client_configs
 
 from .schema import ClientConfigsIn, ClientConfigsOut
@@ -22,6 +23,9 @@ def _render(data: ClientConfigsIn) -> ClientConfigsOut:
             user_name=None,
         )
 
+    if len(data.clean_ip_operator) == 2:
+        # the request comes from the parent: pick the clean IPs for the user's operator, not the parent's
+        auto_ip_selector.set_sent_operator(*data.clean_ip_operator)
     try:
         result = render_client_configs(
             user_uuid=data.user_uuid,
