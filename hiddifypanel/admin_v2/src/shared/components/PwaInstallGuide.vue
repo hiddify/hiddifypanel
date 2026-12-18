@@ -76,18 +76,18 @@ function tabLabel(p: PwaPlatform): string {
         <div class="ios-bar"><i class="pi pi-chevron-left" /><span class="ios-bar__url">panel</span><span class="ios-bar__more tap-1">•••</span></div>
         <div class="sheet ios-menu">
           <div class="sheet__row"><i class="pi pi-bookmark" /><span /></div>
-          <div class="sheet__row sheet__row--hit hit-2"><i class="pi pi-upload" /><b>Share</b></div>
+          <div class="sheet__row sheet__row--hit hit-2"><i class="pi pi-upload" /><b>{{ t('pwa.guide.mock.share') }}</b></div>
           <div class="sheet__row"><i class="pi pi-copy" /><span /></div>
         </div>
         <div class="sheet ios-share">
           <div class="sheet__apps"><span /><span /><span /><span /></div>
           <div class="sheet__row"><i class="pi pi-copy" /><span /></div>
-          <div class="sheet__row sheet__row--hit hit-3"><i class="pi pi-plus-circle" /><b>Add to Home Screen</b></div>
+          <div class="sheet__row sheet__row--hit hit-3"><i class="pi pi-plus-circle" /><b>{{ t('pwa.guide.mock.addToHomeScreen') }}</b></div>
         </div>
         <div class="sheet ios-add">
-          <div class="ios-add__head"><span>Cancel</span><b>Add to Home Screen</b><span class="ios-add__btn hit-4">Add</span></div>
+          <div class="ios-add__head"><span>{{ t('pwa.guide.mock.cancel') }}</span><b>{{ t('pwa.guide.mock.addToHomeScreen') }}</b><span class="ios-add__btn hit-4">{{ t('pwa.guide.mock.add') }}</span></div>
           <div class="ios-add__app"><span class="app-icon" /><span class="app-name"><b>Hiddify</b><small>{{ host }}</small></span></div>
-          <div class="ios-add__opt"><span>Open as Web App</span><i class="ios-add__switch" /></div>
+          <div class="ios-add__opt"><span>{{ t('pwa.guide.mock.openAsWebApp') }}</span><i class="ios-add__switch" /></div>
         </div>
         <!-- After "Add": the home screen, with the app on it -->
         <div class="home">
@@ -105,13 +105,13 @@ function tabLabel(p: PwaPlatform): string {
         <div class="and-menu">
           <div class="and-menu__row"><span /></div>
           <div class="and-menu__row"><span /></div>
-          <div class="and-menu__row and-menu__row--hit hit-2"><i class="pi pi-mobile" /><b>Add to home screen</b></div>
+          <div class="and-menu__row and-menu__row--hit hit-2"><i class="pi pi-mobile" /><b>{{ t('pwa.guide.mock.addToHomeScreenAndroid') }}</b></div>
           <div class="and-menu__row"><span /></div>
         </div>
         <div class="and-dialog">
-          <b>Install app</b>
+          <b>{{ t('pwa.guide.mock.installApp') }}</b>
           <div class="and-dialog__app"><span class="app-icon" /><span class="app-name"><b>Hiddify</b><small>{{ host }}</small></span></div>
-          <div class="and-dialog__btns"><span>Cancel</span><span class="and-dialog__ok hit-3">Install</span></div>
+          <div class="and-dialog__btns"><span>{{ t('pwa.guide.mock.cancel') }}</span><span class="and-dialog__ok hit-3">{{ t('pwa.guide.mock.install') }}</span></div>
         </div>
         <!-- After "Install": the home screen, with the app on it -->
         <div class="home">
@@ -132,9 +132,9 @@ function tabLabel(p: PwaPlatform): string {
         </div>
         <div class="page page--wide"><span class="page__bar page__bar--wide" /><span class="page__card" /><span class="page__bar" /></div>
         <div class="win-pop">
-          <b>Install app?</b>
+          <b>{{ t('pwa.guide.mock.installAppQ') }}</b>
           <div class="win-pop__app"><span class="app-icon" /><span class="app-name"><b>Hiddify</b><small>{{ host }}</small></span></div>
-          <div class="win-pop__btns"><span class="win-pop__ok hit-2">Install</span><span>Cancel</span></div>
+          <div class="win-pop__btns"><span class="win-pop__ok hit-2">{{ t('pwa.guide.mock.install') }}</span><span>{{ t('pwa.guide.mock.cancel') }}</span></div>
         </div>
         <div class="win-app">
           <div class="win-app__title"><span class="app-icon app-icon--tiny" /><b>Hiddify</b></div>

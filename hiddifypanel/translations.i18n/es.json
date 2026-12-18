@@ -245,7 +245,7 @@
   "Turn of VPN": "Apague la VPN",
   "Unified link for all application.": "Enlace de configuración con un solo clic para todas las aplicaciones (recomendado)",
   "Upload File": "Subir archivo",
-  "Use HiddifyNext:": "Use Hiddify:",
+  "Use HiddifyNext:": "Usar Hiddify:",
   "User activated!": "Usuario activado",
   "User is inactive": "El usuario está inactivo",
   "V2rayNG": "Alternativa v2rayNG <button class='btn btn-sm btn-default' onclick='show_video('android-v2rayng')'><i class='fa-solid fa-question'></i> </button>\n<br />\n<br />",
@@ -823,6 +823,61 @@
       "takes": "Cuánto tarda aproximadamente",
       "title": "Aplicar y estado",
       "watch": "Observar",
+      "version": {
+        "current": "Versión actual",
+        "check": "Buscar actualizaciones",
+        "checking": "Comprobando…",
+        "newHint": "Actualice el panel con el botón Actualizar de abajo.",
+        "latest": "Su panel tiene la última versión",
+        "latestHint": "{version} es la versión más reciente.",
+        "failed": "No se pudo buscar actualizaciones",
+        "failedHint": "El servidor no pudo conectarse con GitHub. Inténtelo de nuevo más tarde.",
+        "channel": {
+          "release": "Estable",
+          "beta": "Beta",
+          "develop": "Desarrollo"
+        },
+        "app": "Panel de Hiddify",
+        "newTitle": "Nueva versión",
+        "newBadge": "Nueva",
+        "daily": "El panel comprueba por sí solo una vez al día",
+        "lastChecked": "última comprobación {when}",
+        "checkShort": "Comprobar ahora",
+        "checkingShort": "Comprobando…",
+        "changelog": "Registro de cambios",
+        "changelogHint": "Las novedades de cada versión",
+        "installed": "Instalada",
+        "yourChannel": "Su canal",
+        "published": "Publicada {when}",
+        "notes": "Notas de la versión",
+        "changesFailed": "No se pudieron cargar los cambios",
+        "retry": "Reintentar",
+        "noChanges": "No hay cambios entre estas versiones",
+        "all": "Todos",
+        "kind": {
+          "feat": "Novedades",
+          "fix": "Correcciones",
+          "perf": "Rendimiento",
+          "style": "Diseño",
+          "other": "Otros cambios"
+        },
+        "openCommit": "Abrir el commit",
+        "openPr": "Abrir el pull request",
+        "noReleases": "Aún no hay ninguna versión",
+        "partial": "GitHub solo muestra los primeros 250 de {total} commits; véalos todos en GitHub.",
+        "onGithub": "Ver en GitHub",
+        "close": "Cerrar",
+        "track": {
+          "release": "Estable",
+          "beta": "Beta"
+        },
+        "changesIn": "Cambios de esta versión",
+        "noVersion": "Aún no hay versión",
+        "developTitle": "Usted usa la versión de desarrollo",
+        "developHint": "Sigue la rama dev: Actualizar instala sus cambios más recientes."
+      },
+      "busyTitle": "{running} se está ejecutando",
+      "busyText": "{action} podrá empezar en cuanto termine. Este botón se activa solo.",
       "details": {
         "allRunning": "Todos los servicios funcionan",
         "hide": "Ocultar detalles",
@@ -904,6 +959,16 @@
         "pathChanges": "Esta copia viene de otro panel: después de restaurar, el enlace de administrador cambia. Los nuevos enlaces se muestran al terminar.",
         "replaceOwner": "Conservar el GUID del propietario de la copia",
         "replaceOwnerHint": "El propietario de este panel toma el GUID del propietario de la copia, así los enlaces de administrador antiguos siguen funcionando. Funciona sin restaurar los usuarios. Su enlace de administrador actual cambia.",
+        "keepPanelId": "Conservar el ID del panel de la copia",
+        "keepPanelIdHint": "Para mover un panel junto con sus nodos: los nodos de la copia siguen funcionando con este panel. Desactivado por defecto.",
+        "keepPanelIdTitle": "¿Conservar el ID del panel de la copia?",
+        "keepPanelIdIntro": "Cada panel tiene un ID. Sus nodos reconocen a su panel por él y solo aceptan órdenes de un panel con ese ID.",
+        "keepPanelIdOff": "Desactivado (recomendado en la mayoría de los casos): este panel conserva su propio ID. Los nodos de la copia no lo aceptan, así que tras restaurar vuelva a añadir cada nodo desde la página Nodos y elimine los antiguos. Si sus nodos también se han movido a servidores nuevos, son nodos nuevos de todos modos: déjelo desactivado.",
+        "keepPanelIdOn": "Activado: este panel toma el ID del panel de la copia. Los nodos antiguos, si siguen funcionando y el dominio de este panel ya apunta a este servidor, siguen trabajando con él sin tener que añadirlos de nuevo.",
+        "keepPanelIdWarn": "Actívelo solo si el panel antiguo está apagado para siempre. Dos paneles con el mismo ID controlan los mismos nodos, y los nodos mezclan sus usuarios y su consumo.",
+        "keepPanelIdConfirm": "Activar",
+        "keepPanelIdCancel": "Dejar desactivado",
+        "otherServerNodes": "Esta copia es de otro servidor. Sus nodos vuelven como en espera: este panel no los espera hasta que se conecten. Si sus nodos también se han movido a servidores nuevos, añádalos desde la página Nodos tras restaurar y elimine los antiguos.",
         "run": "Restaurar",
         "running": "Restaurando la copia de seguridad",
         "sub": "Recupere una copia de seguridad de este panel o de otro.",
@@ -936,7 +1001,34 @@
       "name": "Nombre",
       "new": "Nueva configuración base",
       "side": "Lado",
-      "version": "Versión"
+      "version": "Versión",
+      "discardMessage": "Los cambios en esta configuración base aún no se han guardado.",
+      "editTitle": "Editar configuración base",
+      "more": "Más",
+      "saveFailed": "No se pudo guardar la configuración base",
+      "importOtherKind": "Este archivo es para una configuración base de {side} / {core}. Impórtelo desde Nueva configuración base.",
+      "deleteFailed": "No se pudo eliminar {name}",
+      "allCores": "Todos los núcleos",
+      "builtinAlwaysOn": "Las configuraciones base integradas siempre están activadas",
+      "all": "Todas",
+      "clearSearch": "Borrar búsqueda",
+      "duplicateFailed": "No se pudo duplicar la configuración base",
+      "enableLabel": "Usar {name}",
+      "off": "Desactivada",
+      "on": "Activada",
+      "refresh": "Recargar",
+      "searchPlaceholder": "Buscar por nombre, descripción, núcleo o versión",
+      "status": "Estado",
+      "subtitle": "La configuración completa de la que parte cada núcleo; los proxies y las plantillas la completan. Toque una para editarla.",
+      "toggleFailed": "No se pudo cambiar {name}",
+      "sides": {
+        "client": "Cliente",
+        "server": "Servidor"
+      },
+      "sideHints": {
+        "client": "La base de las configuraciones que los usuarios reciben en sus apps",
+        "server": "Lo que ejecuta el propio servidor"
+      }
     },
     "broadcast": {
       "audience": {
@@ -1917,7 +2009,8 @@
         "validUntil": "válido hasta {date}",
         "vpnHint": "Los sitios web y las bases de datos de IP suelen tratar las direcciones de centros de datos como servidores VPN o proxy.",
         "website": "Sitio web",
-        "yes": "Sí"
+        "yes": "Sí",
+        "completeInfo": "Información completa de la IP"
       },
       "kpi": {
         "busiestDay": "Día de más actividad",
@@ -2230,10 +2323,12 @@
         "group": {
           "ip": "Basados en IP",
           "l7": "Puerta de enlace L7",
-          "sni": "Puerta de enlace SNI"
+          "sni": "Puerta de enlace SNI",
+          "dns": "Túnel DNS"
         },
         "noneFit": "Ningún proxy personalizado encaja con este tipo de dominio; se usan los proxies integrados.",
         "noneTicked": "No se eligió nada: funciona como Automático.",
+        "dnsNone": "Elija el túnel DNS que responde por este dominio: hasta que elija uno, no hay ninguno en funcionamiento.",
         "off": "desactivado",
         "pick": "Elegir",
         "pickHint": "Solo los proxies que elija",
@@ -2910,6 +3005,7 @@
         "node_parent_rejected": "Copie los detalles técnicos de abajo: explican por qué este panel lo rechazó. Corríjalo aquí e inténtelo de nuevo.",
         "node_parent_timeout": "Espere un minuto e inténtelo de nuevo.",
         "node_timeout": "El nodo puede estar ocupado o reiniciándose. Espere un minuto e inténtelo de nuevo.",
+        "registered_elsewhere": "Puede que el dominio de este panel aún apunte a otro servidor (por ejemplo, el antiguo tras mudarse a servidores nuevos). Haga que el dominio apunte a este servidor, o abra este panel con un dominio que apunte aquí, y vuelva a intentarlo.",
         "rejected": "Puede que el nodo ya pertenezca a otro panel, o que su panel sea antiguo. Actualice el panel del nodo; si pertenece a otro panel, quítelo primero allí. Luego inténtelo de nuevo.",
         "self": "Ingrese el enlace de administrador del otro servidor (el nodo).",
         "timeout": "El nodo puede estar ocupado o reiniciándose. Espere un minuto e inténtelo de nuevo.",
@@ -2938,6 +3034,7 @@
         "node_parent_rejected": "El nodo llegó a este panel, pero este panel lo rechazó.",
         "node_parent_timeout": "Este panel no respondió al nodo a tiempo (probablemente estaba ocupado guardando los datos del nodo).",
         "node_timeout": "El nodo tardó demasiado en responder.",
+        "registered_elsewhere": "El nodo respondió, pero no se unió a este panel: probablemente llegó a otro panel en la dirección de este.",
         "rejected": "El nodo se negó a unirse a este panel.",
         "self": "Este es el enlace de este mismo panel, no el del nodo.",
         "timeout": "El nodo tardó demasiado en responder.",
@@ -3050,6 +3147,12 @@
           "max_users": "Tu cuota de usuarios ahora es de {total}.",
           "max_active_users": "Tu cuota de usuarios activos ahora es de {total}."
         }
+      },
+      "update": {
+        "title": "Nueva versión del panel {version}",
+        "current": "Usted tiene la {version}.",
+        "heading": "Nueva versión del panel",
+        "cta": "Ir a Actualizar"
       }
     },
     "operatorIps": {
@@ -3513,9 +3616,46 @@
       "uploadTcpUdp": "Subida por TCP o UDP",
       "version": "Versión",
       "wireguardTemplate": "Plantilla .conf de WireGuard",
+      "subtitle": "Los inbounds que ofrece el servidor y los enlaces que reciben los usuarios. Toque uno para editarlo; los integrados se pueden duplicar y personalizar.",
+      "more": "Más",
+      "discardMessage": "Los cambios en este proxy aún no se han guardado.",
+      "editTitle": "Editar proxy",
+      "refresh": "Actualizar",
+      "searchPlaceholder": "Buscar por nombre, protocolo, transporte, modo o etiqueta",
+      "clearSearch": "Borrar búsqueda",
+      "stateAll": "Todos",
+      "stateOn": "Activados",
+      "stateOff": "Desactivados",
+      "tlsFilter": "TLS",
+      "actionsMenu": "Más acciones",
+      "enableLabel": "Activar o desactivar {name}",
+      "deleteFailed": "No se pudo eliminar {name}",
+      "duplicateFailed": "No se pudo duplicar {name}",
+      "modeHints": {
+        "domains_l7_gateway": "Detrás de la pasarela web del panel: un solo puerto, enrutado por ruta o por host",
+        "domains_sni_gateway": "Enrutado por el nombre de servidor TLS",
+        "domains_dns_gateway": "Transportado en consultas DNS",
+        "ip": "Directo a la IP del servidor y a su propio puerto",
+        "no_inbound": "Solo para el cliente: sin inbound en este servidor",
+        "domains_auto_public_ports": "Cada dominio en su propio puerto público",
+        "domains_single_public_port": "Todos los dominios en un solo puerto público",
+        "other": ""
+      },
+      "otherMode": "Otro",
+      "overrideOn": "Se usa su propio valor (toque para volver al del catálogo)",
+      "overrideOff": "Se usa el valor del catálogo (toque para usar el suyo)",
+      "sectionIdentity": "Identidad",
+      "sectionConnection": "Conexión",
+      "sectionRouting": "Enrutamiento y puertos",
+      "sectionServer": "Servidor",
+      "sectionClients": "Configuraciones de cliente",
+      "builtinBadge": "Integrado",
+      "customBadge": "Personalizado",
+      "routingFooter": "Cómo llegan los clientes a este proxy: por la pasarela del panel o directamente a sus puertos.",
       "sublinkUri": {
         "fragment": "uri.fragment",
         "host": "uri.host",
+        "password": "uri.password",
         "path": "uri.path",
         "port": "uri.port",
         "protocol": "uri.protocol",
@@ -3542,7 +3682,18 @@
         "platform": "Su dispositivo",
         "tabAndroid": "Android · Chrome",
         "tabDesktop": "{os} · Chrome",
-        "tabIos": "iPhone · Safari"
+        "tabIos": "iPhone · Safari",
+        "mock": {
+          "share": "Compartir",
+          "addToHomeScreen": "Agregar a pantalla de inicio",
+          "cancel": "Cancelar",
+          "add": "Agregar",
+          "openAsWebApp": "Abrir como app web",
+          "addToHomeScreenAndroid": "Agregar a la pantalla de inicio",
+          "installApp": "Instalar aplicación",
+          "install": "Instalar",
+          "installAppQ": "¿Instalar aplicación?"
+        }
       },
       "install": "Instalar",
       "installButton": "Instalar como aplicación",
@@ -3619,7 +3770,9 @@
       "title": "Código QR",
       "tooLong": "Este texto es demasiado largo para un solo código QR.",
       "tooLongHiddify": "Este texto es demasiado largo para el estilo Hiddify, pero cabe en el estilo sencillo.",
-      "usePlain": "Usar sencillo"
+      "usePlain": "Usar sencillo",
+      "startCamera": "Iniciar cámara",
+      "stopCamera": "Detener cámara"
     },
     "quickSetup": {
       "back": "Atrás",
@@ -4116,7 +4269,8 @@
       "uploadExtractGo": "Subir y extraer",
       "uploadFiles": "Subir archivos",
       "username": "Usuario",
-      "yourAccess": "lo que puede hacer"
+      "yourAccess": "lo que puede hacer",
+      "connectionLost": "Se perdió la conexión con el panel"
     },
     "tags": {
       "addTag": "Etiquetar",
@@ -4187,7 +4341,17 @@
       "scan": "O escanee esto con la cámara de su teléfono.",
       "stepCreate": "Cree un usuario nuevo directamente en el chat",
       "stepStart": "Inicie el bot: se abre su menú",
-      "stepUsers": "Vea a sus usuarios y su consumo"
+      "stepUsers": "Vea a sus usuarios y su consumo",
+      "mock": {
+        "admin": "Admin",
+        "users": "Usuarios",
+        "newUser": "Nuevo usuario",
+        "backup": "Copia de seguridad",
+        "status": "Estado",
+        "userCreated": "Usuario creado",
+        "link": "enlace",
+        "newUserMsg": "30 GB · 30 días"
+      }
     },
     "template": {
       "builtin": "Integrada",
@@ -4219,7 +4383,23 @@
       "slug": "Slug",
       "slugDuplicate": "Este slug de plantilla ya está en uso. Elija otro slug.",
       "slugHint": "Solo se puede editar la parte posterior a núcleo/categoría",
-      "sysTooltip": "Elemento integrado (del sistema)"
+      "sysTooltip": "Elemento integrado (del sistema)",
+      "details": "Detalles",
+      "discardMessage": "Los cambios en esta plantilla aún no se han guardado.",
+      "editTitle": "Editar plantilla",
+      "saveFailed": "No se pudo guardar la plantilla",
+      "allCategories": "Todas",
+      "allCores": "Todos los núcleos",
+      "clearSearch": "Borrar búsqueda",
+      "duplicateFailed": "No se pudo duplicar la plantilla",
+      "refresh": "Recargar",
+      "searchPlaceholder": "Buscar por descripción, slug o núcleo",
+      "subtitle": "Plantillas de configuración de todos los núcleos. Toque una para editarla; las integradas se pueden duplicar y personalizar.",
+      "categories": {
+        "base_config": "Configuración base",
+        "client_outbound": "Salida del cliente",
+        "server_inbound": "Entrada del servidor"
+      }
     },
     "templateVariables": {
       "access": "Acceso",
@@ -4230,11 +4410,35 @@
       "listTitle": "Variables de plantillas",
       "loadValues": "Cargar los valores actuales",
       "name": "Nombre",
-      "skipHint": "Genere SKIP o llame a skip() para omitir la generación de este proxy cuando no se cumpla una condición"
+      "skipHint": "Genere SKIP o llame a skip() para omitir la generación de este proxy cuando no se cumpla una condición",
+      "valuesFailed": "No se pudieron cargar los valores actuales.",
+      "loadFailed": "No se pudieron cargar las variables.",
+      "all": "Todas",
+      "clear": "Borrar búsqueda",
+      "copyFailed": "No se pudo copiar; seleccione el texto",
+      "copySnippet": "Copiar {snippet}",
+      "refresh": "Recargar",
+      "searchPlaceholder": "Buscar por nombre, valor o descripción",
+      "subtitle": "Todo lo que una plantilla puede leer. Copie una variable para tenerla lista para pegar.",
+      "groups": {
+        "context": "Contexto de la plantilla",
+        "custom_proxy": "Proxy personalizado",
+        "domain": "Dominio",
+        "hconfig": "Ajustes del panel",
+        "loop": "Bucles e inbounds",
+        "platform": "Plataforma del cliente",
+        "proxy": "Proxy",
+        "user": "Usuario",
+        "users": "Lista de usuarios"
+      },
+      "sample": {
+        "domain": "Valores del primer dominio",
+        "user": "Valores del primer usuario activo"
+      }
     },
     "theme": {
       "caddy": "Tema Smart Caddy",
-      "caddyShort": "Smart Caddy",
+      "caddyShort": "Caddy inteligente",
       "color": "Tema",
       "colors": {
         "blue": "Azul",
@@ -4607,7 +4811,9 @@
       "urlTab": "URL",
       "user": "Usuario",
       "vmessJson": "JSON de VMess",
-      "vmessObject": "El JSON de VMess debe ser un objeto"
+      "vmessObject": "El JSON de VMess debe ser un objeto",
+      "sublinkNotShareLink": "No es un enlace para compartir",
+      "sublinkErrorTitle": "Enlace {n}: {error}"
     },
     "validation": {
       "errors": "Errores",
@@ -4855,6 +5061,12 @@
         },
         "missing": "Normales por ahora:"
       }
+    },
+    "editorSheet": {
+      "unsaved": "Sin guardar",
+      "discardTitle": "¿Descartar los cambios?",
+      "discard": "Descartar",
+      "keepEditing": "Seguir editando"
     }
   },
   "adminuser": {
@@ -5414,7 +5626,7 @@
     "am_has_telegram": "Vinculado a Telegram",
     "am_copy_link": "📋 Enlace del panel",
     "am_limit_up": "Límite aumentado en {n}",
-    "op_apply_title": "Apply",
+    "op_apply_title": "Aplicar",
     "op_apply_hint": "Aplica los ajustes del panel a los servicios del servidor (la página Apply).",
     "op_running": "En curso: {what}",
     "op_last_apply": "Último Apply",
@@ -5451,7 +5663,7 @@
     "bl_hint": "Las acciones que bloquees piden tu huella o tu rostro (en Telegram) antes de ejecutarse. Requiere un teléfono con biometría.",
     "bl_del": "Eliminar un usuario",
     "bl_bulk": "Acciones en bloque",
-    "bl_apply": "Apply",
+    "bl_apply": "Aplicar",
     "bl_backup": "Copia de seguridad",
     "bl_admin": "Modificar un administrador",
     "bl_ask": "«{what}» está bloqueado: confírmalo con tu huella o tu rostro.",
@@ -5540,6 +5752,9 @@
     "up_starting": "Iniciando la actualización…",
     "bl_no_key": "Este teléfono no tiene tu clave de bloqueo. Abre de nuevo tu enlace de administrador desde el panel para configurar los bloqueos otra vez.",
     "bu_expired": "Esa confirmación ya no es válida (ya se pulsó o es antigua). Elige la acción de nuevo.",
+    "am_owner": "Propietario",
+    "am_admin": "Administrador",
+    "am_at_your_limit": "Su propio límite es {n}: un administrador bajo su cargo no puede tener más.",
     "bl_no_page": "Esta acción está bloqueada y no se puede abrir la página de la huella digital: el panel necesita un dominio con un certificado válido."
   },
   "cdn": "🔀 CDN (proxy de Cloudflare, ...)",

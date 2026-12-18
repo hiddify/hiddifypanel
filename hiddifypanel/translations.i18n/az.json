@@ -823,6 +823,61 @@
       "takes": "Təxminən nə qədər çəkir",
       "title": "Tətbiq et və vəziyyət",
       "watch": "İzlə",
+      "version": {
+        "current": "Cari versiya",
+        "check": "Yeniləmələri yoxla",
+        "checking": "Yoxlanılır…",
+        "newHint": "Paneli aşağıdakı Yenilə düyməsi ilə yeniləyin.",
+        "latest": "Panelinizdə ən son versiya var",
+        "latestHint": "{version} ən yeni buraxılışdır.",
+        "failed": "Yeniləmələri yoxlamaq alınmadı",
+        "failedHint": "Serverdən GitHub-a qoşulmaq mümkün olmadı. Bir az sonra yenidən cəhd edin.",
+        "channel": {
+          "release": "Release",
+          "beta": "Beta",
+          "develop": "Develop"
+        },
+        "app": "Hiddify Panel",
+        "newTitle": "Yeni versiya",
+        "newBadge": "Yeni",
+        "daily": "Panel gündə bir dəfə özü yoxlayır",
+        "lastChecked": "son yoxlama: {when}",
+        "checkShort": "İndi yoxla",
+        "checkingShort": "Yoxlanılır…",
+        "changelog": "Dəyişikliklər jurnalı",
+        "changelogHint": "Hər versiyada nə yenidir",
+        "installed": "Quraşdırılıb",
+        "yourChannel": "Sizin kanalınız",
+        "published": "Dərc olunub: {when}",
+        "notes": "Buraxılış qeydləri",
+        "changesFailed": "Dəyişiklikləri yükləmək alınmadı",
+        "retry": "Yenidən cəhd et",
+        "noChanges": "Bu versiyalar arasında dəyişiklik yoxdur",
+        "all": "Hamısı",
+        "kind": {
+          "feat": "Yeni imkanlar",
+          "fix": "Düzəlişlər",
+          "perf": "Sürət",
+          "style": "Dizayn",
+          "other": "Digər dəyişikliklər"
+        },
+        "openCommit": "Commit-i aç",
+        "openPr": "Pull request-i aç",
+        "noReleases": "Hələ buraxılış tapılmadı",
+        "partial": "GitHub {total} commit-dən yalnız ilk 250-ni göstərir; hamısını GitHub-da görün.",
+        "onGithub": "GitHub-da bax",
+        "close": "Bağla",
+        "track": {
+          "release": "Release",
+          "beta": "Beta"
+        },
+        "changesIn": "Bu versiyadakı dəyişikliklər",
+        "noVersion": "Hələ versiya yoxdur",
+        "developTitle": "Develop versiyasındasınız",
+        "developHint": "Bu, dev budağını izləyir: Yenilə onun ən yeni dəyişikliklərini quraşdırır."
+      },
+      "busyTitle": "{running} işləyir",
+      "busyText": "{action} o bitən kimi başlaya bilər. Bu düymə özü aktiv olacaq.",
       "details": {
         "allRunning": "Bütün xidmətlər işləyir",
         "hide": "Təfərrüatları gizlət",
@@ -904,6 +959,16 @@
         "pathChanges": "Bu ehtiyat nüsxə başqa paneldəndir: bərpadan sonra admin keçidi dəyişir. Yeni keçidlər bitdikdə göstərilir.",
         "replaceOwner": "Ehtiyat nüsxə sahibinin GUID'ini saxla",
         "replaceOwnerHint": "Bu panelin sahibi ehtiyat nüsxə sahibinin GUID'ini götürür, beləliklə köhnə admin keçidləri işləməyə davam edir. İstifadəçiləri bərpa etmədən də işləyir. Cari admin keçidiniz dəyişir.",
+        "keepPanelId": "Ehtiyat nüsxənin panel ID-sini saxla",
+        "keepPanelIdHint": "Paneli node-ları ilə birlikdə köçürmək üçün: ehtiyat nüsxədəki node-lar bu panellə işləməyə davam edir. Standart olaraq deaktivdir.",
+        "keepPanelIdTitle": "Ehtiyat nüsxənin panel ID-si saxlansın?",
+        "keepPanelIdIntro": "Hər panelin bir ID-si var. Node-lar öz panelini onunla tanıyır və əmrləri yalnız həmin ID-si olan paneldən qəbul edir.",
+        "keepPanelIdOff": "Deaktiv (əksər hallarda tövsiyə olunur): bu panel öz ID-sini saxlayır. Ehtiyat nüsxədəki node-lar onu qəbul etmir, ona görə bərpadan sonra hər node-u Node-lar səhifəsindən yenidən əlavə edin və köhnələrini silin. Node-larınız da yeni serverlərə köçübsə, onlar elə də yeni node-lardır: bunu deaktiv saxlayın.",
+        "keepPanelIdOn": "Aktiv: bu panel ehtiyat nüsxədəki panelin ID-sini götürür. Köhnə node-lar hələ işləyirsə və bu panelin domeni indi bu serverə yönəlibsə, onları yenidən əlavə etmədən bu panellə işləməyə davam edir.",
+        "keepPanelIdWarn": "Bunu yalnız köhnə panel birdəfəlik söndürülübsə aktiv edin. Eyni ID-si olan iki panel eyni node-ları idarə edir və node-lar istifadəçiləri və istifadə məlumatlarını qarışdırır.",
+        "keepPanelIdConfirm": "Aktiv et",
+        "keepPanelIdCancel": "Deaktiv saxla",
+        "otherServerNodes": "Bu ehtiyat nüsxə başqa serverdəndir. Onun node-ları gözləyən kimi bərpa olunur: bu panel onlar qoşulana qədər onları gözləmir. Node-larınız da yeni serverlərə köçübsə, bərpadan sonra onları Node-lar səhifəsindən əlavə edin və köhnələrini silin.",
         "run": "Bərpa et",
         "running": "Ehtiyat nüsxə bərpa olunur",
         "sub": "Bu paneldən və ya başqasından ehtiyat nüsxəni geri qaytarın.",
@@ -936,7 +1001,34 @@
       "name": "Ad",
       "new": "Yeni baza konfiqurasiyası",
       "side": "Tərəf",
-      "version": "Versiya"
+      "version": "Versiya",
+      "discardMessage": "Bu baza konfiqurasiyasındakı dəyişikliklər hələ yadda saxlanmayıb.",
+      "editTitle": "Baza konfiqurasiyasını redaktə et",
+      "more": "Daha çox",
+      "saveFailed": "Baza konfiqurasiyasını yadda saxlamaq alınmadı",
+      "importOtherKind": "Bu fayl {side} / {core} baza konfiqurasiyası üçündür. Onu Yeni baza konfiqurasiyası bölməsindən idxal edin.",
+      "deleteFailed": "{name} silinə bilmədi",
+      "allCores": "Bütün core-lar",
+      "builtinAlwaysOn": "Quraşdırılmış baza konfiqurasiyaları həmişə aktivdir",
+      "all": "Hamısı",
+      "clearSearch": "Axtarışı təmizlə",
+      "duplicateFailed": "Baza konfiqurasiyasını dublikat etmək alınmadı",
+      "enableLabel": "{name} istifadə et",
+      "off": "Deaktiv",
+      "on": "Aktiv",
+      "refresh": "Yenidən yüklə",
+      "searchPlaceholder": "Ad, təsvir, core və ya versiya üzrə axtar",
+      "status": "Vəziyyət",
+      "subtitle": "Hər core-un başladığı tam konfiqurasiya; proksilər və şablonlar onu doldurur. Redaktə etmək üçün birinə toxunun.",
+      "toggleFailed": "{name} dəyişdirilə bilmədi",
+      "sides": {
+        "client": "Klient",
+        "server": "Server"
+      },
+      "sideHints": {
+        "client": "İstifadəçilərin tətbiqlərində aldığı konfiqurasiyaların çərçivəsi",
+        "server": "Serverin özünün işlətdiyi"
+      }
     },
     "broadcast": {
       "audience": {
@@ -1917,7 +2009,8 @@
         "validUntil": "etibarlıdır: {date} tarixinədək",
         "vpnHint": "Veb saytlar və IP bazaları data mərkəzi ünvanlarını adətən VPN və ya proksi serveri sayır.",
         "website": "Veb sayt",
-        "yes": "Bəli"
+        "yes": "Bəli",
+        "completeInfo": "IP-nin tam məlumatı"
       },
       "kpi": {
         "busiestDay": "Ən yüklü gün",
@@ -2230,10 +2323,12 @@
         "group": {
           "ip": "IP əsaslı",
           "l7": "L7 gateway",
-          "sni": "SNI gateway"
+          "sni": "SNI gateway",
+          "dns": "DNS tuneli"
         },
         "noneFit": "Bu tip domenə uyğun fərdi proksi yoxdur; daxili proksilər istifadə olunur.",
         "noneTicked": "Heç nə seçilməyib: Avtomatik kimi işləyir.",
+        "dnsNone": "Bu domen üçün cavab verəcək DNS tunelini seçin: seçənə qədər onda heç biri işləmir.",
         "off": "söndürülü",
         "pick": "Seç",
         "pickHint": "Yalnız seçdiyiniz proksilər",
@@ -2910,6 +3005,7 @@
         "node_parent_rejected": "Aşağıdakı texniki təfərrüatları kopyalayın: onlar bu panelin niyə rədd etdiyini deyir. Bunu burada düzəldin və yenidən cəhd edin.",
         "node_parent_timeout": "Bir dəqiqə gözləyin və yenidən cəhd edin.",
         "node_timeout": "Node məşğul və ya yenidən başlayır ola bilər. Bir dəqiqə gözləyin və yenidən cəhd edin.",
+        "registered_elsewhere": "Bu panelin domeni hələ də başqa serverə yönələ bilər (məsələn, yeni serverlərə köçdükdən sonra köhnəsinə). Domeni bu serverə yönəldin və ya bu panelə bura yönələn domenlə daxil olun, sonra yenidən cəhd edin.",
         "rejected": "Node artıq başqa panelə aid ola bilər və ya paneli köhnədir. Node-un panelini yeniləyin; başqa panelə aiddirsə, əvvəlcə onu orada silin. Sonra yenidən cəhd edin.",
         "self": "Digər serverin (node-un) admin keçidini daxil edin.",
         "timeout": "Node məşğul və ya yenidən başlayır ola bilər. Bir dəqiqə gözləyin və yenidən cəhd edin.",
@@ -2938,6 +3034,7 @@
         "node_parent_rejected": "Node bu panelə çatdı, lakin bu panel onu rədd etdi.",
         "node_parent_timeout": "Bu panel node-a vaxtında cavab vermədi (yəqin ki, node-un məlumatını yadda saxlamaqla məşğul idi).",
         "node_timeout": "Node cavab verməyə çox gecikdi.",
+        "registered_elsewhere": "Node cavab verdi, lakin bu panelə qoşulmadı: yəqin ki, bu panelin ünvanında başqa panelə çatdı.",
         "rejected": "Node bu panelə qoşulmaqdan imtina etdi.",
         "self": "Bu, node-un deyil, elə bu panelin keçididir.",
         "timeout": "Node cavab verməyə çox gecikdi.",
@@ -3050,6 +3147,12 @@
           "max_users": "İstifadəçi kvotanız indi {total} təşkil edir.",
           "max_active_users": "Aktiv istifadəçi kvotanız indi {total} təşkil edir."
         }
+      },
+      "update": {
+        "title": "Yeni panel versiyası {version}",
+        "current": "Sizdə {version} var.",
+        "heading": "Yeni panel versiyası",
+        "cta": "Yeniləməyə keç"
       }
     },
     "operatorIps": {
@@ -3513,9 +3616,46 @@
       "uploadTcpUdp": "Yükləmə (upload) TCP və ya UDP",
       "version": "Versiya",
       "wireguardTemplate": "WireGuard .conf şablonu",
+      "subtitle": "Serverin təklif etdiyi inbound-lar və istifadəçilərin aldığı keçidlər. Redaktə etmək üçün birinə toxunun; quraşdırılmışları dublikat edib fərdiləşdirmək olar.",
+      "more": "Daha çox",
+      "discardMessage": "Bu proksidəki dəyişikliklər hələ yadda saxlanmayıb.",
+      "editTitle": "Proksini redaktə et",
+      "refresh": "Yenilə",
+      "searchPlaceholder": "Ad, protokol, nəqliyyat, rejim və ya etiket üzrə axtar",
+      "clearSearch": "Axtarışı təmizlə",
+      "stateAll": "Hamısı",
+      "stateOn": "Aktiv",
+      "stateOff": "Deaktiv",
+      "tlsFilter": "TLS",
+      "actionsMenu": "Digər əməliyyatlar",
+      "enableLabel": "{name} aktiv və ya deaktiv",
+      "deleteFailed": "{name} silinə bilmədi",
+      "duplicateFailed": "{name} dublikat edilə bilmədi",
+      "modeHints": {
+        "domains_l7_gateway": "Panelin veb gateway-inin arxasında: bir port, yola və ya host-a görə yönləndirilir",
+        "domains_sni_gateway": "TLS server adına görə yönləndirilir",
+        "domains_dns_gateway": "DNS sorğuları ilə daşınır",
+        "ip": "Birbaşa serverin IP-sinə və öz portuna",
+        "no_inbound": "Yalnız klient üçün: bu serverdə inbound yoxdur",
+        "domains_auto_public_ports": "Hər domen öz açıq portunda",
+        "domains_single_public_port": "Bütün domenlər bir açıq portda",
+        "other": ""
+      },
+      "otherMode": "Digər",
+      "overrideOn": "Öz dəyəriniz istifadə olunur (kataloqunkuna qayıtmaq üçün toxunun)",
+      "overrideOff": "Kataloqun dəyəri istifadə olunur (öz dəyərinizi istifadə etmək üçün toxunun)",
+      "sectionIdentity": "Kimlik",
+      "sectionConnection": "Bağlantı",
+      "sectionRouting": "Yönləndirmə və portlar",
+      "sectionServer": "Server",
+      "sectionClients": "Klient konfiqurasiyaları",
+      "builtinBadge": "Quraşdırılmış",
+      "customBadge": "Fərdi",
+      "routingFooter": "Klientlərin bu proksiyə necə çatması: panelin gateway-i ilə və ya birbaşa portlarına.",
       "sublinkUri": {
         "fragment": "uri.fragment",
         "host": "uri.host",
+        "password": "uri.password",
         "path": "uri.path",
         "port": "uri.port",
         "protocol": "uri.protocol",
@@ -3542,7 +3682,18 @@
         "platform": "Cihazınız",
         "tabAndroid": "Android · Chrome",
         "tabDesktop": "{os} · Chrome",
-        "tabIos": "iPhone · Safari"
+        "tabIos": "iPhone · Safari",
+        "mock": {
+          "share": "Paylaş",
+          "addToHomeScreen": "Ana ekrana əlavə et",
+          "cancel": "Ləğv et",
+          "add": "Əlavə et",
+          "openAsWebApp": "Veb tətbiq kimi aç",
+          "addToHomeScreenAndroid": "Ana ekrana əlavə et",
+          "installApp": "Tətbiqi quraşdır",
+          "install": "Quraşdır",
+          "installAppQ": "Tətbiqi quraşdırın?"
+        }
       },
       "install": "Quraşdır",
       "installButton": "Tətbiq kimi quraşdır",
@@ -3619,7 +3770,9 @@
       "title": "QR kod",
       "tooLong": "Bu mətn bir QR kod üçün çox uzundur.",
       "tooLongHiddify": "Bu mətn Hiddify üslubu üçün çox uzundur, amma sadə üslubda yerləşir.",
-      "usePlain": "Sadədən istifadə et"
+      "usePlain": "Sadədən istifadə et",
+      "startCamera": "Kameranı işə sal",
+      "stopCamera": "Kameranı dayandır"
     },
     "quickSetup": {
       "back": "Geri",
@@ -3753,7 +3906,7 @@
           "adblock": "Reklam bloklayan DNS",
           "custom": "Fərdi DNS",
           "family": "Reklam bloklama + yetkinlərə aid məzmun filtri",
-          "normal": "Normal DNS"
+          "normal": "Adi DNS"
         },
         "invalid": "Vergüllə ayrılmış bir-dörd IP ünvanı daxil edin, məs. 1.1.1.1, 1.0.0.1",
         "placeholder": "DNS serveri seçin"
@@ -4116,7 +4269,8 @@
       "uploadExtractGo": "Yüklə və arxivdən çıxar",
       "uploadFiles": "Faylları yüklə",
       "username": "İstifadəçi",
-      "yourAccess": "nə edə bilərsiniz"
+      "yourAccess": "nə edə bilərsiniz",
+      "connectionLost": "Panellə bağlantı kəsildi"
     },
     "tags": {
       "addTag": "Teq",
@@ -4187,7 +4341,17 @@
       "scan": "Və ya bunu telefonunuzun kamerası ilə skan edin.",
       "stepCreate": "Söhbətdə birbaşa yeni istifadəçi yaradın",
       "stepStart": "Botu başladın: menyusu açılır",
-      "stepUsers": "İstifadəçilərinizi və onların istifadəsini görün"
+      "stepUsers": "İstifadəçilərinizi və onların istifadəsini görün",
+      "mock": {
+        "admin": "Admin",
+        "users": "İstifadəçilər",
+        "newUser": "Yeni istifadəçi",
+        "backup": "Ehtiyat nüsxə",
+        "status": "Status",
+        "userCreated": "İstifadəçi yaradıldı",
+        "link": "link",
+        "newUserMsg": "30 GB · 30 gün"
+      }
     },
     "template": {
       "builtin": "Daxili",
@@ -4219,7 +4383,23 @@
       "slug": "Slug",
       "slugDuplicate": "Bu şablon slug-ı artıq istifadə olunur. Fərqli slug seçin.",
       "slugHint": "Yalnız core/kateqoriyadan sonrakı hissə redaktə oluna bilər",
-      "sysTooltip": "Daxili (sistem) element"
+      "sysTooltip": "Daxili (sistem) element",
+      "details": "Ətraflı",
+      "discardMessage": "Bu şablondakı dəyişikliklər hələ yadda saxlanmayıb.",
+      "editTitle": "Şablonu redaktə et",
+      "saveFailed": "Şablonu yadda saxlamaq alınmadı",
+      "allCategories": "Hamısı",
+      "allCores": "Bütün core-lar",
+      "clearSearch": "Axtarışı təmizlə",
+      "duplicateFailed": "Şablonu dublikat etmək alınmadı",
+      "refresh": "Yenidən yüklə",
+      "searchPlaceholder": "Təsvir, slug və ya core üzrə axtar",
+      "subtitle": "Bütün core-ların konfiqurasiya şablonları. Redaktə etmək üçün birinə toxunun; quraşdırılmışları dublikat edib fərdiləşdirmək olar.",
+      "categories": {
+        "base_config": "Baza konfiqurasiyası",
+        "client_outbound": "Klient outbound",
+        "server_inbound": "Server inbound"
+      }
     },
     "templateVariables": {
       "access": "Giriş",
@@ -4230,7 +4410,31 @@
       "listTitle": "Şablon dəyişənləri",
       "loadValues": "Cari dəyərləri yüklə",
       "name": "Ad",
-      "skipHint": "Şərt ödənilmədikdə bu proksinin renderini ötürmək üçün SKIP çıxarın və ya skip() çağırın"
+      "skipHint": "Şərt ödənilmədikdə bu proksinin renderini ötürmək üçün SKIP çıxarın və ya skip() çağırın",
+      "valuesFailed": "Cari dəyərləri yükləmək mümkün olmadı.",
+      "loadFailed": "Dəyişənləri yükləmək mümkün olmadı.",
+      "all": "Hamısı",
+      "clear": "Axtarışı təmizlə",
+      "copyFailed": "Kopyalamaq alınmadı, əvəzinə mətni seçin",
+      "copySnippet": "{snippet} kopyala",
+      "refresh": "Yenidən yüklə",
+      "searchPlaceholder": "Ad, dəyər və ya təsvir üzrə axtar",
+      "subtitle": "Şablonun oxuya biləcəyi hər şey. Yapışdırmağa hazır olmaq üçün dəyişəni kopyalayın.",
+      "groups": {
+        "context": "Şablon konteksti",
+        "custom_proxy": "Fərdi proksi",
+        "domain": "Domen",
+        "hconfig": "Panel ayarları",
+        "loop": "Döngülər və inbound-lar",
+        "platform": "Klient platforması",
+        "proxy": "Proksi",
+        "user": "İstifadəçi",
+        "users": "İstifadəçi siyahısı"
+      },
+      "sample": {
+        "domain": "İlk domenin dəyərləri",
+        "user": "İlk aktiv istifadəçinin dəyərləri"
+      }
     },
     "theme": {
       "caddy": "Smart Caddy mövzusu",
@@ -4245,7 +4449,7 @@
         "pink": "Çəhrayı",
         "purple": "Bənövşəyi",
         "red": "Qırmızı",
-        "spacegray": "Space Gray",
+        "spacegray": "Kosmik boz",
         "yellow": "Sarı"
       },
       "dark": "Tünd rejim",
@@ -4607,7 +4811,9 @@
       "urlTab": "URL",
       "user": "İstifadəçi",
       "vmessJson": "VMess JSON",
-      "vmessObject": "VMess JSON obyekt olmalıdır"
+      "vmessObject": "VMess JSON obyekt olmalıdır",
+      "sublinkNotShareLink": "Paylaşma linki deyil",
+      "sublinkErrorTitle": "Link {n}: {error}"
     },
     "validation": {
       "errors": "Xətalar",
@@ -4675,7 +4881,7 @@
       "toParent": "Ana panelə WebSocket",
       "transport": {
         "auto": "Avtomatik",
-        "stream": "Stream",
+        "stream": "Axın",
         "websocket": "WebSocket"
       },
       "users": "İstifadəçilər",
@@ -4855,6 +5061,12 @@
         },
         "missing": "Hələlik adi:"
       }
+    },
+    "editorSheet": {
+      "unsaved": "Yadda saxlanmayıb",
+      "discardTitle": "Dəyişikliklər ləğv edilsin?",
+      "discard": "Ləğv et",
+      "keepEditing": "Redaktəyə davam et"
     }
   },
   "adminuser": {
@@ -5540,6 +5752,9 @@
     "up_starting": "Yeniləmə başlayır…",
     "bl_no_key": "Bu telefonda kilid açarınız yoxdur. Kilidləri yenidən qurmaq üçün admin linkinizi paneldən yenidən açın.",
     "bu_expired": "Bu təsdiq artıq etibarsızdır (əvvəl basılıb və ya köhnədir). Əməliyyatı yenidən seçin.",
+    "am_owner": "Sahib",
+    "am_admin": "Admin",
+    "am_at_your_limit": "Sizin öz limitiniz {n}-dir: sizdən aşağıdakı admin ondan çox ala bilməz.",
     "bl_no_page": "Bu əməliyyat kilidlidir və barmaq izi səhifəsi açıla bilmir: panel etibarlı sertifikatı olan domen tələb edir."
   },
   "cdn": "🔀 CDN (Cloudflare Proxy, ...)",

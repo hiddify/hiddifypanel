@@ -823,6 +823,61 @@
       "takes": "Quanto tempo richiede all'incirca",
       "title": "Applica e stato",
       "watch": "Segui",
+      "version": {
+        "current": "Versione attuale",
+        "check": "Cerca aggiornamenti",
+        "checking": "Controllo in corso…",
+        "newHint": "Aggiorna il pannello con il pulsante Aggiorna qui sotto.",
+        "latest": "Il pannello è all'ultima versione",
+        "latestHint": "{version} è la versione più recente.",
+        "failed": "Impossibile cercare aggiornamenti",
+        "failedHint": "Il server non è riuscito a raggiungere GitHub. Riprova più tardi.",
+        "channel": {
+          "release": "Release",
+          "beta": "Beta",
+          "develop": "Develop"
+        },
+        "app": "Pannello Hiddify",
+        "newTitle": "Nuova versione",
+        "newBadge": "Nuova",
+        "daily": "Il pannello controlla da solo una volta al giorno",
+        "lastChecked": "ultimo controllo {when}",
+        "checkShort": "Controlla ora",
+        "checkingShort": "Controllo…",
+        "changelog": "Novità",
+        "changelogHint": "Cosa cambia in ogni versione",
+        "installed": "Installata",
+        "yourChannel": "Il tuo canale",
+        "published": "Pubblicata {when}",
+        "notes": "Note di rilascio",
+        "changesFailed": "Impossibile caricare le modifiche",
+        "retry": "Riprova",
+        "noChanges": "Nessuna modifica tra queste versioni",
+        "all": "Tutte",
+        "kind": {
+          "feat": "Nuove funzioni",
+          "fix": "Correzioni",
+          "perf": "Prestazioni",
+          "style": "Aspetto",
+          "other": "Altre modifiche"
+        },
+        "openCommit": "Apri il commit",
+        "openPr": "Apri la pull request",
+        "noReleases": "Nessuna release trovata finora",
+        "partial": "GitHub elenca solo i primi 250 di {total} commit; vedili tutti su GitHub.",
+        "onGithub": "Vedi su GitHub",
+        "close": "Chiudi",
+        "track": {
+          "release": "Release",
+          "beta": "Beta"
+        },
+        "changesIn": "Modifiche in questa versione",
+        "noVersion": "Nessuna versione finora",
+        "developTitle": "Stai usando la versione develop",
+        "developHint": "Segue il branch dev: Aggiorna installa le sue ultime modifiche."
+      },
+      "busyTitle": "{running} è in corso",
+      "busyText": "{action} potrà partire appena finisce. Questo pulsante si attiva da solo.",
       "details": {
         "allRunning": "Tutti i servizi in esecuzione",
         "hide": "Nascondi i dettagli",
@@ -904,6 +959,16 @@
         "pathChanges": "Questo backup proviene da un altro pannello: dopo il ripristino il link di amministrazione cambia. I nuovi link vengono mostrati al termine.",
         "replaceOwner": "Mantieni il GUID del proprietario del backup",
         "replaceOwnerHint": "Il proprietario di questo pannello assume il GUID del proprietario del backup, così i vecchi link di amministrazione continuano a funzionare. Funziona anche senza ripristinare gli utenti. Il tuo link di amministrazione attuale cambia.",
+        "keepPanelId": "Mantieni l'ID del pannello del backup",
+        "keepPanelIdHint": "Per spostare un pannello insieme ai suoi nodi: i nodi del backup continuano a funzionare con questo pannello. Disattivato per impostazione predefinita.",
+        "keepPanelIdTitle": "Mantenere l'ID del pannello del backup?",
+        "keepPanelIdIntro": "Ogni pannello ha un ID. I suoi nodi lo riconoscono da quell'ID e accettano ordini solo da un pannello con quell'ID.",
+        "keepPanelIdOff": "Disattivato (consigliato nella maggior parte dei casi): questo pannello mantiene il proprio ID. I nodi del backup non lo accettano, quindi dopo il ripristino aggiungi di nuovo ogni nodo dalla pagina Nodi e rimuovi quelli vecchi. Se anche i tuoi nodi sono passati a nuovi server, sono comunque nodi nuovi: lascia questa opzione disattivata.",
+        "keepPanelIdOn": "Attivato: questo pannello prende l'ID del pannello del backup. I vecchi nodi, se sono ancora in funzione e il dominio di questo pannello ora punta a questo server, continuano a funzionare con esso senza doverli aggiungere di nuovo.",
+        "keepPanelIdWarn": "Attivalo solo se il vecchio pannello è spento per sempre. Due pannelli con lo stesso ID controllano entrambi gli stessi nodi, e i nodi mescolano utenti e consumi.",
+        "keepPanelIdConfirm": "Attiva",
+        "keepPanelIdCancel": "Lascia disattivato",
+        "otherServerNodes": "Questo backup proviene da un altro server. I suoi nodi tornano come in attesa: questo pannello non li aspetta finché non si connettono. Se anche i tuoi nodi sono passati a nuovi server, aggiungili dalla pagina Nodi dopo il ripristino e rimuovi quelli vecchi.",
         "run": "Ripristina",
         "running": "Ripristino del backup",
         "sub": "Recupera un backup di questo pannello o di un altro.",
@@ -936,7 +1001,34 @@
       "name": "Nome",
       "new": "Nuova configurazione di base",
       "side": "Lato",
-      "version": "Versione"
+      "version": "Versione",
+      "discardMessage": "Le tue modifiche a questa configurazione di base non sono ancora salvate.",
+      "editTitle": "Modifica configurazione di base",
+      "more": "Altro",
+      "saveFailed": "Impossibile salvare la configurazione di base",
+      "importOtherKind": "Questo file è per una configurazione di base {side} / {core}. Importalo da Nuova configurazione di base.",
+      "deleteFailed": "Impossibile eliminare {name}",
+      "allCores": "Tutti i core",
+      "builtinAlwaysOn": "Le configurazioni di base integrate sono sempre attive",
+      "all": "Tutte",
+      "clearSearch": "Cancella ricerca",
+      "duplicateFailed": "Impossibile duplicare la configurazione di base",
+      "enableLabel": "Usa {name}",
+      "off": "Disattivata",
+      "on": "Attiva",
+      "refresh": "Ricarica",
+      "searchPlaceholder": "Cerca nome, descrizione, core o versione",
+      "status": "Stato",
+      "subtitle": "La configurazione completa da cui parte ogni core; proxy e modelli la completano. Tocca una voce per modificarla.",
+      "toggleFailed": "Impossibile cambiare lo stato di {name}",
+      "sides": {
+        "client": "Client",
+        "server": "Server"
+      },
+      "sideHints": {
+        "client": "La base delle configurazioni che gli utenti ricevono nelle loro app",
+        "server": "Ciò che il server stesso esegue"
+      }
     },
     "broadcast": {
       "audience": {
@@ -1752,7 +1844,7 @@
           "numa": "Nodi NUMA",
           "addressSizes": "Dimensioni degli indirizzi",
           "byteOrder": "Ordine dei byte",
-          "microcode": "Microcode",
+          "microcode": "Microcodice",
           "hypervisor": "Hypervisor",
           "virtType": "Tipo di virtualizzazione",
           "governor": "Governor della frequenza",
@@ -1917,7 +2009,8 @@
         "validUntil": "valido fino al {date}",
         "vpnHint": "I siti web e i database di IP di solito trattano gli indirizzi dei data center come server VPN o proxy.",
         "website": "Sito web",
-        "yes": "Sì"
+        "yes": "Sì",
+        "completeInfo": "Informazioni IP complete"
       },
       "kpi": {
         "busiestDay": "Giorno più intenso",
@@ -2230,10 +2323,12 @@
         "group": {
           "ip": "Basati su IP",
           "l7": "Gateway L7",
-          "sni": "Gateway SNI"
+          "sni": "Gateway SNI",
+          "dns": "Tunnel DNS"
         },
         "noneFit": "Nessun proxy personalizzato è adatto a questo tipo di dominio; vengono usati i proxy integrati.",
         "noneTicked": "Nessuna scelta: funziona come Automatico.",
+        "dnsNone": "Scegli il tunnel DNS che risponde per questo dominio: finché non ne scegli uno, nessuno è attivo.",
         "off": "disattivato",
         "pick": "Scegli",
         "pickHint": "Solo i proxy scelti",
@@ -2910,6 +3005,7 @@
         "node_parent_rejected": "Copiare i dettagli tecnici qui sotto: indicano perché questo pannello ha rifiutato. Risolvere qui e riprovare.",
         "node_parent_timeout": "Attendere un minuto e riprovare.",
         "node_timeout": "Il nodo potrebbe essere occupato o in riavvio. Attendere un minuto e riprovare.",
+        "registered_elsewhere": "Il dominio di questo pannello potrebbe puntare ancora a un altro server (ad esempio quello vecchio dopo il passaggio a nuovi server). Fai puntare il dominio a questo server, oppure apri questo pannello da un dominio che punta qui, poi riprova.",
         "rejected": "Il nodo potrebbe già appartenere a un altro pannello, oppure il suo pannello è vecchio. Aggiornare il pannello del nodo; se appartiene a un altro pannello, rimuoverlo prima da lì. Poi riprovare.",
         "self": "Inserire il link di amministrazione dell'altro server (il nodo).",
         "timeout": "Il nodo potrebbe essere occupato o in riavvio. Attendere un minuto e riprovare.",
@@ -2938,6 +3034,7 @@
         "node_parent_rejected": "Il nodo ha raggiunto questo pannello, ma questo pannello lo ha rifiutato.",
         "node_parent_timeout": "Questo pannello non ha risposto in tempo al nodo (probabilmente era occupato a salvare i dati del nodo).",
         "node_timeout": "Il nodo ha impiegato troppo tempo a rispondere.",
+        "registered_elsewhere": "Il nodo ha risposto, ma non si è unito a questo pannello: probabilmente ha raggiunto un altro pannello all'indirizzo di questo.",
         "rejected": "Il nodo ha rifiutato di unirsi a questo pannello.",
         "self": "Questo è il link di questo stesso pannello, non del nodo.",
         "timeout": "Il nodo ha impiegato troppo tempo a rispondere.",
@@ -3050,6 +3147,12 @@
           "max_users": "La tua quota di utenti ora è di {total}.",
           "max_active_users": "La tua quota di utenti attivi ora è di {total}."
         }
+      },
+      "update": {
+        "title": "Nuova versione del pannello {version}",
+        "current": "Hai la {version}.",
+        "heading": "Nuova versione del pannello",
+        "cta": "Vai all'aggiornamento"
       }
     },
     "operatorIps": {
@@ -3513,9 +3616,46 @@
       "uploadTcpUdp": "Upload TCP o UDP",
       "version": "Versione",
       "wireguardTemplate": "Modello WireGuard .conf",
+      "subtitle": "Gli inbound offerti dal server e i link che gli utenti ricevono. Tocca una voce per modificarla; quelle integrate si possono duplicare e personalizzare.",
+      "more": "Altro",
+      "discardMessage": "Le tue modifiche a questo proxy non sono ancora salvate.",
+      "editTitle": "Modifica proxy",
+      "refresh": "Aggiorna",
+      "searchPlaceholder": "Cerca nome, protocollo, trasporto, modalità o tag",
+      "clearSearch": "Cancella ricerca",
+      "stateAll": "Tutti",
+      "stateOn": "Attivi",
+      "stateOff": "Disattivati",
+      "tlsFilter": "TLS",
+      "actionsMenu": "Altre azioni",
+      "enableLabel": "{name} attivo o disattivato",
+      "deleteFailed": "Impossibile eliminare {name}",
+      "duplicateFailed": "Impossibile duplicare {name}",
+      "modeHints": {
+        "domains_l7_gateway": "Dietro il gateway web del pannello: una sola porta, instradato per percorso o host",
+        "domains_sni_gateway": "Instradato in base al nome del server TLS",
+        "domains_dns_gateway": "Trasportato tramite query DNS",
+        "ip": "Direttamente all'IP del server e alla sua porta",
+        "no_inbound": "Solo client: nessun inbound su questo server",
+        "domains_auto_public_ports": "Ogni dominio sulla propria porta pubblica",
+        "domains_single_public_port": "Tutti i domini su una sola porta pubblica",
+        "other": ""
+      },
+      "otherMode": "Altro",
+      "overrideOn": "Viene usato il tuo valore (tocca per tornare a quello del catalogo)",
+      "overrideOff": "Viene usato il valore del catalogo (tocca per usare il tuo)",
+      "sectionIdentity": "Identità",
+      "sectionConnection": "Connessione",
+      "sectionRouting": "Instradamento e porte",
+      "sectionServer": "Server",
+      "sectionClients": "Configurazioni client",
+      "builtinBadge": "Integrato",
+      "customBadge": "Personalizzato",
+      "routingFooter": "Come i client raggiungono questo proxy: tramite il gateway del pannello, oppure direttamente alle sue porte.",
       "sublinkUri": {
         "fragment": "uri.fragment",
         "host": "uri.host",
+        "password": "uri.password",
         "path": "uri.path",
         "port": "uri.port",
         "protocol": "uri.protocol",
@@ -3542,7 +3682,18 @@
         "platform": "Il tuo dispositivo",
         "tabAndroid": "Android · Chrome",
         "tabDesktop": "{os} · Chrome",
-        "tabIos": "iPhone · Safari"
+        "tabIos": "iPhone · Safari",
+        "mock": {
+          "share": "Condividi",
+          "addToHomeScreen": "Aggiungi alla schermata Home",
+          "cancel": "Annulla",
+          "add": "Aggiungi",
+          "openAsWebApp": "Apri come app web",
+          "addToHomeScreenAndroid": "Aggiungi a schermata Home",
+          "installApp": "Installa app",
+          "install": "Installa",
+          "installAppQ": "Installare l'app?"
+        }
       },
       "install": "Installa",
       "installButton": "Installa come app",
@@ -3619,7 +3770,9 @@
       "title": "Codice QR",
       "tooLong": "Questo testo è troppo lungo per un solo codice QR.",
       "tooLongHiddify": "Questo testo è troppo lungo per lo stile Hiddify, ma ci sta nello stile semplice.",
-      "usePlain": "Usa semplice"
+      "usePlain": "Usa semplice",
+      "startCamera": "Avvia fotocamera",
+      "stopCamera": "Ferma fotocamera"
     },
     "quickSetup": {
       "back": "Indietro",
@@ -4116,7 +4269,8 @@
       "uploadExtractGo": "Carica ed estrai",
       "uploadFiles": "Carica file",
       "username": "Utente",
-      "yourAccess": "cosa può fare"
+      "yourAccess": "cosa può fare",
+      "connectionLost": "La connessione al pannello è andata persa"
     },
     "tags": {
       "addTag": "Tag",
@@ -4187,7 +4341,17 @@
       "scan": "Oppure scansionare questo codice con la fotocamera del telefono.",
       "stepCreate": "Creare un nuovo utente direttamente nella chat",
       "stepStart": "Avviare il bot: si apre il suo menu",
-      "stepUsers": "Vedere i propri utenti e il loro consumo"
+      "stepUsers": "Vedere i propri utenti e il loro consumo",
+      "mock": {
+        "admin": "Admin",
+        "users": "Utenti",
+        "newUser": "Nuovo utente",
+        "backup": "Backup",
+        "status": "Stato",
+        "userCreated": "Utente creato",
+        "link": "link",
+        "newUserMsg": "30 GB · 30 giorni"
+      }
     },
     "template": {
       "builtin": "Integrato",
@@ -4219,7 +4383,23 @@
       "slug": "Slug",
       "slugDuplicate": "Questo slug di modello è già in uso. Scegliere uno slug diverso.",
       "slugHint": "Si può modificare solo la parte dopo core/categoria",
-      "sysTooltip": "Elemento integrato (di sistema)"
+      "sysTooltip": "Elemento integrato (di sistema)",
+      "details": "Dettagli",
+      "discardMessage": "Le tue modifiche a questo modello non sono ancora salvate.",
+      "editTitle": "Modifica modello",
+      "saveFailed": "Impossibile salvare il modello",
+      "allCategories": "Tutti",
+      "allCores": "Tutti i core",
+      "clearSearch": "Cancella ricerca",
+      "duplicateFailed": "Impossibile duplicare il modello",
+      "refresh": "Ricarica",
+      "searchPlaceholder": "Cerca descrizione, slug o core",
+      "subtitle": "I modelli di configurazione di ogni core. Tocca una voce per modificarla; quelli integrati si possono duplicare e personalizzare.",
+      "categories": {
+        "base_config": "Configurazione di base",
+        "client_outbound": "Outbound client",
+        "server_inbound": "Inbound server"
+      }
     },
     "templateVariables": {
       "access": "Accesso",
@@ -4230,7 +4410,31 @@
       "listTitle": "Variabili dei modelli",
       "loadValues": "Carica i valori attuali",
       "name": "Nome",
-      "skipHint": "Restituire SKIP o chiamare skip() per saltare il rendering di questo proxy quando una condizione non è soddisfatta"
+      "skipHint": "Restituire SKIP o chiamare skip() per saltare il rendering di questo proxy quando una condizione non è soddisfatta",
+      "valuesFailed": "Impossibile caricare i valori attuali.",
+      "loadFailed": "Impossibile caricare le variabili.",
+      "all": "Tutte",
+      "clear": "Cancella ricerca",
+      "copyFailed": "Impossibile copiare, seleziona il testo",
+      "copySnippet": "Copia {snippet}",
+      "refresh": "Ricarica",
+      "searchPlaceholder": "Cerca nome, valore o descrizione",
+      "subtitle": "Tutto ciò che un modello può leggere. Copia una variabile per averla pronta da incollare.",
+      "groups": {
+        "context": "Contesto del modello",
+        "custom_proxy": "Proxy personalizzato",
+        "domain": "Dominio",
+        "hconfig": "Impostazioni del pannello",
+        "loop": "Cicli e inbound",
+        "platform": "Piattaforma del client",
+        "proxy": "Proxy",
+        "user": "Utente",
+        "users": "Elenco utenti"
+      },
+      "sample": {
+        "domain": "Valori del primo dominio",
+        "user": "Valori del primo utente attivo"
+      }
     },
     "theme": {
       "caddy": "Tema Smart Caddy",
@@ -4607,7 +4811,9 @@
       "urlTab": "URL",
       "user": "Utente",
       "vmessJson": "VMess JSON",
-      "vmessObject": "Il VMess JSON deve essere un oggetto"
+      "vmessObject": "Il VMess JSON deve essere un oggetto",
+      "sublinkNotShareLink": "Non è un link di condivisione",
+      "sublinkErrorTitle": "Link {n}: {error}"
     },
     "validation": {
       "errors": "Errori",
@@ -4670,7 +4876,7 @@
         "open": "Connesso"
       },
       "subtitle": "La connessione usata dalle pagine per gli aggiornamenti: quale percorso segue (HTTP/3, HTTP/2, WebSocket), latenza, throughput e messaggi che il server invia da solo.",
-      "throughput": "Throughput",
+      "throughput": "Velocità effettiva",
       "title": "Test della connessione in tempo reale",
       "toParent": "WebSocket verso il pannello principale",
       "transport": {
@@ -4855,6 +5061,12 @@
         },
         "missing": "Per ora normali:"
       }
+    },
+    "editorSheet": {
+      "unsaved": "Non salvato",
+      "discardTitle": "Scartare le modifiche?",
+      "discard": "Scarta",
+      "keepEditing": "Continua a modificare"
     }
   },
   "adminuser": {
@@ -5540,6 +5752,9 @@
     "up_starting": "Avvio dell'aggiornamento…",
     "bl_no_key": "Questo telefono non ha la tua chiave di blocco. Riapri il link da amministratore dal pannello per impostare di nuovo i blocchi.",
     "bu_expired": "Questa conferma non è più valida (già premuta o scaduta). Scegli di nuovo l'azione.",
+    "am_owner": "Proprietario",
+    "am_admin": "Amministratore",
+    "am_at_your_limit": "Il tuo limite è {n}: un amministratore sotto di te non può averne di più.",
     "bl_no_page": "Questa azione è bloccata e la pagina dell'impronta digitale non può aprirsi: il pannello richiede un dominio con un certificato valido."
   },
   "cdn": "🔀 CDN (proxy Cloudflare, ...)",

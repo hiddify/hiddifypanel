@@ -1,3 +1,4 @@
+import { i18n } from '@/core/i18n'
 import { decodeUtf8Base64, encodeUtf8Base64, safeDecodeUriComponent, tryDecodeUtf8Base64 } from './text-codecs'
 
 export interface QueryParam {
@@ -229,7 +230,7 @@ function parseUriLink(protocol: string, rest: string): PrettyUriLink {
 export function parseShareLink(line: string): PrettyLink {
   const raw = line.trim()
   const match = raw.match(URI_SCHEME)
-  if (!match) return { kind: 'error', error: 'Not a share link', raw }
+  if (!match) return { kind: 'error', error: i18n.global.t('utils.sublinkNotShareLink'), raw }
   const protocol = match[0].slice(0, -3).toLowerCase()
   const rest = raw.slice(match[0].length)
   try {
@@ -309,7 +310,7 @@ export function stringifySublinks(links: PrettyLink[]): string {
 }
 
 export function linkTitle(link: PrettyLink, index: number): string {
-  if (isPrettyParseError(link)) return `Link ${index + 1}: ${link.error}`
+  if (isPrettyParseError(link)) return i18n.global.t('utils.sublinkErrorTitle', { n: index + 1, error: link.error })
   if (isPrettyVmessLink(link)) {
     try {
       const config = JSON.parse(link.json) as { ps?: string; add?: string }

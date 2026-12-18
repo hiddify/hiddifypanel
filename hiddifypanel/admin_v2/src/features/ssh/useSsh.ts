@@ -7,6 +7,7 @@
  */
 import { ref, shallowRef } from 'vue'
 import { connectBest, type Transport } from '@/core/live/transports'
+import { i18n } from '@/core/i18n'
 
 export interface ExecResult {
   /** The command's exit status; null when it did not run to the end (see `message`). */
@@ -189,7 +190,7 @@ export function useSsh(onOutput: (data: string) => void) {
         transport.value = null
         if (phase.value === 'ready' || phase.value === 'connecting') {
           phase.value = 'closed'
-          error.value = error.value || 'The connection to the panel was lost'
+          error.value = error.value || i18n.global.t('ssh.connectionLost')
         }
       },
     })

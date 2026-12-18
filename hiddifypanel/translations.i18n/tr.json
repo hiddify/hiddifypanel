@@ -655,7 +655,7 @@
         "totalNote": "Etkin olsun olmasın tüm kullanıcılar.",
         "trafficNote": "Bu kullanıcıların son sıfırlamadan beri kullandığı trafik.",
         "factUsed": "Kullanılan",
-        "factLimit": "Limit",
+        "factLimit": "Sınır",
         "factLeft": "Kalan",
         "factNextReset": "Sonraki Sıfırlama",
         "giftTitle": "Süper yöneticinin hediyesi",
@@ -823,6 +823,61 @@
       "takes": "Yaklaşık ne kadar sürer",
       "title": "Uygula ve Durum",
       "watch": "İzle",
+      "version": {
+        "current": "Mevcut sürüm",
+        "check": "Güncellemeleri Denetle",
+        "checking": "Denetleniyor…",
+        "newHint": "Paneli aşağıdaki Güncelle düğmesiyle güncelleyin.",
+        "latest": "Paneliniz en son sürümde",
+        "latestHint": "{version} en yeni sürümdür.",
+        "failed": "Güncellemeler denetlenemedi",
+        "failedHint": "Sunucudan GitHub'a ulaşılamadı. Lütfen daha sonra tekrar deneyin.",
+        "channel": {
+          "release": "Kararlı",
+          "beta": "Beta",
+          "develop": "Geliştirme"
+        },
+        "app": "Hiddify Paneli",
+        "newTitle": "Yeni sürüm",
+        "newBadge": "Yeni",
+        "daily": "Panel günde bir kez kendiliğinden denetler",
+        "lastChecked": "son denetim {when}",
+        "checkShort": "Şimdi Denetle",
+        "checkingShort": "Denetleniyor…",
+        "changelog": "Değişiklik günlüğü",
+        "changelogHint": "Her sürümde neler yeni",
+        "installed": "Yüklü",
+        "yourChannel": "Kanalınız",
+        "published": "{when} yayınlandı",
+        "notes": "Sürüm notları",
+        "changesFailed": "Değişiklikler yüklenemedi",
+        "retry": "Tekrar Dene",
+        "noChanges": "Bu sürümler arasında değişiklik yok",
+        "all": "Tümü",
+        "kind": {
+          "feat": "Yeni özellikler",
+          "fix": "Düzeltmeler",
+          "perf": "Performans",
+          "style": "Tasarım",
+          "other": "Diğer değişiklikler"
+        },
+        "openCommit": "Commit'i aç",
+        "openPr": "Pull request'i aç",
+        "noReleases": "Henüz yayınlanmış sürüm bulunamadı",
+        "partial": "GitHub, {total} commit'in yalnızca ilk 250'sini listeliyor; tamamını GitHub'da görün.",
+        "onGithub": "GitHub'da Görüntüle",
+        "close": "Kapat",
+        "track": {
+          "release": "Kararlı",
+          "beta": "Beta"
+        },
+        "changesIn": "Bu sürümdeki değişiklikler",
+        "noVersion": "Henüz sürüm yok",
+        "developTitle": "Geliştirme sürümündesiniz",
+        "developHint": "dev dalını izler: Güncelle, en yeni değişiklikleri yükler."
+      },
+      "busyTitle": "{running} çalışıyor",
+      "busyText": "{action}, o bitince başlayabilir. Bu düğme kendiliğinden açılır.",
       "details": {
         "allRunning": "Tüm Hizmetler Çalışıyor",
         "hide": "Ayrıntıları Gizle",
@@ -904,6 +959,16 @@
         "pathChanges": "Bu yedek başka bir panelden geliyor: geri yükledikten sonra yönetici bağlantısı değişir. Yeni bağlantılar işlem bitince gösterilir.",
         "replaceOwner": "Yedek sahibinin GUID'ini koru",
         "replaceOwnerHint": "Bu panelin sahibi yedek sahibinin GUID'ini alır, böylece eski yönetici bağlantıları çalışmaya devam eder. Kullanıcıları geri yüklemeden de çalışır. Mevcut yönetici bağlantınız değişir.",
+        "keepPanelId": "Yedekteki Panel Kimliğini Koru",
+        "keepPanelIdHint": "Panel ve düğümlerini birlikte taşımak için: yedekteki düğümler bu panelle çalışmaya devam eder. Varsayılan olarak kapalıdır.",
+        "keepPanelIdTitle": "Yedekteki Panel Kimliği Korunsun mu?",
+        "keepPanelIdIntro": "Her panelin bir kimliği vardır. Düğümleri panellerini bu kimlikle tanır ve yalnızca bu kimliğe sahip panelden komut kabul eder.",
+        "keepPanelIdOff": "Kapalı (çoğu durumda önerilir): bu panel kendi kimliğini korur. Yedekteki düğümler bu paneli kabul etmez; bu yüzden geri yüklemeden sonra her düğümü Düğümler sayfasından yeniden ekleyin ve eskilerini kaldırın. Düğümleriniz de yeni sunuculara taşındıysa zaten yeni düğümlerdir: bunu kapalı tutun.",
+        "keepPanelIdOn": "Açık: bu panel, yedekteki panelin kimliğini alır. Eski düğümler hâlâ çalışıyorsa ve bu panelin alan adı artık bu sunucuyu gösteriyorsa, yeniden eklemeye gerek kalmadan bu panelle çalışmaya devam eder.",
+        "keepPanelIdWarn": "Yalnızca eski panel kalıcı olarak kapalıysa açın. Aynı kimliğe sahip iki panel aynı düğümleri yönetir ve düğümler kullanıcılarını ve kullanımlarını birbirine karıştırır.",
+        "keepPanelIdConfirm": "Aç",
+        "keepPanelIdCancel": "Kapalı Kalsın",
+        "otherServerNodes": "Bu yedek başka bir sunucuya ait. Düğümleri bekleyen olarak geri gelir: bu panel, bağlanana kadar onları beklemez. Düğümleriniz de yeni sunuculara taşındıysa, geri yüklemeden sonra onları Düğümler sayfasından ekleyin ve eskilerini kaldırın.",
         "run": "Geri yükle",
         "running": "Yedek geri yükleniyor",
         "sub": "Bu panelden veya başka bir panelden bir yedeği geri getirin.",
@@ -936,7 +1001,34 @@
       "name": "Ad",
       "new": "Yeni Temel Yapılandırma",
       "side": "Taraf",
-      "version": "Sürüm"
+      "version": "Sürüm",
+      "discardMessage": "Bu temel yapılandırmada yaptığınız değişiklikler henüz kaydedilmedi.",
+      "editTitle": "Temel Yapılandırmayı Düzenle",
+      "more": "Daha fazla",
+      "saveFailed": "Temel yapılandırma kaydedilemedi",
+      "importOtherKind": "Bu dosya bir {side} / {core} temel yapılandırması içindir. Yeni Temel Yapılandırma'dan içe aktarın.",
+      "deleteFailed": "{name} silinemedi",
+      "allCores": "Tüm Çekirdekler",
+      "builtinAlwaysOn": "Yerleşik temel yapılandırmalar her zaman açıktır",
+      "all": "Tümü",
+      "clearSearch": "Aramayı Temizle",
+      "duplicateFailed": "Temel yapılandırma çoğaltılamadı",
+      "enableLabel": "{name} kullan",
+      "off": "Kapalı",
+      "on": "Açık",
+      "refresh": "Yenile",
+      "searchPlaceholder": "Ad, açıklama, çekirdek veya sürümde ara",
+      "status": "Durum",
+      "subtitle": "Her çekirdeğin başlangıç noktası olan tam yapılandırma; proxy'ler ve şablonlar bunu doldurur. Düzenlemek için birine dokunun.",
+      "toggleFailed": "{name} değiştirilemedi",
+      "sides": {
+        "client": "İstemci",
+        "server": "Sunucu"
+      },
+      "sideHints": {
+        "client": "Kullanıcıların uygulamalarında aldığı yapılandırmaların iskeleti",
+        "server": "Sunucunun kendisinin çalıştırdığı yapılandırma"
+      }
     },
     "broadcast": {
       "audience": {
@@ -1917,7 +2009,8 @@
         "validUntil": "geçerlilik sonu: {date}",
         "vpnHint": "Web siteleri ve IP veri tabanları, veri merkezi adreslerini genellikle VPN veya proxy sunucusu sayar.",
         "website": "Web Sitesi",
-        "yes": "Evet"
+        "yes": "Evet",
+        "completeInfo": "Tam IP Bilgisi"
       },
       "kpi": {
         "busiestDay": "En Yoğun Gün",
@@ -2230,10 +2323,12 @@
         "group": {
           "ip": "IP tabanlı",
           "l7": "L7 ağ geçidi",
-          "sni": "SNI ağ geçidi"
+          "sni": "SNI ağ geçidi",
+          "dns": "DNS Tüneli"
         },
         "noneFit": "Bu tür alan adına uyan özel proxy yok; yerleşik proxy'ler kullanılır.",
         "noneTicked": "Hiçbir şey seçilmedi: Otomatik gibi çalışır.",
+        "dnsNone": "Bu alan adına yanıt verecek DNS tünelini seçin: siz seçene kadar üzerinde hiçbiri çalışmaz.",
         "off": "kapalı",
         "pick": "Seç",
         "pickHint": "Yalnızca seçtiğiniz proxy'ler",
@@ -2910,6 +3005,7 @@
         "node_parent_rejected": "Aşağıdaki teknik ayrıntıları kopyalayın: bu panelin neden reddettiğini söylerler. Bunu burada düzeltin ve yeniden deneyin.",
         "node_parent_timeout": "Bir dakika bekleyip yeniden deneyin.",
         "node_timeout": "Düğüm meşgul veya yeniden başlıyor olabilir. Bir dakika bekleyip yeniden deneyin.",
+        "registered_elsewhere": "Bu panelin alan adı hâlâ başka bir sunucuyu gösteriyor olabilir (örneğin yeni sunuculara taşındıktan sonra eski sunucu). Alan adını bu sunucuya yönlendirin veya bu paneli buraya yönlenen bir alan adıyla açın, sonra tekrar deneyin.",
         "rejected": "Düğüm zaten başka bir panele ait olabilir veya paneli eskidir. Düğümün panelini güncelleyin; başka bir panele aitse önce oradan kaldırın. Sonra yeniden deneyin.",
         "self": "Diğer sunucunun (düğümün) yönetici bağlantısını girin.",
         "timeout": "Düğüm meşgul veya yeniden başlıyor olabilir. Bir dakika bekleyip yeniden deneyin.",
@@ -2938,6 +3034,7 @@
         "node_parent_rejected": "Düğüm bu panele ulaştı ama bu panel onu reddetti.",
         "node_parent_timeout": "Bu panel düğüme zamanında yanıt vermedi (muhtemelen düğümün verilerini kaydetmekle meşguldü).",
         "node_timeout": "Düğümün yanıt vermesi çok uzun sürdü.",
+        "registered_elsewhere": "Düğüm yanıt verdi ama bu panele katılmadı: büyük olasılıkla bu panelin adresinde başka bir panele ulaştı.",
         "rejected": "Düğüm bu panele katılmayı reddetti.",
         "self": "Bu, düğümün değil, bu panelin kendi bağlantısı.",
         "timeout": "Düğümün yanıt vermesi çok uzun sürdü.",
@@ -3050,6 +3147,12 @@
           "max_users": "Kullanıcı kotanız artık {total}.",
           "max_active_users": "Etkin kullanıcı kotanız artık {total}."
         }
+      },
+      "update": {
+        "title": "Yeni panel sürümü {version}",
+        "current": "Sizde {version} var.",
+        "heading": "Yeni panel sürümü",
+        "cta": "Güncellemeye Git"
       }
     },
     "operatorIps": {
@@ -3513,9 +3616,46 @@
       "uploadTcpUdp": "Yükleme TCP veya UDP",
       "version": "Sürüm",
       "wireguardTemplate": "WireGuard .conf şablonu",
+      "subtitle": "Sunucunun sunduğu gelen bağlantılar ve kullanıcıların aldığı bağlantılar. Düzenlemek için birine dokunun; yerleşik olanlar çoğaltılıp özelleştirilebilir.",
+      "more": "Daha fazla",
+      "discardMessage": "Bu proxy'de yaptığınız değişiklikler henüz kaydedilmedi.",
+      "editTitle": "Proxy'yi Düzenle",
+      "refresh": "Yenile",
+      "searchPlaceholder": "Ad, protokol, aktarım, mod veya etikette ara",
+      "clearSearch": "Aramayı Temizle",
+      "stateAll": "Tümü",
+      "stateOn": "Açık",
+      "stateOff": "Kapalı",
+      "tlsFilter": "TLS",
+      "actionsMenu": "Diğer işlemler",
+      "enableLabel": "{name} açık veya kapalı",
+      "deleteFailed": "{name} silinemedi",
+      "duplicateFailed": "{name} çoğaltılamadı",
+      "modeHints": {
+        "domains_l7_gateway": "Panelin web ağ geçidinin arkasında: tek bağlantı noktası, yola veya ana makineye göre yönlendirilir",
+        "domains_sni_gateway": "TLS sunucu adına göre yönlendirilir",
+        "domains_dns_gateway": "DNS sorguları üzerinden taşınır",
+        "ip": "Doğrudan sunucunun IP'sine ve kendi bağlantı noktasına",
+        "no_inbound": "Yalnızca istemci: bu sunucuda gelen bağlantı yok",
+        "domains_auto_public_ports": "Her alan adı kendi genel bağlantı noktasında",
+        "domains_single_public_port": "Tüm alan adları tek genel bağlantı noktasında",
+        "other": ""
+      },
+      "otherMode": "Diğer",
+      "overrideOn": "Kendi değeriniz kullanılıyor (kataloğun değerine dönmek için dokunun)",
+      "overrideOff": "Katalogun değeri kullanılıyor (kendi değerinizi kullanmak için dokunun)",
+      "sectionIdentity": "Kimlik",
+      "sectionConnection": "Bağlantı",
+      "sectionRouting": "Yönlendirme ve Bağlantı Noktaları",
+      "sectionServer": "Sunucu",
+      "sectionClients": "İstemci Yapılandırmaları",
+      "builtinBadge": "Yerleşik",
+      "customBadge": "Özel",
+      "routingFooter": "İstemciler bu proxy'ye nasıl ulaşır: panelin ağ geçidi üzerinden veya doğrudan bağlantı noktalarından.",
       "sublinkUri": {
         "fragment": "uri.fragment",
         "host": "uri.host",
+        "password": "uri.password",
         "path": "uri.path",
         "port": "uri.port",
         "protocol": "uri.protocol",
@@ -3542,7 +3682,18 @@
         "platform": "Cihazınız",
         "tabAndroid": "Android · Chrome",
         "tabDesktop": "{os} · Chrome",
-        "tabIos": "iPhone · Safari"
+        "tabIos": "iPhone · Safari",
+        "mock": {
+          "share": "Paylaş",
+          "addToHomeScreen": "Ana Ekrana Ekle",
+          "cancel": "İptal",
+          "add": "Ekle",
+          "openAsWebApp": "Web Uygulaması Olarak Aç",
+          "addToHomeScreenAndroid": "Ana ekrana ekle",
+          "installApp": "Uygulamayı yükle",
+          "install": "Yükle",
+          "installAppQ": "Uygulama yüklensin mi?"
+        }
       },
       "install": "Yükle",
       "installButton": "Uygulama olarak yükle",
@@ -3619,7 +3770,9 @@
       "title": "QR Kodu",
       "tooLong": "Bu metin tek bir QR kodu için çok uzun.",
       "tooLongHiddify": "Bu metin Hiddify stili için çok uzun, ancak düz stile sığıyor.",
-      "usePlain": "Düz kullan"
+      "usePlain": "Düz kullan",
+      "startCamera": "Kamerayı Başlat",
+      "stopCamera": "Kamerayı Durdur"
     },
     "quickSetup": {
       "back": "Geri",
@@ -4116,7 +4269,8 @@
       "uploadExtractGo": "Yükle ve çıkar",
       "uploadFiles": "Dosya yükle",
       "username": "Kullanıcı",
-      "yourAccess": "yapabilecekleriniz"
+      "yourAccess": "yapabilecekleriniz",
+      "connectionLost": "Panelle bağlantı kesildi"
     },
     "tags": {
       "addTag": "Etiket",
@@ -4187,7 +4341,17 @@
       "scan": "Veya bunu telefonunuzun kamerasıyla tarayın.",
       "stepCreate": "Sohbetin içinde yeni bir kullanıcı oluşturun",
       "stepStart": "Botu başlatın: menüsü açılır",
-      "stepUsers": "Kullanıcılarınızı ve kullanımlarını görün"
+      "stepUsers": "Kullanıcılarınızı ve kullanımlarını görün",
+      "mock": {
+        "admin": "Yönetici",
+        "users": "Kullanıcılar",
+        "newUser": "Yeni kullanıcı",
+        "backup": "Yedek",
+        "status": "Durum",
+        "userCreated": "Kullanıcı oluşturuldu",
+        "link": "bağlantı",
+        "newUserMsg": "30 GB · 30 gün"
+      }
     },
     "template": {
       "builtin": "Yerleşik",
@@ -4219,7 +4383,23 @@
       "slug": "Slug",
       "slugDuplicate": "Bu şablon slug'ı zaten kullanımda. Farklı bir slug seçin.",
       "slugHint": "Yalnızca çekirdek/kategori sonrasındaki kısım düzenlenebilir",
-      "sysTooltip": "Yerleşik (sistem) öğe"
+      "sysTooltip": "Yerleşik (sistem) öğe",
+      "details": "Ayrıntılar",
+      "discardMessage": "Bu şablonda yaptığınız değişiklikler henüz kaydedilmedi.",
+      "editTitle": "Şablonu Düzenle",
+      "saveFailed": "Şablon kaydedilemedi",
+      "allCategories": "Tümü",
+      "allCores": "Tüm Çekirdekler",
+      "clearSearch": "Aramayı Temizle",
+      "duplicateFailed": "Şablon çoğaltılamadı",
+      "refresh": "Yenile",
+      "searchPlaceholder": "Açıklama, slug veya çekirdekte ara",
+      "subtitle": "Her çekirdeğin yapılandırma şablonları. Düzenlemek için birine dokunun; yerleşik olanlar çoğaltılıp özelleştirilebilir.",
+      "categories": {
+        "base_config": "Temel Yapılandırma",
+        "client_outbound": "İstemci Giden Bağlantısı",
+        "server_inbound": "Sunucu Gelen Bağlantısı"
+      }
     },
     "templateVariables": {
       "access": "Erişim",
@@ -4230,11 +4410,35 @@
       "listTitle": "Şablon Değişkenleri",
       "loadValues": "Geçerli değerleri yükle",
       "name": "Ad",
-      "skipHint": "Bir koşul sağlanmadığında bu proxy'nin oluşturulmasını atlamak için SKIP çıktısı verin veya skip() çağırın"
+      "skipHint": "Bir koşul sağlanmadığında bu proxy'nin oluşturulmasını atlamak için SKIP çıktısı verin veya skip() çağırın",
+      "valuesFailed": "Geçerli değerler yüklenemedi.",
+      "loadFailed": "Değişkenler yüklenemedi.",
+      "all": "Tümü",
+      "clear": "Aramayı Temizle",
+      "copyFailed": "Kopyalanamadı, metni seçmeyi deneyin",
+      "copySnippet": "{snippet} kopyala",
+      "refresh": "Yenile",
+      "searchPlaceholder": "Ad, değer veya açıklamada ara",
+      "subtitle": "Bir şablonun okuyabildiği her şey. Yapıştırmaya hazır almak için bir değişkeni kopyalayın.",
+      "groups": {
+        "context": "Şablon Bağlamı",
+        "custom_proxy": "Özel Proxy",
+        "domain": "Alan Adı",
+        "hconfig": "Panel Ayarları",
+        "loop": "Döngüler ve Gelen Bağlantılar",
+        "platform": "İstemci Platformu",
+        "proxy": "Proxy",
+        "user": "Kullanıcı",
+        "users": "Kullanıcı Listesi"
+      },
+      "sample": {
+        "domain": "İlk alan adının değerleri",
+        "user": "İlk etkin kullanıcının değerleri"
+      }
     },
     "theme": {
       "caddy": "Smart Caddy teması",
-      "caddyShort": "Smart Caddy",
+      "caddyShort": "Akıllı Caddy",
       "color": "Tema",
       "colors": {
         "blue": "Mavi",
@@ -4607,7 +4811,9 @@
       "urlTab": "URL",
       "user": "Kullanıcı",
       "vmessJson": "VMess JSON",
-      "vmessObject": "VMess JSON bir nesne olmalıdır"
+      "vmessObject": "VMess JSON bir nesne olmalıdır",
+      "sublinkNotShareLink": "Paylaşım bağlantısı değil",
+      "sublinkErrorTitle": "Bağlantı {n}: {error}"
     },
     "validation": {
       "errors": "Hatalar",
@@ -4855,6 +5061,12 @@
         },
         "missing": "Şimdilik düz:"
       }
+    },
+    "editorSheet": {
+      "unsaved": "Kaydedilmedi",
+      "discardTitle": "Değişikliklerden Vazgeçilsin mi?",
+      "discard": "Vazgeç",
+      "keepEditing": "Düzenlemeye Devam Et"
     }
   },
   "adminuser": {
@@ -5414,7 +5626,7 @@
     "am_has_telegram": "Telegram’a bağlı",
     "am_copy_link": "📋 Panel bağlantısı",
     "am_limit_up": "Limit {n} arttırıldı",
-    "op_apply_title": "Apply",
+    "op_apply_title": "Uygula",
     "op_apply_hint": "Panel ayarlarını sunucunun servislerine uygular (Apply sayfası).",
     "op_running": "Şu an çalışıyor: {what}",
     "op_last_apply": "Son Apply",
@@ -5451,7 +5663,7 @@
     "bl_hint": "Kilitlediğiniz işlemler çalışmadan önce parmak izi veya yüzünüzü ister (Telegram içinde). Biyometrili bir telefon gerekir.",
     "bl_del": "Kullanıcı silme",
     "bl_bulk": "Toplu işlemler",
-    "bl_apply": "Apply",
+    "bl_apply": "Uygula",
     "bl_backup": "Yedek",
     "bl_admin": "Yönetici değiştirme",
     "bl_ask": "“{what}” kilitli: parmak izi veya yüzünüzle onaylayın.",
@@ -5540,6 +5752,9 @@
     "up_starting": "Güncelleme başlatılıyor…",
     "bl_no_key": "Bu telefonda kilit anahtarınız yok. Kilitleri yeniden ayarlamak için yönetici bağlantınızı panelden tekrar açın.",
     "bu_expired": "Bu onay artık geçerli değil (zaten basıldı veya eski). İşlemi yeniden seçin.",
+    "am_owner": "Sahip",
+    "am_admin": "Yönetici",
+    "am_at_your_limit": "Sizin kendi sınırınız {n}: altınızdaki bir yönetici daha fazlasını alamaz.",
     "bl_no_page": "Bu işlem kilitli ve parmak izi sayfası açılamıyor: panelin geçerli sertifikaya sahip bir alan adına ihtiyacı var."
   },
   "cdn": "🔀 CDN (Cloudflare Proxy, ...)",
