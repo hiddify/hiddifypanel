@@ -99,3 +99,37 @@ def test_public_functions_are_wrapped():
     for f in (hconfig, get_hconfigs, get_hconfigs_json):
         assert f.cached.__wrapped__.__code__.co_varnames[f.cached.__wrapped__.__code__.co_argcount - 1] == "child_id"
         assert callable(f.invalidate) and callable(f.invalidate_all) and callable(f.__wrapped__)
+
+
+@pytest.fixture
+def db_app():
+    from hiddifypanel.database import db
+
+    app = Flask("hconfig-forget-test")
+    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite://"
+    db.init_app(app)
+    with app.app_context():
+        db.create_all()
+        yield db
+        db.session.remove()
+        db.drop_all()
+
+
+def test_a_written_setting_is_forgotten_again_after_the_commit(db_app):
+    # A read between set_hconfig() and the commit caches the old value; the commit's own clearing skips bookkeeping
+    # settings such as parent_sync_cursor. So the written keys are cleared once more after the commit.
+    from unittest import mock
+
+    from hiddifypanel.models import config
+    from hiddifypanel.models.config_enum import ConfigEnum
+
+    with mock.patch.object(config, "_forget_cached") as forget:
+        config.set_hconfig(ConfigEnum.parent_sync_cursor, "7", child_id=0, commit=False)
+        assert forget.call_args_list == [mock.call(ConfigEnum.parent_sync_cursor, 0)]  # before the write
+        db_app.session.commit()
+        assert forget.call_args_list[1:] == [mock.call(ConfigEnum.parent_sync_cursor, 0)]  # and after the commit
+
+        config.set_hconfig(ConfigEnum.parent_sync_cursor, "8", child_id=0, commit=False)
+        db_app.session.rollback()
+        db_app.session.commit()
+        assert forget.call_count == 3  # a rolled back write is not cleared after a later commit
