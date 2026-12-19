@@ -99,10 +99,10 @@ def _panel_base_url_for_nodes() -> str:
     if not host:
         host = request.host if has_request_context() else ""
         domains = Domain.get_domains()
-        known = {d.domain.lower() for d in domains}
-        if not host or host.split(":", 1)[0].lower() not in known:
+        known = {endpoints.host_key(d.domain) for d in domains}
+        if not host or endpoints.host_key(host) not in known:
             host = domains[0].domain if domains else host
-    return f"https://{host}/{hconfig(ConfigEnum.proxy_path_admin)}/"
+    return f"https://{endpoints.url_host(host)}/{hconfig(ConfigEnum.proxy_path_admin)}/"
 
 
 class _NodeName(BaseModel):
@@ -324,7 +324,7 @@ def is_child_domain_active(child: Child, domain: Domain) -> bool:
 
     # is_panel_active expects a full panel base URL and returns (ok, msg); a bare domain
     # raises MissingSchema, and returning the tuple was always truthy (#5596 follow-up).
-    base_url = f"https://{domain.domain}/{child_admin_proxy_path}/"
+    base_url = endpoints.base_url(domain.domain, child_admin_proxy_path)
     try:
         ok, _msg = hutils.node.is_panel_active(base_url)
     except Exception:

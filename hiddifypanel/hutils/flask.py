@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ipaddress
 import os
 import re
 from collections.abc import Iterator, Mapping
@@ -399,11 +400,19 @@ def get_proxy_stats_url():
 
 
 def extract_parent_info_from_url(url) -> tuple[str | None, str | None]:
-    pattern = r"^https://(?P<domain>[^/:]+)(?::(?P<port>[0-9]+))?/(?P<proxy_path>[^/]+)/(?P<admin_uuid>[^/]+)/.*$"
+    # the host: a name or an IPv4 address, or an IPv6 address in brackets (https://[2001:db8::1]/...)
+    pattern = r"^https://(?P<domain>\[[0-9A-Fa-f:.]+\]|[^/:\[\]]+)(?::(?P<port>[0-9]+))?/(?P<proxy_path>[^/]+)/(?P<admin_uuid>[^/]+)/.*$"
     match = re.match(pattern, url)
 
     if match:
-        domain = match.group("domain")
+        from hiddifypanel.hutils.node.endpoints import url_host
+
+        if match.group("domain").startswith("["):  # only an IPv6 address goes in brackets ([192.0.2.1], [::::] do not)
+            try:
+                ipaddress.IPv6Address(match.group("domain")[1:-1])
+            except ValueError:
+                return None, None
+        domain = url_host(match.group("domain"))  # an IPv6 one in one form: the same panel, the same base URL
         port = match.group("port")
         proxy_path = match.group("proxy_path")
         admin_uuid = match.group("admin_uuid")

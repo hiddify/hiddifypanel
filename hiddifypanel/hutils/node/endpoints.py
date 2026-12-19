@@ -8,6 +8,7 @@ the addresses to try and moves on to the next one when an address cannot be conn
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import threading
 import time
@@ -83,21 +84,74 @@ def best_own_host() -> str | None:
     return None
 
 
+def url_host(host: str) -> str:
+    """``host`` as it goes into a URL: an IPv6 address in brackets and in its short form (``https://[2001:db8::1]/``),
+    with or without brackets given, also with a port (``[2001:DB8:0::1]:8443`` -> ``[2001:db8::1]:8443``); an IPv4
+    address without brackets; a name as it is. (A panel's addresses are public: an address with a zone, a link-local
+    one, is left as it is.)"""
+    name, port = host, ""
+    if host.startswith("[") and "]:" in host:
+        name, _, port = host.rpartition(":")
+        port = f":{port}"
+    try:
+        ip = ipaddress.ip_address(name.strip("[]"))
+    except ValueError:
+        return host
+    if ip.version == 4:
+        return f"{ip}{port}"
+    return f"[{ip}]{port}" if not getattr(ip, "scope_id", None) else host
+
+
+def host_key(host_or_url: str) -> str:
+    """One form of a host, to tell two writings of the same one apart: lower case, an IPv6 address short and without
+    brackets, the port dropped. ``host_or_url``: a host (``[2001:db8:0::1]:443``, ``Panel.example.com``) or a URL.
+    Never raises: what cannot be read is only lowercased."""
+    text = host_or_url.strip()
+    netloc = text.split("//", 1)[1] if "//" in text else text
+    netloc = netloc.split("/", 1)[0]
+    try:  # a bare address, IPv6 too (urlparse would take 2001:db8::1 for the host 2001 with a port)
+        return str(ipaddress.ip_address(netloc.strip("[]")))
+    except ValueError:
+        pass
+    try:
+        name = urlparse(f"//{netloc}").hostname or netloc
+    except ValueError:  # brackets around something that is no address
+        name = netloc
+    name = name.strip("[]").lower()
+    try:
+        return str(ipaddress.ip_address(name))
+    except ValueError:
+        return name
+
+
+def _address_key(host_or_url: str) -> str:
+    """host_key() and the port when it is not 443: https://panel.example.com:8443/ and https://panel.example.com/ are
+    two addresses to try, https://[2001:db8:0::1]:443/ and https://[2001:db8::1]/ one."""
+    text = host_or_url.strip()
+    try:
+        port: int | str | None = urlparse(text if "//" in text else f"//{text}").port
+    except ValueError:  # an IPv6 address written without brackets (no port), or a port that is no number: never 443
+        netloc = (text.split("//", 1)[1] if "//" in text else text).split("/", 1)[0]
+        port = "?" if "]:" in netloc or netloc.count(":") == 1 else None
+    # an IPv6 address in brackets: 2001:db8::1 on 8443 is not the address 2001:db8::1:8443
+    return url_host(host_key(text)) + (f":{port}" if port is not None and port != 443 else "")
+
+
 def base_url(host: str, admin_path: str) -> str:
-    return f"https://{host}/{admin_path.strip('/')}/"
+    return f"https://{url_host(host)}/{admin_path.strip('/')}/"
 
 
 def ordered_bases(primary: str, hosts: list[PanelHost], admin_path: str) -> list[str]:
     """``primary`` and the addresses of ``hosts``, best first. A primary on a host that is in ``hosts`` takes that host's place in the
     order; a primary that is not (an IP, an old address) is tried first: it is the one that worked when the panel was added."""
     primary = primary.rstrip("/") + "/"
-    primary_host = urlparse(primary).netloc.lower()
-    ranked = {h.domain: h for h in hosts}
+    primary_host = _address_key(primary)
+    keyed = [(_address_key(h.domain), h) for h in hosts]
     bases: list[str] = []
-    if primary_host not in ranked:
+    if primary_host not in {key for key, _ in keyed}:
         bases.append(primary)
-    for h in hosts:
-        url = primary if h.domain == primary_host else base_url(h.domain, admin_path)
+    for key, h in keyed:
+        url = primary if key == primary_host else base_url(h.domain, admin_path)
         if url not in bases:
             bases.append(url)
     return bases or [primary]
@@ -156,7 +210,7 @@ def alternates(base: str) -> list[str]:
             path = hconfig(ConfigEnum.proxy_path_admin, child.id) or urlparse(primary).path
             return ordered_bases(primary, hosts, path)
         parent = (hconfig(ConfigEnum.parent_panel, 0) or "").strip()
-        if parent and urlparse(parent.rstrip("/") + "/").netloc.lower() == host:  # we are a node: the parent's domains
+        if parent and _address_key(parent) == _address_key(primary):  # we are a node: the parent's domains
             return ordered_bases(primary, parent_hosts(), urlparse(primary).path)
     except Exception:  # noqa: BLE001  without the extra addresses it still works with the one it was given
         logger.exception("could not list the other addresses of a panel")
@@ -168,7 +222,11 @@ def _node_at(host: str) -> Child | None:
     by_url = Child.query.filter(Child.node_base_url.like(f"https://{host}/%") | (Child.node_base_url == f"https://{host}")).first()
     if by_url is not None:
         return by_url
-    domain = Domain.query.filter(Domain.domain == host, Domain.child_id != 0).first()
+    # a domain row has no brackets: [2001:db8::1] is stored as 2001:db8::1. A host on another port than 443 is another
+    # panel than the one with that domain, as before (a domain row has no port).
+    if _address_key(host) != url_host(host_key(host)):
+        return None
+    domain = Domain.query.filter(Domain.domain.in_({host_key(host), host.strip("[]")}), Domain.child_id != 0).first()
     return Child.by_id(domain.child_id) if domain is not None else None
 
 
