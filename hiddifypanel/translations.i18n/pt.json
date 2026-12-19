@@ -3255,7 +3255,18 @@
             "subtitle": "Tudo sobre como este painel funciona. Configurações comuns primeiro; as avançadas sob demanda.",
             "telegramConnected": "Bot do Telegram conectado: @{username}",
             "telegramFailed": "Não foi possível conectar o bot do Telegram",
-            "title": "Configurações"
+            "title": "Configurações",
+            "warpFollow": {
+                "own": "O WARP deste nó é próprio: alterar o WARP no painel pai não o muda.",
+                "follows": "O WARP deste nó segue o painel pai. Salvar o WARP aqui o torna próprio deste nó.",
+                "button": "Seguir o WARP do pai",
+                "confirm": "O WARP deste nó voltará a ser o do painel pai (ligado ou desligado, como lá) e seguirá as alterações dele. Só o WARP muda. Continuar?",
+                "done": "O WARP agora segue o painel pai. Aplique as configurações para que tenha efeito.",
+                "doneSame": "O WARP agora segue o painel pai. É o mesmo WARP de antes: nada a aplicar.",
+                "already": "O WARP deste nó já segue o painel pai.",
+                "saveFirst": "Salve ou descarte suas alterações primeiro: seguir o WARP do pai recarrega as configurações.",
+                "header": "Seguir o WARP do pai"
+            }
         },
         "tags": {
             "addTag": "Tag",
@@ -6576,6 +6587,12 @@
             "description": "É relatado por várias pessoas que o VMess faz com que o sistema seja detectado pelo governo. Então não é recomendado",
             "label": "🟣 VMess"
         },
+        "warp-follow-busy": "Este nó está sincronizando com o painel pai agora: tente novamente daqui a pouco. Este nó mantém o próprio WARP.",
+        "warp-follow-failed": "Não foi possível obter o WARP do pai: este nó mantém o próprio WARP. Veja o log do painel.",
+        "warp-follow-not-node": "Este painel não é um nó.",
+        "warp-follow-old-parent": "O painel pai é uma versão mais antiga e não pode enviar o WARP: atualize-o primeiro. Este nó mantém o próprio WARP.",
+        "warp-follow-refused": "O painel pai recusou (%(reason)s): este nó mantém o próprio WARP.",
+        "warp-follow-unreachable": "Não foi possível acessar o painel pai: este nó mantém o próprio WARP. Tente novamente mais tarde.",
         "warp-https-domain-for-warp-site": "config.warp-https-domínio-para-site-warp",
         "warp": {
             "description": "Warp é uma ferramenta que esconde o IP do seu servidor dos sites onde os usuários navegam \n<br>\nPor exemplo, se você tiver um problema com o Google, ele pode ser corrigido.",

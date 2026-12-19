@@ -12,6 +12,7 @@ import hashlib
 import ipaddress
 import json
 import re
+import threading
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -19,6 +20,7 @@ from typing import Any
 import yaml
 from loguru import logger
 from pydantic import BaseModel, Field
+from sqlalchemy.exc import OperationalError
 
 from hiddifypanel.database import db
 from hiddifypanel.models.external_model.outbound import OutboundModel
@@ -231,22 +233,28 @@ def warp_mode_for(rows: list[Outbound]) -> str | None:
     return "all" if warp is default_row(rows) else "custom"
 
 
-_syncing_setting = False
+#: Set while the outbounds write the WARP setting themselves (not an admin's change). Per thread: a node's sync and a
+#: request saving its settings run at the same time.
+_syncing = threading.local()
+
+
+def _syncing_setting() -> bool:
+    return getattr(_syncing, "on", False)
 
 
 def _sync_warp_setting(child_id: int, rows: list[Outbound]) -> None:
     """WARP outbound on/off and default follow into the WARP setting (which also runs the WARP service)."""
-    global _syncing_setting
     from hiddifypanel.models import ConfigEnum, hconfig, set_hconfig
 
     wanted = warp_mode_for(rows)
-    if wanted is None or str(hconfig(ConfigEnum.warp_mode, child_id) or "") == wanted:
+    # the stored value (not the cache: a save in another process may just have changed it)
+    if wanted is None or str(hconfig.__wrapped__(ConfigEnum.warp_mode, child_id) or "") == wanted:
         return
-    _syncing_setting = True
+    _syncing.on = True
     try:
         set_hconfig(ConfigEnum.warp_mode, wanted, child_id, commit=False)
     finally:
-        _syncing_setting = False
+        _syncing.on = False
 
 
 def finalize(child_id: int, rows: list[Outbound], *, sync_setting: bool = True) -> None:
@@ -441,28 +449,243 @@ def export_rows() -> list[OutboundModel]:
     return models
 
 
-def _sync_warp_terms(items: list[OutboundModel]) -> bool:
-    """Copy the parent's acceptance onto this node. An older parent omits the field: leave the node alone."""
+def _sync_warp_terms(items: list[OutboundModel]) -> None:
+    """The parent's acceptance onto this node: only an acceptance. A parent whose admin never accepted them does not
+    take back the one the node's admin gave on the node (also on a following node: the terms dialog there accepts
+    them). An older parent omits the field: leave the node alone."""
     from hiddifypanel.models import ConfigEnum, set_hconfig
 
-    warp = next((item for item in items if item.mode == OutboundMode.warp and item.has("tos_accepted")), None)
-    if warp is None or not isinstance(warp.tos_accepted, bool):
+    warp = next((item for item in items if item.mode == OutboundMode.warp), None)
+    if warp is None or warp.tos_accepted is not True:
+        return
+    if _stored_setting(ConfigEnum.warp_tos_accepted) is not warp.tos_accepted:
+        set_hconfig(ConfigEnum.warp_tos_accepted, warp.tos_accepted, 0, commit=False)
+
+
+def _stored_setting(key):
+    """A setting as stored now, not the cache: a save in another process may have just changed it."""
+    from hiddifypanel.models import hconfig
+
+    return hconfig.__wrapped__(key, 0)
+
+
+def warp_is_nodes_own(*, lock: bool = False, nowait: bool = False) -> bool:
+    """A node whose admin set its WARP there (see ConfigEnum.warp_node_own): the parent's outbounds keep its WARP.
+
+    ``lock``: read the row locked (SELECT ... FOR UPDATE) until the transaction ends, so on an own node an import, a
+    settings save, the repair at apply and "follow the parent's WARP" run one after the other: one that read the mark
+    before another changed it would undo that change. Each takes it before writing any outbound row or WARP setting,
+    so they lock in the same order. ``nowait``: fail at once (an OperationalError) when the row is locked."""
+    from hiddifypanel.models import BoolConfig, ConfigEnum
+
+    if not lock:
+        return _stored_setting(ConfigEnum.warp_node_own) is True
+    query = db.session.query(BoolConfig).filter_by(key=ConfigEnum.warp_node_own, child_id=0)
+    # populate_existing: the value the locked read returns, not a copy this session loaded before
+    row = query.with_for_update(nowait=nowait).populate_existing().first()
+    return row is not None and row.value is True
+
+
+def _own_locked() -> bool:
+    """Whether the node's WARP is its own, the mark locked when it is. A following node (most) takes no lock: only
+    "follow the parent's WARP" turns the mark off, and it does nothing on a following node."""
+    return warp_is_nodes_own() and warp_is_nodes_own(lock=True)
+
+
+def _lock_setting_row(key) -> None:
+    """Lock a node's setting row (NOWAIT: an OperationalError when another transaction holds it)."""
+    from hiddifypanel.models import StrConfig
+
+    db.session.query(StrConfig).filter_by(key=key, child_id=0).with_for_update(nowait=True).first()
+
+
+def _lock_busy(e: Exception) -> bool:
+    """The NOWAIT read found the row locked (MySQL: 3572, MariaDB: 1205), not another database error."""
+    code = getattr(getattr(e, "orig", None), "args", [None])[0]
+    return code in (1205, 3572)
+
+
+def align_nodes_own_warp() -> bool:
+    """A node whose WARP is its own: its WARP row from its WARP setting (an import, or a sync at the same moment as a
+    save, may have left them apart until the next import). Run when the configs are applied. Returns True on
+    an own node (the row may have changed, and the mark is locked): callers commit, which also lets the lock go."""
+    # locked, as every writer of an own node's WARP row: a follow committed meanwhile is seen, not undone. NOWAIT: a
+    # sync holding it applies the own WARP itself, and this would wait for the whole sync.
+    if not _is_child_panel() or not warp_is_nodes_own():
         return False
-    if warp_terms_accepted(0) == warp.tos_accepted:
-        return False
-    set_hconfig(ConfigEnum.warp_tos_accepted, warp.tos_accepted, 0, commit=False)
+    try:
+        if not warp_is_nodes_own(lock=True, nowait=True):
+            return True  # followed meanwhile: nothing to align (True: the caller ends the transaction, the lock goes)
+    except OperationalError as e:
+        if not _lock_busy(e):
+            raise
+        return False  # the failed statement alone is undone: the caller's transaction goes on
+    _apply_own_warp()
     return True
 
 
-def import_rows(items: list[OutboundModel]) -> bool:
-    """Make this panel's outbounds equal to the parent's, matched by slug. Returns whether anything changed; commits nothing."""
-    changed = Outbound.bulk_register(items, commit=False, remove=True)
-    terms_changed = _sync_warp_terms(items)
-    if changed:
+def follow_parents_warp() -> tuple[str, str]:
+    """A node's admin hands its WARP back to the parent: the parent's outbounds are fetched first (only them), then in
+    one transaction the mark goes and the parent's WARP (row, setting, terms) is taken, so the node follows now, not at
+    some later sync. Nothing changes when the parent is not reached, refuses, is too old to send its outbounds, or they
+    fail. Commits. Returns (result, the parent's refusal): "changed", "unchanged" (it follows now, with the same WARP),
+    "already" (it followed already), "not_node", "unreachable", "refused", "old_parent", "busy" (syncs kept bringing
+    newer outbounds) or "failed"."""
+    import time
+
+    from hiddifypanel.cache import cache
+    from hiddifypanel.hutils.node import sync_status
+    from hiddifypanel.hutils.node.api_client import NodeApiErrorSchema
+    from hiddifypanel.hutils.node.child import fetch_parent_outbounds, parent_refusal
+    from hiddifypanel.hutils.node.sync_status import SyncKind, SyncSource
+    from hiddifypanel.models import ConfigEnum, set_hconfig
+
+    if not _is_child_panel():
+        return "not_node", ""
+    items: list | None = None
+    seen: list[dict] = []
+    for attempt in range(3):
+        if attempt:
+            time.sleep(2)  # a sync was applying the parent's outbounds: give it a moment
+        # no transaction (nor a lock) held while the parent is asked; committed, so nothing this request wrote is lost
+        db.session.commit()
+        if not warp_is_nodes_own():
+            return "already", ""
+        if items is None:  # the first time, and after a sync brought other outbounds meanwhile
+            seen = (_rows_dump(), _imports_count())
+            db.session.commit()
+            try:
+                fetched = fetch_parent_outbounds()
+            except Exception as e:
+                logger.exception(f"getting the parent's outbounds failed: {e}")
+                return "unreachable", ""
+            if isinstance(fetched, NodeApiErrorSchema):
+                refusal = parent_refusal(fetched)
+                return ("refused", refusal) if refusal else ("unreachable", "")
+            if fetched is None:
+                return "old_parent", ""
+            items = fetched
+        try:
+            # locked: a sync applying the parent's outbounds now waits for this, and then sees the node following.
+            # Not waiting for one that runs now (it may take long with many users): try again after it.
+            try:
+                own = warp_is_nodes_own(lock=True, nowait=True)
+                # and the WARP setting's row, before any outbound row: a save writes the setting, then the outbound rows
+                _lock_setting_row(ConfigEnum.warp_mode)
+            except OperationalError as e:
+                if not _lock_busy(e):
+                    raise
+                db.session.rollback()
+                continue
+            if not own:
+                db.session.rollback()
+                return "already", ""
+            if (_rows_dump(), _imports_count()) != seen:
+                # a sync brought the parent's outbounds while they were fetched: they may be newer than these
+                db.session.rollback()
+                items = None
+                continue
+            set_hconfig(ConfigEnum.warp_node_own, False, 0, commit=False)
+            # the setting from the parent's rows even when the rows were already equal (the node's own setting may differ)
+            changed = import_rows(items, take_setting=True)
+            db.session.commit()
+        except Exception as e:
+            db.session.rollback()
+            logger.exception(f"taking the parent's WARP failed: {e}")
+            cache.invalidate_all_cached_functions()  # a read before the rollback may have cached a value it undid
+            return "failed", ""
+        # a read between a write and the commit may have put an old value back in the settings cache
+        cache.invalidate_all_cached_functions()
+        sync_status.record(SyncKind.outbounds, SyncSource.http_sync, len(items), items=items)
+        return ("changed" if changed else "unchanged"), ""
+    return "busy", ""
+
+
+def warp_follows_parent_flag() -> dict[str, bool]:
+    """For a node's Settings page: whether its WARP follows the parent's (nothing on a parent panel)."""
+    return {"warp_follows_parent": not warp_is_nodes_own()} if _is_child_panel() else {}
+
+
+def make_warp_nodes_own() -> None:
+    """A node's admin set its WARP on the node: from now on WARP is the node's own. Callers commit."""
+    from hiddifypanel.models import ConfigEnum, set_hconfig
+
+    # Only a following node writes the mark; that write locks the row until the save commits, so an import that
+    # would put the parent's WARP setting over this save waits for it and then sees the node's own (see import_rows).
+    # An own node's save takes no lock: a sync there holds it for the whole sync, and the save would wait for it.
+    if _is_child_panel() and not warp_is_nodes_own():
+        set_hconfig(ConfigEnum.warp_node_own, True, 0, commit=False)
+
+
+def _node_state() -> list[Any]:
+    """What the node's configs and WARP service are built from (to tell whether an import changed anything). From the
+    database: the cache would keep a value of this transaction, which may still be rolled back."""
+    from hiddifypanel.models import ConfigEnum
+
+    return [_rows_dump(), _stored_setting(ConfigEnum.warp_mode), _stored_setting(ConfigEnum.warp_tos_accepted)]
+
+
+#: Raised by every import of the parent's outbounds: on an own node an import that changed only the parent's WARP
+#: leaves the rows as they were (the node's WARP is put back), so "follow the parent's WARP" tells it by this.
+_IMPORTS_KEY = "node:outbound-imports"
+
+
+def _imports_count() -> int | None:
+    from hiddifypanel.cache import redis_client
+
+    try:
+        return int(redis_client.get(_IMPORTS_KEY) or 0)
+    except Exception:  # noqa: BLE001  the rows are still compared
+        return None
+
+
+def _count_import() -> None:
+    from hiddifypanel.cache import redis_client
+
+    try:
+        redis_client.incr(_IMPORTS_KEY)
+    except Exception:  # noqa: BLE001
+        logger.warning("could not count an import of the parent's outbounds")
+
+
+def _rows_dump() -> list[dict]:
+    return [r.to_model().model_dump(mode="json") for r in ordered_rows()]
+
+
+def import_rows(items: list[OutboundModel], *, take_setting: bool = False) -> bool:
+    """Make this node's outbounds equal to the parent's, matched by slug. WARP (the setting, the terms, the WARP row's
+    on/off and default) follows the parent's, unless the node's admin set it on the node (warp_is_nodes_own): then the
+    node's WARP setting decides its WARP row after every import. ``take_setting``: a following node takes the setting
+    from the parent's rows even when the rows did not change. Returns whether anything changed; commits nothing."""
+    _count_import()
+    own = _own_locked()
+    before = _node_state()
+    rows_changed = Outbound.bulk_register(items, commit=False, remove=True)
+    if not own and (rows_changed or take_setting):
+        # A following node is about to write the parent's WARP setting: the mark locked first, so a save that is
+        # making the node's WARP its own is not written over. NOWAIT: this holds outbound rows the save may wait for.
+        try:
+            own = warp_is_nodes_own(lock=True, nowait=True)
+        except OperationalError as e:
+            if not _lock_busy(e):
+                raise
+            # a save is making WARP the node's own right now: it sets the WARP row and setting itself
+            return _node_state() != before
+    _sync_warp_terms(items)
+    if own:
+        _apply_own_warp()
+    elif rows_changed or take_setting:  # following: the setting from the parent's rows when they changed (or asked)
         rows = ordered_rows()
         _mark_default(rows)
         _sync_warp_setting(0, rows)
-    return changed or terms_changed
+    return _node_state() != before
+
+
+def _apply_own_warp() -> None:
+    """An own node's WARP row (on/off, default) from its WARP setting."""
+    from hiddifypanel.models import ConfigEnum
+
+    on_warp_mode_changed(0, str(_stored_setting(ConfigEnum.warp_mode) or "disable"))
 
 
 def reset_builtin_lists(row: Outbound) -> None:
@@ -514,7 +737,7 @@ def align_warp_with_setting(child_id: int = 0) -> None:
 
 def on_warp_mode_changed(child_id: int, value: str) -> None:
     """The WARP setting drives the WARP outbound: disable = off, all = on and default, custom = on, not default."""
-    if _syncing_setting:
+    if _syncing_setting():
         return
     rows = ordered_rows(child_id)
     warp = next((r for r in rows if r.mode == OutboundMode.warp), None)
@@ -571,9 +794,14 @@ def on_block_domestic_changed(child_id: int, block_domestic: bool) -> None:
 def _config_changed(conf=None, old_value=None, **_kw) -> None:
     from hiddifypanel.models import ConfigEnum
 
-    if conf is None or str(conf.value) == str(old_value) or _is_child_panel():
+    if conf is None or str(conf.value) == str(old_value):
         return
     if conf.key not in (ConfigEnum.warp_mode, ConfigEnum.warp_sites, ConfigEnum.block_iran_sites):
+        return
+    # A node's outbounds are the parent's. Only on a node whose WARP is its own (its admin's save marks it first, in the
+    # settings API) does its WARP setting change its WARP row; a following node's rows stay the parent's, also when a
+    # restore writes the setting. Sites lists and the domestic block are always the parent's.
+    if _is_child_panel() and (conf.key != ConfigEnum.warp_mode or not warp_is_nodes_own()):
         return
     try:
         # A savepoint: if this fails (e.g. old migrations, before the outbound table exists),

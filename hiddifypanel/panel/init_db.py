@@ -23,7 +23,14 @@ from hiddifypanel.proxy_v3.template_catalog.custom_proxy_presets import (
 )
 from hiddifypanel.proxy_v3.tls_store_sync import import_legacy_certificates, migrate_certs_to_data_cert
 
-MAX_DB_VERSION = 217
+MAX_DB_VERSION = 218
+
+
+def _v218(child_id):
+    """WARP per node: a node follows the parent's WARP until its admin sets WARP on the node (ConfigEnum.warp_node_own).
+    Every node starts as following (as before: a sync of changed outbounds set its WARP from the parent's); the row also
+    brings the new key into the settings table's key list."""
+    add_config_if_not_exist(ConfigEnum.warp_node_own, False, child_id)
 
 
 def _v217(child_id):

@@ -3973,7 +3973,18 @@
       "subtitle": "ይህ ፓነል እንዴት እንደሚሰራ የሚመለከት ሁሉ። የተለመዱ ቅንብሮች መጀመሪያ፤ የላቁት ሲጠየቁ።",
       "telegramConnected": "የ Telegram ቦት ተገናኝቷል፦ @{username}",
       "telegramFailed": "የ Telegram ቦት መገናኘት አልቻለም",
-      "title": "ቅንብሮች"
+      "title": "ቅንብሮች",
+      "warpFollow": {
+        "own": "የዚህ ኖድ WARP የራሱ ነው፡ በዋና ፓነል ላይ WARP መቀየር በእሱ ላይ ለውጥ አያመጣም።",
+        "follows": "የዚህ ኖድ WARP ዋና ፓነልን ይከተላል። እዚህ WARP ማስቀመጥ የዚህ ኖድ የራሱ ያደርገዋል።",
+        "button": "የዋና ፓነልን WARP ተከተል",
+        "confirm": "የዚህ ኖድ WARP እንደገና የዋና ፓነል ይሆናል (እዚያ እንዳለው በርቶ ወይም ጠፍቶ) እና ለውጦቹን ይከተላል። WARP ብቻ ይቀየራል። ይቀጥሉ?",
+        "done": "WARP አሁን ዋና ፓነልን ይከተላል። ተግባራዊ እንዲሆን ውቅሮችን ተግብር።",
+        "doneSame": "WARP አሁን ዋና ፓነልን ይከተላል። ከበፊቱ ጋር አንድ ነው፡ የሚተገበር ነገር የለም።",
+        "already": "የዚህ ኖድ WARP ቀድሞውኑ ዋና ፓነልን ይከተላል።",
+        "saveFirst": "መጀመሪያ ለውጦችዎን ያስቀምጡ ወይም ያስወግዱ፡ የዋና ፓነልን WARP መከተል ቅንብሮችን እንደገና ይጭናል።",
+        "header": "የዋና ፓነልን WARP ተከተል"
+      }
     },
     "ssh": {
       "add": "አዲስ / ስቀል",
@@ -6493,6 +6504,12 @@
       "description": "Warp በውጪ ትራፊክ ውስጥ የሰርቨርዎን IP የሚደብቅ መሣሪያ ነው። ማለትም ተጠቃሚዎች ድር ጣቢያን ሲጎበኙ ከሰርቨራችን IP ይልቅ የWarp IP ይጋለጣል።\n<br>\nለምሳሌ በGoogle ላይ በcaptcha ችግር ካለብዎ በዚህ መንገድ ሊስተካከል ይችላል።",
       "label": "WARP"
     },
+    "warp-follow-busy": "ይህ ኖድ አሁን ከዋና ፓነል ጋር እየተመሳሰለ ነው፡ ከትንሽ በኋላ እንደገና ይሞክሩ። ይህ ኖድ የራሱን WARP ይዞ ይቆያል።",
+    "warp-follow-failed": "የዋና ፓነልን WARP ማግኘት አልተቻለም፡ ይህ ኖድ የራሱን WARP ይዞ ይቆያል። የፓነሉን ሎግ ይመልከቱ።",
+    "warp-follow-not-node": "ይህ ፓነል ኖድ አይደለም።",
+    "warp-follow-old-parent": "ዋና ፓነሉ የቆየ ስሪት ነው እና WARP ን መላክ አይችልም፡ መጀመሪያ ያዘምኑት። ይህ ኖድ የራሱን WARP ይዞ ይቆያል።",
+    "warp-follow-refused": "ዋና ፓነሉ ውድቅ አደረገ (%(reason)s)፡ ይህ ኖድ የራሱን WARP ይዞ ይቆያል።",
+    "warp-follow-unreachable": "ዋና ፓነሉን ማግኘት አልተቻለም፡ ይህ ኖድ የራሱን WARP ይዞ ይቆያል። በኋላ እንደገና ይሞክሩ።",
     "warp-https-domain-for-warp-site": "ለWARP ድር ጣቢያ አመራር የሚያገለግል የHTTPS ዶሜይን",
     "warp_enable": {
       "description": "WARP የሰርቨር IP ን በመደበቅ የGoogle፣ Spotify እና Netflix ገደቦችን እንዲያልፉ ይረዳዎታል ",

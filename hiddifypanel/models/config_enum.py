@@ -184,6 +184,9 @@ class ConfigEnum(metaclass=FastEnum):
     warp_sites = _StrConfigDscr(ConfigCategory.warp, ApplyMode.apply_config, hide_in_virtual_child=True)
     # Recorded from the terms dialog. Hidden so it is not a switch that skips the question.
     warp_tos_accepted = _BoolConfigDscr(ConfigCategory.hidden, ApplyMode.apply_config, hide_in_virtual_child=True)
+    #: A node only: its admin saved its WARP setting on the node, so WARP is the node's own and the parent's outbounds
+    #: no longer change it. No row (every node until then) is off: the node follows the parent's WARP.
+    warp_node_own = _BoolConfigDscr(ConfigCategory.hidden, ApplyMode.nothing)
     dns_server = _StrConfigDscr(ConfigCategory.general, ApplyMode.apply_config, hide_in_virtual_child=True)
     reality_fallback_domain = _StrConfigDscr(ConfigCategory.hidden, ApplyMode.apply_config)  # removed
     reality_server_names = _StrConfigDscr(ConfigCategory.hidden, ApplyMode.apply_config)  # removed

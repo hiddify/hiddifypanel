@@ -4034,7 +4034,18 @@
             "subtitle": "Tout sur le fonctionnement de ce panneau. Les paramètres courants d'abord ; les paramètres avancés sur demande.",
             "telegramConnected": "Bot Telegram connecté : @{username}",
             "telegramFailed": "Le bot Telegram n'a pas pu se connecter",
-            "title": "Paramètres"
+            "title": "Paramètres",
+            "warpFollow": {
+                "own": "Le WARP de ce nœud lui est propre : modifier WARP sur le panneau parent ne le change pas.",
+                "follows": "Le WARP de ce nœud suit le panneau parent. Enregistrer WARP ici le rend propre à ce nœud.",
+                "button": "Suivre le WARP du parent",
+                "confirm": "Le WARP de ce nœud redeviendra celui du panneau parent (activé ou désactivé, comme là-bas) et suivra ses changements. Seul WARP change. Continuer ?",
+                "done": "WARP suit maintenant le panneau parent. Appliquez les configurations pour qu'il prenne effet.",
+                "doneSame": "WARP suit maintenant le panneau parent. C'est le même WARP qu'avant : rien à appliquer.",
+                "already": "Le WARP de ce nœud suit déjà le panneau parent.",
+                "saveFirst": "Enregistrez ou annulez d'abord vos modifications : suivre le WARP du parent recharge les paramètres.",
+                "header": "Suivre le WARP du parent"
+            }
         },
         "ssh": {
             "add": "Nouveau / téléverser",
@@ -6550,6 +6561,12 @@
             "description": "Warp est un outil qui masque l'IP de votre serveur dans le trafic sortant. Cela signifie que si les utilisateurs visitent un site web, c'est l'IP de Warp qui est exposée à la place de celle de notre serveur.\n<br>\nPar exemple, si vous avez un problème de captcha sur Google, cela peut le résoudre.",
             "label": "WARP"
         },
+        "warp-follow-busy": "Ce nœud se synchronise avec le panneau parent en ce moment : réessayez dans un instant. Ce nœud garde son propre WARP.",
+        "warp-follow-failed": "Le WARP du parent n'a pas pu être récupéré : ce nœud garde son propre WARP. Consultez le journal du panneau.",
+        "warp-follow-not-node": "Ce panneau n'est pas un nœud.",
+        "warp-follow-old-parent": "Le panneau parent est une version plus ancienne et ne peut pas envoyer son WARP : mettez-le d'abord à jour. Ce nœud garde son propre WARP.",
+        "warp-follow-refused": "Le panneau parent a refusé (%(reason)s) : ce nœud garde son propre WARP.",
+        "warp-follow-unreachable": "Le panneau parent est injoignable : ce nœud garde son propre WARP. Réessayez plus tard.",
         "warp-https-domain-for-warp-site": "Domaine HTTPS utilisé pour le routage des sites WARP",
         "warp_enable": {
             "description": "WARP vous aide à contourner les restrictions de Google, Spotify et Netflix en masquant l'IP du serveur ",

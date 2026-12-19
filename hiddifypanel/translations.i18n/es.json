@@ -3973,7 +3973,18 @@
       "subtitle": "Todo sobre cómo funciona este panel. Primero los ajustes comunes; los avanzados, si los pide.",
       "telegramConnected": "Bot de Telegram conectado: @{username}",
       "telegramFailed": "El bot de Telegram no pudo conectarse",
-      "title": "Ajustes"
+      "title": "Ajustes",
+      "warpFollow": {
+        "own": "El WARP de este nodo es propio: cambiar WARP en el panel principal no lo modifica.",
+        "follows": "El WARP de este nodo sigue al panel principal. Guardar WARP aquí lo convierte en propio de este nodo.",
+        "button": "Seguir el WARP del panel principal",
+        "confirm": "El WARP de este nodo volverá a ser el del panel principal (activado o desactivado, como allí) y seguirá sus cambios. Solo cambia WARP. ¿Continuar?",
+        "done": "WARP ahora sigue al panel principal. Aplique las configuraciones para que surta efecto.",
+        "doneSame": "WARP ahora sigue al panel principal. Es el mismo WARP de antes: no hay nada que aplicar.",
+        "already": "El WARP de este nodo ya sigue al panel principal.",
+        "saveFirst": "Guarde o descarte primero sus cambios: seguir el WARP del panel principal recarga los ajustes.",
+        "header": "Seguir el WARP del panel principal"
+      }
     },
     "ssh": {
       "add": "Nuevo / subir",
@@ -6493,6 +6504,12 @@
       "description": "Warp es una herramienta que oculta la IP de su servidor en el tráfico saliente. Es decir, si los usuarios visitan un sitio web, se expone la IP de Warp en lugar de la IP de nuestro servidor.\n<br>\nPor ejemplo, si tiene un problema con el captcha en Google, así podría resolverse.",
       "label": "WARP"
     },
+    "warp-follow-busy": "Este nodo se está sincronizando con el panel principal ahora mismo: inténtelo de nuevo en un momento. Este nodo conserva su propio WARP.",
+    "warp-follow-failed": "No se pudo obtener el WARP del panel principal: este nodo conserva su propio WARP. Consulte el registro del panel.",
+    "warp-follow-not-node": "Este panel no es un nodo.",
+    "warp-follow-old-parent": "El panel principal es una versión antigua y no puede enviar su WARP: actualícelo primero. Este nodo conserva su propio WARP.",
+    "warp-follow-refused": "El panel principal lo rechazó (%(reason)s): este nodo conserva su propio WARP.",
+    "warp-follow-unreachable": "No se pudo conectar con el panel principal: este nodo conserva su propio WARP. Inténtelo más tarde.",
     "warp-https-domain-for-warp-site": "Dominio HTTPS que se usa para el enrutamiento de sitios por WARP",
     "warp_enable": {
       "description": "WARP le ayuda a eludir las restricciones de Google, Spotify y Netflix al ocultar la IP del servidor ",

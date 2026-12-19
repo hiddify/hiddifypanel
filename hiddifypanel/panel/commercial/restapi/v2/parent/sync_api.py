@@ -59,8 +59,10 @@ class SyncApi(MethodView):
             endpoints.remember_node_hosts(child.unique_id, (endpoints.PanelHost(h.domain, h.mode) for h in data.panel_hosts))
 
         if request.args.get("users") == "0":
-            # The node only reported config changes: skip building (and sending) every user.
-            return SyncOutputSchema(parent_hosts=_parent_hosts())
+            # The node only reported config changes: skip building (and sending) every user. outbounds=1: the node
+            # asks for the outbounds alone (its WARP follows the parent's again).
+            outbounds = ob.export_rows() if request.args.get("outbounds") == "1" else None
+            return SyncOutputSchema(parent_hosts=_parent_hosts(), outbounds=outbounds)
 
         res = SyncOutputSchema(
             users=[u.to_schema() for u in User.query.all()],

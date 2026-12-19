@@ -3973,7 +3973,18 @@
       "subtitle": "Bu panel qanday ishlashiga oid hamma narsa. Avval umumiy sozlamalar; qoʻshimchalari soʻrov boʻyicha.",
       "telegramConnected": "Telegram boti ulandi: @{username}",
       "telegramFailed": "Telegram botini ulab boʻlmadi",
-      "title": "Sozlamalar"
+      "title": "Sozlamalar",
+      "warpFollow": {
+        "own": "Bu tugunning WARP'i o‘zinikidir: asosiy panelda WARP'ni o‘zgartirish unga ta’sir qilmaydi.",
+        "follows": "Bu tugunning WARP'i asosiy panelga ergashadi. WARP'ni shu yerda saqlasangiz, u shu tugunning o‘ziniki bo‘ladi.",
+        "button": "Asosiy panelning WARP'iga ergashish",
+        "confirm": "Bu tugunning WARP'i yana asosiy paneldagidek bo‘ladi (u yerdagidek yoqilgan yoki o‘chirilgan) va uning o‘zgarishlariga ergashadi. Faqat WARP o‘zgaradi. Davom etilsinmi?",
+        "done": "WARP endi asosiy panelga ergashadi. Kuchga kirishi uchun konfiguratsiyalarni qoʻllang.",
+        "doneSame": "WARP endi asosiy panelga ergashadi. Bu avvalgi WARP'ning o‘zi: qo‘llaydigan narsa yo‘q.",
+        "already": "Bu tugunning WARP'i allaqachon asosiy panelga ergashadi.",
+        "saveFirst": "Avval o‘zgarishlaringizni saqlang yoki bekor qiling: asosiy panelning WARP'iga ergashish sozlamalarni qayta yuklaydi.",
+        "header": "Asosiy panelning WARP'iga ergashish"
+      }
     },
     "ssh": {
       "add": "Yangi / yuklash",
@@ -6493,6 +6504,12 @@
       "description": "Warp chiquvchi trafikda server IP sini yashiradigan vosita. Yaʼni foydalanuvchilar saytga kirganda server IP si oʻrniga Warp IP si koʻrinadi.\n<br>\nMasalan, Google da captcha bilan muammo boʻlsa, shu yoʻl bilan hal boʻlishi mumkin.",
       "label": "WARP"
     },
+    "warp-follow-busy": "Bu tugun hozir asosiy panel bilan sinxronlanmoqda: birozdan so‘ng qayta urinib ko‘ring. Bu tugun o‘z WARP'ini saqlab qoladi.",
+    "warp-follow-failed": "Asosiy panelning WARP'ini olib bo‘lmadi: bu tugun o‘z WARP'ini saqlab qoladi. Panel jurnaliga qarang.",
+    "warp-follow-not-node": "Bu panel tugun emas.",
+    "warp-follow-old-parent": "Asosiy panel eski versiyada va WARP'ini yubora olmaydi: avval uni yangilang. Bu tugun o‘z WARP'ini saqlab qoladi.",
+    "warp-follow-refused": "Asosiy panel rad etdi (%(reason)s): bu tugun o‘z WARP'ini saqlab qoladi.",
+    "warp-follow-unreachable": "Asosiy panelga ulanib bo‘lmadi: bu tugun o‘z WARP'ini saqlab qoladi. Keyinroq qayta urinib ko‘ring.",
     "warp-https-domain-for-warp-site": "WARP sayt yoʻnaltirishi uchun ishlatiladigan HTTPS domeni",
     "warp_enable": {
       "description": "WARP server IP sini yashirib, Google, Spotify va Netflix cheklovlarini aylanib oʻtishga yordam beradi ",

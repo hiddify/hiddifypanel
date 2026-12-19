@@ -14,6 +14,7 @@ from flask import request
 from flask.views import MethodView
 
 from hiddifypanel import admin_capabilities as caps
+from hiddifypanel import g
 from hiddifypanel.auth import login_required
 from hiddifypanel.database import db
 from hiddifypanel.models import AdminUser, ConfigEnum, hconfig
@@ -340,8 +341,14 @@ class OutboundWarpTermsApi(_RequireModifyOutbounds, MethodView):
     decorators = [login_required(OUTBOUND_ROLES)]
 
     def post(self):
-        """Outbounds: record that an admin accepted Cloudflare's WARP terms. Only ``{"accepted": true}`` is stored."""
-        _parent_only()
+        """Outbounds: record that an admin accepted Cloudflare's WARP terms. Only ``{"accepted": true}`` is stored.
+
+        Also on a node, by its super admin (as its Settings): a node's admin can turn its WARP on there.
+        """
+        from hiddifypanel import hutils
+
+        if hutils.node.is_child() and g.account.role != Role.super_admin:
+            abort(403, "Only the super admin accepts WARP's terms on a node")
         child_id = _child_id()
         body = request.get_json(silent=True) or {}
         if body.get("accepted") is not True:
