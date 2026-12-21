@@ -316,7 +316,7 @@ async function saveEdits() {
 
     <!-- In the content, stuck to the bottom (as in the user form), not the dialog's footer -->
     <div class="dialog-actions flex flex-wrap items-center justify-end gap-2">
-      <Button :label="t('common.cancel')" text @click="close" />
+      <Button :label="t('common.cancel')" severity="secondary" text @click="close" />
       <Button v-if="!readOnly" icon="pi pi-plus" :label="t('template.insert')" @click="onInsert" />
       <Button
         icon="pi pi-copy"

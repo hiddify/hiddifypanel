@@ -117,7 +117,7 @@ html.theme-caddy {
        text showed through their buttons. They take the strong glass with a blur, like the top bar. */
     .savebar__inner,
     .bc-sendbar,
-    .uf-actions,
+    .p-dialog .dialog-actions,
     .ssh-dock--overlay {
         @include caddy-bar;
     }

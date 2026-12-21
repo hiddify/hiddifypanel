@@ -509,7 +509,7 @@ html.theme-liquid {
     }
     .savebar__inner,
     .bc-sendbar,
-    .uf-actions,
+    .p-dialog .dialog-actions,
     .ssh-dock--overlay {
         @include lg-material(var(--lg-bar), var(--lg-blur-bar), var(--lg-shadow-float));
         border-radius: var(--lg-r-float);

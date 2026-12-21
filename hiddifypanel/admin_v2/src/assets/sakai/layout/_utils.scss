@@ -36,6 +36,61 @@
     background: var(--p-dialog-background, var(--p-content-background));
 }
 
+/* A dialog whose content has no padding of its own (a full-size frame: LegacyActionDialog) says so with
+   --dialog-content-pad: 0px on its content, so the bar below measures from the real edge. */
+.p-dialog .dialog-actions {
+    --dialog-pad: var(--p-overlay-modal-padding, 1.25rem);
+    --dialog-content-pad-x: var(--dialog-content-pad, var(--dialog-pad));
+}
+/* An empty row (a dialog's stage with no buttons yet) draws nothing: no band, no glass */
+.p-dialog .dialog-actions:not(:has(> *)) {
+    display: none;
+}
+
+/* Solid themes: in a dialog the row is the dialog's bottom bar. It spans the dialog edge to edge and reaches its
+   bottom, so the form never shows beside or under it (it stopped at the content's padding, and the form scrolled
+   through that gap). The content's bottom padding moves into the bar, and its bottom corners follow the dialog's
+   rounded ones (the dialog does not clip its content in these themes). */
+html:not(.theme-glass) .p-dialog-content:has(.dialog-actions > *) {
+    padding-bottom: 0;
+}
+html:not(.theme-glass) .p-dialog .dialog-actions {
+    align-items: center;
+    margin-inline: calc(-1 * var(--dialog-content-pad-x));
+    padding: 0.875rem var(--dialog-pad) 1rem;
+    border-top: 1px solid var(--p-content-border-color);
+    border-end-start-radius: calc(var(--p-dialog-border-radius, 12px) - 1px);
+    border-end-end-radius: calc(var(--p-dialog-border-radius, 12px) - 1px);
+}
+html:not(.theme-glass) .p-dialog.p-dialog-maximized .dialog-actions {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+}
+/* Glass themes (Smart Caddy, Liquid Glass): the row floats over the form as a rounded glass bar (the themes give it
+   their bar material): the buttons sit inside it with the same room on every side, not against its rounded edge. In a
+   dialog without content padding it keeps the usual distance from the dialog's edges. The radius is set here only
+   (more specific than the themes' bar list). */
+html.theme-glass .p-dialog .p-dialog-content .dialog-actions {
+    --dialog-inset: calc(var(--dialog-pad) - var(--dialog-content-pad-x));
+    align-items: center;
+    margin: 0 var(--dialog-inset) var(--dialog-inset);
+    bottom: calc(var(--dialog-inset) - 1px);
+    padding: 0.5rem;
+    border-radius: var(--lg-r-float, 1.25rem);
+}
+/* Secondary actions (Cancel, Back, Refresh: secondary text buttons) get a light fill, so they read as buttons in every
+   theme, not as grey text; also while disabled (Cancel during a save) and when pressed */
+.p-dialog .dialog-actions .p-button-text.p-button-secondary {
+    color: var(--p-text-color);
+    background: color-mix(in srgb, var(--p-text-color) 8%, transparent);
+    &:not(:disabled):hover {
+        background: color-mix(in srgb, var(--p-text-color) 14%, transparent);
+    }
+    &:not(:disabled):active {
+        background: color-mix(in srgb, var(--p-text-color) 20%, transparent);
+    }
+}
+
 /* An accordion's content may be narrower than what it holds: PrimeVue lays the panel out as a flex column, where a
    child is never narrower than its content by default, so a row that scrolls sideways when tight (the template
    editor's toolbar) widened the whole panel past its card on a phone (the custom proxy editor's client cores). */
