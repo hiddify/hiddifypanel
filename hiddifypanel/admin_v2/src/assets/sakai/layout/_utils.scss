@@ -80,7 +80,7 @@ html.theme-glass .p-dialog .p-dialog-content .dialog-actions {
 }
 /* Secondary actions (Cancel, Back, Refresh: secondary text buttons) get a light fill, so they read as buttons in every
    theme, not as grey text; also while disabled (Cancel during a save) and when pressed */
-.p-dialog .dialog-actions .p-button-text.p-button-secondary {
+:is(.p-dialog .dialog-actions, .p-dialog .admin-form__actions, .qs-nav) .p-button-text.p-button-secondary {
     color: var(--p-text-color);
     background: color-mix(in srgb, var(--p-text-color) 8%, transparent);
     &:not(:disabled):hover {
