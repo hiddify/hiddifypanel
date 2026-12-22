@@ -101,13 +101,14 @@ html.theme-glass :is(.p-dialog .p-dialog-content .dialog-actions, .savebar__inne
     }
 }
 
-/* The labels of the bars' buttons (and the text beside them), centred on their letters. A label is centred by its font's line box, and Vazirmatn's
+/* The labels of all buttons and toggles (and the text beside them in the bottom bars), centred on their letters. A label is centred by its font's line box, and Vazirmatn's
    (it draws the Latin too: Lato is not loaded) has far more room above the capitals than below: they sat 2.8px high.
    text-box trims the label to its capitals, and the padding gives the line's height back evenly, so a button keeps its
    size with any font. Scripts without capitals sit differently on the baseline: --label-shift (measured on rendered
    labels; browsers put text on whole pixels, so about 1px or 2px) moves them to the middle. A browser without text-box keeps the old position. */
 @supports (text-box: trim-both cap alphabetic) and (padding: 1cap) and (padding: 1lh) {
-    :is(.dialog-actions, .admin-form__actions, .savebar__inner, .bc-sendbar, .qs-nav) .p-button-label,
+    .p-button-label,
+    .p-togglebutton-label,
     .savebar__count > span,
     .bc-sendbar__who > span {
         text-box: trim-both cap alphabetic;
