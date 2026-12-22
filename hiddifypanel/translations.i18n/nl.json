@@ -3971,8 +3971,40 @@
       "showLess": "Minder tonen",
       "showMore": "{count} geavanceerde instelling meer tonen | {count} geavanceerde instellingen meer tonen",
       "subtitle": "Alles over hoe dit paneel draait. Veelgebruikte instellingen eerst; geavanceerde op verzoek.",
-      "telegramConnected": "Telegram-bot verbonden: @{username}",
+      "telegramConnected": "Telegram-bot verbonden: {'@'}{username}",
       "telegramFailed": "De Telegram-bot kon niet verbinden",
+      "tgError": {
+        "badToken": {
+          "lead": "Volgens Telegram hoort dit token bij geen enkele bot: het is misschien verkeerd getypt, onvolledig of ingetrokken.",
+          "step1": "Open in Telegram {'@'}BotFather, stuur /mybots, kies je bot en tik op “API Token”.",
+          "step2": "Kopieer het hele token (het ziet eruit als 123456789:AAE…) en plak het hier, zonder spaties.",
+          "step3": "Klik op “Opslaan”.",
+          "title": "Telegram heeft dit bot-token niet geaccepteerd"
+        },
+        "details": "Technische details",
+        "howToFix": "Zo los je het op",
+        "network": {
+          "lead": "De server kon geen verbinding maken met api.telegram.org, dus de bot kon niet worden gecontroleerd. Waar Telegram gefilterd wordt (bijv. in Iran), blokkeert het netwerk van de server het ook.",
+          "step1": "Controleer of deze server internettoegang heeft en DNS werkt.",
+          "step2": "Wordt Telegram gefilterd waar de server staat, dan kan de bot daar niet werken: gebruik een server buiten het filter.",
+          "step3": "Klik op “Opnieuw proberen” om het opnieuw te proberen.",
+          "title": "Deze server kan Telegram niet bereiken"
+        },
+        "other": {
+          "lead": "Telegram heeft het verzoek geweigerd; de technische details hieronder geven de reden.",
+          "step1": "Controleer het token bij {'@'}BotFather.",
+          "step2": "Klik op “Opnieuw proberen”; lukt het nog niet, stuur de technische details naar Hiddify-support.",
+          "title": "De Telegram-bot kon geen verbinding maken"
+        },
+        "retry": "Opnieuw proberen",
+        "seeAbove": "De oorzaak en de oplossing staan boven de instellingen.",
+        "webhook": {
+          "lead": "Het token klopt, maar Telegram kon dit paneel niet als adres van de bot instellen: daarvoor is een domein met een geldig certificaat nodig.",
+          "step1": "Zorg op de pagina Domeinen dat een domein een geldig (niet zelfondertekend) certificaat heeft.",
+          "step2": "Klik daarna op “Opnieuw proberen”.",
+          "title": "Telegram kan het adres van dit paneel niet gebruiken"
+        }
+      },
       "title": "Instellingen"
     },
     "ssh": {
@@ -4784,16 +4816,16 @@
         "delayed": "Berichten vertraagd"
       },
       "error": {
-        "token_rejected": "Telegram heeft de bottoken geweigerd. Kopieer hem opnieuw uit @BotFather naar Instellingen.",
+        "token_rejected": "Telegram heeft de bottoken geweigerd. Kopieer hem opnieuw uit {'@'}BotFather naar Instellingen.",
         "unreachable": "De server kon Telegram niet bereiken. Misschien is het geblokkeerd op het netwerk van deze server; de bot werkt pas als het bereikbaar is."
       },
       "empty": {
         "title": "Nog geen Telegram-bot",
         "lead": "Met een bot beheer je gebruikers vanuit Telegram, ontvang je back-ups en meldingen, en zien je gebruikers hun account in de chat.",
-        "step1": "Open @BotFather in Telegram en stuur /newbot.",
+        "step1": "Open {'@'}BotFather in Telegram en stuur /newbot.",
         "step2": "Kies een naam en een gebruikersnaam; BotFather geeft je een token.",
         "step3": "Plak het token bij Instellingen › Telegram en sla op.",
-        "openFather": "@BotFather openen",
+        "openFather": "{'@'}BotFather openen",
         "toSettings": "Naar Instellingen"
       },
       "health": {

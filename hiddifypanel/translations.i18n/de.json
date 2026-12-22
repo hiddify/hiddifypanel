@@ -3971,8 +3971,40 @@
       "showLess": "Weniger anzeigen",
       "showMore": "{count} weitere erweiterte Einstellung anzeigen | {count} weitere erweiterte Einstellungen anzeigen",
       "subtitle": "Alles dazu, wie dieses Panel läuft. Häufige Einstellungen zuerst; erweiterte auf Wunsch.",
-      "telegramConnected": "Telegram-Bot verbunden: @{username}",
+      "telegramConnected": "Telegram-Bot verbunden: {'@'}{username}",
       "telegramFailed": "Der Telegram-Bot konnte sich nicht verbinden",
+      "tgError": {
+        "badToken": {
+          "lead": "Laut Telegram gehört dieses Token zu keinem Bot: Es ist vielleicht falsch getippt, unvollständig oder widerrufen.",
+          "step1": "Öffnen Sie in Telegram {'@'}BotFather, senden Sie /mybots, wählen Sie Ihren Bot und tippen Sie auf „API Token“.",
+          "step2": "Kopieren Sie das ganze Token (es sieht aus wie 123456789:AAE…) und fügen Sie es hier ohne Leerzeichen ein.",
+          "step3": "Klicken Sie auf „Speichern“.",
+          "title": "Telegram hat dieses Bot-Token nicht akzeptiert"
+        },
+        "details": "Technische Details",
+        "howToFix": "So beheben Sie das",
+        "network": {
+          "lead": "Der Server konnte api.telegram.org nicht erreichen, daher konnte der Bot nicht geprüft werden. Wo Telegram gefiltert wird (z. B. im Iran), blockiert es auch das Netz des Servers.",
+          "step1": "Prüfen Sie, ob dieser Server Internetzugang hat und DNS funktioniert.",
+          "step2": "Wird Telegram am Standort des Servers gefiltert, kann der Bot von dort nicht arbeiten: Nutzen Sie einen Server außerhalb der Filterung.",
+          "step3": "Klicken Sie auf „Erneut versuchen“, um es erneut zu versuchen.",
+          "title": "Dieser Server erreicht Telegram nicht"
+        },
+        "other": {
+          "lead": "Telegram hat die Anfrage abgelehnt; die technischen Details unten nennen den Grund.",
+          "step1": "Prüfen Sie das Token bei {'@'}BotFather.",
+          "step2": "Klicken Sie auf „Erneut versuchen“; schlägt es weiter fehl, senden Sie die technischen Details an den Hiddify-Support.",
+          "title": "Der Telegram-Bot konnte sich nicht verbinden"
+        },
+        "retry": "Erneut versuchen",
+        "seeAbove": "Ursache und Lösung stehen über den Einstellungen.",
+        "webhook": {
+          "lead": "Das Token stimmt, aber Telegram konnte dieses Panel nicht als Adresse des Bots setzen: Dafür ist eine Domain mit gültigem Zertifikat nötig.",
+          "step1": "Stellen Sie auf der Seite „Domains“ sicher, dass eine Domain ein gültiges (nicht selbstsigniertes) Zertifikat hat.",
+          "step2": "Klicken Sie dann auf „Erneut versuchen“.",
+          "title": "Telegram kann die Adresse dieses Panels nicht verwenden"
+        }
+      },
       "title": "Einstellungen"
     },
     "ssh": {
@@ -4784,16 +4816,16 @@
         "delayed": "Nachrichten verzögert"
       },
       "error": {
-        "token_rejected": "Telegram hat den Bot-Token abgelehnt. Kopiere ihn erneut von @BotFather in die Einstellungen.",
+        "token_rejected": "Telegram hat den Bot-Token abgelehnt. Kopiere ihn erneut von {'@'}BotFather in die Einstellungen.",
         "unreachable": "Der Server konnte Telegram nicht erreichen. Möglicherweise ist es im Netzwerk dieses Servers blockiert; der Bot funktioniert erst, wenn es erreichbar ist."
       },
       "empty": {
         "title": "Noch kein Telegram-Bot",
         "lead": "Mit einem Bot verwaltest du Benutzer über Telegram, erhältst Backups und Benachrichtigungen, und deine Benutzer sehen ihr Konto direkt im Chat.",
-        "step1": "Öffne @BotFather in Telegram und sende /newbot.",
+        "step1": "Öffne {'@'}BotFather in Telegram und sende /newbot.",
         "step2": "Wähle einen Namen und einen Benutzernamen; BotFather gibt dir einen Token.",
         "step3": "Füge den Token unter Einstellungen › Telegram ein und speichere.",
-        "openFather": "@BotFather öffnen",
+        "openFather": "{'@'}BotFather öffnen",
         "toSettings": "Zu den Einstellungen"
       },
       "health": {

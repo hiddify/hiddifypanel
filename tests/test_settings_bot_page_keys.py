@@ -69,7 +69,7 @@ class PutTest(unittest.TestCase):
         result = settings_form.SettingsSaveResult()
         patches = [
             mock.patch.object(settings_form, "get_config_form", lambda formdata=None, **kw: _Settings(formdata=formdata, meta={"csrf": False})),
-            mock.patch.object(settings_form, "save_config_form", lambda form: self.saved.append(form.data) or result),
+            mock.patch.object(settings_form, "save_config_form", lambda form, **_: self.saved.append(form.data) or result),
             mock.patch.object(settings_api, "describe_settings", lambda form: ["fresh"]),
             mock.patch.object(settings_api, "set_hconfig", lambda *a, **kw: None),
             mock.patch.object(settings_api, "hconfig", lambda key, *a: None),
@@ -103,7 +103,7 @@ class PutTest(unittest.TestCase):
     def test_a_failed_save_names_the_skipped_settings_too(self):
         failed = settings_form.SettingsSaveResult()
         failed.errors.append("boom")
-        with mock.patch.object(settings_form, "save_config_form", lambda form: failed):
+        with mock.patch.object(settings_form, "save_config_form", lambda form, **_: failed):
             body, status = self.put({"branding_title": "x", "telegram_bot_icon_sets": "A"})
         self.assertEqual(status, 422)
         self.assertEqual(body["skipped"], ["telegram_bot_icon_sets"])

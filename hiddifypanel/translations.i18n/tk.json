@@ -3971,8 +3971,40 @@
       "showLess": "Azrak görkez",
       "showMore": "Ýene {count} giňişleýin sazlamany görkez | Ýene {count} giňişleýin sazlamany görkez",
       "subtitle": "Bu paneliň nähili işleýändigi baradaky hemme zat. Ilki umumy sazlamalar; giňişleýinler talap boýunça.",
-      "telegramConnected": "Telegram boty birikdirildi: @{username}",
+      "telegramConnected": "Telegram boty birikdirildi: {'@'}{username}",
       "telegramFailed": "Telegram boty birigip bilmedi",
+      "tgError": {
+        "badToken": {
+          "lead": "Telegram bu belginiň hiç bir bota degişli däldigini aýdýar: ol ýalňyş ýazylan, doly göçürilmedik ýa-da ýatyrylan bolmagy mümkin.",
+          "step1": "Telegram-da {'@'}BotFather-i açyň, /mybots iberiň, botuňyzy saýlaň we “API Token” düwmesine basyň.",
+          "step2": "Belgini doly göçüriň (123456789:AAE… görnüşinde) we boşluksyz şu ýere goýuň.",
+          "step3": "“Ýatda sakla” düwmesine basyň.",
+          "title": "Telegram bu bot belgisini kabul etmedi"
+        },
+        "details": "Tehniki maglumatlar",
+        "howToFix": "Nädip düzetmeli",
+        "network": {
+          "lead": "Serwer api.telegram.org salgysyna birigip bilmedi, şonuň üçin bot barlanmady. Telegram süzülýän ýerde (mysal üçin, Eýranda) serweriň öz tory hem ony petikleýär.",
+          "step1": "Serweriň internetiniň bardygyny we DNS-iň işleýändigini barlaň.",
+          "step2": "Serweriň ýerleşýän ýerinde Telegram süzülýän bolsa, bot ol ýerden işläp bilmez: süzgüçden daşardaky serweri ulanyň.",
+          "step3": "Gaýtadan synanyşmak üçin “Gaýtadan synanyş” düwmesine basyň.",
+          "title": "Bu serwer Telegram-a ýetip bilmeýär"
+        },
+        "other": {
+          "lead": "Telegram haýyşy ret etdi; sebäbi aşakdaky tehniki maglumatlarda görkezilen.",
+          "step1": "Belgini {'@'}BotFather bilen barlaň.",
+          "step2": "“Gaýtadan synanyş” düwmesine basyň; ýene başartmasa, tehniki maglumatlary Hiddify goldawyna iberiň.",
+          "title": "Telegram boty birigip bilmedi"
+        },
+        "retry": "Gaýtadan synanyş",
+        "seeAbove": "Sebäbi we çözgüdi sazlamalaryň ýokarsynda görkezildi.",
+        "webhook": {
+          "lead": "Belgi dogry, ýöne Telegram bu paneli botuň salgysy edip bellip bilmedi: hakyky şahadatnamaly domen gerek.",
+          "step1": "Domenler sahypasynda bir domeniň hakyky (öz-özüne gol çekilmedik) şahadatnamasynyň bardygyna göz ýetiriň.",
+          "step2": "Soňra “Gaýtadan synanyş” düwmesine basyň.",
+          "title": "Telegram bu paneliň salgysyny ulanyp bilmeýär"
+        }
+      },
       "title": "Sazlamalar"
     },
     "ssh": {
@@ -4784,16 +4816,16 @@
         "delayed": "Habarlar gijikýär"
       },
       "error": {
-        "token_rejected": "Telegram bot tokenini kabul etmedi. Ony @BotFather-dan täzeden göçürip, Sazlamalara goýuň.",
+        "token_rejected": "Telegram bot tokenini kabul etmedi. Ony {'@'}BotFather-dan täzeden göçürip, Sazlamalara goýuň.",
         "unreachable": "Serwer Telegram-a ýetip bilmedi. Ol bu serweriň torunda petiklenen bolmagy mümkin; elýeterli bolýança bot işläp bilmez."
       },
       "empty": {
         "title": "Telegram boty entek ýok",
         "lead": "Bot bilen ulanyjylary Telegram-dan dolandyrýarsyňyz, ätiýaçlyk nusgalaryny we duýduryşlary alýarsyňyz, ulanyjylaryňyz hasabyny çatda görýär.",
-        "step1": "Telegram-da @BotFather-i açyp, /newbot iberiň.",
+        "step1": "Telegram-da {'@'}BotFather-i açyp, /newbot iberiň.",
         "step2": "Ad we ulanyjy ady saýlaň; BotFather size token berer.",
         "step3": "Tokeni Sazlamalar › Telegram bölümine goýup, ýatda saklaň.",
-        "openFather": "@BotFather-i aç",
+        "openFather": "{'@'}BotFather-i aç",
         "toSettings": "Sazlamalara geç"
       },
       "health": {

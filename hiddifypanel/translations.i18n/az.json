@@ -3971,8 +3971,40 @@
       "showLess": "Daha az göstər",
       "showMore": "Daha {count} qabaqcıl ayarı göstər | Daha {count} qabaqcıl ayarı göstər",
       "subtitle": "Bu panelin necə işlədiyi ilə bağlı hər şey. Əvvəlcə ümumi ayarlar; qabaqcıl olanlar istəyə görə.",
-      "telegramConnected": "Telegram botu qoşuldu: @{username}",
+      "telegramConnected": "Telegram botu qoşuldu: {'@'}{username}",
       "telegramFailed": "Telegram botu qoşula bilmədi",
+      "tgError": {
+        "badToken": {
+          "lead": "Telegram bu tokenin heç bir bota aid olmadığını bildirir: səhv yazılmış, yarımçıq kopyalanmış və ya ləğv edilmiş ola bilər.",
+          "step1": "Telegram-da {'@'}BotFather-i açın, /mybots göndərin, botunuzu seçin və “API Token” düyməsinə toxunun.",
+          "step2": "Tokeni tam şəkildə (123456789:AAE… kimi görünür) kopyalayıb boşluqsuz bura yapışdırın.",
+          "step3": "«Yadda saxla» düyməsini basın.",
+          "title": "Telegram bu bot tokenini qəbul etmədi"
+        },
+        "details": "Texniki təfərrüatlar",
+        "howToFix": "Necə düzəltməli",
+        "network": {
+          "lead": "Server api.telegram.org ünvanına qoşula bilmədi, ona görə bot yoxlanmadı. Telegram filtrlənən yerdə (məs. İranda) serverin öz şəbəkəsi də onu bloklayır.",
+          "step1": "Serverin internetə çıxışı olduğunu və DNS-in işlədiyini yoxlayın.",
+          "step2": "Serverin yerləşdiyi yerdə Telegram filtrlənirsə, bot oradan işləyə bilməz: filtrdən kənar server istifadə edin.",
+          "step3": "Yenidən cəhd etmək üçün «Yenidən cəhd et» düyməsini basın.",
+          "title": "Bu server Telegram-a çata bilmir"
+        },
+        "other": {
+          "lead": "Telegram sorğunu rədd etdi; səbəbi aşağıdakı texniki təfərrüatlarda yazılıb.",
+          "step1": "Tokeni {'@'}BotFather ilə yoxlayın.",
+          "step2": "«Yenidən cəhd et» düyməsini basın; yenə alınmasa, texniki təfərrüatları Hiddify dəstəyinə göndərin.",
+          "title": "Telegram botu qoşula bilmədi"
+        },
+        "retry": "Yenidən cəhd et",
+        "seeAbove": "Səbəb və həll yolu parametrlərin üstündə göstərilib.",
+        "webhook": {
+          "lead": "Token düzgündür, lakin Telegram bu paneli botun ünvanı kimi təyin edə bilmədi: etibarlı sertifikatlı domen lazımdır.",
+          "step1": "Domenlər səhifəsində bir domenin etibarlı (özü imzalanmamış) sertifikatı olduğuna əmin olun.",
+          "step2": "Sonra «Yenidən cəhd et» düyməsini basın.",
+          "title": "Telegram bu panelin ünvanından istifadə edə bilmir"
+        }
+      },
       "title": "Ayarlar"
     },
     "ssh": {
@@ -4784,16 +4816,16 @@
         "delayed": "Mesajlar gecikir"
       },
       "error": {
-        "token_rejected": "Telegram bot tokenini rədd etdi. Onu @BotFather-dən yenidən kopyalayıb Ayarlar bölməsinə yapışdırın.",
+        "token_rejected": "Telegram bot tokenini rədd etdi. Onu {'@'}BotFather-dən yenidən kopyalayıb Ayarlar bölməsinə yapışdırın.",
         "unreachable": "Server Telegram-a qoşula bilmədi. Bu serverin şəbəkəsində bloklanmış ola bilər; əlçatan olmayana qədər bot işləməyəcək."
       },
       "empty": {
         "title": "Hələ Telegram botu yoxdur",
         "lead": "Bot ilə istifadəçiləri Telegram-dan idarə edir, ehtiyat nüsxələr və bildirişlər alırsınız, istifadəçiləriniz də hesablarını çatda görür.",
-        "step1": "Telegram-da @BotFather-i açın və /newbot göndərin.",
+        "step1": "Telegram-da {'@'}BotFather-i açın və /newbot göndərin.",
         "step2": "Ad və istifadəçi adı seçin; BotFather sizə token verəcək.",
         "step3": "Tokeni Ayarlar › Telegram bölməsinə yapışdırıb saxlayın.",
-        "openFather": "@BotFather-i aç",
+        "openFather": "{'@'}BotFather-i aç",
         "toSettings": "Ayarlara keç"
       },
       "health": {

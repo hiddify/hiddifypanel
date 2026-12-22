@@ -145,6 +145,12 @@ def register_bot_cached(set_hook=False, remove_hook=False):
 
 def register_bot(set_hook=False, remove_hook=False, agents: bool = False) -> dict:
     """Points the bot at this panel. Returns ``{"ok", "username", "error"}`` so callers can report it."""
+    token = ""
+
+    def describe(error: Exception) -> str:
+        # A network error quotes the request URL, which holds the token; admins copy this text to ask for help
+        return str(error).replace(token, "<token>") if token else str(error)
+
     try:
         token = hconfig(ConfigEnum.telegram_bot_token)
         if not token:
@@ -153,8 +159,8 @@ def register_bot(set_hook=False, remove_hook=False, agents: bool = False) -> dic
         try:
             bot.username = bot.get_me().username
         except Exception as e:
-            logger.error(f"Telegram bot token rejected: {e}")
-            return {"ok": False, "username": "", "error": f"Invalid token: {e}"}
+            logger.error(f"Telegram bot token rejected: {describe(e)}")
+            return {"ok": False, "username": "", "error": f"Invalid token: {describe(e)}"}
         if remove_hook:
             bot.remove_webhook()
         domain = panel_domain_name()
@@ -195,8 +201,8 @@ def register_bot(set_hook=False, remove_hook=False, agents: bool = False) -> dic
                 logger.debug(f"tgbot: agent bots not reconnected: {e}")
         return {"ok": True, "username": bot.username, "error": ""}
     except Exception as e:
-        logger.error(e)
-        return {"ok": False, "username": "", "error": str(e)}
+        logger.error(describe(e))
+        return {"ok": False, "username": "", "error": describe(e)}
 
 
 def init_app(app):

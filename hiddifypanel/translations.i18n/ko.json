@@ -3971,8 +3971,40 @@
       "showLess": "간단히 보기",
       "showMore": "고급 설정 {count}개 더 표시 | 고급 설정 {count}개 더 표시",
       "subtitle": "이 패널이 동작하는 방식에 관한 모든 것입니다. 자주 쓰는 설정이 먼저 나오며, 고급 설정은 요청하면 표시됩니다.",
-      "telegramConnected": "Telegram 봇이 연결되었습니다: @{username}",
+      "telegramConnected": "Telegram 봇이 연결되었습니다: {'@'}{username}",
       "telegramFailed": "Telegram 봇에 연결하지 못했습니다",
+      "tgError": {
+        "badToken": {
+          "lead": "Telegram에 따르면 이 토큰은 어떤 봇의 것도 아닙니다. 잘못 입력했거나, 일부가 잘렸거나, 폐기되었을 수 있습니다.",
+          "step1": "Telegram에서 {'@'}BotFather를 열고 /mybots를 보낸 뒤 봇을 선택하고 “API Token”을 누르세요.",
+          "step2": "전체 토큰(123456789:AAE… 형태)을 복사해 공백 없이 여기에 붙여 넣으세요.",
+          "step3": "“저장” 버튼을 누르세요.",
+          "title": "Telegram이 이 봇 토큰을 승인하지 않았습니다"
+        },
+        "details": "기술 세부 정보",
+        "howToFix": "해결 방법",
+        "network": {
+          "lead": "서버가 api.telegram.org에 연결할 수 없어 봇을 확인하지 못했습니다. Telegram이 차단된 지역(예: 이란)에서는 서버의 네트워크도 Telegram을 차단합니다.",
+          "step1": "이 서버가 인터넷에 연결되어 있고 DNS가 작동하는지 확인하세요.",
+          "step2": "서버가 있는 곳에서 Telegram이 차단되어 있으면 봇이 작동할 수 없습니다. 차단되지 않는 곳의 서버를 사용하세요.",
+          "step3": "“다시 시도” 버튼을 눌러 다시 시도하세요.",
+          "title": "이 서버가 Telegram에 접속할 수 없습니다"
+        },
+        "other": {
+          "lead": "Telegram이 요청을 거부했습니다. 이유는 아래 기술 세부 정보에 있습니다.",
+          "step1": "{'@'}BotFather에서 토큰을 확인하세요.",
+          "step2": "“다시 시도” 버튼을 누르세요. 그래도 실패하면 기술 세부 정보를 Hiddify 지원팀에 보내세요.",
+          "title": "Telegram 봇을 연결하지 못했습니다"
+        },
+        "retry": "다시 시도",
+        "seeAbove": "원인과 해결 방법은 설정 위에 표시됩니다.",
+        "webhook": {
+          "lead": "토큰은 정상이지만 Telegram이 이 패널을 봇의 주소로 설정하지 못했습니다. 유효한 인증서가 있는 도메인이 필요합니다.",
+          "step1": "도메인 페이지에서 유효한(자체 서명이 아닌) 인증서를 가진 도메인이 있는지 확인하세요.",
+          "step2": "그런 다음 “다시 시도” 버튼을 누르세요.",
+          "title": "Telegram이 이 패널의 주소를 사용할 수 없습니다"
+        }
+      },
       "title": "설정"
     },
     "ssh": {
@@ -4784,16 +4816,16 @@
         "delayed": "메시지 지연"
       },
       "error": {
-        "token_rejected": "Telegram이 봇 토큰을 거부했어요. @BotFather에서 토큰을 다시 복사해 설정에 붙여넣으세요.",
+        "token_rejected": "Telegram이 봇 토큰을 거부했어요. {'@'}BotFather에서 토큰을 다시 복사해 설정에 붙여넣으세요.",
         "unreachable": "서버가 Telegram에 연결하지 못했어요. 이 서버의 네트워크에서 차단되었을 수 있으며, 연결될 때까지 봇은 작동하지 않아요."
       },
       "empty": {
         "title": "아직 Telegram 봇이 없어요",
         "lead": "봇이 있으면 Telegram에서 사용자를 관리하고, 백업과 알림을 받으며, 사용자는 채팅에서 자신의 계정을 볼 수 있어요.",
-        "step1": "Telegram에서 @BotFather를 열고 /newbot을 보내세요.",
+        "step1": "Telegram에서 {'@'}BotFather를 열고 /newbot을 보내세요.",
         "step2": "이름과 사용자 이름을 정하면 BotFather가 토큰을 알려 줘요.",
         "step3": "설정 › Telegram에 토큰을 붙여넣고 저장하세요.",
-        "openFather": "@BotFather 열기",
+        "openFather": "{'@'}BotFather 열기",
         "toSettings": "설정으로 이동"
       },
       "health": {

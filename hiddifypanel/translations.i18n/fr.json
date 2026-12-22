@@ -4032,8 +4032,40 @@
             "showLess": "Afficher moins",
             "showMore": "Afficher {count} paramètre avancé de plus | Afficher {count} paramètres avancés de plus",
             "subtitle": "Tout sur le fonctionnement de ce panneau. Les paramètres courants d'abord ; les paramètres avancés sur demande.",
-            "telegramConnected": "Bot Telegram connecté : @{username}",
+            "telegramConnected": "Bot Telegram connecté : {'@'}{username}",
             "telegramFailed": "Le bot Telegram n'a pas pu se connecter",
+            "tgError": {
+                "badToken": {
+                    "lead": "Telegram indique que ce jeton n'appartient à aucun bot : il est peut-être mal saisi, incomplet ou révoqué.",
+                    "step1": "Dans Telegram, ouvrez {'@'}BotFather, envoyez /mybots, choisissez votre bot et touchez « API Token ».",
+                    "step2": "Copiez le jeton entier (du type 123456789:AAE…) et collez-le ici, sans espaces.",
+                    "step3": "Cliquez sur « Enregistrer ».",
+                    "title": "Telegram n'a pas accepté ce jeton de bot"
+                },
+                "details": "Détails techniques",
+                "howToFix": "Comment corriger",
+                "network": {
+                    "lead": "Le serveur n'a pas pu se connecter à api.telegram.org, le bot n'a donc pas pu être vérifié. Là où Telegram est filtré (par ex. en Iran), le réseau du serveur le bloque aussi.",
+                    "step1": "Vérifiez que ce serveur a accès à Internet et que le DNS fonctionne.",
+                    "step2": "Si Telegram est filtré là où se trouve ce serveur, le bot ne peut pas y fonctionner : utilisez un serveur hors du filtrage.",
+                    "step3": "Cliquez sur « Réessayer » pour réessayer.",
+                    "title": "Ce serveur ne joint pas Telegram"
+                },
+                "other": {
+                    "lead": "Telegram a refusé la demande ; les détails techniques ci-dessous expliquent pourquoi.",
+                    "step1": "Vérifiez le jeton avec {'@'}BotFather.",
+                    "step2": "Cliquez sur « Réessayer » ; si cela échoue encore, envoyez les détails techniques au support Hiddify.",
+                    "title": "Le bot Telegram n'a pas pu se connecter"
+                },
+                "retry": "Réessayer",
+                "seeAbove": "La cause et la solution sont affichées au-dessus des paramètres.",
+                "webhook": {
+                    "lead": "Le jeton est bon, mais Telegram n'a pas pu définir ce panneau comme adresse du bot : il faut un domaine avec un certificat valide.",
+                    "step1": "Sur la page Domaines, vérifiez qu'un domaine a un certificat valide (pas auto-signé).",
+                    "step2": "Puis cliquez sur « Réessayer ».",
+                    "title": "Telegram ne peut pas utiliser l'adresse de ce panneau"
+                }
+            },
             "title": "Paramètres"
         },
         "ssh": {
@@ -4838,16 +4870,16 @@
                 "delayed": "Messages en retard"
             },
             "error": {
-                "token_rejected": "Telegram a refusé le jeton du bot. Copiez-le de nouveau depuis @BotFather dans les Paramètres.",
+                "token_rejected": "Telegram a refusé le jeton du bot. Copiez-le de nouveau depuis {'@'}BotFather dans les Paramètres.",
                 "unreachable": "Le serveur n’a pas pu joindre Telegram. Il est peut-être bloqué sur le réseau de ce serveur ; le bot ne peut pas fonctionner tant qu’il n’est pas joignable."
             },
             "empty": {
                 "title": "Pas encore de bot Telegram",
                 "lead": "Avec un bot, vous gérez les utilisateurs depuis Telegram, recevez des sauvegardes et des alertes, et vos utilisateurs voient leur compte dans la discussion.",
-                "step1": "Ouvrez @BotFather dans Telegram et envoyez /newbot.",
+                "step1": "Ouvrez {'@'}BotFather dans Telegram et envoyez /newbot.",
                 "step2": "Choisissez un nom et un nom d’utilisateur ; BotFather vous donne un jeton.",
                 "step3": "Collez le jeton dans Paramètres › Telegram et enregistrez.",
-                "openFather": "Ouvrir @BotFather",
+                "openFather": "Ouvrir {'@'}BotFather",
                 "toSettings": "Aller aux Paramètres"
             },
             "health": {

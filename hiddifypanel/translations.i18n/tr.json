@@ -3971,8 +3971,40 @@
       "showLess": "Daha az göster",
       "showMore": "{count} gelişmiş ayar daha göster | {count} gelişmiş ayar daha göster",
       "subtitle": "Bu panelin nasıl çalıştığıyla ilgili her şey. Önce yaygın ayarlar; gelişmişler isteğe bağlı.",
-      "telegramConnected": "Telegram botu bağlandı: @{username}",
+      "telegramConnected": "Telegram botu bağlandı: {'@'}{username}",
       "telegramFailed": "Telegram botu bağlanamadı",
+      "tgError": {
+        "badToken": {
+          "lead": "Telegram bu belirtecin hiçbir bota ait olmadığını söylüyor: yanlış yazılmış, eksik kopyalanmış veya iptal edilmiş olabilir.",
+          "step1": "Telegram’da {'@'}BotFather’ı açın, /mybots gönderin, botunuzu seçip “API Token” düğmesine dokunun.",
+          "step2": "Belirtecin tamamını (123456789:AAE… biçimindedir) kopyalayıp boşluksuz olarak buraya yapıştırın.",
+          "step3": "“Kaydet” düğmesine basın.",
+          "title": "Telegram bu bot belirtecini kabul etmedi"
+        },
+        "details": "Teknik ayrıntılar",
+        "howToFix": "Nasıl düzeltilir",
+        "network": {
+          "lead": "Sunucu api.telegram.org adresine bağlanamadığı için bot denetlenemedi. Telegram’ın filtrelendiği yerlerde (ör. İran) sunucunun kendi ağı da onu engeller.",
+          "step1": "Sunucunun internet erişimi olduğunu ve DNS’in çalıştığını kontrol edin.",
+          "step2": "Sunucunun bulunduğu yerde Telegram filtreleniyorsa bot oradan çalışamaz: filtre dışındaki bir sunucu kullanın.",
+          "step3": "Yeniden denemek için “Yeniden dene” düğmesine basın.",
+          "title": "Bu sunucu Telegram’a erişemiyor"
+        },
+        "other": {
+          "lead": "Telegram isteği reddetti; nedeni aşağıdaki teknik ayrıntılarda yazıyor.",
+          "step1": "Belirteci {'@'}BotFather ile kontrol edin.",
+          "step2": "“Yeniden dene” düğmesine basın; yine başarısız olursa teknik ayrıntıları Hiddify desteğine gönderin.",
+          "title": "Telegram botu bağlanamadı"
+        },
+        "retry": "Yeniden dene",
+        "seeAbove": "Nedeni ve çözümü ayarların üstünde gösteriliyor.",
+        "webhook": {
+          "lead": "Belirteç doğru, ancak Telegram bu paneli botun adresi olarak ayarlayamadı: geçerli sertifikalı bir alan adı gerekir.",
+          "step1": "Alan adları sayfasında bir alan adının geçerli (kendinden imzalı olmayan) sertifikası olduğundan emin olun.",
+          "step2": "Ardından “Yeniden dene” düğmesine basın.",
+          "title": "Telegram bu panelin adresini kullanamıyor"
+        }
+      },
       "title": "Ayarlar"
     },
     "ssh": {
@@ -4784,16 +4816,16 @@
         "delayed": "Mesajlar gecikiyor"
       },
       "error": {
-        "token_rejected": "Telegram bot belirtecini reddetti. Belirteci @BotFather'dan tekrar kopyalayıp Ayarlar'a yapıştırın.",
+        "token_rejected": "Telegram bot belirtecini reddetti. Belirteci {'@'}BotFather'dan tekrar kopyalayıp Ayarlar'a yapıştırın.",
         "unreachable": "Sunucu Telegram'a ulaşamadı. Bu sunucunun ağında engellenmiş olabilir; ulaşılana kadar bot çalışamaz."
       },
       "empty": {
         "title": "Henüz Telegram botu yok",
         "lead": "Bir botla kullanıcıları Telegram'dan yönetir, yedek ve uyarı alırsınız; kullanıcılarınız da hesaplarını sohbette görür.",
-        "step1": "Telegram'da @BotFather'ı açın ve /newbot gönderin.",
+        "step1": "Telegram'da {'@'}BotFather'ı açın ve /newbot gönderin.",
         "step2": "Bir ad ve bir kullanıcı adı seçin; BotFather size bir belirteç verir.",
         "step3": "Belirteci Ayarlar › Telegram bölümüne yapıştırıp kaydedin.",
-        "openFather": "@BotFather'ı aç",
+        "openFather": "{'@'}BotFather'ı aç",
         "toSettings": "Ayarlar'a git"
       },
       "health": {

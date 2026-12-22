@@ -3971,8 +3971,40 @@
       "showLess": "Kamroq koʻrsatish",
       "showMore": "Yana {count} ta qoʻshimcha sozlamani koʻrsatish | Yana {count} ta qoʻshimcha sozlamani koʻrsatish",
       "subtitle": "Bu panel qanday ishlashiga oid hamma narsa. Avval umumiy sozlamalar; qoʻshimchalari soʻrov boʻyicha.",
-      "telegramConnected": "Telegram boti ulandi: @{username}",
+      "telegramConnected": "Telegram boti ulandi: {'@'}{username}",
       "telegramFailed": "Telegram botini ulab boʻlmadi",
+      "tgError": {
+        "badToken": {
+          "lead": "Telegram bu token hech qaysi botga tegishli emasligini bildirmoqda: u xato terilgan, to‘liq nusxalanmagan yoki bekor qilingan bo‘lishi mumkin.",
+          "step1": "Telegramda {'@'}BotFather’ni oching, /mybots yuboring, botingizni tanlab “API Token” tugmasini bosing.",
+          "step2": "Tokenni to‘liq (123456789:AAE… ko‘rinishida) nusxalab, bo‘sh joysiz shu yerga qo‘ying.",
+          "step3": "“Saqlash” tugmasini bosing.",
+          "title": "Telegram bu bot tokenini qabul qilmadi"
+        },
+        "details": "Texnik tafsilotlar",
+        "howToFix": "Qanday tuzatiladi",
+        "network": {
+          "lead": "Server api.telegram.org manziliga ulana olmadi, shuning uchun bot tekshirilmadi. Telegram filtrlangan joyda (masalan, Eronda) serverning o‘z tarmog‘i ham uni bloklaydi.",
+          "step1": "Serverda internet borligini va DNS ishlashini tekshiring.",
+          "step2": "Server joylashgan yerda Telegram filtrlangan bo‘lsa, bot u yerdan ishlay olmaydi: filtrdan tashqaridagi serverdan foydalaning.",
+          "step3": "Qayta urinish uchun “Qayta urinish” tugmasini bosing.",
+          "title": "Bu server Telegramga ulana olmayapti"
+        },
+        "other": {
+          "lead": "Telegram so‘rovni rad etdi; sababi quyidagi texnik tafsilotlarda.",
+          "step1": "Tokenni {'@'}BotFather orqali tekshiring.",
+          "step2": "“Qayta urinish” tugmasini bosing; yana bo‘lmasa, texnik tafsilotlarni Hiddify yordam xizmatiga yuboring.",
+          "title": "Telegram boti ulana olmadi"
+        },
+        "retry": "Qayta urinish",
+        "seeAbove": "Sababi va yechimi sozlamalar tepasida ko‘rsatilgan.",
+        "webhook": {
+          "lead": "Token to‘g‘ri, lekin Telegram bu panelni bot manzili qilib o‘rnata olmadi: yaroqli sertifikatli domen kerak.",
+          "step1": "Domenlar sahifasida biror domenning yaroqli (o‘zi imzolanmagan) sertifikati borligiga ishonch hosil qiling.",
+          "step2": "So‘ng “Qayta urinish” tugmasini bosing.",
+          "title": "Telegram bu panel manzilidan foydalana olmaydi"
+        }
+      },
       "title": "Sozlamalar"
     },
     "ssh": {
@@ -4784,16 +4816,16 @@
         "delayed": "Xabarlar kechikmoqda"
       },
       "error": {
-        "token_rejected": "Telegram bot tokenini qabul qilmadi. Uni @BotFather’dan qayta nusxalab, Sozlamalarga qo‘ying.",
+        "token_rejected": "Telegram bot tokenini qabul qilmadi. Uni {'@'}BotFather’dan qayta nusxalab, Sozlamalarga qo‘ying.",
         "unreachable": "Server Telegram’ga ulana olmadi. U ushbu server tarmog‘ida bloklangan bo‘lishi mumkin; mavjud bo‘lmaguncha bot ishlay olmaydi."
       },
       "empty": {
         "title": "Telegram boti hali yo‘q",
         "lead": "Bot yordamida foydalanuvchilarni Telegram’dan boshqarasiz, zaxira nusxalar va ogohlantirishlar olasiz, foydalanuvchilaringiz esa hisobini chatda ko‘radi.",
-        "step1": "Telegram’da @BotFather’ni ochib, /newbot yuboring.",
+        "step1": "Telegram’da {'@'}BotFather’ni ochib, /newbot yuboring.",
         "step2": "Nom va foydalanuvchi nomini tanlang; BotFather sizga token beradi.",
         "step3": "Tokenni Sozlamalar › Telegram bo‘limiga qo‘yib, saqlang.",
-        "openFather": "@BotFather’ni ochish",
+        "openFather": "{'@'}BotFather’ni ochish",
         "toSettings": "Sozlamalarga o‘tish"
       },
       "health": {

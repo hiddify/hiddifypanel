@@ -211,7 +211,7 @@ def _saved_body(form, moved: list[str], result, admin_lang: str | None = None, a
         "warnings": [*(result.warnings if result else []), *_not_saved_here(moved)],
         # Settings that were sent but not saved: not in this panel's form (any more)
         "skipped": moved,
-        # {"ok", "username", "error"} when the Telegram bot token changed, else null.
+        # {"ok", "username", "error"} when the Telegram bot token changed or was sent again, else null.
         "telegram": result.telegram if result else None,
         "changed": sorted(str(k) for k in result.changed_configs) if result else [],
         # The UI language changed: the page must reload to pick it up.
@@ -268,7 +268,7 @@ class SettingsApi(MethodView):
         set_hconfig(ConfigEnum.first_setup, False)
         admin_lang = hconfig(ConfigEnum.admin_lang)
         admin_path = hconfig(ConfigEnum.proxy_path_admin)
-        result = save_config_form(form)
+        result = save_config_form(form, report_telegram=ConfigEnum.telegram_bot_token.name in values)
         if result.errors:
             return {"errors": [*result.errors, *_not_saved_here(moved)], "field_errors": {}, "skipped": moved}, 422
 

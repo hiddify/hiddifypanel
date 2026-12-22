@@ -34,7 +34,7 @@ class SettingsSaveResult:
     warnings: list[str] = dc_field(default_factory=list)
     old_configs: dict = dc_field(default_factory=dict)
     changed_configs: dict = dc_field(default_factory=dict)
-    # Set when the Telegram bot token changed: the result of connecting it.
+    # Set when the Telegram bot token changed or was sent again: the result of connecting it.
     telegram: dict | None = None
 
     def fail(self, message) -> "SettingsSaveResult":
@@ -67,11 +67,12 @@ def _port_conflict(key, value, sections) -> tuple[str, str] | None:
     return None
 
 
-def save_config_form(form) -> SettingsSaveResult:
+def save_config_form(form, report_telegram: bool = False) -> SettingsSaveResult:
     """Cross-field checks + save for an already validated settings form (classic page and Admin V2 API).
 
     Returns ``errors`` instead of flashing, so each caller reports them its own way.
-    Nothing is saved when ``errors`` is non-empty.
+    Nothing is saved when ``errors`` is non-empty. ``report_telegram`` returns the bot's connection result even
+    when the token did not change (a retry).
     """
     result = SettingsSaveResult()
     boolconfigs = BoolConfig.query.filter(BoolConfig.child_id == Child.current().id).all()
@@ -169,7 +170,8 @@ def save_config_form(form) -> SettingsSaveResult:
     from hiddifypanel.panel.commercial.telegrambot import register_bot
 
     telegram = register_bot(set_hook=True)
-    if old_configs.get(ConfigEnum.telegram_bot_token) != hconfig(ConfigEnum.telegram_bot_token) and hconfig(ConfigEnum.telegram_bot_token):
+    token = hconfig(ConfigEnum.telegram_bot_token)
+    if token and (report_telegram or old_configs.get(ConfigEnum.telegram_bot_token) != token):
         result.telegram = telegram
 
     # sync with parent if needed

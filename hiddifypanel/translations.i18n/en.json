@@ -4113,8 +4113,40 @@
             "showLess": "Show Less",
             "showMore": "Show {count} more advanced setting | Show {count} more advanced settings",
             "subtitle": "Everything about how this panel runs. Common settings first; advanced ones on request.",
-            "telegramConnected": "Telegram bot connected: @{username}",
+            "telegramConnected": "Telegram bot connected: {'@'}{username}",
             "telegramFailed": "Telegram bot could not connect",
+            "tgError": {
+                "badToken": {
+                    "lead": "Telegram says this token does not belong to any bot: it may be mistyped, cut short, or revoked.",
+                    "step1": "In Telegram, open {'@'}BotFather, send /mybots, pick your bot and tap “API Token”.",
+                    "step2": "Copy the whole token (it looks like 123456789:AAE…) and paste it here, without spaces.",
+                    "step3": "Press “Save”.",
+                    "title": "Telegram did not accept this bot token"
+                },
+                "details": "Technical details",
+                "howToFix": "How to fix it",
+                "network": {
+                    "lead": "The server could not connect to api.telegram.org, so the bot could not be checked. Where Telegram is filtered (e.g. in Iran), the server's own network blocks it too.",
+                    "step1": "Check that this server has internet access and that DNS works.",
+                    "step2": "If Telegram is filtered where this server is, the bot cannot work from it: use a server outside the filtering.",
+                    "step3": "Press “Try again” to retry.",
+                    "title": "This server cannot reach Telegram"
+                },
+                "other": {
+                    "lead": "Telegram refused the request; the technical details below say why.",
+                    "step1": "Check the token with {'@'}BotFather.",
+                    "step2": "Press “Try again”; if it still fails, send the technical details to Hiddify support.",
+                    "title": "The Telegram bot could not connect"
+                },
+                "retry": "Try again",
+                "seeAbove": "Why, and how to fix it, is shown above the settings.",
+                "webhook": {
+                    "lead": "The token is fine, but Telegram could not set this panel as the bot's address: it needs a domain with a valid certificate.",
+                    "step1": "On the Domains page, make sure a domain has a valid (not self-signed) certificate.",
+                    "step2": "Then press “Try again”.",
+                    "title": "Telegram cannot use this panel's address"
+                }
+            },
             "title": "Settings"
         },
         "ssh": {
@@ -4959,16 +4991,16 @@
                 "delayed": "Messages delayed"
             },
             "error": {
-                "token_rejected": "Telegram rejected the bot token. Copy it again from @BotFather into Settings.",
+                "token_rejected": "Telegram rejected the bot token. Copy it again from {'@'}BotFather into Settings.",
                 "unreachable": "The server could not reach Telegram. It may be blocked on this server's network; the bot cannot work until it is reachable."
             },
             "empty": {
                 "title": "No Telegram bot yet",
                 "lead": "With a bot, you manage users from Telegram, get backups and alerts, and your users see their account in the chat.",
-                "step1": "Open @BotFather in Telegram and send /newbot.",
+                "step1": "Open {'@'}BotFather in Telegram and send /newbot.",
                 "step2": "Choose a name and a username; BotFather gives you a token.",
                 "step3": "Paste the token in Settings › Telegram and save.",
-                "openFather": "Open @BotFather",
+                "openFather": "Open {'@'}BotFather",
                 "toSettings": "Go to Settings"
             },
             "health": {
