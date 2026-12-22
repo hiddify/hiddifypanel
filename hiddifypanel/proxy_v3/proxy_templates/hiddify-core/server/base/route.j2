@@ -19,8 +19,12 @@
   "rules": [
     {"action": "sniff"},
     {% if ctx.hconfig.torrent_block %}
-    {# Settings > General: Block BitTorrent (the sniffer above recognizes its handshake, whatever the port) #}
-    {"protocol": ["bittorrent"], "action": "reject", "method": "default"},
+    {# Settings > General: Block BitTorrent: the sniffer above recognizes its handshake on TCP, whatever the port. TCP
+       only: the uTP / UDP sniffer looks at two bytes, so a WireGuard handshake (a VPN inside the proxy) or a game's
+       UDP ping would be taken for BitTorrent. #}
+    {"network": ["tcp"], "protocol": ["bittorrent"], "action": "reject", "method": "default"},
+    {# ... and the tracker / DHT hosts a torrent client finds its peers with (see proxy_v3/torrent_block.py) #}
+    {"domain": {{ ctx.torrent_block.hosts|tojson }}, "domain_suffix": {{ ctx.torrent_block.suffixes|tojson }}, "action": "reject", "method": "default"},
     {% endif %}
     {# Traffic xray sends into a bridge SOCKS inbound (Tor, Psiphon, the admin's outbounds / endpoints) leaves through that outbound #}
     {% for o in ctx.outbounds.singbox_bridged %}

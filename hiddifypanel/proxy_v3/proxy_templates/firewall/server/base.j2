@@ -57,6 +57,52 @@ add2iptables46 "INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT"
 {% set domain_http_ports = ctx.domains|map(attribute='http_port')|select|map('string')|unique|reject('in',['80'])|list %}
 redirect_domain_ports "{{domain_tls_ports|join(' ')}}" "{{domain_http_ports|join(' ')}}"
 
+{#- Settings > General: Block BitTorrent for WireGuard users. Their traffic leaves through the kernel (NAT), not
+    through xray / hiddify-core, so the cores' bittorrent rules never see it. Drop only packets that carry a BitTorrent
+    signature: the peer handshake ("\x13BitTorrent protocol", TCP or inside uTP), DHT messages (bencoded queries
+    "d1:ad2:id20:", replies "1:rd2:id20:", also with BEP 42's "ip" key first), the UDP tracker protocol's magic
+    number and HTTP tracker announces (a request the user sends starting "GET /announce", with "info_hash="). Games, VPNs
+    and every other traffic pass as before.
+    Each signature is compared where it sits, at the start of the TCP / UDP (or uTP) payload, with u32: a few
+    fixed-position word compares, the same tiny cost for every packet whatever its size, so downloads, uploads,
+    games and calls only pay that; a text search (xt_string) runs only on the rare packet whose first bytes already
+    match. The same bytes in the middle of a download never match, a handshake merged with the next data (GRO) is
+    still found, and nothing needs conntrack accounting. The mangle table runs before the filter table, where wg-quick puts its ACCEPT
+    rules on top whenever it starts. The chain is rebuilt on every run; with the setting off the chain and its jumps
+    are removed. #}
+for ipt in iptables ip6tables; do
+{%- if ctx.hconfig.torrent_block %}
+    [ $ipt = ip6tables ] && ! has_ipv6 && continue
+    $ipt -t mangle -N HIDDIFY_TORRENT 2>/dev/null
+    $ipt -t mangle -F HIDDIFY_TORRENT
+    $ipt -t mangle -C FORWARD -i hiddifywg -j HIDDIFY_TORRENT 2>/dev/null || $ipt -t mangle -I FORWARD -i hiddifywg -j HIDDIFY_TORRENT
+    $ipt -t mangle -C FORWARD -o hiddifywg -j HIDDIFY_TORRENT 2>/dev/null || $ipt -t mangle -I FORWARD -o hiddifywg -j HIDDIFY_TORRENT
+    # u32 word k of the TCP payload: ${tp}k; of the UDP payload: ${up}k (IPv4: past the header's own length;
+    # IPv6: a fixed 40-byte header, extension headers are not followed). w = string search window from the UDP payload.
+    if [ $ipt = iptables ]; then tp="0>>22&0x3C@12>>26&0x3C@"; tb=0; up="0>>22&0x3C@"; ub=8; w=28
+    else tp="52>>26&0x3C@"; tb=40; up=""; ub=48; w=48; fi
+    t() { echo "${tp}$((tb + $1))"; }
+    u() { echo "${up}$((ub + $1))"; }
+    m="$ipt -t mangle -A HIDDIFY_TORRENT"
+    # peer handshake "\x13BitTorrent protocol" at the start of a TCP payload, or after uTP's 20-byte header
+    { $m -p tcp -m u32 --u32 "$(t 0)=0x13426974&&$(t 4)=0x546f7272&&$(t 8)=0x656e7420&&$(t 12)=0x70726f74&&$(t 16)=0x6f636f6c" -j DROP &&
+      $m -p udp -m u32 --u32 "$(u 20)=0x13426974&&$(u 24)=0x546f7272&&$(u 28)=0x656e7420&&$(u 32)=0x70726f74&&$(u 36)=0x6f636f6c" -j DROP &&
+      # DHT query "d1:a..." / reply "d1:r..." or "d2:ip..." (BEP 42), confirmed by the bencoded node id that follows
+      $m -p udp -m u32 --u32 "$(u 0)=0x64313a61" -m string --algo bm --from $w --to $((w + 80)) --string "d1:ad2:id20:" -j DROP &&
+      $m -p udp -m u32 --u32 "$(u 0)=0x64313a72,0x64323a69" -m string --algo bm --from $w --to $((w + 100)) --string "1:rd2:id20:" -j DROP &&
+      # UDP tracker connect: the protocol's 8-byte magic number
+      $m -p udp -m u32 --u32 "$(u 0)=0x00000417&&$(u 4)=0x27101980" -j DROP &&
+      # HTTP tracker announce: a request the user sends that starts with "GET /announce" and has "info_hash="
+      $m -i hiddifywg -p tcp -m u32 --u32 "$(t 0)=0x47455420&&$(t 4)=0x2f616e6e&&$(t 8)=0x6f756e63" -m string --algo bm --to 1000 --string "info_hash=" -j DROP
+    } || echo "WARNING: $ipt could not add all the WireGuard BitTorrent rules (the kernel lacks xt_u32 / xt_string?): torrent over WireGuard may not be blocked"
+{%- else %}
+    $ipt -t mangle -D FORWARD -i hiddifywg -j HIDDIFY_TORRENT 2>/dev/null
+    $ipt -t mangle -D FORWARD -o hiddifywg -j HIDDIFY_TORRENT 2>/dev/null
+    $ipt -t mangle -F HIDDIFY_TORRENT 2>/dev/null
+    $ipt -t mangle -X HIDDIFY_TORRENT 2>/dev/null
+{%- endif %}
+done
+
 {% if ctx.hconfig.firewall %}
 iptables -P INPUT DROP
 iptables -P FORWARD DROP

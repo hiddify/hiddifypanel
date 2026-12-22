@@ -7,6 +7,12 @@
       "server": "{{ ((ctx.hconfig.dns_server or '1.1.1.1').split(',')[0] | trim) or '1.1.1.1' }}"
     }
   ],
+  {% if ctx.hconfig.torrent_block %}
+  {#- Settings > General: Block BitTorrent: the tracker and DHT hosts get NXDOMAIN; every other name resolves as before #}
+  "rules": [
+    {"domain": {{ ctx.torrent_block.hosts|tojson }}, "domain_suffix": {{ ctx.torrent_block.suffixes|tojson }}, "action": "predefined", "rcode": "NXDOMAIN"}
+  ],
+  {% endif %}
   "final": "cloudflare",
   "strategy": "prefer_ipv4"
 }
