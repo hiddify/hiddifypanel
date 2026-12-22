@@ -1084,6 +1084,7 @@ onBeforeUnmount(() => feed?.stop())
   min-width: 0;
   max-width: 100%;
   overflow: hidden;
+  overflow: clip visible; /* cut sideways only, not the tails of Persian letters */
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -1102,6 +1103,7 @@ a.dm-row__domain:hover {
   font-size: 0.84rem;
   color: var(--p-text-muted-color);
   overflow: hidden;
+  overflow: clip visible; /* cut sideways only, not the tails of Persian letters */
   text-overflow: ellipsis;
   white-space: nowrap;
 }

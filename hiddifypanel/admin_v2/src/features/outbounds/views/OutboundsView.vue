@@ -675,6 +675,7 @@ html[dir='rtl'] .ob-row--default {
   font-size: 1.02rem;
   font-weight: 600;
   overflow: hidden;
+  overflow: clip visible; /* cut sideways only, not the tails of Persian letters */
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 100%;

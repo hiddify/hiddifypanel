@@ -258,7 +258,7 @@ html.theme-liquid {
 }
 
 html.theme-liquid:not([lang='fa']) body {
-    font-family: 'Twemoji Country Flags', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', 'Lato', 'Vazirmatn', sans-serif;
+    font-family: 'Twemoji Country Flags', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', 'Lato', var(--font-text), sans-serif;
     letter-spacing: -0.005em;
 }
 

@@ -4,6 +4,17 @@
 @use 'vazirmatn/misc/Farsi-Digits/Vazirmatn-FD-font-face.css';
 @use './layout/layout.scss';
 
+/* The panel's text in the languages that are not written in Arabic script: Vazirmatn with its line box centred on the
+   letters. Vazirmatn keeps far more room above the letters than below, so every Latin label sat about 2px above the
+   middle of its button, chip, tab or menu row. Same glyphs and same line height, see fonts/README.md. */
+@font-face {
+  font-family: 'Vazirmatn UI';
+  src: url('../fonts/VazirmatnUI-wght.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* Flag emojis as a font: Windows has none. Only the flag characters use it. */
 @font-face {
   font-family: 'Twemoji Country Flags';

@@ -1024,6 +1024,7 @@ html.app-dark .ap-logs {
   font-weight: 600;
   letter-spacing: -0.01em;
   overflow: hidden;
+  overflow: clip visible; /* cut sideways only, not the tails of Persian letters */
   text-overflow: ellipsis;
   white-space: nowrap;
 }

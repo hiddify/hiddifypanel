@@ -971,6 +971,7 @@ const largestFolder = computed(() => diskDetail.value?.top_folders[0]?.size_gb ?
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
+  overflow: clip visible; /* cut sideways only, not the tails of Persian letters */
   text-overflow: ellipsis;
   max-width: 9rem;
 }

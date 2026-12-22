@@ -1087,6 +1087,7 @@ button.admins-avatar:focus-visible {
 }
 .admins-who__text {
   overflow: hidden;
+  overflow: clip visible; /* cut sideways only, not the tails of Persian letters */
   text-overflow: ellipsis;
   white-space: nowrap;
 }
