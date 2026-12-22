@@ -73,6 +73,20 @@ backend speedtest_redirect
     mode http
     http-request redirect location https://speed.cloudflare.com/ code 302
 
+# DNS over HTTPS of the user page: the query goes to Cloudflare, without anything that tells who asked.
+backend doh_upstream
+    mode http
+    http-request deny deny_status 405 unless { method GET POST }
+    http-request set-path /dns-query
+    http-request set-header Host cloudflare-dns.com
+    http-request del-header cookie
+    http-request del-header authorization
+    http-request del-header hiddify-api-key
+    http-request del-header referer
+    http-request del-header origin
+    http-request del-header x-forwarded-for
+    server s 1.1.1.1:443 ssl alpn h2,http/1.1 sni str(cloudflare-dns.com) verify required ca-file @system-ca
+
 backend generate_204
     mode http
     http-request return status 204

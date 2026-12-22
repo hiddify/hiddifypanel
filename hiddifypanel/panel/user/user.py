@@ -205,12 +205,14 @@ class UserView(FlaskView):
         """Returns singbox / hiddify-core client JSON config"""
         return self.full_singbox_imp()
 
+    # Old addresses of the SSH-only config: the full config has the SSH proxies too.
+    @route("/singbox.json", methods=["GET", "HEAD"])
     @route("/singbox-ssh/")
     @route("/singbox-ssh")
     @login_required(roles={Role.user})
     def singbox_ssh(self):
         """Returns singbox client JSON config (ssh)"""
-        return self.singbox_ssh_imp()
+        return self.full_singbox_imp()
 
     @route("/wireguard/")
     @route("/wireguard")
@@ -397,28 +399,6 @@ class UserView(FlaskView):
         core = "singbox" if g.user_agent["app"][:2] == "SF" else "hiddify-core"
         data = self._render_core_config(core, c, pretty=True)
         return add_headers(data, c, "application/json")
-
-    @route("/singbox.json", methods=["GET", "HEAD"])
-    @login_required(roles={Role.user})
-    def singbox_ssh_imp(self):
-        if not hconfig(ConfigEnum.ssh_server_enable):
-            return "The SSH server is disabled"
-
-        mode = "new"
-        c = get_common_data(g.account.uuid, mode)
-        if request.method == "HEAD":
-            resp = ""
-        else:
-            resp = render_template(
-                "singbox_config.json",
-                **c,
-                host_keys=hutils.proxy.get_ssh_hostkeys(get_hconfigs_json()),
-                ssh_client_version=hiddify.get_ssh_client_version(g.user),
-                ssh_ip=hutils.network.get_direct_host_or_ip(4),
-                base64=False,
-            )
-
-        return add_headers(resp, c)
 
     @route("/all.txt", methods=["GET", "HEAD"])
     @login_required(roles={Role.user})
