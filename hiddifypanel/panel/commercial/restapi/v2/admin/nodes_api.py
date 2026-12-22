@@ -282,15 +282,13 @@ class NodeOsApi(MethodView):
 def _node_ips(node_id: int) -> list[str]:
     """The public addresses of this server (0): the ones it has now, then the ones added by hand. Of a node: the ones
     the panel keeps for it, and what its host is."""
-    from hiddifypanel.hutils.network.server_ip_sync import current_rows
-    from hiddifypanel.models import ServerIp
+    from hiddifypanel.hutils.network.server_ip_sync import shown_addresses, stored_ips
 
-    rows = ServerIp.query.filter(ServerIp.child_id == node_id, ServerIp.enabled.is_(True)).all()
-    if node_id == 0:
-        live = hutils.network.get_ips_lazy()
-        found = [str(ip) for ip in live] + [row.address for row in current_rows(rows, live)]
-    else:
-        found = [row.address for row in rows]
+    live = hutils.network.get_ips_lazy() if node_id == 0 else []
+    rows = [row for row in stored_ips(node_id, live) if row.enabled]
+    found = [str(ip) for ip in live] if node_id == 0 else [row.address for row in rows]
+    by_hand = [row.address for row in sorted(rows, key=lambda row: bool(row.is_auto))] if node_id == 0 else []
+    if node_id != 0:
         base = (_remote_or_404(node_id).node_base_url or "").strip()
         host = base.split("://", 1)[-1].split("/", 1)[0]
         name = host[1:].split("]", 1)[0] if host.startswith("[") else host.split(":", 1)[0] if host.count(":") == 1 else host
@@ -298,18 +296,8 @@ def _node_ips(node_id: int) -> list[str]:
             found += [info[4][0] for info in socket.getaddrinfo(name, None)] if name else []
         except OSError:
             pass
-    out: list[str] = []
-    for value in found:
-        try:
-            ip = ipaddress.ip_address(str(value).strip())
-        except ValueError:
-            continue
-        if ip.is_global and str(ip) not in out:
-            out.append(str(ip))
-    # IPv4 first, at most two of each
-    v4 = [ip for ip in out if ":" not in ip][:2]
-    v6 = [ip for ip in out if ":" in ip][:2]
-    return v4 + v6
+
+    return shown_addresses(found, by_hand)
 
 
 class NodeIpInfoApi(MethodView):

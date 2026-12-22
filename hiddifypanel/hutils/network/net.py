@@ -1,6 +1,7 @@
 import base64
 import glob
 import ipaddress
+import json
 import os
 import random
 import re
@@ -17,7 +18,7 @@ import psutil
 import requests
 from dns.rdtypes.svcbbase import ECHParam
 
-from hiddifypanel.cache import STATIC, cache
+from hiddifypanel.cache import STATIC, cache, redis_client
 from hiddifypanel.hutils.network import maxmind
 from hiddifypanel.models import *
 
@@ -119,22 +120,6 @@ def _warp_addresses() -> set[ipaddress.IPv4Address | ipaddress.IPv6Address]:
     return found
 
 
-def get_socket_public_ip(version: Literal[4, 6]) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
-    try:
-        s = socket.socket(socket.AF_INET6 if version == 6 else socket.AF_INET, socket.SOCK_DGRAM)
-        if version == 6:
-            s.connect(("2001:4860:4860::8888", 80))
-        else:
-            s.connect(("8.8.8.8", 80))
-        ip_address = ipaddress.ip_address(s.getsockname()[0])
-        s.close()
-        if not ip_address.is_global or ip_address in _warp_addresses():
-            return None
-        return ip_address
-    except OSError:
-        return None
-
-
 def get_interface_public_ip(version: Literal[4, 6]) -> list[ipaddress.IPv4Address | ipaddress.IPv6Address]:
     addresses = []
     try:
@@ -163,54 +148,90 @@ def get_interface_public_ip(version: Literal[4, 6]) -> list[ipaddress.IPv4Addres
         return []
 
 
-def _local_ips(version: Literal[4, 6]) -> list[ipaddress.IPv4Address | ipaddress.IPv6Address]:
-    """The public addresses this machine has right now (no network request)."""
-    if version == 6 and not kernel_ipv6_available():
-        return []
-    warp = _warp_addresses()
-    found = get_interface_public_ip(version)
-    if s_ip := get_socket_public_ip(version):
-        found.append(s_ip)
-    return [ip for ip in dict.fromkeys(found) if ip not in warp]
+_IPS_MEMO_SECONDS = 5  # building the configs asks for the addresses once per domain
+_local_memo: dict[int, tuple[float, str, list]] = {}
 
 
-def _ips_key(ips: list) -> str:
-    return ",".join(sorted(map(str, ips)))
+def _local_ips(version: Literal[4, 6]) -> tuple[str, list[ipaddress.IPv4Address | ipaddress.IPv6Address]]:
+    """The public addresses this machine has right now, the one it goes out with first (no network request), and a key
+    that changes with them. Behind NAT there is none; the private address it goes out with is in the key too."""
+    if (memo := _local_memo.get(version)) and time.monotonic() - memo[0] < _IPS_MEMO_SECONDS:
+        return memo[1], list(memo[2])
+    source, found = _source_address(version), []
+    if version == 4 or kernel_ipv6_available():
+        warp = _warp_addresses()
+        main = [source] if source and source.is_global else []
+        found = [ip for ip in dict.fromkeys([*main, *get_interface_public_ip(version)]) if ip not in warp]
+    key = f"{source or ''}|{','.join(sorted(map(str, found)))}"
+    _local_memo[version] = (time.monotonic(), key, found)
+    return key, list(found)
 
 
-@cache.cache(ttl=600, modes=STATIC)
-def _external_ip(version: Literal[4, 6], local_key: str) -> str:
-    """The address the internet sees, "" if it is not known. Kept per set of local addresses (``local_key``): after the
-    server's IP changes, the answer of the old one is not used."""
+def _source_address(version: Literal[4, 6]) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
+    """The address this machine goes out with (private behind NAT), None without a route."""
     try:
-        with urllib.request.urlopen(f"https://v{version}.ident.me/", timeout=2) as answer:
-            return str(ipaddress.ip_address(answer.read().decode("utf8").strip()))
+        with socket.socket(socket.AF_INET6 if version == 6 else socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("2001:4860:4860::8888" if version == 6 else "8.8.8.8", 80))  # UDP: nothing is sent
+            return ipaddress.ip_address(s.getsockname()[0].split("%")[0])
+    except (OSError, ValueError):
+        return None
+
+
+def _known_external_ip(version: Literal[4, 6], local_key: str) -> tuple[str, float, bool]:
+    """The last answer about the address the internet sees, its age in seconds and whether the last lookup worked.
+    Only for the same local addresses: after the server's IP changes, the answer about the old one is not used."""
+    try:
+        kept = json.loads(redis_client.get(f"server-external-ip:{version}") or "{}")
+        if kept.get("local") == local_key:
+            return kept["ip"], max(0.0, time.time() - kept["at"]), bool(kept["ok"])
     except Exception:
-        return ""
+        pass
+    return "", float("inf"), False
 
 
-def get_ips(version: Literal[4, 6] | None = None) -> list[ipaddress.IPv4Address | ipaddress.IPv6Address]:
+def _external_ip(version: Literal[4, 6], local_key: str, max_age: float = 600) -> str:
+    """The address the internet sees, "" if it was never known. A failed lookup keeps the last answer."""
+    ip, age, ok = _known_external_ip(version, local_key)
+    if age < (max_age if ok else min(max_age, 120)):
+        return ip
+    ok = False
+    if local_key.split("|", 1)[0]:  # there is a route
+        try:
+            with urllib.request.urlopen(f"https://v{version}.ident.me/", timeout=2) as answer:
+                ip, ok = str(ipaddress.ip_address(answer.read().decode("utf8").strip())), True
+        except Exception:
+            pass
+    try:
+        redis_client.set(f"server-external-ip:{version}", json.dumps({"local": local_key, "ip": ip, "at": time.time(), "ok": ok}))
+    except Exception:
+        pass
+    return ip
+
+
+def _with_external(local: list, external: str) -> list[ipaddress.IPv4Address | ipaddress.IPv6Address]:
+    if not external:
+        return local
+    ip = ipaddress.ip_address(external)
+    return local if ip in local or ip in _warp_addresses() else [*local, ip]
+
+
+def get_ips(version: Literal[4, 6] | None = None, max_age: float = 600) -> list[ipaddress.IPv4Address | ipaddress.IPv6Address]:
+    """The addresses of this server. ``max_age``: how old (seconds) the answer from outside may be."""
     if not version:
-        return [*get_ips(4), *get_ips(6)]
+        return [*get_ips(4, max_age), *get_ips(6, max_age)]
     if version == 6 and not kernel_ipv6_available():
         return []
-    local = _local_ips(version)
-    external = _external_ip(version, _ips_key(local))
-    # the external address may be a WARP tunnel address that slipped in
-    extra = [ip for ip in [ipaddress.ip_address(external)] if ip not in _warp_addresses()] if external else []
-    return list(dict.fromkeys([*local, *extra]))
+    key, local = _local_ips(version)
+    return _with_external(local, _external_ip(version, key, max_age))
 
 
-_ips_snapshot: dict[int, tuple[str, list]] = {}  # version -> (the local addresses it was made with, all addresses)
 _ips_refreshing = threading.Lock()
 
 
-def _refresh_ips_snapshot() -> None:
+def _refresh_external_ips() -> None:
     try:
-        for v in (4, 6):
-            key = _ips_key(_local_ips(v))
-            _ips_snapshot[v] = (key, get_ips(v))  # may wait for ident.me: only ever runs in the background
-    except BaseException:
+        get_ips(max_age=60)  # may wait for ident.me: only ever runs in the background
+    except Exception:
         pass
     finally:
         _ips_refreshing.release()
@@ -219,30 +240,25 @@ def _refresh_ips_snapshot() -> None:
 def get_ips_lazy(version: Literal[4, 6] | None = None) -> list[ipaddress.IPv4Address | ipaddress.IPv6Address]:
     """Server IPs for a user request: never waits for the network.
 
-    Returns the last known list (local addresses only before the first refresh, or when they changed since) and
-    refreshes it in a background thread."""
-    if _ips_refreshing.acquire(blocking=False):
-        threading.Thread(target=_refresh_ips_snapshot, name="refresh-server-ips", daemon=True).start()
-    versions = (version,) if version else (4, 6)
-    out = []
-    for v in versions:
-        local = _local_ips(v)
-        key, known = _ips_snapshot.get(v, ("", local))
-        out.extend(known if key == _ips_key(local) else local)
+    The address the internet sees is the last known one; it is looked up again in a background thread."""
+    out, refresh = [], False
+    for v in (version,) if version else (4, 6):
+        if v == 6 and not kernel_ipv6_available():
+            continue
+        key, local = _local_ips(v)
+        external, age, _ok = _known_external_ip(v, key)
+        refresh = refresh or age >= 60
+        out.extend(_with_external(local, external))
+    if refresh and _ips_refreshing.acquire(blocking=False):
+        try:
+            threading.Thread(target=_refresh_external_ips, name="refresh-server-ips", daemon=True).start()
+        except RuntimeError:  # no thread to spare
+            _ips_refreshing.release()
     return out
 
 
-def _has_route(version: Literal[4, 6]) -> bool:
-    try:
-        with socket.socket(socket.AF_INET6 if version == 6 else socket.AF_INET, socket.SOCK_DGRAM) as s:
-            s.connect(("2001:4860:4860::8888" if version == 6 else "8.8.8.8", 80))  # UDP: nothing is sent
-        return True
-    except OSError:
-        return False
-
-
 def is_old_server_ip(address: str, live: list[ipaddress.IPv4Address | ipaddress.IPv6Address]) -> bool:
-    """Whether an auto-detected address has left this server; ``live``: its addresses now (get_ips or get_ips_lazy).
+    """Whether an auto-detected address is not this server's now; ``live``: its addresses (get_ips or get_ips_lazy).
 
     Behind NAT the public address is only known from outside: with none found although there is a route, the lookup
     failed, and the address is kept."""
@@ -252,37 +268,20 @@ def is_old_server_ip(address: str, live: list[ipaddress.IPv4Address | ipaddress.
         return False
     if ip in live:
         return False
-    return any(known.version == ip.version for known in live) or not _has_route(ip.version)
+    return any(known.version == ip.version for known in live) or _source_address(ip.version) is None
 
 
-@cache.cache(ttl=600, modes=STATIC)
-def get_ip_str(version: Literal[4, 6], retry: int = 5) -> str | None:
-    ip = get_ip(version, retry)
-    if ip is None:
-        return None
-    return str(ip)
+def get_ip_str(version: Literal[4, 6]) -> str | None:
+    ip = get_ip(version)
+    return str(ip) if ip else None
 
 
-@cache.cache(ttl=600, modes=STATIC)
-def get_ip(version: Literal[4, 6], retry: int = 5) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
-    ips = get_interface_public_ip(version)
-    ip = None
-    if ips:
-        ip = random.sample(ips, 1)[0]
-
-    if ip is None:
-        ip = get_socket_public_ip(version)
-
-    if ip is None:
-        try:
-            ip = urllib.request.urlopen(f"https://v{version}.ident.me/", timeout=2).read().decode("utf8")
-            if ip:
-                ip = ipaddress.ip_address(ip)
-        except BaseException:
-            pass
-    if ip is None and retry > 0:
-        ip = get_ip(version, retry=retry - 1)
-    return ip
+def get_ip(version: Literal[4, 6]) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
+    """The server's main address: the public one it goes out with, another one it has, or the one the internet sees."""
+    key, local = _local_ips(version)
+    if local:
+        return local[0]
+    return next(iter(_with_external([], _external_ip(version, key))), None)
 
 
 def get_random_user_agent():

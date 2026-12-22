@@ -294,18 +294,20 @@ def _server_ips(child_id: int) -> list[dict[str, Any]]:
     the ones it has now and the ones added in the server IPs list, not the ones it had before."""
     import ipaddress
 
-    from hiddifypanel.hutils.network.server_ip_sync import current_rows
-    from hiddifypanel.models.server_ip import ServerIp
+    from hiddifypanel.hutils.network.server_ip_sync import stored_ips
 
     found: dict[str, dict[str, Any]] = {}
-    live = hutils.network.get_ips_lazy()
+    live = None
     try:
+        live = hutils.network.get_ips_lazy()
         for ip in live:
             if ip.is_global:
                 found.setdefault(str(ip), {"ip": str(ip), "version": ip.version, "label": ""})
     except Exception:
         pass
-    for row in current_rows(ServerIp.query.filter(ServerIp.child_id == child_id, ServerIp.enabled.is_(True)).all(), live):
+    for row in stored_ips(child_id, live or []):
+        if not row.enabled:
+            continue
         try:
             ip = ipaddress.ip_address(str(row.address).strip())
         except ValueError:
