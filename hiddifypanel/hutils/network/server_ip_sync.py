@@ -1,39 +1,30 @@
 from __future__ import annotations
 
-import ipaddress
-
 from hiddifypanel import hutils
 from hiddifypanel.database import db
 from hiddifypanel.models.server_ip import ServerIp
 
 
-def _discovered_addresses() -> set[tuple[str, int]]:
-    found: set[tuple[str, int]] = set()
-    for ip in hutils.network.get_ips():
-        version = 6 if isinstance(ip, ipaddress.IPv6Address) else 4
-        found.add((str(ip), version))
-    return found
+def current_rows(rows: list[ServerIp], live: list) -> list[ServerIp]:
+    """The stored addresses without the auto-detected ones that have left this server. The ones added by hand stay."""
+    return [row for row in rows if not (row.is_auto and hutils.network.is_old_server_ip(row.address, live))]
 
 
 def sync_server_ips(child_id: int = 0, *, commit: bool = True) -> int:
+    """Store this server's new addresses and remove the auto-detected ones it no longer has."""
+    live = hutils.network.get_ips()
+    rows = ServerIp.query.filter(ServerIp.child_id == child_id).all()
+    kept = current_rows(rows, live)
+    old = [row for row in rows if row not in kept]
+    for row in old:
+        db.session.delete(row)
+    stored = {row.address for row in kept}
     added = 0
-    for address, version in _discovered_addresses():
-        row = ServerIp.query.filter(
-            ServerIp.child_id == child_id,
-            ServerIp.address == address,
-        ).first()
-        if row:
+    for ip in live:
+        if str(ip) in stored:
             continue
-        db.session.add(
-            ServerIp(
-                child_id=child_id,
-                address=address,
-                version=version,
-                enabled=True,
-                is_auto=True,
-            )
-        )
+        db.session.add(ServerIp(child_id=child_id, address=str(ip), version=ip.version, enabled=True, is_auto=True))
         added += 1
-    if commit and added:
+    if commit and (added or old):
         db.session.commit()
     return added

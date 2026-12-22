@@ -291,19 +291,21 @@ def _show_options(child_id: int) -> list[dict[str, Any]]:
 
 def _server_ips(child_id: int) -> list[dict[str, Any]]:
     """Every public address of this server, to put in the DNS record of a new domain (A for IPv4, AAAA for IPv6):
-    the ones found on its interfaces and the ones added in the server IPs list."""
+    the ones it has now and the ones added in the server IPs list, not the ones it had before."""
     import ipaddress
 
+    from hiddifypanel.hutils.network.server_ip_sync import current_rows
     from hiddifypanel.models.server_ip import ServerIp
 
     found: dict[str, dict[str, Any]] = {}
+    live = hutils.network.get_ips_lazy()
     try:
-        for ip in hutils.network.get_ips_lazy():
+        for ip in live:
             if ip.is_global:
                 found.setdefault(str(ip), {"ip": str(ip), "version": ip.version, "label": ""})
     except Exception:
         pass
-    for row in ServerIp.query.filter(ServerIp.child_id == child_id, ServerIp.enabled.is_(True)).all():
+    for row in current_rows(ServerIp.query.filter(ServerIp.child_id == child_id, ServerIp.enabled.is_(True)).all(), live):
         try:
             ip = ipaddress.ip_address(str(row.address).strip())
         except ValueError:

@@ -280,15 +280,17 @@ class NodeOsApi(MethodView):
 
 
 def _node_ips(node_id: int) -> list[str]:
-    """The public addresses of this server (0) or a node: the ones the panel keeps for it, and what its host is."""
+    """The public addresses of this server (0): the ones it has now, then the ones added by hand. Of a node: the ones
+    the panel keeps for it, and what its host is."""
+    from hiddifypanel.hutils.network.server_ip_sync import current_rows
     from hiddifypanel.models import ServerIp
 
-    found: list[str] = []
-    for row in ServerIp.query.filter(ServerIp.child_id == node_id, ServerIp.enabled.is_(True)).all():
-        found.append(row.address)
+    rows = ServerIp.query.filter(ServerIp.child_id == node_id, ServerIp.enabled.is_(True)).all()
     if node_id == 0:
-        found += [str(ip) for ip in hutils.network.get_ips_lazy()]
+        live = hutils.network.get_ips_lazy()
+        found = [str(ip) for ip in live] + [row.address for row in current_rows(rows, live)]
     else:
+        found = [row.address for row in rows]
         base = (_remote_or_404(node_id).node_base_url or "").strip()
         host = base.split("://", 1)[-1].split("/", 1)[0]
         name = host[1:].split("]", 1)[0] if host.startswith("[") else host.split(":", 1)[0] if host.count(":") == 1 else host
