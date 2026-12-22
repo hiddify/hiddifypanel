@@ -262,7 +262,9 @@ class Domain(db.Model):
         from hiddifypanel import hutils
 
         if (self.cdn_ip or "").strip():
-            return hutils.network.auto_ip_selector.get_clean_ip(self.cdn_ip)
+            picked = hutils.network.auto_ip_selector.get_clean_ip(self.cdn_ip)
+            # no usable address in the field (only codes, or too short): the domain itself, not an empty server
+            return picked if picked and picked[0] else None
         return None
 
     @property

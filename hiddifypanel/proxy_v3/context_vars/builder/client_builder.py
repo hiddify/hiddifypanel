@@ -5,6 +5,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import selectinload
 
 from hiddifypanel.cache import STATIC, CacheMode, cache
+from hiddifypanel.hutils.network.auto_ip_selector import clean_ip_cache_token
 from hiddifypanel.models.child import Child
 from hiddifypanel.models.config import get_hconfigs, get_hconfigs_json
 from hiddifypanel.models.config_enum import ConfigEnum
@@ -37,7 +38,7 @@ def build_client_template_context(user: User, sublink_domain: str, user_agent: s
     When ``domain_names`` is given, those domains are used instead of the ones the
     sublink domain would expose.
     """
-    bases = get_bases(sublink_domain, _common_proxy_core_cache_token(), domain_names, child_id=Child.current().id)
+    bases = get_bases(sublink_domain, _common_proxy_core_cache_token(), domain_names, child_id=Child.current().id, clean_ip_token=clean_ip_cache_token())
     user_var = UserVar.from_user(user)
     platform_var = get_platform_var(user_agent)
     # Telegram links only when the caller sets include_telegram_links (mtproxies API).
@@ -63,15 +64,16 @@ class BaseVar(BaseModel):
 
 
 @cache.cache(600)
-def get_bases(sublink_domain: str, common_core_token: str = "", domain_names: list[str] | None = None, *, child_id: int) -> list[BaseVar]:
+def get_bases(sublink_domain: str, common_core_token: str = "", domain_names: list[str] | None = None, *, child_id: int, clean_ip_token: str = "") -> list[BaseVar]:
     """``child_id``: the panel whose proxies are served (the caller's Child.current()), a parameter so that two children
-    never share one cached list."""
+    never share one cached list. ``clean_ip_token``: cache key only (the domains' picked clean IPs depend on the user's
+    operator, see clean_ip_cache_token)."""
     del common_core_token  # cache key only; selection is re-read from hconfig below
     # In the proxies' own order (it was the database's, whatever sort_order said)
     proxies: list[CustomProxy] = CustomProxy.query.options(selectinload(CustomProxy.client_cores)).filter(func.coalesce(CustomProxy.child_id, 0) == child_id, CustomProxy.enable == True).order_by(CustomProxy.sort_order, CustomProxy.id).all()
     child_hconfigs: dict[int, HConfigVar] = get_all_hconfigs()
     # ``domain_names is not None``: explicit list (including []) — never fall back to "all".
-    domains: list[DomainIPVar] = get_domains_by_name(domain_names) if domain_names is not None else get_availble_domains(sublink_domain, child_id)
+    domains: list[DomainIPVar] = get_domains_by_name(domain_names, clean_ip_token) if domain_names is not None else get_availble_domains(sublink_domain, child_id, clean_ip_token)
     shared_cert = select_shared_certificate()
     all_bases = []
     for p in proxies:
@@ -206,7 +208,8 @@ def find_domains_by_name(domain_names: list[str] | None) -> list[Domain]:
 
 
 @cache.cache(600)
-def get_domains_by_name(domain_names: list[str] | None) -> list[DomainIPVar]:
+def get_domains_by_name(domain_names: list[str] | None, clean_ip_token: str = "") -> list[DomainIPVar]:
+    del clean_ip_token  # cache key only (see get_bases)
     return [DomainIPVar.from_domain(d) for d in _proxy_domain_rows(find_domains_by_name(domain_names))]
 
 
@@ -215,7 +218,8 @@ def _proxy_domain_rows(domains: list[Domain]) -> list[Domain]:
 
 
 @cache.cache(600)
-def get_availble_domains(sublink_domain: str | None, child_id: int):
+def get_availble_domains(sublink_domain: str | None, child_id: int, clean_ip_token: str = ""):
+    del clean_ip_token  # cache key only (see get_bases)
     only_allow_sub_link = Domain.child_has_sub_link_only(0)
 
     if not sublink_domain:

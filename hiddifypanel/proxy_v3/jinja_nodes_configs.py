@@ -8,6 +8,7 @@ from typing import Any
 from jinja2 import pass_context
 from loguru import logger
 
+from hiddifypanel.hutils.network import auto_ip_selector
 from hiddifypanel.models import Child, ConfigEnum, hconfig
 from hiddifypanel.models.child import ChildMode
 from hiddifypanel.proxy_v3.context_vars.ctx_client import ClientContextVar
@@ -105,7 +106,7 @@ def get_nodes_configs(context: Any, core: str, cache: str | int = "1h") -> list[
     # Children render clash as YAML (a JSON parse would hand back the raw text).
     content_type = {"sublink": "txt", "clash": "yaml", "wireguard": "txt", "openvpn": "txt"}.get(core_name, "json")
     merged: list[Any] = []
-    jobs: list[tuple[str, list]] = []
+    jobs: list[tuple[str, list, list]] = []
 
     for child in _remote_children():
         base_url = (child.node_base_url or "").strip()
@@ -116,13 +117,14 @@ def get_nodes_configs(context: Any, core: str, cache: str | int = "1h") -> list[
         if not domains:
             logger.debug(f"get_nodes_configs: skip child {child.name} (no domains for this sub)")
             continue
-        jobs.append((f"{base_url.rstrip('/')}/api/v2/child/client-configs/", domains))
+        # The node sees the parent's address, not the user's: it picks the clean IPs for this operator (older nodes ignore it).
+        jobs.append((f"{base_url.rstrip('/')}/api/v2/child/client-configs/", domains, list(auto_ip_selector.operator_for_node(child.id))))
     if not jobs:
         return merged
     user_agent = _caller_user_agent(context)
 
-    def fetch(job: tuple[str, list]) -> list[Any]:
-        url, domains = job
+    def fetch(job: tuple[str, list, list]) -> list[Any]:
+        url, domains, clean_ip_operator = job
         return download(
             context,
             content_type,
@@ -130,7 +132,7 @@ def get_nodes_configs(context: Any, core: str, cache: str | int = "1h") -> list[
             url,
             method="POST",
             headers={"Hiddify-API-Key": apikey},
-            data={"core": core_name, "user_uuid": user_uuid, "user_agent": user_agent, "pretty": False, "raw": True, "domains": domains},
+            data={"core": core_name, "user_uuid": user_uuid, "user_agent": user_agent, "pretty": False, "raw": True, "domains": domains, "clean_ip_operator": clean_ip_operator},
         )
 
     # All nodes at once (one after another, a subscription waited for the sum of them); their order is kept.

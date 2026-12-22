@@ -104,7 +104,8 @@ def validate_domain(model: Domain, *, is_created: bool) -> list[str]:
 
     if model.cdn_ip:
         try:
-            hutils.network.auto_ip_selector.get_clean_ip(str(model.cdn_ip))
+            # a format check of the text being saved: no user operator, nothing cached
+            hutils.network.auto_ip_selector.pick_clean_ip.__wrapped__(str(model.cdn_ip), "", "")
         except Exception:
             raise DomainRuleError(_("Error in auto cdn format"))
 
