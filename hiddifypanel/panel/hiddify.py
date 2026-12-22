@@ -658,10 +658,6 @@ def get_domain_btn_link(domain):
     return res
 
 
-def get_ssh_client_version(user):
-    return "SSH-2.0-OpenSSH_7.4p1"
-
-
 def is_fake_domain(model: Domain):
     return model.fake_mode in {FakeMode.fake, FakeMode.reality}
 
