@@ -1,58 +1,65 @@
+import datetime
 import unittest
-from types import SimpleNamespace
 from unittest import mock
 
+from quota_db import GB, QuotaDb
+
+from hiddifypanel.database import db
 from hiddifypanel.panel.commercial.telegrambot import admin as bot_admin
 
 
-class FakeUser(SimpleNamespace):
-    def reset_usage(self):
-        self.current_usage = 0
-
-
-class UserActionActiveLimitTests(unittest.TestCase):
-    """The user card buttons that turn a user on keep to the admin's max_active_users."""
+class UserActionActiveLimitTests(QuotaDb, unittest.TestCase):
+    """The user card buttons that turn a user on keep to its agent's max_active_users."""
 
     def run_action(self, action, *, enable, room):
-        user = FakeUser(id=5, name="u", enable=enable, start_date="2026-01-01", current_usage=10)
-        ctx = mock.MagicMock()
+        self.new_user("other")  # one active user already
+        user = self.new_user("u", enable=enable)
+        user.start_date = datetime.date.today()
+        self.agent.max_active_users = 1 + enable + room
+        db.session.commit()
+        ctx = mock.MagicMock(admin=self.agent)
         ctx.tr.side_effect = lambda key, **kw: key
-        ctx.admin.can_activate_more_users.return_value = room
         with (
             mock.patch.object(bot_admin, "_visible_user", return_value=user),
             mock.patch.object(bot_admin.accounts, "is_read_only", return_value=False),
-            mock.patch.object(bot_admin.accounts, "apply"),
+            mock.patch.object(bot_admin.accounts, "apply") as apply,
             mock.patch.object(bot_admin, "card_screen"),
-            mock.patch.object(bot_admin, "db") as db,
         ):
             bot_admin.user_action(ctx, [str(user.id), action])
-        return user, ctx, db.session.commit
+        db.session.rollback()  # only what was saved counts
+        return user, ctx, apply
 
     def test_renew_does_not_turn_on_a_user_past_the_limit(self):
-        user, ctx, commit = self.run_action("renew", enable=False, room=False)
+        user, ctx, apply = self.run_action("renew", enable=False, room=False)
         self.assertFalse(user.enable)
-        self.assertEqual(user.current_usage, 10)
-        commit.assert_not_called()
+        self.assertEqual(user.current_usage, 5 * GB)
+        apply.assert_not_called()
         ctx.toast.assert_called_with(bot_admin.T.limit_reached, alert=True)
 
     def test_renew_turns_on_a_user_when_there_is_room(self):
-        user, _, commit = self.run_action("renew", enable=False, room=True)
+        user, _, apply = self.run_action("renew", enable=False, room=True)
         self.assertTrue(user.enable)
         self.assertEqual(user.current_usage, 0)
-        commit.assert_called_once()
+        apply.assert_called_once()
 
     def test_renew_of_an_enabled_user_is_allowed_at_the_limit(self):
         # Not one more active user: the limit does not block it
-        user, ctx, commit = self.run_action("renew", enable=True, room=False)
+        user, _, apply = self.run_action("renew", enable=True, room=False)
         self.assertTrue(user.enable)
         self.assertIsNone(user.start_date)
-        commit.assert_called_once()
-        ctx.admin.can_activate_more_users.assert_not_called()
+        self.assertEqual(user.current_usage, 0)
+        apply.assert_called_once()
 
     def test_on_does_not_turn_on_a_user_past_the_limit(self):
-        user, _, commit = self.run_action("on", enable=False, room=False)
+        user, ctx, apply = self.run_action("on", enable=False, room=False)
         self.assertFalse(user.enable)
-        commit.assert_not_called()
+        apply.assert_not_called()
+        ctx.toast.assert_called_with(bot_admin.T.limit_reached, alert=True)
+
+    def test_on_turns_on_a_user_when_there_is_room(self):
+        user, _, apply = self.run_action("on", enable=False, room=True)
+        self.assertTrue(user.enable)
+        apply.assert_called_once()
 
 
 if __name__ == "__main__":

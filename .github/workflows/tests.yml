@@ -1,0 +1,36 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install the panel and pytest
+        # Without mysqlclient: it has to be compiled, and the tests use SQLite in memory.
+        run: |
+          pip install uv
+          uv sync --frozen --no-install-package mysqlclient
+          uv pip install pytest==9.2.0
+      - name: Run the tests
+        env:
+          # The panel reads these when it is imported; no test talks to a Redis server.
+          REDIS_URI_MAIN: redis://127.0.0.1:1
+          REDIS_URI_SSH: redis://127.0.0.1:1
+        run: uv run --no-sync python -m pytest -q tests

@@ -86,14 +86,13 @@ class ShadowTLSTests(unittest.TestCase):
         self.assertEqual(protocols["sp_95_server-1-example_tls"]["target"], ["127.0.0.1:20036"])
         self.assertEqual(protocols["sp_96_server-0-example_tls"]["target"], ["127.0.0.1:20040"])
 
-    def test_ss_faketls_domains_go_to_its_service_port(self):
-        # SS FakeTLS is an SNI proxy too: its domains are routed by their own names, to the obfs-server service
-        from hiddifypanel.proxy_v3.context_vars.proxy import SS_FAKETLS_PORT
-
-        self.ctx.proxies = [self.proxy(SS_FAKETLS_PORT, categories=("ss", "faketls"))]
+    def test_ss_faketls_domains_go_to_their_core_inbound(self):
+        # SS FakeTLS is an SNI proxy too: its domains are routed by their own names, each to its hiddify-core inbound
+        self.ctx.proxies = [self.proxy(20050, 20051, categories=("ss", "faketls"))]
         protocols = tomllib.loads(self.render("rust-rpxy-l4/server/base"))["protocols"]
         self.assertNotIn("ssfaketls", protocols)
-        self.assertEqual(protocols["sp_95_server-0-example_tls"]["target"], [f"127.0.0.1:{SS_FAKETLS_PORT}"])
+        self.assertEqual(protocols["sp_95_server-0-example_tls"]["target"], ["127.0.0.1:20050"])
+        self.assertEqual(protocols["sp_95_server-1-example_tls"]["target"], ["127.0.0.1:20051"])
 
     def test_telegram_mtproxy_domains_go_to_telemt(self):
         # Telegram MTProxy is an SNI proxy too: no route of its own, its domains go to telemt's listener

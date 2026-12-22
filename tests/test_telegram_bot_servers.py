@@ -57,9 +57,13 @@ class GateTests(Base):
 
     @mock.patch(ADV, lambda: True)
     def test_operators_get_the_keys_agents_do_not(self):
-        self.assertEqual([b.callback_data for b in servers.status_rows(self.ctx)[0]], ["nd", "dm"])
-        agent = ui.Ctx(6, "en", admin=SimpleNamespace(id=2, name="Bo", mode="agent", telegram_id=6))
-        self.assertEqual(servers.status_rows(agent), [])
+        # the whole server's screens: the super admin's only (an old "admin" row is an agent too)
+        operator = ui.Ctx(5, "en", admin=SimpleNamespace(id=1, name="Ann", mode="super_admin", telegram_id=5))
+        with mock.patch("hiddifypanel.panel.commercial.telegrambot.ops.status_rows", lambda ctx: []):
+            self.assertEqual([[b.callback_data for b in row] for row in servers.status_rows(operator)], [["nd", "dm"]])
+            for mode in ("admin", "agent"):
+                agent = ui.Ctx(6, "en", admin=SimpleNamespace(id=2, name="Bo", mode=mode, telegram_id=6))
+                self.assertEqual(servers.status_rows(agent), [])
 
     @mock.patch(ADV, lambda: True)
     def test_morning_switch_follows_the_preference(self):
