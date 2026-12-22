@@ -229,7 +229,7 @@ watch(customText, () => {
         <p class="tricks__lead">{{ t('domains.tricks.lead') }}</p>
       </div>
       <a class="tricks__docs" href="https://xtls.github.io/en/config/transports/finalmask.html" target="_blank" rel="noopener">
-        {{ t('domains.tricks.docs') }}
+        <span class="tricks__docs-label">{{ t('domains.tricks.docs') }}</span>
         <i class="pi pi-external-link" />
       </a>
     </header>
@@ -270,7 +270,7 @@ watch(customText, () => {
           role="listitem"
           @click="applyPreset(p)"
         >
-          {{ t(`domains.tricks.presets.${p.id}`) }}
+          <span class="tricks__chip-label">{{ t(`domains.tricks.presets.${p.id}`) }}</span>
         </button>
       </div>
 
@@ -387,9 +387,11 @@ watch(customText, () => {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.55rem;
 }
+/* Icon, text and check are centred on the card's height: the cards of a row stretch to the tallest one (a hint that
+   wraps to three lines), and the shorter ones kept their text and icon at the top */
 .tricks__card {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 0.55rem;
   padding: 0.7rem 0.75rem;
   border-radius: 0.85rem;
@@ -453,7 +455,6 @@ watch(customText, () => {
   flex: none;
   color: var(--p-primary-color);
   font-size: 0.85rem;
-  margin-top: 0.15rem;
 }
 .tricks__editor {
   display: flex;
@@ -499,6 +500,28 @@ watch(customText, () => {
 }
 .tricks__chip:hover {
   border-color: color-mix(in srgb, var(--p-primary-color) 40%, var(--p-content-border-color));
+}
+/* Latin and Cyrillic labels are centred on their letters, not on the font's line box: the font that draws them
+   (Vazirmatn's Latin, or the system font in Liquid Glass on Apple; Lato is not loaded) keeps more room above its
+   capitals than below, which put "Default" or "FinalMask Docs" about 2px high. text-box trims that room for whichever
+   font is used, on a block label inside the pill (WebKit trims block containers, not a button's own box), and the
+   padding keeps the pills' height. Other scripts (Persian, Arabic, CJK, Indic, Myanmar…) have no capitals to centre
+   on and keep the plain padding, as do browsers without text-box. */
+.tricks__chip-label {
+  display: block;
+}
+@supports (text-box: trim-both cap alphabetic) {
+  html:is(:lang(az), :lang(be), :lang(de), :lang(en), :lang(es), :lang(fr), :lang(it), :lang(kk), :lang(ky), :lang(nl), :lang(pt), :lang(ru), :lang(tg), :lang(tk), :lang(tr), :lang(uk), :lang(uz)) .tricks__chip {
+    padding-block: 0.5rem;
+  }
+  html:is(:lang(az), :lang(be), :lang(de), :lang(en), :lang(es), :lang(fr), :lang(it), :lang(kk), :lang(ky), :lang(nl), :lang(pt), :lang(ru), :lang(tg), :lang(tk), :lang(tr), :lang(uk), :lang(uz)) .tricks__docs {
+    padding-block: 0.45rem;
+  }
+  /* one class per rule: Vue's scoped attribute goes on the last compound, which must be the label itself */
+  html:is(:lang(az), :lang(be), :lang(de), :lang(en), :lang(es), :lang(fr), :lang(it), :lang(kk), :lang(ky), :lang(nl), :lang(pt), :lang(ru), :lang(tg), :lang(tk), :lang(tr), :lang(uk), :lang(uz)) .tricks__chip-label,
+  html:is(:lang(az), :lang(be), :lang(de), :lang(en), :lang(es), :lang(fr), :lang(it), :lang(kk), :lang(ky), :lang(nl), :lang(pt), :lang(ru), :lang(tg), :lang(tk), :lang(tr), :lang(uk), :lang(uz)) .tricks__docs-label {
+    text-box: trim-both cap alphabetic;
+  }
 }
 .tricks__chip--on {
   border-color: transparent;
