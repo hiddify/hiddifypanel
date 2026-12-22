@@ -4158,7 +4158,18 @@
           "title": "Telegram bu paneliň salgysyny ulanyp bilmeýär"
         }
       },
-      "title": "Sazlamalar"
+      "title": "Sazlamalar",
+      "warpFollow": {
+        "own": "Bu düwüniň WARP-y öz-özüne degişli: esasy panelde WARP-y üýtgetmek oňa täsir etmeýär.",
+        "follows": "Bu düwüniň WARP-y esasy paneli yzarlaýar. WARP-y şu ýerde ýatda saklasaňyz, ol bu düwüniň öz WARP-y bolýar.",
+        "button": "Esasy panelden WARP-y yzarla",
+        "confirm": "Bu düwüniň WARP-y ýene esasy panelinki ýaly bolar (ol ýerdäkisi ýaly açyk ýa-da ýapyk) we onuň üýtgeşmelerini yzarlar. Diňe WARP üýtgeýär. Dowam edilsinmi?",
+        "done": "WARP indi esasy paneli yzarlaýar. Güýje girmegi üçin konfigurasiýalary ulanyň.",
+        "doneSame": "WARP indi esasy paneli yzarlaýar. Bu öňki WARP-yň özi: ulanara zat ýok.",
+        "already": "Bu düwüniň WARP-y eýýäm esasy paneli yzarlaýar.",
+        "saveFirst": "Ilki üýtgeşmeleriňizi ýatda saklaň ýa-da ýatyryň: esasy panelden WARP-y yzarlamak sazlamalary täzeden ýükleýär.",
+        "header": "Esasy panelden WARP-y yzarla"
+      }
     },
     "ssh": {
       "add": "Täze / ýükle",
@@ -6740,6 +6751,12 @@
       "description": "Warp çykyş trafiginde serweriňiziň IP-sini gizleýän gural. Ýagny ulanyjylar web sahypa girse, serweriňiziň IP-si däl-de, Warp IP-si görünýär.\n<br>\nMysal üçin, Google-da captcha bilen problemaňyz bar bolsa, şeýle düzedilip bilner.",
       "label": "WARP"
     },
+    "warp-follow-busy": "Bu düwün häzir esasy panel bilen sinhronlanýar: birazdan gaýtadan synanyşyň. Bu düwün öz WARP-yny saklaýar.",
+    "warp-follow-failed": "Esasy panelden WARP-y almak başartmady: bu düwün öz WARP-yny saklaýar. Panel žurnalyna serediň.",
+    "warp-follow-not-node": "Bu panel düwün däl.",
+    "warp-follow-old-parent": "Esasy panel köne wersiýa we WARP-ny iberip bilmeýär: ilki ony täzeläň. Bu düwün öz WARP-yny saklaýar.",
+    "warp-follow-refused": "Esasy panel ret etdi (%(reason)s): bu düwün öz WARP-yny saklaýar.",
+    "warp-follow-unreachable": "Esasy panele ýetip bolmady: bu düwün öz WARP-yny saklaýar. Soňrak gaýtadan synanyşyň.",
     "warp-https-domain-for-warp-site": "WARP saýt ugrukdyrmasy üçin ulanylýan HTTPS domeni",
     "warp_enable": {
       "description": "WARP serweriň IP-sini gizläp, Google, Spotify we Netflix çäklendirmelerini aýlanyp geçmäge kömek edýär ",

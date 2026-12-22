@@ -4158,7 +4158,18 @@
           "title": "Telegram kann die Adresse dieses Panels nicht verwenden"
         }
       },
-      "title": "Einstellungen"
+      "title": "Einstellungen",
+      "warpFollow": {
+        "own": "Das WARP dieses Nodes ist eigenständig: Eine Änderung von WARP im übergeordneten Panel ändert es nicht.",
+        "follows": "Das WARP dieses Nodes folgt dem übergeordneten Panel. Wenn Sie WARP hier speichern, wird es für diesen Node eigenständig.",
+        "button": "WARP des übergeordneten Panels folgen",
+        "confirm": "Das WARP dieses Nodes entspricht wieder dem des übergeordneten Panels (an oder aus, wie dort) und folgt dessen Änderungen. Nur WARP ändert sich. Fortfahren?",
+        "done": "WARP folgt jetzt dem übergeordneten Panel. Wenden Sie die Konfigurationen an, damit es wirksam wird.",
+        "doneSame": "WARP folgt jetzt dem übergeordneten Panel. Es ist dasselbe WARP wie zuvor: nichts anzuwenden.",
+        "already": "Das WARP dieses Nodes folgt bereits dem übergeordneten Panel.",
+        "saveFirst": "Speichern Sie Ihre Änderungen zuerst oder verwerfen Sie sie: Dem WARP des übergeordneten Panels zu folgen lädt die Einstellungen neu.",
+        "header": "WARP des übergeordneten Panels folgen"
+      }
     },
     "ssh": {
       "add": "Neu / hochladen",
@@ -6740,6 +6751,12 @@
       "description": "Warp ist ein Werkzeug, das Ihre Server-IP im ausgehenden Datenverkehr verbirgt. Das heißt, wenn Benutzer eine Website besuchen, wird statt der IP unseres Servers die Warp-IP sichtbar.\n<br>\nWenn Sie zum Beispiel Probleme mit dem Captcha bei Google haben, lässt sich das so möglicherweise beheben.",
       "label": "WARP"
     },
+    "warp-follow-busy": "Dieser Node synchronisiert gerade mit dem übergeordneten Panel: Versuchen Sie es gleich noch einmal. Dieser Node behält sein eigenes WARP.",
+    "warp-follow-failed": "Das WARP des übergeordneten Panels konnte nicht übernommen werden: Dieser Node behält sein eigenes WARP. Siehe Panel-Log.",
+    "warp-follow-not-node": "Dieses Panel ist kein Node.",
+    "warp-follow-old-parent": "Das übergeordnete Panel ist eine ältere Version und kann sein WARP nicht senden: Aktualisieren Sie es zuerst. Dieser Node behält sein eigenes WARP.",
+    "warp-follow-refused": "Das übergeordnete Panel hat abgelehnt (%(reason)s): Dieser Node behält sein eigenes WARP.",
+    "warp-follow-unreachable": "Das übergeordnete Panel war nicht erreichbar: Dieser Node behält sein eigenes WARP. Versuchen Sie es später erneut.",
     "warp-https-domain-for-warp-site": "HTTPS-Domain für das WARP-Website-Routing",
     "warp_enable": {
       "description": "WARP hilft Ihnen, Einschränkungen von Google, Spotify und Netflix zu umgehen, indem es die Server-IP verbirgt ",

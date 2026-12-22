@@ -4158,7 +4158,18 @@
           "title": "Telegram bu panelin adresini kullanamıyor"
         }
       },
-      "title": "Ayarlar"
+      "title": "Ayarlar",
+      "warpFollow": {
+        "own": "Bu düğümün WARP'ı kendisine aittir: ana panelde WARP'ı değiştirmek onu değiştirmez.",
+        "follows": "Bu düğümün WARP'ı ana paneli izler. WARP'ı burada kaydederseniz bu düğümün kendi WARP'ı olur.",
+        "button": "Ana panelin WARP'ını izle",
+        "confirm": "Bu düğümün WARP'ı yeniden ana paneldeki gibi olacak (orada nasılsa açık ya da kapalı) ve değişikliklerini izleyecek. Yalnızca WARP değişir. Devam edilsin mi?",
+        "done": "WARP artık ana paneli izliyor. Etkili olması için yapılandırmaları uygulayın.",
+        "doneSame": "WARP artık ana paneli izliyor. Önceki WARP ile aynı: uygulanacak bir şey yok.",
+        "already": "Bu düğümün WARP'ı zaten ana paneli izliyor.",
+        "saveFirst": "Önce değişikliklerinizi kaydedin veya atın: ana panelin WARP'ını izlemek ayarları yeniden yükler.",
+        "header": "Ana panelin WARP'ını izle"
+      }
     },
     "ssh": {
       "add": "Yeni / yükle",
@@ -6740,6 +6751,12 @@
       "description": "Warp, çıkış trafiğinde sunucu IP'nizi gizleyen bir araçtır. Yani kullanıcılar bir web sitesini ziyaret ettiğinde sunucu IP'miz yerine Warp IP'si görünür.\n<br>\nÖrneğin Google'da captcha sorunu yaşıyorsanız bu şekilde çözülebilir.",
       "label": "WARP"
     },
+    "warp-follow-busy": "Bu düğüm şu anda ana panelle eşitleniyor: biraz sonra tekrar deneyin. Bu düğüm kendi WARP'ını korur.",
+    "warp-follow-failed": "Ana panelin WARP'ı alınamadı: bu düğüm kendi WARP'ını korur. Panel günlüğüne bakın.",
+    "warp-follow-not-node": "Bu panel bir düğüm değil.",
+    "warp-follow-old-parent": "Ana panel eski bir sürüm ve WARP'ını gönderemiyor: önce onu güncelleyin. Bu düğüm kendi WARP'ını korur.",
+    "warp-follow-refused": "Ana panel reddetti (%(reason)s): bu düğüm kendi WARP'ını korur.",
+    "warp-follow-unreachable": "Ana panele ulaşılamadı: bu düğüm kendi WARP'ını korur. Daha sonra tekrar deneyin.",
     "warp-https-domain-for-warp-site": "WARP site yönlendirmesi için kullanılan HTTPS alan adı",
     "warp_enable": {
       "description": "WARP, sunucu IP'sini gizleyerek Google, Spotify ve Netflix kısıtlamalarını aşmanıza yardımcı olur ",

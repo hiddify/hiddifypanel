@@ -4166,7 +4166,18 @@
                     "title": "Telegram cannot use this panel's address"
                 }
             },
-            "title": "Settings"
+            "title": "Settings",
+            "warpFollow": {
+                "own": "This node's WARP is its own: changing WARP on the parent panel does not change it.",
+                "follows": "This node's WARP follows the parent panel. Saving WARP here makes it this node's own.",
+                "button": "Follow the parent's WARP",
+                "confirm": "This node's WARP will be the parent panel's again (on or off, as there) and follow its changes. Only WARP changes. Continue?",
+                "done": "WARP now follows the parent panel. Apply configs for it to take effect.",
+                "doneSame": "WARP now follows the parent panel. It is the same WARP as before: nothing to apply.",
+                "already": "This node's WARP already follows the parent panel.",
+                "saveFirst": "Save or discard your changes first: following the parent's WARP reloads the settings.",
+                "header": "Follow the parent's WARP"
+            }
         },
         "ssh": {
             "add": "New / Upload",
@@ -6777,6 +6788,12 @@
             "description": "Active VMess Protocol",
             "label": "🟣 VMess"
         },
+        "warp-follow-busy": "This node is syncing with the parent panel right now: try again in a moment. This node keeps its own WARP.",
+        "warp-follow-failed": "The parent's WARP could not be taken: this node keeps its own WARP. See the panel log.",
+        "warp-follow-not-node": "This panel is not a node.",
+        "warp-follow-old-parent": "The parent panel is an older version that cannot send its WARP: update it first. This node keeps its own WARP.",
+        "warp-follow-refused": "The parent panel refused (%(reason)s): this node keeps its own WARP.",
+        "warp-follow-unreachable": "The parent panel could not be reached: this node keeps its own WARP. Try again later.",
         "warp-https-domain-for-warp-site": "HTTPS domain used for WARP site routing",
         "warp": {
             "description": "Warp is a tool that hides your server IP in outbound traffic. It means if the users are visiting a website the Warp IP is exposed instead of our server IP.\n<br>\nFor example, if you have a problem with captcha on Google, it might be fixed this way.",

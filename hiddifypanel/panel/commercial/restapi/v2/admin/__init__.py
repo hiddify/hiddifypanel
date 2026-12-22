@@ -89,9 +89,10 @@ def init_app(app):
         # Telegram / ShadowTLS / SS FakeTLS fake domain settings <-> their domain rows.
         subscribe_fake_proxy_events()
 
-        from .settings_api import SettingsApi
+        from .settings_api import SettingsApi, SettingsWarpFollowParentApi
 
         bp.add_url_rule("/settings/", view_func=SettingsApi)
+        bp.add_url_rule("/settings/warp-follow-parent/", view_func=SettingsWarpFollowParentApi)
 
         from .quick_setup_api import QuickSetupApi, QuickSetupDetectApi, QuickSetupDomainsApi, QuickSetupFinishApi, QuickSetupLanguageApi, QuickSetupPasswordApi
 

@@ -3421,7 +3421,18 @@
                     "title": "Telegram 无法使用此面板的地址"
                 }
             },
-            "title": "设置"
+            "title": "设置",
+            "warpFollow": {
+                "own": "此节点的 WARP 是独立的：在主面板上更改 WARP 不会改变它。",
+                "follows": "此节点的 WARP 跟随主面板。在此处保存 WARP 会使其成为此节点独立的设置。",
+                "button": "跟随主面板的 WARP",
+                "confirm": "此节点的 WARP 将再次与主面板一致（开启或关闭，与主面板相同），并跟随其变化。只有 WARP 会改变。是否继续？",
+                "done": "WARP 现在跟随主面板。请应用配置使其生效。",
+                "doneSame": "WARP 现在跟随主面板。它与之前的 WARP 相同：无需应用。",
+                "already": "此节点的 WARP 已经在跟随主面板。",
+                "saveFirst": "请先保存或放弃你的更改：跟随主面板的 WARP 会重新加载设置。",
+                "header": "跟随主面板的 WARP"
+            }
         },
         "tags": {
             "addTag": "标签",
@@ -6758,6 +6769,12 @@
             "description": "据多位人士透露，VMess 导致该系统被政府检测到。所以不推荐",
             "label": "🟣 VMess"
         },
+        "warp-follow-busy": "此节点正在与主面板同步：请稍后再试。此节点保留自己的 WARP。",
+        "warp-follow-failed": "无法获取主面板的 WARP：此节点保留自己的 WARP。请查看面板日志。",
+        "warp-follow-not-node": "此面板不是节点。",
+        "warp-follow-old-parent": "主面板版本较旧，无法发送其 WARP：请先更新它。此节点保留自己的 WARP。",
+        "warp-follow-refused": "主面板拒绝了（%(reason)s）：此节点保留自己的 WARP。",
+        "warp-follow-unreachable": "无法连接主面板：此节点保留自己的 WARP。请稍后再试。",
         "warp-https-domain-for-warp-site": "用于 WARP 站点路由的 HTTPS 域名",
         "warp": {
             "description": "Warp 是一种在出站流量中隐藏服务器 IP 的工具。这意味着如果用户访问网站，则暴露的是 Warp IP，而不是我们的服务器 IP。\n<br>\n例如，如果您在 Google 上遇到验证码问题，则可能会通过这种方式修复。",

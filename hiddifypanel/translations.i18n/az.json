@@ -4158,7 +4158,18 @@
           "title": "Telegram bu panelin ünvanından istifadə edə bilmir"
         }
       },
-      "title": "Ayarlar"
+      "title": "Ayarlar",
+      "warpFollow": {
+        "own": "Bu node-un WARP-ı özünündür: ana paneldə WARP-ı dəyişmək ona təsir etmir.",
+        "follows": "Bu node-un WARP-ı ana paneli izləyir. WARP-ı burada saxlasanız, node-un özünün olacaq.",
+        "button": "Ana panelin WARP-ını izlə",
+        "confirm": "Bu node-un WARP-ı yenidən ana panelinki olacaq (orada necədirsə, aktiv və ya deaktiv) və dəyişikliklərini izləyəcək. Yalnız WARP dəyişir. Davam edilsin?",
+        "done": "WARP indi ana paneli izləyir. Qüvvəyə minməsi üçün konfiqurasiyaları tətbiq edin.",
+        "doneSame": "WARP indi ana paneli izləyir. Əvvəlki WARP ilə eynidir: tətbiq ediləcək heç nə yoxdur.",
+        "already": "Bu node-un WARP-ı artıq ana paneli izləyir.",
+        "saveFirst": "Əvvəlcə dəyişikliklərinizi yadda saxlayın və ya ləğv edin: ana panelin WARP-ını izləmək ayarları yenidən yükləyir.",
+        "header": "Ana panelin WARP-ını izlə"
+      }
     },
     "ssh": {
       "add": "Yeni / yüklə",
@@ -6740,6 +6751,12 @@
       "description": "WARP serverinizin IP'sini çıxış trafikində gizlədən alətdir. Yəni istifadəçilər vebsayta baxanda serverimizin IP'si əvəzinə WARP IP'si görünür.\n<br>\nMəsələn, Google-da captcha ilə bağlı problemlə üzləşirsinizsə, bu yolla həll oluna bilər.",
       "label": "WARP"
     },
+    "warp-follow-busy": "Bu node hazırda ana panellə sinxronlaşır: bir az sonra yenidən cəhd edin. Bu node öz WARP-ını saxlayır.",
+    "warp-follow-failed": "Ana panelin WARP-ını götürmək mümkün olmadı: bu node öz WARP-ını saxlayır. Panel jurnalına baxın.",
+    "warp-follow-not-node": "Bu panel node deyil.",
+    "warp-follow-old-parent": "Ana panel köhnə versiyadır və WARP-ı göndərə bilmir: əvvəlcə onu yeniləyin. Bu node öz WARP-ını saxlayır.",
+    "warp-follow-refused": "Ana panel imtina etdi (%(reason)s): bu node öz WARP-ını saxlayır.",
+    "warp-follow-unreachable": "Ana panelə çatmaq mümkün olmadı: bu node öz WARP-ını saxlayır. Bir az sonra yenidən cəhd edin.",
     "warp-https-domain-for-warp-site": "WARP saytının yönləndirilməsi üçün istifadə olunan HTTPS domeni",
     "warp_enable": {
       "description": "WARP server IP'sini gizlətməklə Google, Spotify və Netflix məhdudiyyətlərini keçməyə kömək edir ",

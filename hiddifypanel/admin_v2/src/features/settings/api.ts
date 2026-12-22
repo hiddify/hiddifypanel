@@ -47,11 +47,24 @@ export interface SettingsSaveOut {
   telegram: { ok: boolean; username: string; error: string } | null
   /** Whether an admin has accepted Cloudflare's WARP terms. */
   warp_tos_accepted?: boolean
+  /** A node only: whether its WARP follows the parent's (false: the node's own). Absent on a parent panel. */
+  warp_follows_parent?: boolean
 }
 
 export interface SettingsList {
   categories: SettingCategory[]
   warp_tos_accepted?: boolean
+  warp_follows_parent?: boolean
+}
+
+/** A node's WARP handed back to the parent: the settings as they are now. */
+export interface SettingsWarpFollowOut {
+  categories: SettingCategory[]
+  restart_mode: RestartMode
+  /** It followed the parent's WARP already (another tab, a second click): nothing was done. */
+  already?: boolean
+  warp_tos_accepted?: boolean
+  warp_follows_parent?: boolean
 }
 
 /** 400/422 body: form-level messages and per-setting messages. */
@@ -69,6 +82,11 @@ export const settingsApi = {
   },
   async update(values: Record<string, SettingValue>): Promise<SettingsSaveOut> {
     const { data } = await getHttp().put<SettingsSaveOut>('settings/', { values })
+    return data
+  },
+  /** A node: its WARP follows the parent panel's again (only WARP). */
+  async followParentWarp(): Promise<SettingsWarpFollowOut> {
+    const { data } = await getHttp().post<SettingsWarpFollowOut>('settings/warp-follow-parent/', {}, { timeout: 180_000 })
     return data
   },
 }

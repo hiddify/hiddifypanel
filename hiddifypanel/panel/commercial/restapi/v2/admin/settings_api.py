@@ -11,6 +11,7 @@ import functools
 from typing import Any
 
 import wtforms as wtf
+from apiflask import abort
 from bleach import clean as bleach_clean
 from flask import request
 from flask.views import MethodView
@@ -170,10 +171,11 @@ def _field_errors(form) -> dict[str, list[str]]:
 
 
 def _warp_terms_flag() -> dict[str, bool]:
-    """Whether an admin has accepted Cloudflare's WARP terms. The field is hidden, so it is not in the form."""
-    from hiddifypanel.proxy_v3.outbounds import warp_terms_accepted
+    """Whether an admin has accepted Cloudflare's WARP terms (the field is hidden, so it is not in the form), and on a
+    node whether its WARP is its own or follows the parent's (``warp_follows_parent`` is absent on a parent panel)."""
+    from hiddifypanel.proxy_v3.outbounds import warp_follows_parent_flag, warp_terms_accepted
 
-    return {"warp_tos_accepted": warp_terms_accepted()}
+    return {"warp_tos_accepted": warp_terms_accepted(), **warp_follows_parent_flag()}
 
 
 @functools.cache
@@ -222,6 +224,37 @@ def _saved_body(form, moved: list[str], result, admin_lang: str | None = None, a
     }
 
 
+class SettingsWarpFollowParentApi(MethodView):
+    """A node: its WARP follows the parent's again (only WARP; the node's other settings stay)."""
+
+    decorators = [login_required({Role.super_admin})]
+
+    def post(self):
+        """Settings: on a node, WARP follows the parent panel's again"""
+        from hiddifypanel.panel.settings_form import get_config_form
+        from hiddifypanel.proxy_v3.outbounds import follow_parents_warp
+
+        result, refusal = follow_parents_warp()
+        if result == "not_node":
+            abort(400, _("config.warp-follow-not-node"))
+        failures = {
+            "unreachable": "config.warp-follow-unreachable",
+            "refused": "config.warp-follow-refused",
+            "old_parent": "config.warp-follow-old-parent",
+            "busy": "config.warp-follow-busy",
+            "failed": "config.warp-follow-failed",
+        }
+        if result in failures:
+            # 424 (a dependency failed), not 5xx: a reverse proxy may put its own page over a 5xx answer
+            abort(424, _(failures[result], reason=refusal))
+        return {
+            "categories": describe_settings(get_config_form(formdata=None, meta={"csrf": False})),
+            "restart_mode": (ApplyMode.apply_config if result == "changed" else ApplyMode.nothing).value,
+            "already": result == "already",
+            **_warp_terms_flag(),
+        }
+
+
 class SettingsApi(MethodView):
     decorators = [login_required({Role.super_admin})]
 
@@ -268,6 +301,12 @@ class SettingsApi(MethodView):
         set_hconfig(ConfigEnum.first_setup, False)
         admin_lang = hconfig(ConfigEnum.admin_lang)
         admin_path = hconfig(ConfigEnum.proxy_path_admin)
+        if "warp_mode" in values:
+            # a node's admin sets its WARP (also to the value a sync already wrote, a form opened before it): the node's
+            # own from now on, committed with the setting
+            from hiddifypanel.proxy_v3.outbounds import make_warp_nodes_own
+
+            make_warp_nodes_own()
         result = save_config_form(form, report_telegram=ConfigEnum.telegram_bot_token.name in values)
         if result.errors:
             return {"errors": [*result.errors, *_not_saved_here(moved)], "field_errors": {}, "skipped": moved}, 422

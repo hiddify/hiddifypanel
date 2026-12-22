@@ -4158,7 +4158,18 @@
           "title": "Telegram kan het adres van dit paneel niet gebruiken"
         }
       },
-      "title": "Instellingen"
+      "title": "Instellingen",
+      "warpFollow": {
+        "own": "De WARP van deze node is eigen: WARP wijzigen op het bovenliggende paneel verandert die niet.",
+        "follows": "De WARP van deze node volgt het bovenliggende paneel. Als u WARP hier opslaat, wordt die eigen voor deze node.",
+        "button": "WARP van het bovenliggende paneel volgen",
+        "confirm": "De WARP van deze node wordt weer die van het bovenliggende paneel (aan of uit, zoals daar) en volgt de wijzigingen. Alleen WARP verandert. Doorgaan?",
+        "done": "WARP volgt nu het bovenliggende paneel. Pas de configuraties toe om dit door te voeren.",
+        "doneSame": "WARP volgt nu het bovenliggende paneel. Het is dezelfde WARP als eerst: niets toe te passen.",
+        "already": "De WARP van deze node volgt al het bovenliggende paneel.",
+        "saveFirst": "Sla eerst uw wijzigingen op of verwerp ze: de WARP van het bovenliggende paneel volgen laadt de instellingen opnieuw.",
+        "header": "WARP van het bovenliggende paneel volgen"
+      }
     },
     "ssh": {
       "add": "Nieuw / uploaden",
@@ -6740,6 +6751,12 @@
       "description": "Warp is een hulpmiddel dat het IP van uw server verbergt in uitgaand verkeer. Dat betekent dat als gebruikers een website bezoeken, het Warp-IP wordt getoond in plaats van het IP van onze server.\n<br>\nAls u bijvoorbeeld een probleem hebt met de captcha van Google, kan het op deze manier worden opgelost.",
       "label": "WARP"
     },
+    "warp-follow-busy": "Deze node synchroniseert nu met het bovenliggende paneel: probeer het zo opnieuw. Deze node houdt zijn eigen WARP.",
+    "warp-follow-failed": "De WARP van het bovenliggende paneel kon niet worden overgenomen: deze node houdt zijn eigen WARP. Zie het paneellog.",
+    "warp-follow-not-node": "Dit paneel is geen node.",
+    "warp-follow-old-parent": "Het bovenliggende paneel is een oudere versie en kan zijn WARP niet sturen: werk het eerst bij. Deze node houdt zijn eigen WARP.",
+    "warp-follow-refused": "Het bovenliggende paneel weigerde (%(reason)s): deze node houdt zijn eigen WARP.",
+    "warp-follow-unreachable": "Het bovenliggende paneel was niet bereikbaar: deze node houdt zijn eigen WARP. Probeer het later opnieuw.",
     "warp-https-domain-for-warp-site": "HTTPS-domein dat wordt gebruikt voor WARP-siterouting",
     "warp_enable": {
       "description": "WARP helpt u de beperkingen van Google, Spotify en Netflix te omzeilen door het server-IP te verbergen",

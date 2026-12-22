@@ -33,7 +33,7 @@
       <ol class="tg-error__steps">
         <li v-for="n in TELEGRAM_ERROR_STEPS[telegramKind]" :key="n">{{ t(`settings.tgError.${telegramKind}.step${n}`) }}</li>
       </ol>
-      <Button class="self-start" icon="pi pi-refresh" size="small" outlined :label="t('settings.tgError.retry')" :loading="saving" @click="save(true)" />
+      <Button class="self-start" icon="pi pi-refresh" size="small" outlined :label="t('settings.tgError.retry')" :loading="saving" :disabled="followingParent" @click="save(true)" />
       <details class="tg-error__details">
         <summary>{{ t('settings.tgError.details') }}</summary>
         <code dir="ltr">{{ telegramProblem }}</code>
@@ -78,7 +78,8 @@
         </button>
       </nav>
 
-      <div class="settings-sections">
+      <!-- inert while the parent's WARP comes: the fresh settings replace the form, edits made meanwhile would be lost -->
+      <div class="settings-sections" :inert="followingParent">
         <TransitionGroup name="settings-card" tag="div" class="flex flex-col gap-4">
           <section
             v-for="cat in visibleCategories"
@@ -102,10 +103,26 @@
               </RouterLink>
             </header>
 
+            <!-- a node: does its WARP follow the parent panel's or is it its own (then it can follow again) -->
+            <Message v-if="cat.id === 'warp' && warpFollowsParent !== null" :severity="warpFollowsParent ? 'secondary' : 'info'" :closable="false" class="settings-warp-terms">
+              <div class="settings-warp-terms__row">
+                <span>{{ warpFollowsParent ? t('settings.warpFollow.follows') : t('settings.warpFollow.own') }}</span>
+                <Button
+                  v-if="!warpFollowsParent"
+                  type="button"
+                  size="small"
+                  :label="t('settings.warpFollow.button')"
+                  :loading="followingParent"
+                  :disabled="saving || followingParent"
+                  @click="followParentWarp"
+                />
+              </div>
+            </Message>
+
             <Message v-if="cat.id === 'warp' && warpNeedsTerms" severity="warn" :closable="false" class="settings-warp-terms">
               <div class="settings-warp-terms__row">
                 <span>{{ t('outbounds.terms.banner') }}</span>
-                <Button type="button" size="small" :label="t('outbounds.terms.review')" :disabled="saving" @click="reviewWarpTerms" />
+                <Button type="button" size="small" :label="t('outbounds.terms.review')" :disabled="saving || followingParent" @click="reviewWarpTerms" />
               </div>
             </Message>
 
@@ -142,7 +159,8 @@
       </div>
     </div>
 
-    <StickySaveBar :count="dirtyCount" :saving="saving" @save="save()" @discard="discard" />
+    <!-- hidden while the parent's WARP comes: the form is inert then, and the answer replaces it -->
+    <StickySaveBar :count="followingParent ? 0 : dirtyCount" :saving="saving" @save="save()" @discard="discard" />
     <WarpTermsDialog v-model:visible="termsOpen" @accept="acceptWarpTerms" @cancel="cancelWarpTerms" />
   </div>
 </template>
@@ -154,6 +172,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } 
 import { onBeforeRouteLeave, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useToast } from 'primevue/usetoast'
+import { useConfirm } from 'primevue/useconfirm'
 import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
 import InputText from 'primevue/inputtext'
@@ -210,11 +229,15 @@ const DEFAULT_LOOK = { icon: 'pi pi-cog', accent: '#6366f1' }
 
 const { t } = useI18n()
 const toast = useToast()
+const confirm = useConfirm()
 const route = useRoute()
 
 const categories = ref<SettingCategory[]>([])
 const draft = reactive<Record<string, SettingValue>>({})
 const warpTermsAccepted = ref(false)
+/** A node: whether its WARP follows the parent's (null on a parent panel). */
+const warpFollowsParent = ref<boolean | null>(null)
+const followingParent = ref(false)
 const termsOpen = ref(false)
 /** The WARP mode the admin picked, held until they accept Cloudflare's terms. */
 const pendingWarpMode = ref<string | null>(null)
@@ -465,7 +488,45 @@ watch(
       termsOpen.value = true
     }
   },
+  // at once, not at the next flush: the fills of the draft (fillingDraft) are over by then
+  { flush: 'sync' },
 )
+
+function followParentWarp() {
+  // unsaved changes here would be lost with the fresh settings: save or discard them first
+  if (dirtyCount.value > 0) {
+    toast.add({ severity: 'warn', summary: t('settings.warpFollow.saveFirst'), life: 6000 })
+    return
+  }
+  confirm.require({
+    header: t('settings.warpFollow.header'),
+    message: t('settings.warpFollow.confirm'),
+    icon: 'pi pi-question-circle',
+    defaultFocus: 'reject',
+    rejectProps: { label: t('common.no'), severity: 'secondary', outlined: true },
+    acceptProps: { label: t('common.yes') },
+    accept: () => void takeParentsWarp(),
+  })
+}
+
+async function takeParentsWarp() {
+  if (followingParent.value || dirtyCount.value > 0) return
+  followingParent.value = true
+  try {
+    const res = await settingsApi.followParentWarp()
+    categories.value = res.categories
+    if (typeof res.warp_tos_accepted === 'boolean') warpTermsAccepted.value = res.warp_tos_accepted
+    if (typeof res.warp_follows_parent === 'boolean') warpFollowsParent.value = res.warp_follows_parent
+    resetDraft()
+    pendingApply.value = strongerRestartMode(pendingApply.value, res.restart_mode)
+    const done = res.already ? 'already' : res.restart_mode === 'nothing' ? 'doneSame' : 'done'
+    toast.add({ severity: 'success', summary: t(`settings.warpFollow.${done}`), life: 6000 })
+  } catch (error) {
+    toast.add({ severity: 'error', summary: apiErrorMessage(error) || t('common.saveFailed'), life: 8000 })
+  } finally {
+    followingParent.value = false
+  }
+}
 
 function reviewWarpTerms() {
   pendingWarpMode.value = null
@@ -503,6 +564,7 @@ async function load() {
     const listed = await settingsApi.list()
     categories.value = listed.categories
     warpTermsAccepted.value = listed.warp_tos_accepted === true
+    warpFollowsParent.value = typeof listed.warp_follows_parent === 'boolean' ? listed.warp_follows_parent : null
     resetDraft()
   } catch (error) {
     loadError.value = apiErrorMessage(error) || t('common.loadFailed')
@@ -516,6 +578,7 @@ async function load() {
 
 /** `reconnect` sends the stored bot token again, so the panel retries and reports it although it did not change */
 async function save(reconnect = false) {
+  if (followingParent.value) return // the parent's WARP is coming: its answer replaces the form
   const local: Record<string, string[]> = {}
   for (const field of allFields.value) {
     const errors = localErrors(field)
@@ -536,6 +599,7 @@ async function save(reconnect = false) {
     formErrors.value = []
     categories.value = res.categories
     if (typeof res.warp_tos_accepted === 'boolean') warpTermsAccepted.value = res.warp_tos_accepted
+    if (typeof res.warp_follows_parent === 'boolean') warpFollowsParent.value = res.warp_follows_parent
     resetDraft()
     pendingApply.value = strongerRestartMode(pendingApply.value, res.restart_mode)
     if (res.new_admin_path) newAdminPath.value = res.new_admin_path

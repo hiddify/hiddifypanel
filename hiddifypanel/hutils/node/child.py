@@ -34,7 +34,7 @@ from hiddifypanel.panel.commercial.restapi.v2.parent.schema import (
 
 from . import async_job, endpoints, steplog, sync_status
 from .sync_status import SyncKind, SyncSource
-from .api_client import NodeApiClient, NodeApiErrorSchema
+from .api_client import DOWN_REASON, NodeApiClient, NodeApiErrorSchema
 
 
 def __get_register_data_for_api(name: str, mode: ChildMode, *, uuids_only: bool = True) -> RegisterInputSchema:
@@ -285,16 +285,20 @@ def _send_missing_users(p_url: str, apikey: str, uuids: list[str], parent_host: 
     return None
 
 
-def _parent_error_message(res: NodeApiErrorSchema) -> str:
-    """What the parent said when it refused: its own message when its answer is JSON, else the HTTP error."""
+def _parent_said(res: NodeApiErrorSchema) -> str:
+    """The parent's own message in its JSON answer ("" when the answer is not the parent's JSON: a CDN's page...)."""
     _, _, body = res.msg.partition(" | body=")
     try:
         said = json.loads(body) if body else None
-    except ValueError:
+    except ValueError:  # not JSON (or a long answer cut short in the error)
         said = None
-    if isinstance(said, dict) and isinstance(said.get("message"), str) and said["message"]:
-        return said["message"]
-    return res.msg
+    message = said.get("message") if isinstance(said, dict) else None
+    return message if isinstance(message, str) else ""
+
+
+def _parent_error_message(res: NodeApiErrorSchema) -> str:
+    """What the parent said when it refused: its own message when its answer is JSON, else the HTTP error."""
+    return _parent_said(res) or res.msg
 
 
 def _classify_parent_error(res: NodeApiErrorSchema, parent_host: str, step: str = "sending this node's data to the parent") -> RegisterFailure:
@@ -401,6 +405,32 @@ def _apply_registered(active_before: set[str], outbounds_changed: bool) -> None:
     _apply_users_if_changed(active_before)
     if outbounds_changed:
         _apply_server_config()
+
+
+def fetch_parent_outbounds() -> list | None | NodeApiErrorSchema:
+    """The parent's outbounds alone (no users). None: the parent answered without them (an older parent). An error: no
+    answer, or the parent refused (see parent_refusal)."""
+    p_url = __get_parent_panel_url()
+    if not p_url:
+        return NodeApiErrorSchema(msg="This panel has no parent", code=0, reason=DOWN_REASON)
+    # an admin waits on it: one try per address, a short timeout (the page gives up after 180 s)
+    client = NodeApiClient(p_url, max_retry=1, timeout=10, fail_fast=True)
+    res = client.put("/api/v2/parent/sync/?users=0&outbounds=1", __get_sync_data_for_api(), SyncOutputSchema)
+    if isinstance(res, NodeApiErrorSchema):
+        logger.error(f"Getting the parent's outbounds failed: {res.msg}")
+        return res
+    _remember_parent_hosts(res.parent_hosts)
+    return res.outbounds
+
+
+def parent_refusal(err: NodeApiErrorSchema) -> str:
+    """What the parent said when it refused (a 4xx: a wrong key, an unknown node, ...): asking again later does not help.
+    Empty when it may (no connection, a gateway's or CDN's page, a timeout, an error of the parent): try again later."""
+    if not 400 <= err.code < 500 or err.code in (408, 429):  # 5xx, a gateway, too many requests: try again later
+        return ""
+    # only the parent's own JSON answer: a page of a CDN or proxy (a challenge) is not one; the request's URL is not shown
+    message = _parent_said(err)
+    return f"HTTP {err.code}: {message}"[:200] if message else ""
 
 
 def sync_with_parent(pull_users: bool = True) -> bool:

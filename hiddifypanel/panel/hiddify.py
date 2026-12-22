@@ -778,6 +778,15 @@ def backup_node_ids(backupdata: dict) -> set[str]:
 
 
 def all_configs_for_cli():
+    # The configs are being applied: a node whose WARP is its own has its WARP row from its setting
+    from hiddifypanel.proxy_v3 import outbounds as ob
+
+    try:
+        if ob.align_nodes_own_warp():  # also to let the mark's lock go before the configs are read
+            db.session.commit()
+    except Exception as e:  # the configs are still read and applied
+        db.session.rollback()
+        logger.exception(f"aligning the node's WARP row with its setting failed: {e}")
     host_child_ids = [c.id for c in Child.query.filter(Child.mode == ChildMode.virtual).all()]
     domains = Domain.query.filter(Domain.child_id.in_(host_child_ids), ~Domain.domain.contains("*")).all()
     configs = {
