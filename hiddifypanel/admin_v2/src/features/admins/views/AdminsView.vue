@@ -237,7 +237,8 @@ import ListFilterStatus from '@/shared/components/ListFilterStatus.vue'
 import ListNoMatch from '@/shared/components/ListNoMatch.vue'
 import NoteButton from '@/shared/components/NoteButton.vue'
 import { useHashState } from '@/shared/composables/useHashState'
-import { computed, defineAsyncComponent, defineComponent, h, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import MarkText from '@/shared/components/MarkText.vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
@@ -265,19 +266,6 @@ import AdminLinkDialog from '@/features/admins/components/AdminLinkDialog.vue'
 import UsageMeters from '@/features/admins/components/UsageMeters.vue'
 import SuperAdminCrown from '@/features/admins/components/SuperAdminCrown.vue'
 import { ADMIN_CAPABILITIES, CAPABILITY_ICON, adminsApi, type AdminCapability, type AdminCredentials, type AdminMode, type AdminRow, type AdminsTree } from '@/features/admins/api'
-
-/** Highlights the search match inside a name or UUID. */
-const MarkText = defineComponent({
-  props: { text: { type: String, required: true }, query: { type: String, default: '' } },
-  setup(props) {
-    return () => {
-      const q = props.query.trim().toLowerCase()
-      const at = q ? props.text.toLowerCase().indexOf(q) : -1
-      if (at < 0) return props.text
-      return [props.text.slice(0, at), h('mark', { class: 'admins-mark' }, props.text.slice(at, at + q.length)), props.text.slice(at + q.length)]
-    }
-  },
-})
 
 const { t } = useI18n()
 const toast = useToast()
@@ -1090,12 +1078,6 @@ button.admins-avatar:focus-visible {
   overflow: clip visible; /* cut sideways only, not the tails of Persian letters */
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-:deep(.admins-mark) {
-  padding: 0 0.1rem;
-  border-radius: 3px;
-  color: inherit;
-  background: color-mix(in srgb, var(--p-amber-400, #fbbf24) 45%, transparent);
 }
 
 .admins-chip {

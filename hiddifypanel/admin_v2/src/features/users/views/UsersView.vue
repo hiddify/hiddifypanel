@@ -458,7 +458,8 @@ import PageScrubber from '@/shared/components/PageScrubber.vue'
 import NotePreview from '@/shared/components/NotePreview.vue'
 import { numberListCodec, optionalNumberCodec, useHashState } from '@/shared/composables/useHashState'
 import { useWindowSlice } from '@/shared/composables/useWindowSlice'
-import { computed, defineAsyncComponent, defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
+import MarkText from '@/shared/components/MarkText.vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from 'primevue/usetoast'
 import Button from 'primevue/button'
@@ -503,19 +504,6 @@ import { useDragSort } from '@/shared/composables/useDragSort'
 import { localeComparator, resolveFieldData, sort as sortValues } from '@primeuix/utils/object'
 import { STATUS_ICON, UNLIMITED_DAYS, MAX_LIMIT_GB, UNLIMITED_GB, USER_MODES, userLinkPath, usersApi, type BulkAction, type UserDetail, type UserPayload, type UserRow, type UserStatus, type UsersLayout, type UsersState } from '@/features/users/api'
 import { sizeText, exactDate, exactDateTime, expireTone, gb, lastSeen, relativeDays, shortDate, type Tone } from '@/features/users/format'
-
-/** Highlights the search match. */
-const MarkText = defineComponent({
-  props: { text: { type: String, required: true }, query: { type: String, default: '' } },
-  setup(props) {
-    return () => {
-      const q = props.query.trim().toLowerCase()
-      const at = q ? props.text.toLowerCase().indexOf(q) : -1
-      if (at < 0) return props.text
-      return [props.text.slice(0, at), h('mark', { class: 'u-mark' }, props.text.slice(at, at + q.length)), props.text.slice(at + q.length)]
-    }
-  },
-})
 
 type Row = UserRow & { status_rank: number; usage_ratio: number; last_online_ts: number; owner_key: string }
 type FilterKey = 'all' | 'online' | UserStatus | 'expiring' | 'data_low' | 'not_started' | 'unseen_week' | 'telegram'
@@ -1934,12 +1922,6 @@ onBeforeUnmount(() => {
 }
 .u-who__uuid {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-:deep(.u-mark) {
-  padding: 0 0.1rem;
-  border-radius: 3px;
-  color: inherit;
-  background: color-mix(in srgb, var(--p-amber-400, #fbbf24) 45%, transparent);
 }
 
 .u-tone--ok {
