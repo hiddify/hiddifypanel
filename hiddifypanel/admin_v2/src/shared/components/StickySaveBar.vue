@@ -21,7 +21,7 @@ const { t } = useI18n()
       <div class="savebar__inner">
         <span class="savebar__count">
           <i class="pi pi-circle-fill" />
-          {{ t('saveBar.unsaved', { count }, count) }}
+          <span>{{ t('saveBar.unsaved', { count }, count) }}</span>
         </span>
         <div class="savebar__actions">
           <Button :label="t('saveBar.discard')" severity="secondary" outlined :disabled="saving" @click="emit('discard')" />

@@ -101,23 +101,25 @@ html.theme-glass :is(.p-dialog .p-dialog-content .dialog-actions, .savebar__inne
     }
 }
 
-/* The labels of the bars' buttons, centred on their letters. A label is centred by its font's line box, and Vazirmatn's
+/* The labels of the bars' buttons (and the text beside them), centred on their letters. A label is centred by its font's line box, and Vazirmatn's
    (it draws the Latin too: Lato is not loaded) has far more room above the capitals than below: they sat 2.8px high.
    text-box trims the label to its capitals, and the padding gives the line's height back evenly, so a button keeps its
    size with any font. Scripts without capitals sit differently on the baseline: --label-shift (measured on rendered
    labels; browsers put text on whole pixels, so about 1px or 2px) moves them to the middle. A browser without text-box keeps the old position. */
 @supports (text-box: trim-both cap alphabetic) and (padding: 1cap) and (padding: 1lh) {
-    :is(.dialog-actions, .admin-form__actions, .savebar__inner, .bc-sendbar, .qs-nav) .p-button-label {
+    :is(.dialog-actions, .admin-form__actions, .savebar__inner, .bc-sendbar, .qs-nav) .p-button-label,
+    .savebar__count > span,
+    .bc-sendbar__who > span {
         text-box: trim-both cap alphabetic;
         padding-block: calc((1lh - 1cap) / 2 + var(--label-shift, 0em)) calc((1lh - 1cap) / 2 - var(--label-shift, 0em));
     }
-    html:is(:lang(fa), :lang(ar), :lang(ur), :lang(ps)) .p-button-label {
+    html:is(:lang(fa), :lang(ar), :lang(ur), :lang(ps)) {
         --label-shift: -0.15em;
     }
-    html:is(:lang(ru), :lang(uk), :lang(be), :lang(kk), :lang(ky), :lang(tg), :lang(ko), :lang(am), :lang(bn), :lang(my), :lang(hy)) .p-button-label {
+    html:is(:lang(ru), :lang(uk), :lang(be), :lang(kk), :lang(ky), :lang(tg), :lang(ko), :lang(am), :lang(bn), :lang(my), :lang(hy)) {
         --label-shift: -0.085em;
     }
-    html:lang(hi) .p-button-label {
+    html:lang(hi) {
         --label-shift: 0.05em;
     }
 }
