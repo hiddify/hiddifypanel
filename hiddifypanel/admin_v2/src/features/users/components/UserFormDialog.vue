@@ -564,7 +564,7 @@ async function submit() {
 
       <FormError :error="error" :title="t('common.saveFailed')" />
 
-      <div class="uf-actions">
+      <div class="dialog-actions uf-actions">
         <Button type="button" :label="t('common.cancel')" severity="secondary" text :disabled="busy" @click="visible = false" />
         <Button v-if="editing" type="submit" icon="pi pi-check" :label="t('common.save')" :loading="busy" />
         <!-- Add: on top of the users list; the menu adds it at the end instead. The button stays the form's submit (Enter). -->
@@ -829,13 +829,9 @@ async function submit() {
   font-size: 0.8rem;
 }
 .uf-actions {
-  position: sticky;
-  bottom: -1px;
   display: flex;
   justify-content: flex-end;
   gap: 0.5rem;
-  padding: 0.75rem 0 0.1rem;
-  background: var(--p-dialog-background, var(--p-content-background));
 }
 /* Very narrow: used box above the limit, no "of" */
 @media (max-width: 480px) {

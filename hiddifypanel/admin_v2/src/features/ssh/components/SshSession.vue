@@ -213,7 +213,7 @@
       </div>
       <!-- In the content, stuck to the bottom (as in the user form), not the dialog's footer -->
       <div class="dialog-actions flex flex-wrap items-center justify-end gap-2">
-        <Button :label="t('common.cancel')" text @click="cancel" />
+        <Button :label="t('common.cancel')" severity="secondary" text @click="cancel" />
         <Button :label="t('ssh.trust')" icon="pi pi-check" :severity="hostKey?.changed ? 'danger' : undefined" @click="trustAndConnect" />
       </div>
     </Dialog>

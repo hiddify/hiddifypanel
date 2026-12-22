@@ -847,7 +847,9 @@ onMounted(async () => {
   .qs-card__head {
     display: none;
   }
-  .qs-nav {
+  /* .qs > .qs-nav: as specific as `.qs > *:not(.qs__bg)` (position: relative), which otherwise kept the bar in the
+     page flow under the card instead of at the bottom of the screen */
+  .qs > .qs-nav {
     position: fixed;
     inset-inline: 0;
     bottom: 0;

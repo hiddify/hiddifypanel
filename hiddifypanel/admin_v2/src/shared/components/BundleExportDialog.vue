@@ -32,7 +32,7 @@ function confirm() {
     </div>
     <!-- In the content, stuck to the bottom (as in the user form), not the dialog's footer -->
     <div class="dialog-actions flex flex-wrap items-center justify-end gap-2">
-      <Button :label="t('common.cancel')" text @click="visible = false" />
+      <Button :label="t('common.cancel')" severity="secondary" text @click="visible = false" />
       <Button :label="t('proxy.export')" icon="pi pi-download" @click="confirm" />
     </div>
   </Dialog>

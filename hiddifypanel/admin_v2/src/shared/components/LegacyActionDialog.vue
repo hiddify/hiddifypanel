@@ -104,7 +104,7 @@ function reload() {
     class="legacy-action-dialog"
     :style="{ width: 'min(64rem, calc(100vw - 2rem))' }"
     :breakpoints="{ '640px': '100vw' }"
-    :content-style="{ padding: 0 }"
+    :content-style="{ padding: 0, '--dialog-content-pad': '0px' }"
     @maximize="maximized = true"
     @unmaximize="maximized = false"
   >
