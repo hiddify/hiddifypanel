@@ -4,7 +4,10 @@ import { useI18n } from 'vue-i18n'
 import { useToast } from 'primevue/usetoast'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
-import InputNumber from 'primevue/inputnumber'
+import NumberStepper from '@/shared/components/NumberStepper.vue'
+import TrafficInput from '@/shared/components/TrafficInput.vue'
+import { useRequiredNumber } from '@/features/users/requiredNumber'
+import { trafficText } from '@/shared/utils/traffic-unit'
 import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import Select from 'primevue/select'
@@ -20,12 +23,11 @@ import { useTags } from '@/features/tags/useTags'
 import { apiErrorMessage } from '@/core/api/client'
 import FormError from '@/shared/components/FormError.vue'
 import { scrollToFirstInvalid } from '@/shared/utils/scroll-to-invalid'
-import { unitLabel } from '@/shared/utils/format-metrics'
 import { saveBlob } from '@/shared/utils/save-file'
 import {
   MAX_BULK_CREATE,
   UNLIMITED_DAYS,
-  UNLIMITED_GB,
+  MAX_LIMIT_GB,
   userLinkPath,
   usersApi,
   type UserDetail,
@@ -42,7 +44,7 @@ const visible = defineModel<boolean>('visible', { required: true })
 const emit = defineEmits<{ created: [users: UserDetail[], atEnd: boolean] }>()
 const { load: loadTags } = useTags()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const toast = useToast()
 
 type Step = 'form' | 'done'
@@ -69,6 +71,9 @@ const comment = ref('')
 const enable = ref(true)
 const usageLimit = ref<number | null>(100)
 const packageDays = ref<number | null>(30)
+// Traffic limit and package days: required (new users), the red after the field is left (see requiredNumber.ts)
+const { missing: limitMissing, missingShown: limitMissingShown, showNow: showLimitMissing, reset: resetLimitField, onFocusIn: onLimitIn, onFocusOut: onLimitOut } = useRequiredNumber(usageLimit, true)
+const { missing: daysMissing, missingShown: daysMissingShown, showNow: showDaysMissing, reset: resetDaysField, onFocusIn: onDaysIn, onFocusOut: onDaysOut } = useRequiredNumber(packageDays, true)
 const mode = ref<UserMode>('no_reset')
 const ownerUuid = ref<string | null>(null)
 const preferredOutbound = ref<number | null>(null)
@@ -154,6 +159,8 @@ watch(visible, (open) => {
   count.value = 10
   comment.value = ''
   enable.value = true
+  resetLimitField()
+  resetDaysField()
   usageLimit.value = 100
   packageDays.value = 30
   mode.value = 'no_reset'
@@ -174,7 +181,11 @@ watch(domain, () => {
 async function submit() {
   touched.value = true
   if (busy.value) return
-  if (!prefix.value.trim() || countInvalid.value) {
+  // Enter in a field: leave it first, so its value is brought into its min / max before the check
+  if (document.activeElement instanceof HTMLElement && formEl.value?.contains(document.activeElement)) document.activeElement.blur()
+  showLimitMissing()
+  showDaysMissing()
+  if (!prefix.value.trim() || countInvalid.value || limitMissing.value || daysMissing.value) {
     void scrollToFirstInvalid(formEl.value, '.ubc-error')
     return
   }
@@ -256,7 +267,7 @@ function downloadTxt() {
           </div>
           <div class="ubc-field">
             <label for="ubc-count" class="font-medium">{{ t('users.bulkCreate.count') }}</label>
-            <InputNumber v-model="count" input-id="ubc-count" :min="1" :max="MAX_BULK_CREATE" :invalid="countError" :disabled="busy" show-buttons fluid />
+            <NumberStepper v-model="count" input-id="ubc-count" :min="1" :max="MAX_BULK_CREATE" :invalid="countError" :disabled="busy" />
             <small :class="countError ? 'ubc-error' : 'text-muted-color'">{{ t('users.bulkCreate.countHint', { max: MAX_BULK_CREATE }) }}</small>
           </div>
           <div class="ubc-field">
@@ -280,7 +291,23 @@ function downloadTxt() {
       <FormSection icon="pi pi-database" :title="t('users.form.data')">
         <div class="ubc-field">
           <label for="ubc-limit" class="ubc-label">{{ t('users.form.limit') }}</label>
-          <InputNumber v-model="usageLimit" input-id="ubc-limit" :min="0" :max="UNLIMITED_GB" :max-fraction-digits="3" :suffix="` ${unitLabel('GB')}`" :disabled="busy" fluid />
+          <!-- as the user form's traffic limit (TrafficInput: types on Android, GB / TB); required -->
+          <TrafficInput
+            v-model="usageLimit"
+            input-id="ubc-limit"
+            :min="0"
+            :max="MAX_LIMIT_GB"
+            :unlimited="MAX_LIMIT_GB"
+            :unlimited-text="t('users.form.unlimited')"
+            :over-max-text="t('users.form.maxTraffic', { max: trafficText(MAX_LIMIT_GB, locale, 'floor') })"
+            :gb-digits="3"
+            keep-zero
+            :invalid="limitMissingShown"
+            :disabled="busy"
+            @focusin="onLimitIn"
+            @focusout="onLimitOut"
+          />
+          <small v-if="limitMissingShown" class="ubc-error">{{ t('users.form.limitRequired') }}</small>
         </div>
         <PresetChips v-model="usageLimit" kind="usage" :disabled="busy" />
         <ResetModePicker v-model="mode" :disabled="busy" />
@@ -289,7 +316,18 @@ function downloadTxt() {
       <FormSection icon="pi pi-calendar" :title="t('users.form.time')">
         <div class="ubc-field">
           <label for="ubc-days" class="ubc-label">{{ t('users.form.packageLength') }}</label>
-          <InputNumber v-model="packageDays" input-id="ubc-days" :min="0" :max="UNLIMITED_DAYS" :suffix="` ${t('users.form.daysUnit')}`" :disabled="busy" fluid />
+          <NumberStepper
+            v-model="packageDays"
+            input-id="ubc-days"
+            :min="0"
+            :max="UNLIMITED_DAYS"
+            :suffix="t('users.form.daysUnit')"
+            :invalid="daysMissingShown"
+            :disabled="busy"
+            @focusin="onDaysIn"
+            @focusout="onDaysOut"
+          />
+          <small v-if="daysMissingShown" class="ubc-error">{{ t('users.form.daysRequired') }}</small>
         </div>
         <PresetChips v-model="packageDays" kind="days" :disabled="busy" />
         <!-- New users: the package starts at each one's first connection -->

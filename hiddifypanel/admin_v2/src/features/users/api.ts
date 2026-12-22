@@ -9,6 +9,9 @@ export const USER_MODES: UserMode[] = ['no_reset', 'monthly', 'weekly', 'daily']
 
 /** "Unlimited" is the highest value the server keeps (shown as ∞). */
 export const UNLIMITED_GB = 1_000_000
+/** The largest limit typed in the traffic field: 976 TB, a whole number of TB just under UNLIMITED_GB (1,000,000 GB
+ *  is about 976.6 TB), so it reads "976 TB" and is never taken for unlimited. Over it, ∞ is the choice. */
+export const MAX_LIMIT_GB = Math.floor(UNLIMITED_GB / 1024) * 1024
 export const UNLIMITED_DAYS = 10_000
 
 import type { AdditionalConfig } from '@/shared/utils/additional-configs'

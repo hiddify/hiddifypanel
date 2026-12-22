@@ -3,7 +3,11 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
-import InputNumber from 'primevue/inputnumber'
+import TrafficInput from '@/shared/components/TrafficInput.vue'
+import NumberStepper from '@/shared/components/NumberStepper.vue'
+import { trafficText } from '@/shared/utils/traffic-unit'
+import { latinDigits } from '@/shared/utils/operator-ips'
+import { useRequiredNumber } from '@/features/users/requiredNumber'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import Skeleton from 'primevue/skeleton'
@@ -25,7 +29,7 @@ import ResetModePicker from '@/features/users/components/package/ResetModePicker
 import { saveFormTags } from '@/features/tags/useTags'
 import {
   UNLIMITED_DAYS,
-  UNLIMITED_GB,
+  MAX_LIMIT_GB,
   usersApi,
   type AdditionalConfig,
   type UserDetail,
@@ -34,7 +38,6 @@ import {
   type UserRow,
   type UsersState,
 } from '@/features/users/api'
-import { unitLabel } from '@/shared/utils/format-metrics'
 import { daysFromToday, gb, sizeText, relativeDays, shortDate } from '@/features/users/format'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -117,10 +120,20 @@ function fill(d: UserDetail | null) {
   initialTags.value = [...tagIds.value]
   configs.value = (d?.additional_configs ?? []).map((row) => [...row] as AdditionalConfig)
   extraText.value = d?.extra_params ?? '{}'
+  keepLimit()
+  keepDays()
 }
 
+/** Each opening's details request: an older one's answer (or error) is dropped. */
+let loadSeq = 0
+
 watch(visible, async (open) => {
-  if (!open) return
+  if (!open) {
+    loadSeq++
+    return
+  }
+  resetLimitField()
+  resetDaysField()
   error.value = null
   touched.value = false
   busy.value = false
@@ -128,20 +141,62 @@ watch(visible, async (open) => {
   resetUsage.value = false
   resetDays.value = false
   detail.value = null
+  // the last opening's request may still be on its way (its answer is dropped): its skeleton must not stay
+  loading.value = false
   fill(null)
   if (!props.user) return
   loading.value = true
+  const request = ++loadSeq
   try {
-    detail.value = await usersApi.get(props.user.uuid)
-    fill(detail.value)
+    const d = await usersApi.get(props.user.uuid)
+    // closed, or opened again (another user), while this one loaded: its answer must not touch that form
+    if (request !== loadSeq) return
+    detail.value = d
+    fill(d)
   } catch (err) {
-    error.value = apiErrorMessage(err)
+    if (request === loadSeq) error.value = apiErrorMessage(err)
   } finally {
-    loading.value = false
+    if (request === loadSeq) loading.value = false
   }
 })
 
 // ---- Data section
+// Traffic limit and package days: required for a new user, kept for an existing one (see requiredNumber.ts)
+const creating = computed(() => !editing.value)
+const {
+  missing: limitMissing,
+  missingShown: limitMissingShown,
+  keep: keepLimit,
+  restore: restoreLimit,
+  onFocusIn: onLimitIn,
+  onFocusOut: onLimitOut,
+  showNow: showLimitMissing,
+  reset: resetLimitField,
+} = useRequiredNumber(usageLimit, creating)
+const {
+  missing: daysMissing,
+  missingShown: daysMissingShown,
+  keep: keepDays,
+  restore: restoreDays,
+  onFocusIn: onDaysIn,
+  onFocusOut: onDaysOut,
+  showNow: showDaysMissing,
+  focused: daysFocused,
+  reset: resetDaysField,
+} = useRequiredNumber(packageDays, creating)
+/** The Telegram id field takes digits only (Persian / Arabic ones become Latin): anything else typed or pasted is
+ *  taken out of the field at once, so what it shows is what is saved. */
+function onTelegramInput(event: Event) {
+  const input = event.target as HTMLInputElement
+  // One key typed: only that stray character goes (a letter in the middle must not cut the id in two). Pasted or
+  // filled in: the longest run of digits ("User 5: 1234567890" is 1234567890, not 51234567890). At most 15 of them:
+  // Telegram ids are shorter, and longer ones lose digits as a JS number (or read 1e+21)
+  const typed = (event as InputEvent).data?.length === 1
+  const runs = latinDigits(input.value).match(/\d+/g) ?? []
+  const digits = (typed ? runs.join('') : runs.reduce((a, b) => (b.length > a.length ? b : a), '')).slice(0, 15)
+  if (input.value !== digits) input.value = digits
+  telegramId.value = digits ? Number(digits) : null
+}
 const usedGb = computed(() => (resetUsage.value ? 0 : detail.value?.current_usage_GB ?? 0))
 
 const nextReset = computed(() => (mode.value !== 'no_reset' && detail.value?.days_to_reset != null ? detail.value.days_to_reset : null))
@@ -160,7 +215,13 @@ const expireDate = computed(() => {
   return d.toISOString().slice(0, 10)
 })
 
-const unlimitedTime = computed(() => (packageDays.value ?? 0) >= UNLIMITED_DAYS)
+// not while the days are being typed: 12000 on its way passes 10000 and must not hide the field mid-typing (it is
+// brought to the max, 9999, when the field is left)
+const unlimitedTime = computed(() => {
+  const days = packageDays.value ?? 0
+  // the ∞ chip (exactly UNLIMITED_DAYS) counts at once, also with the focus still in the field (iOS)
+  return days >= UNLIMITED_DAYS && (!daysFocused.value || days === UNLIMITED_DAYS)
+})
 /** pending: restart chosen (on save) · waiting: not started yet · running: started (ended when past). */
 const timeState = computed<TimeState>(() => {
   if (resetDays.value) return 'pending'
@@ -227,7 +288,13 @@ async function submit() {
   touched.value = true
   const extraBad = canModifyUserExtra.value && !!extraError.value
   if (busy.value) return
-  if (!name.value.trim() || uuidError.value || extraBad || configsInvalid.value) {
+  // Enter in a field: leave it first, so a restored value is also what the field shows
+  if (document.activeElement instanceof HTMLElement && formEl.value?.contains(document.activeElement)) document.activeElement.blur()
+  restoreLimit()
+  restoreDays()
+  showLimitMissing()
+  showDaysMissing()
+  if (!name.value.trim() || uuidError.value || extraBad || configsInvalid.value || limitMissing.value || daysMissing.value) {
     if (uuidError.value || extraBad || configsInvalid.value) showAdvanced.value = true
     void scrollToFirstInvalid(formEl.value, '.uf-error')
     return
@@ -336,7 +403,28 @@ async function submit() {
           <span v-if="editing" class="uf-data__of">{{ t('users.of') }}</span>
           <div class="uf-field uf-data__limit">
             <label for="uf-limit" class="uf-used__label">{{ t('users.form.limit') }}</label>
-            <InputNumber v-model="usageLimit" input-id="uf-limit" :min="0" :max="UNLIMITED_GB" :max-fraction-digits="3" :suffix="` ${unitLabel('GB')}`" :disabled="busy" fluid />
+            <!-- GB or TB, the unit following the number, as the admin form's traffic limit (TrafficInput, a plain text
+                 field: PrimeVue's InputNumber types through keypress, which Android keyboards don't send, so digits
+                 were lost in Chrome on phones); the value stays in GB -->
+            <!-- max: a typed amount never reaches the unlimited one (it would silently become ∞); ∞ is the chip -->
+            <!-- unlimited: anything over the typed max (976 TB) shows as ∞ and is kept as it is until a number is typed;
+                 empty: a new user can't be saved (red, says so), an existing one gets its own limit back on leaving -->
+            <TrafficInput
+              v-model="usageLimit"
+              input-id="uf-limit"
+              :min="0"
+              :max="MAX_LIMIT_GB"
+              :unlimited="MAX_LIMIT_GB"
+              :unlimited-text="t('users.form.unlimited')"
+              :over-max-text="t('users.form.maxTraffic', { max: trafficText(MAX_LIMIT_GB, locale, 'floor') })"
+              :gb-digits="3"
+              keep-zero
+              :invalid="limitMissingShown"
+              :disabled="busy"
+              @focusin="onLimitIn"
+              @focusout="onLimitOut"
+            />
+            <small v-if="limitMissingShown" class="uf-error">{{ t('users.form.limitRequired') }}</small>
           </div>
         </div>
         <small v-if="resetUsage" class="uf-pending"><i class="pi pi-clock" />{{ t('users.form.resetUsagePending') }}</small>
@@ -372,7 +460,20 @@ async function submit() {
               <span class="flex-1">{{ t('users.form.unlimited') }}</span>
               <Button type="button" size="small" text :label="t('users.form.setDays')" :disabled="busy" @click="packageDays = 30" />
             </div>
-            <InputNumber v-else v-model="packageDays" input-id="uf-days" :min="0" :max="UNLIMITED_DAYS - 1" :suffix="` ${t('users.form.daysUnit')}`" :disabled="busy" fluid />
+            <template v-else>
+              <NumberStepper
+                v-model="packageDays"
+                input-id="uf-days"
+                :min="0"
+                :max="UNLIMITED_DAYS - 1"
+                :suffix="t('users.form.daysUnit')"
+                :invalid="daysMissingShown"
+                :disabled="busy"
+                @focusin="onDaysIn"
+                @focusout="onDaysOut"
+              />
+              <small v-if="daysMissingShown" class="uf-error">{{ t('users.form.daysRequired') }}</small>
+            </template>
           </div>
         </div>
         <PresetChips v-model="packageDays" kind="days" :disabled="busy" />
@@ -448,7 +549,10 @@ async function submit() {
           </div>
           <div class="uf-field">
             <label for="uf-tg" class="font-medium">{{ t('users.form.telegram') }} <span class="text-muted-color font-normal">({{ t('users.form.optional') }})</span></label>
-            <InputNumber v-model="telegramId" input-id="uf-tg" :use-grouping="false" :min="0" :disabled="busy" fluid />
+            <!-- a plain text field (InputNumber types through keypress, which Android keyboards don't send) -->
+            <!-- a plain input, not InputText: InputText keeps its own copy of the text, so a letter that left the number as it
+                 was came back on the next render -->
+            <input id="uf-tg" class="p-inputtext p-component w-full" type="text" inputmode="numeric" dir="ltr" autocomplete="off" :value="telegramId === null ? '' : String(telegramId)" :disabled="busy" @input="onTelegramInput" />
           </div>
           <div v-if="canModifyUserExtra" class="uf-field uf-field--wide">
             <span class="font-medium">{{ t('users.form.extra') }}</span>

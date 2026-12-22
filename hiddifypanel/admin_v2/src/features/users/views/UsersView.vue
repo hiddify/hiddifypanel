@@ -407,11 +407,20 @@
       <form class="al-form" @submit.prevent="applyLimits">
         <div class="al-field">
           <label for="al-gb" class="font-medium">{{ t('users.addLimits.gb') }}</label>
-          <InputNumber v-model="limitsGb" input-id="al-gb" :min="0" :max="UNLIMITED_GB" :max-fraction-digits="3" :suffix="` ${unitLabel('GB')}`" fluid autofocus />
+          <TrafficInput
+            v-model="limitsGb"
+            input-id="al-gb"
+            :min="0"
+            :max="MAX_LIMIT_GB"
+            :gb-digits="3"
+            :over-max-text="t('users.addLimits.maxTraffic', { max: trafficText(MAX_LIMIT_GB, locale, 'floor') })"
+            :placeholder="zeroText"
+            autofocus
+          />
         </div>
         <div class="al-field">
           <label for="al-days" class="font-medium">{{ t('users.addLimits.days') }}</label>
-          <InputNumber v-model="limitsDays" input-id="al-days" :min="0" :max="3650" :suffix="` ${t('users.form.daysUnit')}`" fluid />
+          <NumberStepper v-model="limitsDays" input-id="al-days" :min="0" :max="3650" :suffix="t('users.form.daysUnit')" />
         </div>
         <small class="al-note">{{ t('users.addLimits.note') }}</small>
       </form>
@@ -461,6 +470,9 @@ import DataTable, { type DataTableCellEditCompleteEvent, type DataTableColumnRes
 import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
 import InputNumber from 'primevue/inputnumber'
+import NumberStepper from '@/shared/components/NumberStepper.vue'
+import TrafficInput from '@/shared/components/TrafficInput.vue'
+import { trafficText } from '@/shared/utils/traffic-unit'
 import InputText from 'primevue/inputtext'
 import Menu from 'primevue/menu'
 import type { MenuItem } from 'primevue/menuitem'
@@ -489,7 +501,7 @@ import UsersGuideDialog from '@/features/users/components/UsersGuideDialog.vue'
 import { orderRows, placeNew, reorder, togglePin } from '@/features/users/layout-order'
 import { useDragSort } from '@/shared/composables/useDragSort'
 import { localeComparator, resolveFieldData, sort as sortValues } from '@primeuix/utils/object'
-import { STATUS_ICON, UNLIMITED_DAYS, UNLIMITED_GB, USER_MODES, userLinkPath, usersApi, type BulkAction, type UserDetail, type UserPayload, type UserRow, type UserStatus, type UsersLayout, type UsersState } from '@/features/users/api'
+import { STATUS_ICON, UNLIMITED_DAYS, MAX_LIMIT_GB, UNLIMITED_GB, USER_MODES, userLinkPath, usersApi, type BulkAction, type UserDetail, type UserPayload, type UserRow, type UserStatus, type UsersLayout, type UsersState } from '@/features/users/api'
 import { sizeText, exactDate, exactDateTime, expireTone, gb, lastSeen, relativeDays, shortDate, type Tone } from '@/features/users/format'
 
 /** Highlights the search match. */
@@ -518,6 +530,8 @@ const ONLINE_MS = 120_000
 const PREFS_KEY = 'hiddify.users.prefs'
 
 const { t, locale } = useI18n()
+/** The empty traffic field's placeholder: 0, in the page's digits; the unit is beside it. */
+const zeroText = computed(() => new Intl.NumberFormat(locale.value).format(0))
 const toast = useToast()
 const dangerConfirm = useDangerConfirm()
 
@@ -1291,6 +1305,9 @@ function openAddLimits() {
   limitsVisible.value = true
 }
 async function applyLimits() {
+  // leave the field being typed in first, so its value is brought into its min / max (a tap on the button does not
+  // move the focus on iOS)
+  if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
   if ((!limitsGb.value && !limitsDays.value) || limitsBusy.value || bulkBusy.value) return
   limitsBusy.value = true
   bulkBusy.value = 'add_limits'
