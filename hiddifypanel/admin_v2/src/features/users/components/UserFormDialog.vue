@@ -849,7 +849,9 @@ async function submit() {
 }
 @media (max-width: 640px) {
   .uf-grid {
-    grid-template-columns: 1fr;
+    /* minmax(0, …) as on wider screens: a plain 1fr is never narrower than the name + tag row, which made the form
+       scroll sideways on a 320px phone */
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>
