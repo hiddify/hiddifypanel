@@ -368,6 +368,8 @@ async function copy() {
 }
 .ft-link__actions :deep(.p-button-label) {
   overflow: hidden;
+  /* cut only sideways: the tail of a y or g may reach just below the label */
+  overflow: clip visible;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
