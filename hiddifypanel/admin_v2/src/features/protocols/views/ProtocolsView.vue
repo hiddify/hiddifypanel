@@ -89,6 +89,15 @@
                 </RouterLink>
                 <span v-if="item.apply_mode === 'reinstall'" class="proto-chip proto-chip--warn proto-chip--on-hover" :class="{ 'proto-chip--shown': isChanged(item) }"><i class="pi pi-refresh" />{{ t('protocols.reinstallChip') }}</span>
                 <span v-else-if="item.apply_mode === 'nothing'" class="proto-chip"><i class="pi pi-bolt" />{{ t('protocols.instantChip') }}</span>
+                <RouterLink
+                  v-if="draft[item.key] && item.proxies_off"
+                  :to="{ name: 'custom-proxy-list' }"
+                  class="proto-chip proto-chip--warn proto-chip--link"
+                  :title="t('protocols.proxiesOffHint')"
+                  @click.stop
+                >
+                  <i class="pi pi-exclamation-triangle" />{{ t('protocols.proxiesOffChip') }}
+                </RouterLink>
                 <Transition name="proto-fade">
                   <span v-if="isChanged(item)" class="proto-chip proto-chip--changed"><i class="pi pi-pencil" />{{ t('protocols.changed') }}</span>
                 </Transition>
@@ -288,6 +297,12 @@ async function save(): Promise<boolean> {
     items.value = res.items
     resetDraft()
     pendingApply.value = strongerRestartMode(pendingApply.value, res.restart_mode)
+    // What the server has now, not what was sent: a switch that did not change must not be reported as saved.
+    const notSaved = res.items.filter((item) => item.key in values && item.enabled !== values[item.key])
+    if (notSaved.length) {
+      toast.add({ severity: 'error', summary: t('common.saveFailed'), detail: t('protocols.notSaved', { labels: notSaved.map((item) => displayLabel(item.label)).join(', ') }), life: 8000 })
+      return false
+    }
     if (!props.embedded) toast.add({ severity: 'success', summary: t('common.saved'), life: 3000 })
     return true
   } catch (error) {

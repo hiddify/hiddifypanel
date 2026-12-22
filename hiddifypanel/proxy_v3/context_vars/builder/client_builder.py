@@ -1,6 +1,7 @@
 import ipaddress
 
 from pydantic import BaseModel, ConfigDict
+from sqlalchemy import func
 from sqlalchemy.orm import selectinload
 
 from hiddifypanel.cache import STATIC, CacheMode, cache
@@ -36,7 +37,7 @@ def build_client_template_context(user: User, sublink_domain: str, user_agent: s
     When ``domain_names`` is given, those domains are used instead of the ones the
     sublink domain would expose.
     """
-    bases = get_bases(sublink_domain, _common_proxy_core_cache_token(), domain_names)
+    bases = get_bases(sublink_domain, _common_proxy_core_cache_token(), domain_names, child_id=Child.current().id)
     user_var = UserVar.from_user(user)
     platform_var = get_platform_var(user_agent)
     # Telegram links only when the caller sets include_telegram_links (mtproxies API).
@@ -62,26 +63,27 @@ class BaseVar(BaseModel):
 
 
 @cache.cache(600)
-def get_bases(sublink_domain: str, common_core_token: str = "", domain_names: list[str] | None = None) -> list[BaseVar]:
+def get_bases(sublink_domain: str, common_core_token: str = "", domain_names: list[str] | None = None, *, child_id: int) -> list[BaseVar]:
+    """``child_id``: the panel whose proxies are served (the caller's Child.current()), a parameter so that two children
+    never share one cached list."""
     del common_core_token  # cache key only; selection is re-read from hconfig below
     # In the proxies' own order (it was the database's, whatever sort_order said)
-    proxies: list[CustomProxy] = CustomProxy.query.options(selectinload(CustomProxy.client_cores)).filter(CustomProxy.enable == True).order_by(CustomProxy.sort_order, CustomProxy.id).all()
+    proxies: list[CustomProxy] = CustomProxy.query.options(selectinload(CustomProxy.client_cores)).filter(func.coalesce(CustomProxy.child_id, 0) == child_id, CustomProxy.enable == True).order_by(CustomProxy.sort_order, CustomProxy.id).all()
     child_hconfigs: dict[int, HConfigVar] = get_all_hconfigs()
     # ``domain_names is not None``: explicit list (including []) — never fall back to "all".
-    domains: list[DomainIPVar] = get_domains_by_name(domain_names) if domain_names is not None else get_availble_domains(sublink_domain)
+    domains: list[DomainIPVar] = get_domains_by_name(domain_names) if domain_names is not None else get_availble_domains(sublink_domain, child_id)
     shared_cert = select_shared_certificate()
     all_bases = []
     for p in proxies:
         if not p.enable:
             continue
-        child_id = int(p.child_id or 0)
         # Only this panel's own proxies, as the server builder does: another child's proxies (no-inbound
         # ones too, e.g. its node configs) are not served here and would come out twice ("tag §1").
-        if child_id != Child.current().id:
+        if int(p.child_id or 0) != child_id:
             continue
         proxy_var = ClientBuilderProxyVar.from_custom_proxy(p, child_hconfigs[child_id])
         reality_on = bool(child_hconfigs[child_id].reality_enable)
-        proxy_var.domains = [d for d in domains if filter_domain_for_proxy(d, proxy_var, reality_enable=reality_on)]
+        proxy_var.domains = [d for d in domains if filter_domain_for_proxy(d, proxy_var, reality_enable=reality_on, child_id=child_id)]
         base = BaseVar(
             proxy=proxy_var,
             hconfig=child_hconfigs[child_id],
@@ -125,15 +127,16 @@ def _domain_major(bases: list[BaseVar], domains: list[DomainIPVar]) -> list[Base
     return [base for _, base in keyed]
 
 
-def filter_domain_for_proxy(d: DomainIPVar, proxy: ProxyVar, *, reality_enable: bool = True) -> bool:
-    """``reality_enable``: the REALITY setting; off, REALITY domains are left out."""
+def filter_domain_for_proxy(d: DomainIPVar, proxy: ProxyVar, *, reality_enable: bool = True, child_id: int | None = None) -> bool:
+    """``reality_enable``: the REALITY setting; off, REALITY domains are left out. ``child_id``: the panel whose domains
+    are served (default: Child.current())."""
     if proxy.mode == CustomProxyMode.no_inbound:
         # Keep available domains (all children) so get_nodes_configs can split by child_id.
         # Still drop sub-link-only hosts; never treat no_inbound as "ignore every filter".
         return not d.is_sub_link_only() and not d.is_fake_proxy()
     if d.is_sub_link_only() or d.is_fake_proxy():
         return False
-    if d.child_id != Child.current().id:
+    if d.child_id != (Child.current().id if child_id is None else child_id):
         return False
     if proxy.slug == REALITY_TERMINATION_SLUG:
         return False
@@ -178,11 +181,6 @@ def filter_proxy(base: BaseVar) -> bool:
 
 
 @cache.cache(600, modes=(CacheMode.settings, CacheMode.nodes))
-def get_client_hconfigs_child(child_id: int | None):
-    return HConfigVar(get_hconfigs_json(child_id), server_side=False)
-
-
-@cache.cache(600, modes=(CacheMode.settings, CacheMode.nodes))
 def get_all_hconfigs():
     return {child.id: HConfigVar(get_hconfigs_json(child.id), server_side=False) for child in Child.query.all()}
 
@@ -217,8 +215,7 @@ def _proxy_domain_rows(domains: list[Domain]) -> list[Domain]:
 
 
 @cache.cache(600)
-def get_availble_domains(sublink_domain: str | None):
-    child_id = Child.current().id
+def get_availble_domains(sublink_domain: str | None, child_id: int):
     only_allow_sub_link = Domain.child_has_sub_link_only(0)
 
     if not sublink_domain:

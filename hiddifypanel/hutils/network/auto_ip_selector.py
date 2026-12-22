@@ -157,14 +157,23 @@ def __get_host_base_on_asn(ips: str | list[str], asn_short: str, asn: str = "") 
 def get_clean_ip(ips: str | list[str], resolve: bool = False) -> str:
     user_ip = get_real_user_ip()
     default_asn = request.args.get("asn", "") if has_request_context() else ""
-    return get_clean_ip_user(user_ip, ips, default_asn)
+    # The panel's country is an argument, not read inside: the cached answer must not be shared by children with
+    # different countries.
+    return get_clean_ip_user(user_ip, ips, default_asn, home_country=panel_country_iso())
+
+
+def panel_country_iso() -> str:
+    """The panel's country (Settings) as the lowercase ISO code MaxMind gives for a user: the panel stores China as
+    "zh"."""
+    country = str(hconfig(ConfigEnum.country) or "").lower()
+    return {"zh": "cn"}.get(country, country)
 
 
 split_pattern = re.compile(r"[ \t\r\n;,]+")
 
 
 @cache.cache(300)
-def get_clean_ip_user(user_ip, ipliststr: str, default_asn: str = "") -> tuple[str, str]:
+def get_clean_ip_user(user_ip, ipliststr: str, default_asn: str = "", *, home_country: str) -> tuple[str, str]:
     ipliststr = ipliststr.strip()
     if not ipliststr:
         ipliststr = DEFAULT_IPs.strip()
@@ -179,7 +188,7 @@ def get_clean_ip_user(user_ip, ipliststr: str, default_asn: str = "") -> tuple[s
     # print("IPs",ips)
     if is_morteza_format:
         asn = info.asn
-        if str(country).lower() != hconfig(ConfigEnum.country) and default_asn:
+        if str(country).lower() != home_country and default_asn:
             asn_short, asn = default_asn, ""  # abroad (a VPN): the operator the link asks for, not the AS seen
         selected_server = __get_host_base_on_asn(ips, asn_short, asn)
     else:

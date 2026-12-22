@@ -28,7 +28,7 @@ from hiddifypanel import g
 from hiddifypanel.auth import login_required
 from hiddifypanel.cache import cache, redis_client
 from hiddifypanel.hutils.network import auto_ip_selector, maxmind
-from hiddifypanel.models import ConfigEnum, Domain, Role, hconfig
+from hiddifypanel.models import Domain, Role
 from hiddifypanel.models.custom_proxy import TemplateCore
 from hiddifypanel.models.proxy_base_config import BaseConfigSide, ProxyBaseConfig
 
@@ -84,7 +84,7 @@ class CleanIpNetworkApi(MethodView):
             "short_name": str(info.short_name),
             "short_names": sorted(maxmind.ASN_SHORT_NAMES),
             # A VPN (or an ISP abroad) shows as another country: the result would not be for the users' ISP
-            "panel_country": str(hconfig(ConfigEnum.country) or "").lower(),
+            "panel_country": auto_ip_selector.panel_country_iso(),
             "db_available": bool(info.db_available),
         }
 
