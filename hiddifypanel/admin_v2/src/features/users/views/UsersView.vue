@@ -1882,6 +1882,7 @@ onBeforeUnmount(() => {
   text-align: start;
   cursor: pointer;
   overflow: hidden;
+  overflow: clip visible; /* cut sideways only, not the tails of Persian letters */
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1904,6 +1905,7 @@ onBeforeUnmount(() => {
   font-size: 0.75rem;
   color: var(--p-text-muted-color);
   overflow: hidden;
+  overflow: clip visible; /* cut sideways only, not the tails of Persian letters */
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: start;
@@ -2352,6 +2354,7 @@ html[dir='rtl'] .u-sorts-wrap::after {
   font-size: 0.74rem;
   color: var(--p-text-muted-color);
   overflow: hidden;
+  overflow: clip visible; /* cut sideways only, not the tails of Persian letters */
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2373,6 +2376,7 @@ html[dir='rtl'] .u-sorts-wrap::after {
 .u-card__name {
   font-weight: 650;
   overflow: hidden;
+  overflow: clip visible; /* cut sideways only, not the tails of Persian letters */
   text-overflow: ellipsis;
   white-space: nowrap;
 }

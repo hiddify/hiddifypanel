@@ -572,6 +572,7 @@ async function submit() {
   letter-spacing: -0.022em;
   line-height: 1.2;
   overflow: hidden;
+  overflow: clip visible; /* cut sideways only, not the tails of Persian letters */
   text-overflow: ellipsis;
   white-space: nowrap;
 }

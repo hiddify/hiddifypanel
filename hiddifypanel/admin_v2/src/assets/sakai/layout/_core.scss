@@ -1,12 +1,13 @@
 html {
     --layout-dir-sign: 1;
+    --font-text: 'Vazirmatn UI'; /* see styles.scss */
     height: 100%;
     font-size: 14px;
     line-height: 1.2;
 }
 
 body {
-    font-family: 'Twemoji Country Flags', 'Lato', 'Vazirmatn', sans-serif; /* Vazirmatn: Persian text (names, ...) in the other languages */
+    font-family: 'Twemoji Country Flags', 'Lato', var(--font-text), sans-serif; /* Vazirmatn: Persian text (names, ...) in the other languages */
     color: var(--text-color);
     background-color: var(--surface-ground);
     margin: 0;
@@ -14,6 +15,11 @@ body {
     min-height: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+}
+
+/* Arabic script sits near the middle in the original font (Persian has its own, below) */
+html:is([lang='ar'], [lang='ur'], [lang='ps']) {
+    --font-text: 'Vazirmatn';
 }
 
 html[lang='fa'] body {

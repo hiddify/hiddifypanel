@@ -576,6 +576,7 @@ onMounted(load)
   font-size: 1.45rem;
   font-weight: 700;
   overflow: hidden;
+  overflow: clip visible; /* cut sideways only, not the tails of Persian letters */
   text-overflow: ellipsis;
   white-space: nowrap;
 }

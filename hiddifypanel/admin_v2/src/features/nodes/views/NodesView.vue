@@ -1086,6 +1086,7 @@ html.app-dark .node-card__icon--os::before {
 }
 .node-card__name-text {
   overflow: hidden;
+  overflow: clip visible; /* cut sideways only, not the tails of Persian letters */
   text-overflow: ellipsis;
   white-space: nowrap;
 }
