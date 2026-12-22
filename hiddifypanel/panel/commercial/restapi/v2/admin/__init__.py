@@ -158,6 +158,7 @@ def init_app(app):
             CustomProxyGenerateExampleByIdApi,
             CustomProxyImportApi,
             CustomProxyMetaApi,
+            CustomProxyStarterApi,
             CustomProxyPreviewApi,
             CustomProxyResetAllApi,
             CustomProxyValidateApi,
@@ -180,6 +181,7 @@ def init_app(app):
 
         bp.add_url_rule("/custom-proxies/", view_func=CustomProxiesApi)
         bp.add_url_rule("/custom-proxies/meta/", view_func=CustomProxyMetaApi)
+        bp.add_url_rule("/custom-proxies/starter/", view_func=CustomProxyStarterApi)
         bp.add_url_rule("/custom-proxies/validate/", view_func=CustomProxyValidateApi)
         bp.add_url_rule("/custom-proxies/preview/", view_func=CustomProxyPreviewApi)
         bp.add_url_rule("/custom-proxies/generate-example/", view_func=CustomProxyGenerateExampleApi)

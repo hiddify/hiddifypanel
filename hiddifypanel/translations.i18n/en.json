@@ -3568,6 +3568,11 @@
             "serverBuiltinDefault": "Using catalog default server config",
             "serverCore": "Server Core",
             "slug": "Slug",
+            "starterFrom": "Templates and settings from the built-in proxy “{name}”.",
+            "starterMismatch": "The server and client templates are for {combo}, not for {picked}: users would get {combo} configs. Save anyway?",
+            "starterNear": "No built-in proxy has exactly this combination: templates from “{name}”, with its transport, TLS, server core and mode.",
+            "starterNone": "No built-in proxy has this combination: write the server and client templates yourself.",
+            "starterReplace": "Replace the server and client templates with those of the built-in proxy “{name}”? Your changes to them are lost.",
             "sublink": "Sublink",
             "sublinkBase64": {
                 "content": "Content",

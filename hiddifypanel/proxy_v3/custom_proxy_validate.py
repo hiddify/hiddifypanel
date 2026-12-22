@@ -866,6 +866,25 @@ _UNPARSABLE_ERROR_CODES = frozenset(
 )
 
 
+def _server_blocks(core: str) -> tuple[str, ...]:
+    """The blocks a server core takes from a proxy's template (its driver's block_names): without one the server serves
+    nothing for the proxy, and the config build skips it without a message."""
+    from hiddifypanel.proxy_v3.config_builder.hiddify_core.server import HiddifyCoreServerDriver
+    from hiddifypanel.proxy_v3.config_builder.xray.server import XrayServerDriver
+
+    return {"xray": XrayServerDriver.block_names, "hiddify-core": HiddifyCoreServerDriver.block_names}.get(core, ())
+
+
+def server_block_warnings(inbound_template: str, core: str) -> list[dict]:
+    """A warning, not an error: a proxy may be served by another one's inbound (the raw REALITY ones are, by REALITY
+    Termination)."""
+    blocks = _server_blocks(str(core or ""))
+    if not blocks or not inbound_template.strip() or any(_extract_block_body(inbound_template, b) is not None for b in blocks):
+        return []
+    names = " or ".join(f"{{% block {b} %}}" for b in blocks)
+    return [{"code": "no_server_block", "message": f"The server template has no {names}: the server serves nothing for this proxy unless another proxy's inbound does."}]
+
+
 def _proxy_validation_result(
     errors: list[dict[str, str]],
     warnings: list[dict[str, str]],
@@ -975,6 +994,7 @@ def validate_proxy_payload(
     if "server" in sections and validate_server:
         inbound_template = server_config.get("inbound_template") or ""
         errors.extend(validate_core_placeholders(inbound_template, core))
+        warnings.extend(server_block_warnings(inbound_template, core))
         if inbound_template.strip():
             try:
                 rendered = fix_duplicate_json_commas(render_template_text(inbound_template, child_id, ctx_server))

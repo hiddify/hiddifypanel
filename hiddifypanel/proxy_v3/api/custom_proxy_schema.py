@@ -291,6 +291,29 @@ class CustomProxyGenerateResultSchema(Schema):
     auto_client_cores = fields.List(fields.String(), load_default=list)
 
 
+class CustomProxyStarterInputSchema(Schema):
+    class Meta:
+        unknown = EXCLUDE
+
+    proto = fields.String(required=True)
+    transport = fields.String(allow_none=True, load_default=None)
+    tls_layer = fields.String(allow_none=True, load_default=None)
+    server_core = fields.String(allow_none=True, load_default=None)
+    #: the mode picked (its templates differ: no TLS on the server behind the L7 gateway); none: any
+    mode = fields.String(allow_none=True, load_default=None)
+    #: what may differ without an exact combination: "" (nothing), "tls" (a transport was picked), "any" (a protocol)
+    loose = fields.String(load_default="")
+
+
+class CustomProxyStarterResultSchema(Schema):
+    found = fields.Boolean()
+    exact = fields.Boolean()
+    #: the built-in proxy the settings come from
+    source_name = fields.String(allow_none=True)
+    fields_ = fields.Raw(data_key="fields", allow_none=True)
+    available = fields.List(fields.Dict())
+
+
 class CustomProxyGenerateBundleSchema(Schema):
     class Meta:
         unknown = EXCLUDE

@@ -47,6 +47,8 @@ from .custom_proxy_schema import (
     CustomProxyMetaSchema,
     CustomProxyPreviewSchema,
     CustomProxySchema,
+    CustomProxyStarterInputSchema,
+    CustomProxyStarterResultSchema,
     CustomProxyValidateSchema,
     PatchCustomProxySchema,
     TemplatePreviewResultSchema,
@@ -492,6 +494,28 @@ class CustomProxyMetaApi(MethodView):
             "example_user_agents": EXAMPLE_USER_AGENTS,
             "tcp_udp_options": [p.value for p in InboundTcpUdp],
             "parent_enable_settings_url": _parent_enable_settings_url(),
+        }
+
+
+class CustomProxyStarterApi(MethodView):
+    """The settings a new custom proxy takes from the built-in proxy with the same protocol, transport and TLS."""
+
+    decorators = [login_required({Role.super_admin})]
+
+    @app.input(CustomProxyStarterInputSchema, arg_name="data")
+    @app.output(CustomProxyStarterResultSchema)
+    def post(self, data):
+        from hiddifypanel.proxy_v3.template_catalog.starter import find_starter, starter_fields
+
+        preset, exact, available = find_starter(
+            data["proto"], data.get("transport"), data.get("tls_layer"), data.get("server_core"), mode=data.get("mode") or None, loose=str(data.get("loose") or ""), child_id=_child_id()
+        )
+        return {
+            "found": preset is not None,
+            "exact": exact,
+            "source_name": preset.name if preset else None,
+            "fields_": starter_fields(preset, _child_id()) if preset else None,
+            "available": available,
         }
 
 
