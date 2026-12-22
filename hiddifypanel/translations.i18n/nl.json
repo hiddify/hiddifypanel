@@ -823,6 +823,61 @@
       "takes": "Ongeveer hoe lang het duurt",
       "title": "Toepassen en status",
       "watch": "Volgen",
+      "version": {
+        "current": "Huidige versie",
+        "check": "Controleren op updates",
+        "checking": "Bezig met controleren…",
+        "newHint": "Werk het paneel bij met de knop Bijwerken hieronder.",
+        "latest": "Uw paneel heeft de nieuwste versie",
+        "latestHint": "{version} is de nieuwste release.",
+        "failed": "Controleren op updates is mislukt",
+        "failedHint": "De server kon GitHub niet bereiken. Probeer het later opnieuw.",
+        "channel": {
+          "release": "Release",
+          "beta": "Beta",
+          "develop": "Develop"
+        },
+        "app": "Hiddify-paneel",
+        "newTitle": "Nieuwe versie",
+        "newBadge": "Nieuw",
+        "daily": "Het paneel controleert zelf eenmaal per dag",
+        "lastChecked": "laatst gecontroleerd {when}",
+        "checkShort": "Nu controleren",
+        "checkingShort": "Bezig met controleren…",
+        "changelog": "Wijzigingslogboek",
+        "changelogHint": "Wat er nieuw is in elke versie",
+        "installed": "Geïnstalleerd",
+        "yourChannel": "Uw kanaal",
+        "published": "Gepubliceerd {when}",
+        "notes": "Release-opmerkingen",
+        "changesFailed": "De wijzigingen konden niet worden geladen",
+        "retry": "Opnieuw proberen",
+        "noChanges": "Geen wijzigingen tussen deze versies",
+        "all": "Alles",
+        "kind": {
+          "feat": "Nieuwe functies",
+          "fix": "Oplossingen",
+          "perf": "Prestaties",
+          "style": "Ontwerp",
+          "other": "Overige wijzigingen"
+        },
+        "openCommit": "De commit openen",
+        "openPr": "De pull request openen",
+        "noReleases": "Nog geen release gevonden",
+        "partial": "GitHub toont alleen de eerste 250 van {total} commits; bekijk ze allemaal op GitHub.",
+        "onGithub": "Bekijken op GitHub",
+        "close": "Sluiten",
+        "track": {
+          "release": "Release",
+          "beta": "Beta"
+        },
+        "changesIn": "Wijzigingen in deze versie",
+        "noVersion": "Nog geen versie",
+        "developTitle": "U gebruikt de develop-versie",
+        "developHint": "Deze volgt de dev-branch: Bijwerken installeert de nieuwste wijzigingen."
+      },
+      "busyTitle": "{running} is bezig",
+      "busyText": "{action} kan starten zodra dit klaar is. Deze knop wordt vanzelf actief.",
       "details": {
         "allRunning": "Alle services actief",
         "hide": "Details verbergen",
@@ -830,7 +885,7 @@
         "publicAddress": "Openbaar adres",
         "rawLog": "Ruwe log tonen",
         "runningOf": "{n} van {total} actief",
-        "services": "Services",
+        "services": "Diensten",
         "show": "Details tonen",
         "someDown": "{n} service uitgevallen | {n} services uitgevallen",
         "state": {
@@ -904,6 +959,16 @@
         "pathChanges": "Deze back-up komt van een ander paneel: na het herstellen verandert de beheerlink. De nieuwe links worden getoond zodra het klaar is.",
         "replaceOwner": "GUID van de eigenaar van de back-up behouden",
         "replaceOwnerHint": "De eigenaar van dit paneel neemt de GUID van de eigenaar van de back-up over, zodat de oude beheerlinks blijven werken. Werkt zonder gebruikers te herstellen. Uw huidige beheerlink verandert.",
+        "keepPanelId": "Paneel-ID van de back-up behouden",
+        "keepPanelIdHint": "Voor het verhuizen van een paneel samen met de nodes: de nodes uit de back-up blijven met dit paneel werken. Standaard uit.",
+        "keepPanelIdTitle": "Paneel-ID van de back-up behouden?",
+        "keepPanelIdIntro": "Elk paneel heeft een ID. De nodes kennen hun paneel daaraan en nemen alleen opdrachten aan van een paneel met die ID.",
+        "keepPanelIdOff": "Uit (in de meeste gevallen aanbevolen): dit paneel houdt zijn eigen ID. De nodes in de back-up accepteren het dan niet, dus voeg na het herstel elke node opnieuw toe via de pagina Nodes en verwijder de oude. Zijn uw nodes ook naar nieuwe servers verhuisd, dan zijn het sowieso nieuwe nodes: laat dit dan uit.",
+        "keepPanelIdOn": "Aan: dit paneel neemt de ID van het paneel uit de back-up over. De oude nodes blijven met dit paneel werken zonder ze opnieuw toe te voegen, als ze nog draaien en het domein van dit paneel nu naar deze server wijst.",
+        "keepPanelIdWarn": "Zet dit alleen aan als het oude paneel definitief uit staat. Twee panelen met dezelfde ID sturen dezelfde nodes aan, en de nodes halen hun gebruikers en verbruik door elkaar.",
+        "keepPanelIdConfirm": "Aanzetten",
+        "keepPanelIdCancel": "Uit laten",
+        "otherServerNodes": "Deze back-up komt van een andere server. De nodes komen terug als wachtend: dit paneel wacht niet op ze totdat ze verbinding maken. Zijn uw nodes ook naar nieuwe servers verhuisd, voeg ze dan na het herstel toe via de pagina Nodes en verwijder de oude.",
         "run": "Herstellen",
         "running": "De back-up wordt hersteld",
         "sub": "Haal een back-up terug van dit paneel of van een ander.",
@@ -936,7 +1001,34 @@
       "name": "Naam",
       "new": "Nieuwe basisconfiguratie",
       "side": "Zijde",
-      "version": "Versie"
+      "version": "Versie",
+      "discardMessage": "Uw wijzigingen in deze basisconfiguratie zijn nog niet opgeslagen.",
+      "editTitle": "Basisconfiguratie bewerken",
+      "more": "Meer",
+      "saveFailed": "De basisconfiguratie kon niet worden opgeslagen",
+      "importOtherKind": "Dit bestand is voor een basisconfiguratie van {side} / {core}. Importeer het via Nieuwe basisconfiguratie.",
+      "deleteFailed": "{name} kon niet worden verwijderd",
+      "allCores": "Alle cores",
+      "builtinAlwaysOn": "Ingebouwde basisconfiguraties staan altijd aan",
+      "all": "Alles",
+      "clearSearch": "Zoekopdracht wissen",
+      "duplicateFailed": "De basisconfiguratie kon niet worden gedupliceerd",
+      "enableLabel": "{name} gebruiken",
+      "off": "Uit",
+      "on": "Aan",
+      "refresh": "Opnieuw laden",
+      "searchPlaceholder": "Zoek op naam, beschrijving, core of versie",
+      "status": "Status",
+      "subtitle": "De volledige configuratie waarmee elke core start; proxy's en sjablonen vullen die aan. Tik op een item om het te bewerken.",
+      "toggleFailed": "{name} kon niet worden omgeschakeld",
+      "sides": {
+        "client": "Client",
+        "server": "Server"
+      },
+      "sideHints": {
+        "client": "Het raamwerk van de configuraties die gebruikers in hun apps krijgen",
+        "server": "Wat de server zelf draait"
+      }
     },
     "broadcast": {
       "audience": {
@@ -1111,7 +1203,7 @@
           "tight": "Strak (klein en snel)"
         },
         "presetsHint": "Past een FinalMask TLS Fragment-truc toe op dit domein. Test daarna vanaf de ISP die voor u telt.",
-        "presetsTitle": "Presets",
+        "presetsTitle": "Voorinstellingen",
         "testHint": "Fragment kan niet worden gemeten in de IP-scan van de browser. Gebruik na het toepassen Config Tester of een client op dat netwerk om te zien welke preset werkt."
       },
       "fullHint": "Sommige ISP's laten een verbinding openen en verbreken die na ongeveer 1,3 KB upload. Een browser kan dat niet testen; dit commando wel. Voer het uit op een computer of telefoon (Termux) bij de ISP waarvoor u IP's wilt, met de VPN uit. Via elk IP uploadt het naar dit paneel en controleert het of de hele upload is aangekomen; de IP's die slagen worden nog 3 keer getest, zodat onbetrouwbare een verliespercentage krijgen en onderaan komen. De beste worden opgeslagen voor die ISP.",
@@ -1222,7 +1314,7 @@
       "tabIp": "IP-scanner",
       "tabReality": "REALITY SNI",
       "tested": "{done} van {total} getest",
-      "timeout": "Timeout per IP",
+      "timeout": "Time-out per IP",
       "title": "Scanner",
       "unknownIsp": "Een ISP waarvoor Hiddify geen naam heeft",
       "unknownIspAs": "AS{asn} (een provider waarvoor Hiddify geen naam heeft)",
@@ -1426,11 +1518,11 @@
       "subtitle": "Voer elke configuratie van een abonnement uit in een eigen core en controleer of die verbindt.",
       "summary": "{ok} van {done} werken ({total} in totaal)",
       "testUrl": "Test-URL",
-      "timeout": "Timeout (s)",
+      "timeout": "Time-out (s)",
       "title": "Configuratietester",
       "ua": "User agent",
       "uaHint": "Wordt verzonden bij het ophalen van de link, zodat het paneel het xray- of hiddify-core-formaat geeft.",
-      "uaPreset": "Preset",
+      "uaPreset": "Voorinstelling",
       "url": "Abonnementslink",
       "urlPlaceholder": "Plak een link, of kies een gebruiker…",
       "waiting": "Wachten",
@@ -1480,7 +1572,7 @@
         "note": "Getest met het abonnement van {user}. Een configuratie die vanaf de server zelf mislukt, werkt voor niemand; filtering in Iran wordt hier niet getest.",
         "notice": {
           "failed": "{n} van {total} configuraties werken niet vanaf de server.",
-          "where": "Details: Dashboard › Config Health."
+          "where": "Details: Dashboard › Configuratiestatus."
         },
         "off": "Automatische controles staan uit: elke controle verbindt via elke configuratie met de server, wat sommige hostingproviders voor een flood aanzien. Zet ze aan in Instellingen › Algemeen, of druk op “Nu controleren”.",
         "problem": {
@@ -1532,7 +1624,7 @@
         "running": "Controleren…",
         "subtitle": "Elke configuratie, elke 6 uur getest vanaf de server",
         "technical": "Technische details",
-        "title": "Config Health",
+        "title": "Configuratiestatus",
         "working": "{ok} van {total} werken"
       },
       "hiddify": "Hiddify",
@@ -1661,7 +1753,7 @@
         "types": {
           "area": "Vlak",
           "baseline": "Basislijn",
-          "candles": "Candles",
+          "candles": "Kaarsen",
           "column": "Kolom",
           "compare": "Vergelijken",
           "dots": "Stippen",
@@ -1734,7 +1826,7 @@
           "vendor": "Fabrikant",
           "microarch": "Micro-architectuur",
           "generation": "Generatie",
-          "familyModel": "Family · Model · Stepping",
+          "familyModel": "Familie · Model · Stepping",
           "architecture": "Architectuur",
           "opModes": "Modi",
           "sockets": "Sockets",
@@ -1917,7 +2009,8 @@
         "validUntil": "geldig tot {date}",
         "vpnHint": "Websites en IP-databases beschouwen datacenteradressen meestal als VPN- of proxyservers.",
         "website": "Website",
-        "yes": "Ja"
+        "yes": "Ja",
+        "completeInfo": "Volledige IP-informatie"
       },
       "kpi": {
         "busiestDay": "Drukste dag",
@@ -2230,10 +2323,12 @@
         "group": {
           "ip": "IP-gebaseerd",
           "l7": "L7-gateway",
-          "sni": "SNI-gateway"
+          "sni": "SNI-gateway",
+          "dns": "DNS-tunnel"
         },
         "noneFit": "Geen aangepaste proxy past bij dit soort domein; de ingebouwde proxy's worden gebruikt.",
         "noneTicked": "Niets gekozen: werkt zoals Automatisch.",
+        "dnsNone": "Kies de DNS-tunnel die voor dit domein antwoordt: tot u er een kiest, draait er geen op.",
         "off": "uit",
         "pick": "Kiezen",
         "pickHint": "Alleen de proxy's die u kiest",
@@ -2770,7 +2865,7 @@
         "inventory": "inventarisatiecontrole",
         "register": "registratie",
         "usage_report": "verbruiksrapport",
-        "ws_feed": "live feed"
+        "ws_feed": "livefeed"
       },
       "sourceHint": {
         "http_sync": "De back-upsynchronisatie via HTTP, gebruikt wanneer de live verbinding uitgevallen is",
@@ -2910,6 +3005,7 @@
         "node_parent_rejected": "Kopieer de technische details hieronder: daarin staat waarom dit paneel weigerde. Los dat hier op en probeer het opnieuw.",
         "node_parent_timeout": "Wacht een minuut en probeer het opnieuw.",
         "node_timeout": "De node is mogelijk druk of herstart. Wacht een minuut en probeer het opnieuw.",
+        "registered_elsewhere": "Het domein van dit paneel wijst mogelijk nog naar een andere server (bijvoorbeeld de oude na de verhuizing naar nieuwe servers). Laat het domein naar deze server wijzen, of open dit paneel via een domein dat hiernaartoe wijst, en probeer het opnieuw.",
         "rejected": "De node hoort mogelijk al bij een ander paneel, of zijn paneel is oud. Werk het paneel van de node bij; als hij bij een ander paneel hoort, verwijder hem daar eerst. Probeer het daarna opnieuw.",
         "self": "Voer de beheerlink van de andere server (de node) in.",
         "timeout": "De node is mogelijk druk of herstart. Wacht een minuut en probeer het opnieuw.",
@@ -2938,6 +3034,7 @@
         "node_parent_rejected": "De node bereikte dit paneel, maar dit paneel weigerde hem.",
         "node_parent_timeout": "Dit paneel antwoordde de node niet op tijd (het was waarschijnlijk bezig met het opslaan van de gegevens van de node).",
         "node_timeout": "De node deed er te lang over om te antwoorden.",
+        "registered_elsewhere": "De node antwoordde, maar heeft zich niet bij dit paneel aangesloten: hij heeft waarschijnlijk een ander paneel op het adres van dit paneel bereikt.",
         "rejected": "De node weigerde zich bij dit paneel aan te sluiten.",
         "self": "Dit is de link van ditzelfde paneel, niet van de node.",
         "timeout": "De node deed er te lang over om te antwoorden.",
@@ -3050,6 +3147,12 @@
           "max_users": "Je gebruikersquotum is nu {total}.",
           "max_active_users": "Je quotum voor actieve gebruikers is nu {total}."
         }
+      },
+      "update": {
+        "title": "Nieuwe paneelversie {version}",
+        "current": "U hebt {version}.",
+        "heading": "Nieuwe paneelversie",
+        "cta": "Naar Bijwerken"
       }
     },
     "operatorIps": {
@@ -3376,7 +3479,7 @@
       "exampleDomainPick": "Kiezen uit het paneel",
       "exampleIp": "IP-adres",
       "exampleUaCustom": "Eigen User-Agent",
-      "exampleUaPreset": "Preset",
+      "exampleUaPreset": "Voorinstelling",
       "exampleUser": "Gebruiker",
       "exampleUserAgent": "User-Agent",
       "exampleUserPick": "Paneelgebruiker kiezen",
@@ -3513,9 +3616,46 @@
       "uploadTcpUdp": "Upload via TCP of UDP",
       "version": "Versie",
       "wireguardTemplate": "WireGuard .conf-sjabloon",
+      "subtitle": "De inbounds die de server aanbiedt en de links die gebruikers krijgen. Tik op een item om het te bewerken; ingebouwde kunt u dupliceren en aanpassen.",
+      "more": "Meer",
+      "discardMessage": "Uw wijzigingen in deze proxy zijn nog niet opgeslagen.",
+      "editTitle": "Proxy bewerken",
+      "refresh": "Vernieuwen",
+      "searchPlaceholder": "Zoek op naam, protocol, transport, modus of tag",
+      "clearSearch": "Zoekopdracht wissen",
+      "stateAll": "Alles",
+      "stateOn": "Aan",
+      "stateOff": "Uit",
+      "tlsFilter": "TLS",
+      "actionsMenu": "Meer acties",
+      "enableLabel": "{name} aan of uit",
+      "deleteFailed": "{name} kon niet worden verwijderd",
+      "duplicateFailed": "{name} kon niet worden gedupliceerd",
+      "modeHints": {
+        "domains_l7_gateway": "Achter de webgateway van het paneel: één poort, gerouteerd op pad of host",
+        "domains_sni_gateway": "Gerouteerd op de TLS-servernaam",
+        "domains_dns_gateway": "Verstuurd via DNS-verzoeken",
+        "ip": "Rechtstreeks naar het IP van de server en zijn eigen poort",
+        "no_inbound": "Alleen voor clients: geen inbound op deze server",
+        "domains_auto_public_ports": "Elk domein op een eigen openbare poort",
+        "domains_single_public_port": "Alle domeinen op één openbare poort",
+        "other": ""
+      },
+      "otherMode": "Overig",
+      "overrideOn": "Uw eigen waarde wordt gebruikt (tik om terug te gaan naar die van de catalogus)",
+      "overrideOff": "De waarde van de catalogus wordt gebruikt (tik om uw eigen te gebruiken)",
+      "sectionIdentity": "Identiteit",
+      "sectionConnection": "Verbinding",
+      "sectionRouting": "Routering en poorten",
+      "sectionServer": "Server",
+      "sectionClients": "Clientconfiguraties",
+      "builtinBadge": "Ingebouwd",
+      "customBadge": "Aangepast",
+      "routingFooter": "Hoe clients deze proxy bereiken: via de gateway van het paneel, of rechtstreeks naar zijn poorten.",
       "sublinkUri": {
         "fragment": "uri.fragment",
         "host": "uri.host",
+        "password": "uri.password",
         "path": "uri.path",
         "port": "uri.port",
         "protocol": "uri.protocol",
@@ -3542,7 +3682,18 @@
         "platform": "Uw apparaat",
         "tabAndroid": "Android · Chrome",
         "tabDesktop": "{os} · Chrome",
-        "tabIos": "iPhone · Safari"
+        "tabIos": "iPhone · Safari",
+        "mock": {
+          "share": "Delen",
+          "addToHomeScreen": "Zet op beginscherm",
+          "cancel": "Annuleer",
+          "add": "Voeg toe",
+          "openAsWebApp": "Open als web-app",
+          "addToHomeScreenAndroid": "Toevoegen aan startscherm",
+          "installApp": "App installeren",
+          "install": "Installeren",
+          "installAppQ": "App installeren?"
+        }
       },
       "install": "Installeren",
       "installButton": "Installeren als app",
@@ -3619,7 +3770,9 @@
       "title": "QR-code",
       "tooLong": "Deze tekst is te lang voor één QR-code.",
       "tooLongHiddify": "Deze tekst is te lang voor de Hiddify-stijl, maar past in de eenvoudige stijl.",
-      "usePlain": "Eenvoudig gebruiken"
+      "usePlain": "Eenvoudig gebruiken",
+      "startCamera": "Camera starten",
+      "stopCamera": "Camera stoppen"
     },
     "quickSetup": {
       "back": "Terug",
@@ -3772,7 +3925,7 @@
         },
         "boxMore": "Meer bekijken",
         "boxParts": "Titel en knop",
-        "boxTitle": "Support",
+        "boxTitle": "Ondersteuning",
         "buttonText": "Knoptekst",
         "cancel": "Annuleren",
         "cleaned": "Opschonen klaar: {n} verwijderd",
@@ -4148,7 +4301,8 @@
       "uploadExtractGo": "Uploaden en uitpakken",
       "uploadFiles": "Bestanden uploaden",
       "username": "Gebruiker",
-      "yourAccess": "wat u mag doen"
+      "yourAccess": "wat u mag doen",
+      "connectionLost": "De verbinding met het paneel is verbroken"
     },
     "tags": {
       "addTag": "Tag",
@@ -4219,7 +4373,17 @@
       "scan": "Of scan dit met de camera van uw telefoon.",
       "stepCreate": "Maak direct in de chat een nieuwe gebruiker aan",
       "stepStart": "Start de bot: zijn menu opent",
-      "stepUsers": "Bekijk uw gebruikers en hun verbruik"
+      "stepUsers": "Bekijk uw gebruikers en hun verbruik",
+      "mock": {
+        "admin": "Admin",
+        "users": "Gebruikers",
+        "newUser": "Nieuwe gebruiker",
+        "backup": "Back-up",
+        "status": "Status",
+        "userCreated": "Gebruiker aangemaakt",
+        "link": "link",
+        "newUserMsg": "30 GB · 30 dagen"
+      }
     },
     "template": {
       "builtin": "Ingebouwd",
@@ -4251,7 +4415,23 @@
       "slug": "Slug",
       "slugDuplicate": "Deze sjabloonslug is al in gebruik. Kies een andere slug.",
       "slugHint": "Alleen het deel na core/categorie kan worden bewerkt",
-      "sysTooltip": "Ingebouwd (systeem) item"
+      "sysTooltip": "Ingebouwd (systeem) item",
+      "details": "Details",
+      "discardMessage": "Uw wijzigingen in dit sjabloon zijn nog niet opgeslagen.",
+      "editTitle": "Sjabloon bewerken",
+      "saveFailed": "Het sjabloon kon niet worden opgeslagen",
+      "allCategories": "Alles",
+      "allCores": "Alle cores",
+      "clearSearch": "Zoekopdracht wissen",
+      "duplicateFailed": "Het sjabloon kon niet worden gedupliceerd",
+      "refresh": "Opnieuw laden",
+      "searchPlaceholder": "Zoek op beschrijving, slug of core",
+      "subtitle": "Configuratiesjablonen van elke core. Tik op een item om het te bewerken; ingebouwde kunt u dupliceren en aanpassen.",
+      "categories": {
+        "base_config": "Basisconfiguratie",
+        "client_outbound": "Client-outbound",
+        "server_inbound": "Server-inbound"
+      }
     },
     "templateVariables": {
       "access": "Toegang",
@@ -4262,7 +4442,31 @@
       "listTitle": "Sjabloonvariabelen",
       "loadValues": "Huidige waarden laden",
       "name": "Naam",
-      "skipHint": "Geef SKIP als uitvoer of roep skip() aan om het renderen van deze proxy over te slaan wanneer niet aan een voorwaarde is voldaan"
+      "skipHint": "Geef SKIP als uitvoer of roep skip() aan om het renderen van deze proxy over te slaan wanneer niet aan een voorwaarde is voldaan",
+      "valuesFailed": "De huidige waarden konden niet worden geladen.",
+      "loadFailed": "De variabelen konden niet worden geladen.",
+      "all": "Alles",
+      "clear": "Zoekopdracht wissen",
+      "copyFailed": "Kopiëren is mislukt, selecteer in plaats daarvan de tekst",
+      "copySnippet": "{snippet} kopiëren",
+      "refresh": "Opnieuw laden",
+      "searchPlaceholder": "Zoek op naam, waarde of beschrijving",
+      "subtitle": "Alles wat een sjabloon kan lezen. Kopieer een variabele om hem klaar te hebben om te plakken.",
+      "groups": {
+        "context": "Sjablooncontext",
+        "custom_proxy": "Aangepaste proxy",
+        "domain": "Domein",
+        "hconfig": "Paneelinstellingen",
+        "loop": "Lussen en inbounds",
+        "platform": "Clientplatform",
+        "proxy": "Proxy",
+        "user": "Gebruiker",
+        "users": "Gebruikerslijst"
+      },
+      "sample": {
+        "domain": "Waarden van het eerste domein",
+        "user": "Waarden van de eerste actieve gebruiker"
+      }
     },
     "theme": {
       "caddy": "Smart Caddy-thema",
@@ -4342,7 +4546,7 @@
         "done": "{n} gebruiker aangemaakt | {n} gebruikers aangemaakt",
         "download": ".txt downloaden",
         "failed": "Kon de gebruikers niet aanmaken",
-        "links": "Links",
+        "links": "Koppelingen",
         "linksSubtitle": "{n} link klaar om te kopiëren | {n} links klaar om te kopiëren",
         "linksTitle": "Gebruikerslinks",
         "menu": "Veel gebruikers toevoegen",
@@ -4639,7 +4843,9 @@
       "urlTab": "URL",
       "user": "Gebruiker",
       "vmessJson": "VMess JSON",
-      "vmessObject": "VMess JSON moet een object zijn"
+      "vmessObject": "VMess JSON moet een object zijn",
+      "sublinkNotShareLink": "Geen deellink",
+      "sublinkErrorTitle": "Link {n}: {error}"
     },
     "validation": {
       "errors": "Fouten",
@@ -4887,6 +5093,12 @@
         },
         "missing": "Voorlopig gewoon:"
       }
+    },
+    "editorSheet": {
+      "unsaved": "Niet opgeslagen",
+      "discardTitle": "Wijzigingen verwerpen?",
+      "discard": "Verwerpen",
+      "keepEditing": "Doorgaan met bewerken"
     }
   },
   "adminuser": {
@@ -5043,13 +5255,13 @@
     "link_home": "Persoonlijke pagina",
     "link_sub": "Abonnementslink",
     "linked": "Uw Telegram is nu gekoppeld.",
-    "links": "🔗 Links",
+    "links": "🔗 Koppelingen",
     "links_hint": "Tik op een link om hem te kopiëren.",
-    "links_title": "Links",
+    "links_title": "Koppelingen",
     "manage": "⚙️ Beheren",
     "mb": "MB",
     "menu": "🏠 Menu",
-    "msg_from": "Support",
+    "msg_from": "Ondersteuning",
     "msg_new": "{name} schreef:",
     "msg_sent": "Uw bericht is verstuurd.",
     "msg_slow": "Te veel berichten. Wacht een minuut.",
@@ -5350,8 +5562,8 @@
     "grp_open_bot": "💬 Bot openen",
     "grp_not_linked": "Je hebt nog geen account bij deze bot. Open de bot in een privéchat om te beginnen.",
     "topic_alerts": "🔔 Meldingen",
-    "topic_support": "💬 Support",
-    "sp_title": "Support",
+    "topic_support": "💬 Ondersteuning",
+    "sp_title": "Ondersteuning",
     "sp_private": "Alleen je supportteam ziet je berichten, en hun eigen account blijft privé.",
     "sp_you": "Jij",
     "sp_empty": "Schrijf over alles: een verbindingsprobleem, verlengen, een vraag.",
@@ -5446,7 +5658,7 @@
     "am_has_telegram": "Gekoppeld aan Telegram",
     "am_copy_link": "📋 Paneellink",
     "am_limit_up": "Limiet verhoogd met {n}",
-    "op_apply_title": "Apply",
+    "op_apply_title": "Toepassen",
     "op_apply_hint": "Past de instellingen van het paneel toe op de services van de server (de Apply-pagina).",
     "op_running": "Nu bezig: {what}",
     "op_last_apply": "Laatste Apply",
@@ -5483,7 +5695,7 @@
     "bl_hint": "Vergrendelde acties vragen om je vingerafdruk of gezicht (in Telegram) voordat ze draaien. Vereist een telefoon met biometrie.",
     "bl_del": "Een gebruiker verwijderen",
     "bl_bulk": "Bulkacties",
-    "bl_apply": "Apply",
+    "bl_apply": "Toepassen",
     "bl_backup": "Back-up",
     "bl_admin": "Een beheerder wijzigen",
     "bl_ask": "“{what}” is vergrendeld: bevestig met je vingerafdruk of gezicht.",
@@ -5572,6 +5784,9 @@
     "up_starting": "Update wordt gestart…",
     "bl_no_key": "Deze telefoon heeft je vergrendelingssleutel niet. Open je beheerderslink opnieuw vanuit het paneel om de vergrendelingen opnieuw in te stellen.",
     "bu_expired": "Die bevestiging is niet meer geldig (al ingedrukt of verouderd). Kies de actie opnieuw.",
+    "am_owner": "Eigenaar",
+    "am_admin": "Beheerder",
+    "am_at_your_limit": "Uw eigen limiet is {n}: een beheerder onder u kan niet meer krijgen.",
     "bl_no_page": "Deze actie is vergrendeld en de vingerafdrukpagina kan niet worden geopend: het paneel heeft een domein met een geldig certificaat nodig."
   },
   "cdn": "🔀 CDN (Cloudflare-proxy, ...)",
@@ -5730,7 +5945,7 @@
       "both": "Beide",
       "description": "Wanneer een protocol zowel in XRay als in Hiddify Core bestaat, blijft alleen de gekozen core ingeschakeld. Kies Beide om beide te behouden.",
       "hiddify_core": "Hiddify Core (Sing-Box)",
-      "label": "🎛️ Common Proxy Core",
+      "label": "🎛️ Veelgebruikte proxycore",
       "xray": "XRay"
     },
     "config_health_enable": {
@@ -6839,7 +7054,7 @@
       },
       "branding": {
         "linktitle": "Link van de supportpagina",
-        "title": "Support"
+        "title": "Ondersteuning"
       },
       "clash_configs": {
         "all_sites": {

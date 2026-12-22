@@ -83,7 +83,7 @@
     "Error in Config Generation": "Erro na geração da configuração",
     "Error in auto cdn format": "⚠️ Erro no formato CDN automático",
     "Error! auto cdn ip can not be find, please contact admin.": "Erro no Auto CDN IP! Não pode ser encontrado, entre em contato com o administrador",
-    "Example Domains": "Test and Suggest Domain ",
+    "Example Domains": "Testar e sugerir domínio",
     "Expired": "Expirado",
     "Expired Users": "Usuários expirados",
     "Export": "Exportar",
@@ -97,7 +97,7 @@
     "Hiddify Android": "Ocultar Android",
     "HiddifyClash": "HiddifyClash",
     "HiddifyN intro": "Por favor, instale HiddifyN de %(dl_link)s.\nEntão clique no link abaixo. Fará tudo automaticamente.\n<br />",
-    "HiddifyNG": "HiddifyNG <span class='badge badge-success'>Recommended</span>",
+    "HiddifyNG": "HiddifyNG <span class='badge badge-success'>Recomendado</span>",
     "HiddifyNG intro": "Instale o HiddifyNG a partir de um destes links: %(dl_link)s %(play_link)s.\nEm seguida, clique no link abaixo e abra-o no HiddifyNG.",
     "HiddigyN": "HiddigyN <span class='badge badge-success'>Recommended</span>",
     "Home Link": "Link da página inicial",
@@ -177,7 +177,7 @@
     "ProxyPath is already used! use different proxy path": "ProxyPath já está em uso! usar caminho de proxy diferente",
     "QR code": "🧾 Código QR",
     "QR code image copied": "Imagem do QR code copiada",
-    "QRCode": "<i class='fa-solid fa-qrcode'></i> QRCode",
+    "QRCode": "<i class='fa-solid fa-qrcode'></i> Código QR",
     "RAM": "BATER",
     "REALITY Fallback domain is not compaitble with server names!": "REALITY Fallback Domain não é compatível com nomes de servidores!",
     "REALITY Fallback domain is not compatible with server names!": "O domínio de fallback REALITY não é compatível com os nomes de servidor!",
@@ -883,7 +883,7 @@
                     "feat": "Novidades",
                     "fix": "Correções",
                     "perf": "Desempenho",
-                    "style": "Design",
+                    "style": "Visual",
                     "other": "Outras alterações"
                 },
                 "openCommit": "Abrir o commit",
@@ -960,6 +960,16 @@
                 "pathChanges": "Este backup vem de outro painel: após restaurar, o link de administrador muda. Os novos links são exibidos ao concluir.",
                 "replaceOwner": "Manter o GUID do proprietário do backup",
                 "replaceOwnerHint": "O proprietário deste painel assume o GUID do proprietário do backup, para que os links de administrador antigos continuem funcionando. Funciona sem restaurar usuários. Seu link de administrador atual muda.",
+                "keepPanelId": "Manter o ID do painel do backup",
+                "keepPanelIdHint": "Para mover um painel junto com seus nós: os nós do backup continuam funcionando com este painel. Desativado por padrão.",
+                "keepPanelIdTitle": "Manter o ID do painel do backup?",
+                "keepPanelIdIntro": "Cada painel tem um ID. Seus nós reconhecem o painel por ele e só aceitam ordens de um painel com esse ID.",
+                "keepPanelIdOff": "Desativado (recomendado na maioria dos casos): este painel mantém o próprio ID. Os nós do backup não o aceitam, então, depois de restaurar, adicione cada nó novamente na página Nós e remova os antigos. Se seus nós também mudaram para novos servidores, eles já são nós novos: deixe desativado.",
+                "keepPanelIdOn": "Ativado: este painel assume o ID do painel do backup. Os nós antigos, se ainda estiverem funcionando e o domínio deste painel agora apontar para este servidor, continuam funcionando com ele sem precisar adicioná-los de novo.",
+                "keepPanelIdWarn": "Ative somente se o painel antigo estiver desligado para sempre. Dois painéis com o mesmo ID controlam os mesmos nós, e os nós misturam seus usuários e o consumo.",
+                "keepPanelIdConfirm": "Ativar",
+                "keepPanelIdCancel": "Deixar desativado",
+                "otherServerNodes": "Este backup é de outro servidor. Seus nós voltam como em espera: este painel não espera por eles até que se conectem. Se seus nós também mudaram para novos servidores, adicione-os na página Nós depois de restaurar e remova os antigos.",
                 "run": "Restaurar",
                 "running": "Restaurando o backup",
                 "sub": "Recupere um backup deste painel ou de outro.",
@@ -992,7 +1002,34 @@
             "name": "Nome",
             "new": "Nova config base",
             "side": "Lado",
-            "version": "Versão"
+            "version": "Versão",
+            "discardMessage": "Suas alterações nesta config base ainda não foram salvas.",
+            "editTitle": "Editar config base",
+            "more": "Mais",
+            "saveFailed": "Não foi possível salvar a config base",
+            "importOtherKind": "Este arquivo é de uma config base {side} / {core}. Importe-o em Nova config base.",
+            "deleteFailed": "Não foi possível excluir {name}",
+            "allCores": "Todos os cores",
+            "builtinAlwaysOn": "As configs base integradas ficam sempre ativadas",
+            "all": "Todas",
+            "clearSearch": "Limpar pesquisa",
+            "duplicateFailed": "Não foi possível duplicar a config base",
+            "enableLabel": "Usar {name}",
+            "off": "Desativada",
+            "on": "Ativada",
+            "refresh": "Recarregar",
+            "searchPlaceholder": "Pesquisar nome, descrição, core ou versão",
+            "status": "Estado",
+            "subtitle": "A config completa da qual cada core parte; proxies e templates a preenchem. Toque em uma para editá-la.",
+            "toggleFailed": "Não foi possível alterar {name}",
+            "sides": {
+                "client": "Cliente",
+                "server": "Servidor"
+            },
+            "sideHints": {
+                "client": "A base das configs que os usuários recebem em seus aplicativos",
+                "server": "O que o próprio servidor executa"
+            }
         },
         "common": {
             "actions": "Ações",
@@ -1184,7 +1221,7 @@
                 "types": {
                     "area": "Área",
                     "baseline": "Linha de base",
-                    "candles": "Candles",
+                    "candles": "Velas",
                     "column": "Colunas",
                     "compare": "Comparar",
                     "dots": "Pontos",
@@ -1516,7 +1553,8 @@
                 "validUntil": "válido até {date}",
                 "vpnHint": "Sites e bancos de dados de IP costumam tratar endereços de datacenter como servidores VPN ou proxy.",
                 "website": "Site",
-                "yes": "Sim"
+                "yes": "Sim",
+                "completeInfo": "Informações completas do IP"
             },
             "kpi": {
                 "busiestDay": "Dia de pico",
@@ -1773,7 +1811,7 @@
                 },
                 "direct": {
                     "desc": "Seu domínio aponta diretamente para o IP deste servidor. Se estiver na Cloudflare (ou DNS semelhante), mantenha a nuvem desativada: somente DNS.",
-                    "name": "Direct"
+                    "name": "Direto"
                 },
                 "relay": {
                     "desc": "Os usuários se conectam a outro servidor intermediário, que repassa o tráfego para este. O domínio aponta para esse servidor intermediário.",
@@ -1829,10 +1867,12 @@
                 "group": {
                     "ip": "Baseado em IP",
                     "l7": "Gateway L7",
-                    "sni": "Gateway SNI"
+                    "sni": "Gateway SNI",
+                    "dns": "Túnel DNS"
                 },
                 "noneFit": "Nenhum proxy personalizado combina com este tipo de domínio; os proxies integrados são usados.",
                 "noneTicked": "Nada escolhido: funciona como Automático.",
+                "dnsNone": "Escolha o túnel DNS que responde por este domínio: nenhum funciona nele até você escolher um.",
                 "off": "desativado",
                 "pick": "Escolher",
                 "pickHint": "Somente os proxies que você escolher",
@@ -2286,6 +2326,7 @@
                 "node_parent_rejected": "O nó alcançou este painel, mas este painel o recusou.",
                 "node_parent_timeout": "Este painel não respondeu ao nó a tempo (provavelmente estava ocupado salvando os dados do nó).",
                 "node_timeout": "O nó demorou demais para responder.",
+                "registered_elsewhere": "O nó respondeu, mas não entrou neste painel: provavelmente chegou a outro painel no endereço deste painel.",
                 "unknown": "A adição do nó falhou por um motivo que este painel não reconhece."
             },
             "info": {
@@ -2372,6 +2413,7 @@
                 "node_parent_rejected": "Copie os detalhes técnicos abaixo: eles dizem por que este painel recusou. Corrija isso aqui e tente novamente.",
                 "node_parent_timeout": "Aguarde um minuto e tente novamente.",
                 "node_timeout": "O nó pode estar ocupado ou reiniciando. Aguarde um minuto e tente novamente.",
+                "registered_elsewhere": "O domínio deste painel pode ainda apontar para outro servidor (por exemplo, o antigo, depois de mudar para novos servidores). Aponte o domínio para este servidor, ou abra este painel por um domínio que aponte para cá, e tente de novo.",
                 "rejected": "O nó pode já pertencer a outro painel, ou o painel dele está antigo. Atualize o painel do nó; se ele pertencer a outro painel, remova-o de lá primeiro. Depois tente novamente.",
                 "self": "Digite o link de administrador do outro servidor (o nó).",
                 "timeout": "O nó pode estar ocupado ou reiniciando. Aguarde um minuto e tente novamente.",
@@ -2496,7 +2538,7 @@
                 "block": "Bloquear",
                 "core_endpoint": "Endpoint do hiddify-core (sing-box)",
                 "core_outbound": "Outbound do hiddify-core (sing-box)",
-                "direct": "Direct",
+                "direct": "Direto",
                 "psiphon": "Psiphon",
                 "socks": "Socks",
                 "tor": "Tor",
@@ -2668,10 +2710,10 @@
             "domainIdsEmptyAll": "Vazio = todos os domínios correspondentes; proxies baseados em IP ignoram domínios",
             "domainModeLabels": {
                 "cdn": "CDN",
-                "direct": "Direct",
-                "direct-dns": "Direct DNS",
+                "direct": "Direto",
+                "direct-dns": "DNS direto",
                 "direct-fake": "Direct fake",
-                "direct-reality": "Direct REALITY",
+                "direct-reality": "REALITY direto",
                 "direct-valid": "Direct válido",
                 "fake": "Fake TLS",
                 "reality": "REALITY",
@@ -2847,7 +2889,43 @@
             "quickEnable": "Ativar agora",
             "quickEnableDone": "Configurações salvas e proxy ativado",
             "quickEnableHint": "Este proxy precisa destas configurações. Defina-as aqui e ative-o agora:",
-            "wireguardTemplate": "Modelo .conf do WireGuard"
+            "wireguardTemplate": "Modelo .conf do WireGuard",
+            "subtitle": "Os inbounds que o servidor oferece e os links que os usuários recebem. Toque em um para editá-lo; os integrados podem ser duplicados e personalizados.",
+            "more": "Mais",
+            "discardMessage": "Suas alterações neste proxy ainda não foram salvas.",
+            "editTitle": "Editar proxy",
+            "refresh": "Atualizar",
+            "searchPlaceholder": "Pesquisar nome, protocolo, transporte, modo ou tag",
+            "clearSearch": "Limpar pesquisa",
+            "stateAll": "Todos",
+            "stateOn": "Ativados",
+            "stateOff": "Desativados",
+            "tlsFilter": "TLS",
+            "actionsMenu": "Mais ações",
+            "enableLabel": "Ativar ou desativar {name}",
+            "deleteFailed": "Não foi possível excluir {name}",
+            "duplicateFailed": "Não foi possível duplicar {name}",
+            "modeHints": {
+                "domains_l7_gateway": "Atrás do gateway web do painel: uma porta, roteada por caminho ou host",
+                "domains_sni_gateway": "Roteado pelo nome do servidor TLS",
+                "domains_dns_gateway": "Transportado por consultas DNS",
+                "ip": "Direto ao IP do servidor e à sua própria porta",
+                "no_inbound": "Somente cliente: sem inbound neste servidor",
+                "domains_auto_public_ports": "Cada domínio em sua própria porta pública",
+                "domains_single_public_port": "Todos os domínios em uma única porta pública",
+                "other": ""
+            },
+            "otherMode": "Outro",
+            "overrideOn": "Seu próprio valor está em uso (toque para voltar ao do catálogo)",
+            "overrideOff": "O valor do catálogo está em uso (toque para usar o seu)",
+            "sectionIdentity": "Identidade",
+            "sectionConnection": "Conexão",
+            "sectionRouting": "Roteamento e portas",
+            "sectionServer": "Servidor",
+            "sectionClients": "Configs de cliente",
+            "builtinBadge": "Integrado",
+            "customBadge": "Personalizado",
+            "routingFooter": "Como os clientes chegam a este proxy: pelo gateway do painel ou direto às suas portas."
         },
         "pwa": {
             "gotIt": "Entendi",
@@ -2866,7 +2944,18 @@
                 "platform": "Seu dispositivo",
                 "tabAndroid": "Android · Chrome",
                 "tabDesktop": "{os} · Chrome",
-                "tabIos": "iPhone · Safari"
+                "tabIos": "iPhone · Safari",
+                "mock": {
+                    "share": "Compartilhar",
+                    "addToHomeScreen": "Adicionar à Tela de Início",
+                    "cancel": "Cancelar",
+                    "add": "Adicionar",
+                    "openAsWebApp": "Abrir como app da Web",
+                    "addToHomeScreenAndroid": "Adicionar à tela inicial",
+                    "installApp": "Instalar app",
+                    "install": "Instalar",
+                    "installAppQ": "Instalar app?"
+                }
             },
             "installNow": "Instalar agora",
             "later": "Agora não",
@@ -2935,7 +3024,7 @@
                 },
                 "modes": {
                     "cdn": "CDN",
-                    "direct": "Direct",
+                    "direct": "Direto",
                     "reality": "REALITY",
                     "relay": "Relay"
                 },
@@ -3358,7 +3447,17 @@
             "scan": "Ou escaneie isto com a câmera do seu celular.",
             "stepCreate": "Crie um novo usuário direto no chat",
             "stepStart": "Inicie o bot: o menu dele abre",
-            "stepUsers": "Veja seus usuários e o consumo deles"
+            "stepUsers": "Veja seus usuários e o consumo deles",
+            "mock": {
+                "admin": "Admin",
+                "users": "Usuários",
+                "newUser": "Novo usuário",
+                "backup": "Backup",
+                "status": "Status",
+                "userCreated": "Usuário criado",
+                "link": "link",
+                "newUserMsg": "30 GB · 30 dias"
+            }
         },
         "template": {
             "builtin": "Integrado",
@@ -3390,11 +3489,51 @@
             "slug": "Slug",
             "slugDuplicate": "Este slug de template já está em uso. Escolha um slug diferente.",
             "slugHint": "Somente a parte após core/categoria pode ser editada",
-            "sysTooltip": "Item integrado (do sistema)"
+            "sysTooltip": "Item integrado (do sistema)",
+            "details": "Detalhes",
+            "discardMessage": "Suas alterações neste template ainda não foram salvas.",
+            "editTitle": "Editar template",
+            "saveFailed": "Não foi possível salvar o template",
+            "allCategories": "Todos",
+            "allCores": "Todos os cores",
+            "clearSearch": "Limpar pesquisa",
+            "duplicateFailed": "Não foi possível duplicar o template",
+            "refresh": "Recarregar",
+            "searchPlaceholder": "Pesquisar descrição, slug ou core",
+            "subtitle": "Templates de config de todos os cores. Toque em um para editá-lo; os integrados podem ser duplicados e personalizados.",
+            "categories": {
+                "base_config": "Config base",
+                "client_outbound": "Outbound do cliente",
+                "server_inbound": "Inbound do servidor"
+            }
         },
         "templateVariables": {
             "group": "Grupo",
-            "listTitle": "Variáveis de template"
+            "listTitle": "Variáveis de template",
+            "valuesFailed": "Não foi possível carregar os valores atuais.",
+            "loadFailed": "Não foi possível carregar as variáveis.",
+            "all": "Todas",
+            "clear": "Limpar pesquisa",
+            "copyFailed": "Não foi possível copiar, selecione o texto",
+            "copySnippet": "Copiar {snippet}",
+            "refresh": "Recarregar",
+            "searchPlaceholder": "Pesquisar nome, valor ou descrição",
+            "subtitle": "Tudo o que um template pode ler. Copie uma variável para deixá-la pronta para colar.",
+            "groups": {
+                "context": "Contexto do template",
+                "custom_proxy": "Proxy personalizado",
+                "domain": "Domínio",
+                "hconfig": "Configurações do painel",
+                "loop": "Loops e inbounds",
+                "platform": "Plataforma do cliente",
+                "proxy": "Proxy",
+                "user": "Usuário",
+                "users": "Lista de usuários"
+            },
+            "sample": {
+                "domain": "Valores do primeiro domínio",
+                "user": "Valores do primeiro usuário ativo"
+            }
         },
         "theme": {
             "caddy": "Tema Smart Caddy",
@@ -3771,7 +3910,9 @@
             "urlTab": "URL",
             "user": "Usuário",
             "vmessJson": "JSON VMess",
-            "vmessObject": "O JSON VMess deve ser um objeto"
+            "vmessObject": "O JSON VMess deve ser um objeto",
+            "sublinkNotShareLink": "Não é um link de compartilhamento",
+            "sublinkErrorTitle": "Link {n}: {error}"
         },
         "validation": {
             "errors": "Erros",
@@ -3867,6 +4008,12 @@
                 },
                 "missing": "Comuns por enquanto:"
             }
+        },
+        "editorSheet": {
+            "unsaved": "Não salvo",
+            "discardTitle": "Descartar alterações?",
+            "discard": "Descartar",
+            "keepEditing": "Continuar editando"
         },
         "broadcast": {
             "audience": {
@@ -4647,7 +4794,9 @@
             "title": "Código QR",
             "tooLong": "Este texto é longo demais para um único código QR.",
             "tooLongHiddify": "Este texto é longo demais para o estilo Hiddify, mas cabe no estilo simples.",
-            "usePlain": "Usar simples"
+            "usePlain": "Usar simples",
+            "startCamera": "Ligar a câmera",
+            "stopCamera": "Desligar a câmera"
         },
         "ssh": {
             "add": "Novo / Upload",
@@ -4790,7 +4939,8 @@
             "uploadExtractGo": "Enviar e extrair",
             "uploadFiles": "Enviar arquivos",
             "username": "Usuário",
-            "yourAccess": "o que você pode fazer"
+            "yourAccess": "o que você pode fazer",
+            "connectionLost": "A conexão com o painel foi perdida"
         },
         "wsTest": {
             "admins": "Administradores",
@@ -5502,7 +5652,7 @@
         "am_has_telegram": "Vinculado ao Telegram",
         "am_copy_link": "📋 Link do painel",
         "am_limit_up": "Limite aumentado em {n}",
-        "op_apply_title": "Apply",
+        "op_apply_title": "Aplicar",
         "op_apply_hint": "Aplica as configurações do painel aos serviços do servidor (a página Apply).",
         "op_running": "Em execução agora: {what}",
         "op_last_apply": "Último Apply",
@@ -5539,7 +5689,7 @@
         "bl_hint": "As ações bloqueadas pedem sua digital ou rosto (no Telegram) antes de executar. Requer um celular com biometria.",
         "bl_del": "Excluir um usuário",
         "bl_bulk": "Ações em massa",
-        "bl_apply": "Apply",
+        "bl_apply": "Aplicar",
         "bl_backup": "Backup",
         "bl_admin": "Alterar um administrador",
         "bl_ask": "“{what}” está bloqueado: confirme com sua digital ou rosto.",
@@ -5662,8 +5812,8 @@
             "label": "Contas ACME"
         },
         "acme_email": {
-            "description": "Contact email of the Let's Encrypt and ZeroSSL accounts the panel gets certificates with. Changing it registers new accounts.",
-            "label": "📧 Certificate (ACME) Email"
+            "description": "E-mail de contato das contas Let's Encrypt e ZeroSSL com as quais o painel obtém certificados. Alterá-lo registra novas contas.",
+            "label": "📧 E-mail do certificado (ACME)"
         },
         "additional_configs": {
             "description": "Mescla configs extras nas assinaturas geradas",
@@ -5719,7 +5869,7 @@
         },
         "admin_secret": {
             "description": "O segredo do administrador será usado para acessar o painel de administração",
-            "label": "Admin Secret"
+            "label": "Segredo do administrador"
         },
         "advanced": {
             "description": "Nesta parte, existem algumas configurações avançadas que é melhor não serem alteradas, a menos que você seja um usuário avançado",
@@ -5738,8 +5888,8 @@
             "label": "🔄 Atualização automática"
         },
         "backup_keep_days": {
-            "description": "Automatic backups older than this are deleted so they do not fill the disk. 0 keeps them all",
-            "label": "🗄️ Keep Backups (days)"
+            "description": "Os backups automáticos mais antigos que isto são excluídos para não encher o disco. 0 mantém todos",
+            "label": "🗄️ Manter backups (dias)"
         },
         "block_iran_sites": {
             "description": "Bloqueie sites iranianos para impedir a detecção pelo governo (Experimental: se houver algum problema, desative-o e informe-nos.)",
@@ -6138,7 +6288,7 @@
             "label": "Certificado OpenVPN"
         },
         "openvpn_enable": {
-            "description": "Enable OpenVPN (served by hiddify-core). The OpenVPN apps import the profile from the user page; the Hiddify app 5+ gets it in the subscription",
+            "description": "Ativa o OpenVPN (servido pelo hiddify-core). Os aplicativos OpenVPN importam o perfil da página do usuário; o aplicativo Hiddify 5+ o recebe na assinatura",
             "label": "OpenVPN"
         },
         "openvpn_private_key": {
@@ -6674,7 +6824,7 @@
             "label": "🔰 Websocket"
         },
         "xhttp_different_up_down_enable": {
-            "description": "Allow XHTTP configs whose upload and download use different domains or settings. ⚠️ Many clients do not support this, so it is disabled by default.",
+            "description": "Permite configs XHTTP cujo upload e download usam domínios ou configurações diferentes. ⚠️ Muitos clientes não oferecem suporte a isso, por isso vem desativado por padrão.",
             "label": "🈁 XHTTP with different upload/download"
         },
         "xhttp_enable": {
@@ -6782,11 +6932,11 @@
     "items": "Unid",
     "lang": {
         "en": "🇺🇸 Inglês - English",
-        "fa": "🇮🇷 Persian - فارسی",
+        "fa": "🇮🇷 Persa - فارسی",
         "my": "🇲🇲 Birmanesa - မြန်မာဘာသာ",
         "pt": "🇵🇹 Português",
-        "ru": "🇷🇺 Russian - Русский",
-        "zh": "🇨🇳 Chinese - 简体中文"
+        "ru": "🇷🇺 Russo - Русский",
+        "zh": "🇨🇳 Chinês - 简体中文"
     },
     "lib": {
         "telegram": {
@@ -6950,7 +7100,7 @@
                 "upload": "Carregar"
             },
             "telegram": {
-                "clickbtn": "Telegram Proxy",
+                "clickbtn": "Proxy do Telegram",
                 "description": "Clique em um dos links a seguir e, no telegrama, você verá uma janela que contém <b>Conectar Proxy</b>. Clique nele e funcionará.\n<br />"
             },
             "title": "HiddifyManager",

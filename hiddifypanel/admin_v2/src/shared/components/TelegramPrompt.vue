@@ -71,21 +71,21 @@ const steps = ['stepStart', 'stepUsers', 'stepCreate'] as const
             <div class="tgs__scene tgs__scene--1">
               <div class="tgs__msg tgs__msg--me">/start</div>
               <div class="tgs__msg tgs__msg--bot">
-                <b><i class="pi pi-user ui-emoji-icon" />Admin</b>
-                <div class="tgs__kb"><span class="tgs__key tgs__key--users"><i class="pi pi-users ui-emoji-icon" />Users</span><span class="tgs__key"><i class="pi pi-plus ui-emoji-icon" />New user</span><span class="tgs__key"><i class="pi pi-save ui-emoji-icon" />Backup</span><span class="tgs__key"><i class="pi pi-chart-bar ui-emoji-icon" />Status</span></div>
+                <b><i class="pi pi-user ui-emoji-icon" />{{ t('telegram.mock.admin') }}</b>
+                <div class="tgs__kb"><span class="tgs__key tgs__key--users"><i class="pi pi-users ui-emoji-icon" />{{ t('telegram.mock.users') }}</span><span class="tgs__key"><i class="pi pi-plus ui-emoji-icon" />{{ t('telegram.mock.newUser') }}</span><span class="tgs__key"><i class="pi pi-save ui-emoji-icon" />{{ t('telegram.mock.backup') }}</span><span class="tgs__key"><i class="pi pi-chart-bar ui-emoji-icon" />{{ t('telegram.mock.status') }}</span></div>
               </div>
             </div>
             <!-- 2. the users, with their usage -->
             <div class="tgs__scene tgs__scene--2">
               <div class="tgs__msg tgs__msg--bot tgs__users">
-                <b><i class="pi pi-users ui-emoji-icon" />Users</b>
+                <b><i class="pi pi-users ui-emoji-icon" />{{ t('telegram.mock.users') }}</b>
                 <span v-for="(w, i) in [70, 35, 90]" :key="i" class="tgs__user"><span class="tgs__uname" /><span class="tgs__ubar"><i :style="{ width: `${w}%` }" /></span><span class="tgs__uedit"><i class="pi pi-pencil ui-emoji-icon" /></span></span>
               </div>
             </div>
             <!-- 3. a new user, created in the chat -->
             <div class="tgs__scene tgs__scene--3">
-              <div class="tgs__msg tgs__msg--me"><i class="pi pi-plus ui-emoji-icon" />30 GB · 30 days</div>
-              <div class="tgs__msg tgs__msg--bot"><b><i class="pi pi-check-circle ui-emoji-icon ui-emoji-icon--success" />User created</b><span class="tgs__link"><i class="pi pi-link ui-emoji-icon" />link</span></div>
+              <div class="tgs__msg tgs__msg--me"><i class="pi pi-plus ui-emoji-icon" />{{ t('telegram.mock.newUserMsg') }}</div>
+              <div class="tgs__msg tgs__msg--bot"><b><i class="pi pi-check-circle ui-emoji-icon ui-emoji-icon--success" />{{ t('telegram.mock.userCreated') }}</b><span class="tgs__link"><i class="pi pi-link ui-emoji-icon" />{{ t('telegram.mock.link') }}</span></div>
             </div>
           </div>
           <span class="tgs__finger">●</span>
@@ -245,14 +245,16 @@ const steps = ['stepStart', 'stepUsers', 'stepCreate'] as const
 }
 .tgs__kb {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.18rem;
 }
 .tgs__key {
+  min-width: 0;
   padding: 0.18rem 0.15rem;
   border-radius: 0.3rem;
   text-align: center;
-  white-space: nowrap;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
   font-weight: 700;
   color: #0b6e99;
   background: rgb(34 158 217 / 12%);

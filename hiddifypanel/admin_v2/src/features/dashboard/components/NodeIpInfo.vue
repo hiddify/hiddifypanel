@@ -998,7 +998,7 @@ const sections = computed(() =>
             <!-- Complete IP Info: every flag of the address, opened in place -->
             <template v-if="current.complete">
               <button ref="moreButton" type="button" class="ips__more" :class="{ 'ips__more--open': completeOpen }" :aria-expanded="completeOpen" @click="toggleComplete">
-                <span>Complete IP Info</span>
+                <span>{{ t('dashboard.ipInfo.completeInfo') }}</span>
                 <span class="ips__more-arrow"><i class="pi pi-chevron-down" /></span>
               </button>
               <div class="ips__complete" :class="{ 'ips__complete--open': completeOpen }">

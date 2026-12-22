@@ -823,6 +823,61 @@
       "takes": "Ýaklaşan wagt",
       "title": "Ýagdaý we ulanmak",
       "watch": "Syr",
+      "version": {
+        "current": "Häzirki wersiýa",
+        "check": "Täzelenmeleri barla",
+        "checking": "Barlanýar…",
+        "newHint": "Paneli aşakdaky «Täzele» düwmesi bilen täzeläň.",
+        "latest": "Paneliňiz iň soňky wersiýada",
+        "latestHint": "{version} iň täze çykaryş.",
+        "failed": "Täzelenmeleri barlap bolmady",
+        "failedHint": "Serwerden GitHub-a ýetip bolmady. Soňra ýene synanyşyň.",
+        "channel": {
+          "release": "Çykarylan",
+          "beta": "Beta",
+          "develop": "Ösdürmek"
+        },
+        "app": "Hiddify paneli",
+        "newTitle": "Täze wersiýa",
+        "newBadge": "Täze",
+        "daily": "Panel günde bir gezek özi barlaýar",
+        "lastChecked": "iň soňky barlag {when}",
+        "checkShort": "Indi barla",
+        "checkingShort": "Barlanýar…",
+        "changelog": "Üýtgeşmeler sanawy",
+        "changelogHint": "Her wersiýada näme täze",
+        "installed": "Gurlan",
+        "yourChannel": "Siziň kanalyňyz",
+        "published": "{when} çykaryldy",
+        "notes": "Çykaryş bellikleri",
+        "changesFailed": "Üýtgeşmeleri ýükläp bolmady",
+        "retry": "Ýene synanyş",
+        "noChanges": "Bu wersiýalaryň arasynda üýtgeşme ýok",
+        "all": "Hemmesi",
+        "kind": {
+          "feat": "Täze aýratynlyklar",
+          "fix": "Düzedişler",
+          "perf": "Işleýiş tizligi",
+          "style": "Dizaýn",
+          "other": "Başga üýtgeşmeler"
+        },
+        "openCommit": "Commit-i aç",
+        "openPr": "Pull request-i aç",
+        "noReleases": "Heniz çykaryş tapylmady",
+        "partial": "GitHub {total} commit-iň diňe ilkinji 250-ni görkezýär; hemmesini GitHub-da görüň.",
+        "onGithub": "GitHub-da gör",
+        "close": "Ýap",
+        "track": {
+          "release": "Çykarylan",
+          "beta": "Beta"
+        },
+        "changesIn": "Bu wersiýadaky üýtgeşmeler",
+        "noVersion": "Heniz wersiýa ýok",
+        "developTitle": "Siz ösdürmek wersiýasyndasyňyz",
+        "developHint": "Ol dev şahasyna eýerýär: «Täzele» iň täze üýtgeşmeleri gurýar."
+      },
+      "busyTitle": "{running} işleýär",
+      "busyText": "{action} ol gutarandan soň başlap biler. Bu düwme özi işjeň bolýar.",
       "details": {
         "allRunning": "Ähli hyzmatlar işleýär",
         "hide": "Jikme-jiklikleri gizle",
@@ -904,6 +959,16 @@
         "pathChanges": "Bu ätiýaçlyk nusga başga panelden: dikeldeniňizden soň admin salgysy üýtgeýär. Täze salgylar tamamlanda görkezilýär.",
         "replaceOwner": "Ätiýaçlyk nusganyň eýesiniň GUID-ini sakla",
         "replaceOwnerHint": "Bu paneliň eýesi ätiýaçlyk nusganyň eýesiniň GUID-ini alýar, şonuň üçin köne admin salgylary işlemegini dowam etdirýär. Ulanyjylary dikeltmän işleýär. Häzirki admin salgyňyz üýtgeýär.",
+        "keepPanelId": "Ätiýaçlyk nusganyň panel ID-sini saklamak",
+        "keepPanelIdHint": "Paneli düwünleri bilen bilelikde göçürmek üçin: ätiýaçlyk nusgadaky düwünler bu panel bilen işlemegini dowam etdirýär. Başda öçük.",
+        "keepPanelIdTitle": "Ätiýaçlyk nusganyň panel ID-si saklansynmy?",
+        "keepPanelIdIntro": "Her panelde ID bar. Düwünleri öz panelini şol ID bilen tanaýar we buýruklary diňe şol ID-li panelden kabul edýär.",
+        "keepPanelIdOff": "Öçük (köp ýagdaýda maslahat berilýär): bu panel öz ID-sini saklaýar. Ätiýaçlyk nusgadaky düwünler ony kabul etmeýär, şonuň üçin dikeltmekden soň her düwüni «Düwünler» sahypasyndan täzeden goşuň we köneleri pozuň. Düwünleriňiz täze serwerlere hem göçen bolsa, olar şeýle-de täze düwünlerdir: muny öçük goýuň.",
+        "keepPanelIdOn": "Açyk: bu panel ätiýaçlyk nusgadaky panelin ID-sini alýar. Köne düwünler henizem işleýän bolsa we bu panelin domeni indi şu serwere seredýän bolsa, olary täzeden goşmazdan bu panel bilen işlemegini dowam etdirýär.",
+        "keepPanelIdWarn": "Muny diňe köne panel ebedilik öçürilen bolsa açyň. Bir ID-li iki panel şol bir düwünleri dolandyrýar we düwünler ulanyjylary bilen ulanyşyny garyşdyrýar.",
+        "keepPanelIdConfirm": "Aç",
+        "keepPanelIdCancel": "Öçük goý",
+        "otherServerNodes": "Bu ätiýaçlyk nusga başga serwerden. Onuň düwünleri «garaşylýar» ýagdaýynda dikelýär: bu panel olar birigýänçä garaşmaýar. Düwünleriňiz täze serwerlere hem göçen bolsa, dikeltmekden soň olary «Düwünler» sahypasyndan goşuň we köneleri pozuň.",
         "run": "Dikelt",
         "running": "Ätiýaçlyk nusga dikeldilýär",
         "sub": "Şu panelden ýa-da başga panelden ätiýaçlyk nusgany yzyna getiriň.",
@@ -936,7 +1001,34 @@
       "name": "Ady",
       "new": "Täze esasy konfig",
       "side": "Tarap",
-      "version": "Wersiýa"
+      "version": "Wersiýa",
+      "discardMessage": "Bu esasy konfigdäki üýtgeşmeleriňiz heniz ýatda saklanmady.",
+      "editTitle": "Esasy konfigi üýtget",
+      "more": "Köpräk",
+      "saveFailed": "Esasy konfig ýatda saklanmady",
+      "importOtherKind": "Bu faýl {side} / {core} esasy konfigi üçin. Ony «Täze esasy konfig» arkaly import ediň.",
+      "deleteFailed": "{name} pozulmady",
+      "allCores": "Ähli ýadrolar",
+      "builtinAlwaysOn": "Ýerleşdirilen esasy konfigler hemişe açyk",
+      "all": "Hemmesi",
+      "clearSearch": "Gözlegi arassala",
+      "duplicateFailed": "Esasy konfig göçürilmedi",
+      "enableLabel": "{name} ulan",
+      "off": "Öçük",
+      "on": "Açyk",
+      "refresh": "Täzeden ýükle",
+      "searchPlaceholder": "Ady, düşündirişi, ýadro ýa-da wersiýa boýunça gözle",
+      "status": "Ýagdaý",
+      "subtitle": "Her ýadronyň başlaýan doly konfigi; proksiler we şablonlar ony dolduryýar. Üýtgetmek üçin birine basyň.",
+      "toggleFailed": "{name} çalşylmady",
+      "sides": {
+        "client": "Müşderi",
+        "server": "Serwer"
+      },
+      "sideHints": {
+        "client": "Ulanyjylaryň programmalarynda alýan konfigleriniň çarçuwasy",
+        "server": "Serweriň özüniň işledýän zady"
+      }
     },
     "broadcast": {
       "audience": {
@@ -1917,7 +2009,8 @@
         "validUntil": "{date} çenli güýçde",
         "vpnHint": "Web sahypalary we IP bazalary maglumat merkezi salgylaryny adatça VPN ýa-da proksi serweri hasaplaýar.",
         "website": "Web sahypa",
-        "yes": "Hawa"
+        "yes": "Hawa",
+        "completeInfo": "IP barada doly maglumat"
       },
       "kpi": {
         "busiestDay": "Iň köp işlenen gün",
@@ -2230,10 +2323,12 @@
         "group": {
           "ip": "IP esasly",
           "l7": "L7 gateway",
-          "sni": "SNI gateway"
+          "sni": "SNI gateway",
+          "dns": "DNS tuneli"
         },
         "noneFit": "Domeniň bu görnüşine laýyk ýörite proksi ýok; ýerleşdirilen proksiler ulanylýar.",
         "noneTicked": "Hiç zat saýlanmady: Awtomatiki ýaly işleýär.",
+        "dnsNone": "Bu domen üçin jogap berýän DNS tunelini saýlaň: saýlamaýança onda hiç biri işlemeýär.",
         "off": "öçük",
         "pick": "Saýla",
         "pickHint": "Diňe saýlan proksileriňiz",
@@ -2910,6 +3005,7 @@
         "node_parent_rejected": "Aşakdaky tehniki jikme-jiklikleri göçüriň: olar bu paneliň näme üçin ret edendigini aýdýar. Muny şu ýerde düzedip, ýene synanyşyň.",
         "node_parent_timeout": "Bir minut garaşyň we ýene synanyşyň.",
         "node_timeout": "Düwün işli ýa-da täzeden başlaýan bolup biler. Bir minut garaşyň we ýene synanyşyň.",
+        "registered_elsewhere": "Bu panelin domeni heniz başga serwere seredýän bolup biler (mysal üçin, täze serwerlere göçenden soň köne serwere). Domeniňizi şu serwere ugrukdyryň ýa-da şu ýere seredýän domen arkaly paneli açyň, soňra ýene synanyşyň.",
         "rejected": "Düwün eýýäm başga panele degişli bolup biler ýa-da onuň paneli köne. Düwüniň panelini täzeläň; başga panele degişli bolsa, ilki ony ol ýerden aýyryň. Soň ýene synanyşyň.",
         "self": "Beýleki serweriň (düwüniň) admin salgysyny giriziň.",
         "timeout": "Düwün işli ýa-da täzeden başlaýan bolup biler. Bir minut garaşyň we ýene synanyşyň.",
@@ -2938,6 +3034,7 @@
         "node_parent_rejected": "Düwün bu panele ýetdi, ýöne bu panel ony ret etdi.",
         "node_parent_timeout": "Bu panel düwüne wagtynda jogap bermedi (ol ahtymal düwüniň maglumatyny saklap meşgul boldy).",
         "node_timeout": "Düwün jogap bermäge gaty köp wagt aldy.",
+        "registered_elsewhere": "Düwün jogap berdi, ýöne bu panele birigmedi: ol bu panelin salgysynda ähtimal başga panele ýetdi.",
         "rejected": "Düwün bu panele goşulmakdan ýüz öwürdi.",
         "self": "Bu düwüniň däl-de, şu paneliň özüniň salgysy.",
         "timeout": "Düwün jogap bermäge gaty köp wagt aldy.",
@@ -3050,6 +3147,12 @@
           "max_users": "Ulanyjy kwotaňyz häzir {total}.",
           "max_active_users": "Işjeň ulanyjy kwotaňyz häzir {total}."
         }
+      },
+      "update": {
+        "title": "Täze panel wersiýasy {version}",
+        "current": "Sizde {version} bar.",
+        "heading": "Täze panel wersiýasy",
+        "cta": "Täzelenmä geç"
       }
     },
     "operatorIps": {
@@ -3513,9 +3616,46 @@
       "uploadTcpUdp": "TCP ýa-da UDP ýüklemek",
       "version": "Wersiýa",
       "wireguardTemplate": "WireGuard .conf şablony",
+      "subtitle": "Serweriň hödürleýän inbound-lary we ulanyjylaryň alýan salgylary. Üýtgetmek üçin birine basyň; ýerleşdirilenleri göçürip, özüňize görä sazlap bolýar.",
+      "more": "Köpräk",
+      "discardMessage": "Bu proksidäki üýtgeşmeleriňiz heniz ýatda saklanmady.",
+      "editTitle": "Proksini üýtget",
+      "refresh": "Täzele",
+      "searchPlaceholder": "Ady, protokoly, transporty, režimi ýa-da bellik boýunça gözle",
+      "clearSearch": "Gözlegi arassala",
+      "stateAll": "Hemmesi",
+      "stateOn": "Açyk",
+      "stateOff": "Öçük",
+      "tlsFilter": "TLS",
+      "actionsMenu": "Başga amallar",
+      "enableLabel": "{name} açyk ýa-da öçük",
+      "deleteFailed": "{name} pozulmady",
+      "duplicateFailed": "{name} göçürilmedi",
+      "modeHints": {
+        "domains_l7_gateway": "Panelin web derwezesiniň aňyrsynda: bir port, ýol ýa-da host boýunça ugrukdyrylýar",
+        "domains_sni_gateway": "TLS serwer ady boýunça ugrukdyrylýar",
+        "domains_dns_gateway": "DNS soraglary arkaly geçirilýär",
+        "ip": "Göni serweriň IP-sine we öz portuna",
+        "no_inbound": "Diňe müşderi üçin: bu serwerde inbound ýok",
+        "domains_auto_public_ports": "Her domen öz köpçülikleýin portunda",
+        "domains_single_public_port": "Ähli domenler bir köpçülikleýin portda",
+        "other": ""
+      },
+      "otherMode": "Başga",
+      "overrideOn": "Öz bahaňyz ulanylýar (katalogyňkyna dolanmak üçin basyň)",
+      "overrideOff": "Katalogyň bahasy ulanylýar (öz bahaňyzy ulanmak üçin basyň)",
+      "sectionIdentity": "Kimlik",
+      "sectionConnection": "Birikme",
+      "sectionRouting": "Ugrukdyrma we portlar",
+      "sectionServer": "Serwer",
+      "sectionClients": "Müşderi konfigleri",
+      "builtinBadge": "Ýerleşdirilen",
+      "customBadge": "Ýörite",
+      "routingFooter": "Müşderiler bu proksä nädip ýetýär: panelin derwezesi arkaly ýa-da göni portlaryna.",
       "sublinkUri": {
         "fragment": "uri.fragment",
         "host": "uri.host",
+        "password": "uri.password",
         "path": "uri.path",
         "port": "uri.port",
         "protocol": "uri.protocol",
@@ -3542,7 +3682,18 @@
         "platform": "Enjamyňyz",
         "tabAndroid": "Android · Chrome",
         "tabDesktop": "{os} · Chrome",
-        "tabIos": "iPhone · Safari"
+        "tabIos": "iPhone · Safari",
+        "mock": {
+          "share": "Paýlaş",
+          "addToHomeScreen": "Esasy ekrana goş",
+          "cancel": "Ýatyr",
+          "add": "Goş",
+          "openAsWebApp": "Web programma hökmünde aç",
+          "addToHomeScreenAndroid": "Esasy ekrana goş",
+          "installApp": "Programmany gur",
+          "install": "Gur",
+          "installAppQ": "Programma guralsynmy?"
+        }
       },
       "install": "Gur",
       "installButton": "Programma hökmünde gur",
@@ -3619,7 +3770,9 @@
       "title": "QR kod",
       "tooLong": "Bu tekst bir QR kod üçin gaty uzyn.",
       "tooLongHiddify": "Bu tekst Hiddify stili üçin gaty uzyn, ýöne ýönekeý stile sygýar.",
-      "usePlain": "Ýönekeýi ulan"
+      "usePlain": "Ýönekeýi ulan",
+      "startCamera": "Kamerany aç",
+      "stopCamera": "Kamerany ýap"
     },
     "quickSetup": {
       "back": "Yzyna",
@@ -4148,7 +4301,8 @@
       "uploadExtractGo": "Ýükle we çykar",
       "uploadFiles": "Faýllary ýükle",
       "username": "Ulanyjy",
-      "yourAccess": "näme edip bilýärsiňiz"
+      "yourAccess": "näme edip bilýärsiňiz",
+      "connectionLost": "Panel bilen baglanyşyk kesildi"
     },
     "tags": {
       "addTag": "Teg",
@@ -4219,7 +4373,17 @@
       "scan": "Ýa-da muny telefonyňyzyň kamerasy bilen skan ediň.",
       "stepCreate": "Täze ulanyjyny göni çatda dörediň",
       "stepStart": "Boty başladyň: onuň menýusy açylýar",
-      "stepUsers": "Ulanyjylaryňyzy we olaryň ulanyşyny görüň"
+      "stepUsers": "Ulanyjylaryňyzy we olaryň ulanyşyny görüň",
+      "mock": {
+        "admin": "Admin",
+        "users": "Ulanyjylar",
+        "newUser": "Täze ulanyjy",
+        "backup": "Ätiýaçlyk nusga",
+        "status": "Ýagdaý",
+        "userCreated": "Ulanyjy döredildi",
+        "link": "salgy",
+        "newUserMsg": "30 GB · 30 gün"
+      }
     },
     "template": {
       "builtin": "Ýerleşdirilen",
@@ -4251,7 +4415,23 @@
       "slug": "Slug",
       "slugDuplicate": "Bu şablon slug-y eýýäm ulanylýar. Başga slug saýlaň.",
       "slugHint": "Diňe ýadro/kategoriýadan soňky bölegi üýtgedip bolýar",
-      "sysTooltip": "Ýerleşdirilen (ulgam) element"
+      "sysTooltip": "Ýerleşdirilen (ulgam) element",
+      "details": "Jikme-jiklikler",
+      "discardMessage": "Bu şablondaky üýtgeşmeleriňiz heniz ýatda saklanmady.",
+      "editTitle": "Şablony üýtget",
+      "saveFailed": "Şablon ýatda saklanmady",
+      "allCategories": "Hemmesi",
+      "allCores": "Ähli ýadrolar",
+      "clearSearch": "Gözlegi arassala",
+      "duplicateFailed": "Şablon göçürilmedi",
+      "refresh": "Täzeden ýükle",
+      "searchPlaceholder": "Düşündirişi, slug ýa-da ýadro boýunça gözle",
+      "subtitle": "Her ýadronyň konfig şablonlary. Üýtgetmek üçin birine basyň; ýerleşdirilenleri göçürip, özüňize görä sazlap bolýar.",
+      "categories": {
+        "base_config": "Esasy konfig",
+        "client_outbound": "Müşderi outbound-y",
+        "server_inbound": "Serwer inbound-y"
+      }
     },
     "templateVariables": {
       "access": "Elýeterlik",
@@ -4262,7 +4442,31 @@
       "listTitle": "Şablon üýtgeýänleri",
       "loadValues": "Häzirki bahalary ýükle",
       "name": "Ady",
-      "skipHint": "Şert ýerine ýetmedik bolsa, bu proksini işlemegi böşlamak üçin SKIP çykaryň ýa-da skip() çagyryň"
+      "skipHint": "Şert ýerine ýetmedik bolsa, bu proksini işlemegi böşlamak üçin SKIP çykaryň ýa-da skip() çagyryň",
+      "valuesFailed": "Häzirki bahalary ýükläp bolmady.",
+      "loadFailed": "Üýtgeýänleri ýükläp bolmady.",
+      "all": "Hemmesi",
+      "clear": "Gözlegi arassala",
+      "copyFailed": "Göçürip bolmady, onuň ýerine tekst saýlaň",
+      "copySnippet": "{snippet} göçür",
+      "refresh": "Täzeden ýükle",
+      "searchPlaceholder": "Ady, bahasy ýa-da düşündirişi boýunça gözle",
+      "subtitle": "Şablonyň okap biljek hemme zady. Üýtgeýäni göçüriň, goýmaga taýyn bolar.",
+      "groups": {
+        "context": "Şablon konteksti",
+        "custom_proxy": "Ýörite proksi",
+        "domain": "Domen",
+        "hconfig": "Panel sazlamalary",
+        "loop": "Aýlawlar we inbound-lar",
+        "platform": "Müşderi platformasy",
+        "proxy": "Proksi",
+        "user": "Ulanyjy",
+        "users": "Ulanyjylar sanawy"
+      },
+      "sample": {
+        "domain": "Birinji domeniň bahalary",
+        "user": "Birinji işjeň ulanyjynyň bahalary"
+      }
     },
     "theme": {
       "caddy": "Smart Caddy temasy",
@@ -4639,7 +4843,9 @@
       "urlTab": "URL",
       "user": "Ulanyjy",
       "vmessJson": "VMess JSON",
-      "vmessObject": "VMess JSON obýekt bolmaly"
+      "vmessObject": "VMess JSON obýekt bolmaly",
+      "sublinkNotShareLink": "Paýlaşmak üçin salgy däl",
+      "sublinkErrorTitle": "Salgy {n}: {error}"
     },
     "validation": {
       "errors": "Ýalňyşlyklar",
@@ -4887,6 +5093,12 @@
         },
         "missing": "Häzirlikçe ýönekeý:"
       }
+    },
+    "editorSheet": {
+      "unsaved": "Ýatda saklanmady",
+      "discardTitle": "Üýtgeşmeler taşlansynmy?",
+      "discard": "Taşla",
+      "keepEditing": "Üýtgetmäge dowam et"
     }
   },
   "adminuser": {
@@ -5572,6 +5784,9 @@
     "up_starting": "Täzelenme başlanýar…",
     "bl_no_key": "Bu telefonda gulp açaryňyz ýok. Gulplary täzeden sazlamak üçin admin salgyňyzy panelden ýene açyň.",
     "bu_expired": "Bu tassyklama indi güýçde däl (öň basylypdyr ýa-da könelipdir). Hereketi ýene saýlaň.",
+    "am_owner": "Eýesi",
+    "am_admin": "Admin",
+    "am_at_your_limit": "Siziň öz çäkleňiz {n}: size tabyn admin ondan köp alyp bilmez.",
     "bl_no_page": "Bu amal gulplanan we barmak yzy sahypasy açylyp bilmeýär: panele ygtybarly sertifikatly domen gerek."
   },
   "cdn": "🔀 CDN (Cloudflare Proksi, ...)",

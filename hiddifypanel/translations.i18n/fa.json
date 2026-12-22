@@ -1891,7 +1891,7 @@
                 "registry": "رجیستری",
                 "relayName": "رله «{name}»",
                 "retry": "تلاش دوباره",
-                "route": "Route",
+                "route": "مسیر",
                 "sources": "این محصول از داده‌های GeoLite ساخت MaxMind استفاده می‌کند (https://www.maxmind.com). منابع دیگر: رجیستری‌های منطقه‌ای اینترنت (RDAP)، Tor Project، Spamhaus DROP (The Spamhaus Project)، abuse.ch، فهرست هانی‌پات NetAPI (https://netapi.com، CC BY 4.0) و bad-asn-list (MIT).",
                 "src": {
                     "abusech": "abuse.ch Feodo Tracker · SSL Blacklist",
@@ -1920,7 +1920,8 @@
                 "validUntil": "معتبر تا {date}",
                 "vpnHint": "سایت‌ها و دیتابیس‌های IP معمولاً آدرس‌های دیتاسنتر را سرور VPN یا پروکسی می‌دانند.",
                 "website": "وب‌سایت",
-                "yes": "بله"
+                "yes": "بله",
+                "completeInfo": "اطلاعات کامل IP"
             },
             "kpi": {
                 "busiestDay": "پرمصرف‌ترین روز",
@@ -3689,7 +3690,18 @@
                 "platform": "دستگاه شما",
                 "tabAndroid": "اندروید · کروم",
                 "tabDesktop": "{os} · کروم",
-                "tabIos": "آیفون · سافاری"
+                "tabIos": "آیفون · سافاری",
+                "mock": {
+                    "share": "اشتراک‌گذاری",
+                    "addToHomeScreen": "افزودن به صفحهٔ آغازین",
+                    "cancel": "لغو",
+                    "add": "افزودن",
+                    "openAsWebApp": "باز شدن به‌صورت وب‌اپ",
+                    "addToHomeScreenAndroid": "افزودن به صفحهٔ اصلی",
+                    "installApp": "نصب برنامه",
+                    "install": "نصب",
+                    "installAppQ": "برنامه نصب شود؟"
+                }
             },
             "iconColor": "رنگ آیکون",
             "iconColorCustom": "رنگ دلخواه",
@@ -3763,7 +3775,9 @@
             "title": "کد QR",
             "tooLong": "این متن برای یک کد QR بیش از حد طولانی است.",
             "tooLongHiddify": "این متن برای سبک هیدیفای طولانی است، اما در سبک ساده جا می‌شود.",
-            "usePlain": "استفاده از ساده"
+            "usePlain": "استفاده از ساده",
+            "startCamera": "شروع دوربین",
+            "stopCamera": "توقف دوربین"
         },
         "quickSetup": {
             "back": "قبلی",
@@ -4292,7 +4306,8 @@
             "uploadExtractGo": "بارگذاری و استخراج",
             "uploadFiles": "بارگذاری فایل‌ها",
             "username": "کاربر",
-            "yourAccess": "دسترسی شما"
+            "yourAccess": "دسترسی شما",
+            "connectionLost": "اتصال به پنل قطع شد"
         },
         "tags": {
             "addTag": "تگ",
@@ -4363,7 +4378,17 @@
             "scan": "یا این را با دوربین گوشی اسکن کنید.",
             "stepCreate": "کاربر جدید را همان‌جا در چت بسازید",
             "stepStart": "ربات را استارت کنید: منوی مدیریت باز می‌شود",
-            "stepUsers": "کاربران و مصرف آن‌ها را ببینید"
+            "stepUsers": "کاربران و مصرف آن‌ها را ببینید",
+            "mock": {
+                "admin": "ادمین",
+                "users": "کاربران",
+                "newUser": "کاربر جدید",
+                "backup": "پشتیبان",
+                "status": "وضعیت",
+                "userCreated": "کاربر ساخته شد",
+                "link": "لینک",
+                "newUserMsg": "۳۰ گیگ · ۳۰ روز"
+            }
         },
         "template": {
             "details": "جزئیات",
@@ -4816,7 +4841,9 @@
             "urlTab": "URL",
             "user": "کاربر",
             "vmessJson": "JSON مربوط به VMess",
-            "vmessObject": "JSON مربوط به VMess باید یک آبجکت باشد"
+            "vmessObject": "JSON مربوط به VMess باید یک آبجکت باشد",
+            "sublinkNotShareLink": "این لینک اشتراک‌گذاری نیست",
+            "sublinkErrorTitle": "لینک {n}: {error}"
         },
         "validation": {
             "errors": "خطاها",

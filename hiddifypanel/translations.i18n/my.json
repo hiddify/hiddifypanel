@@ -137,7 +137,7 @@
     "No certificate": "လက်မှတ် မရှိပါ",
     "No children!": "ကလေးသူငယ် မရှိ",
     "No main domains found, please add at least one domain with valid certificate": "ပင်မဒိုမိန်း မတွေ့ပါ၊ မှန်ကန်သောလက်မှတ်ပါသည့် ဒိုမိန်းတစ်ခုကို အနည်းဆုံး ထည့်ပါ",
-    "Nodes": "Nodes",
+    "Nodes": "Node များ",
     "Not Secure": "လုံခြုံမှု မရှိပါ",
     "Note": "📝 မှတ်စု",
     "Offline more than 1 day": "အော့ဖ်လိုင်း ၁ ရက်ကျော်",
@@ -660,7 +660,7 @@
                 "thisAgent": "ဤ agent",
                 "online": "အွန်လိုင်း",
                 "total": "စုစုပေါင်း",
-                "traffic": "Traffic"
+                "traffic": "ထရားဖစ်"
             },
             "mode": {
                 "admin": "အက်ဒမင်",
@@ -864,7 +864,7 @@
                     "beta": "Beta",
                     "develop": "ဖွံ့ဖြိုးဆဲ"
                 },
-                "app": "Hiddify Panel",
+                "app": "ပန်နယ် Hiddify",
                 "newTitle": "ဗားရှင်းအသစ်",
                 "newBadge": "အသစ်",
                 "daily": "panel သည် တစ်ရက်တစ်ကြိမ် အလိုအလျောက် စစ်ဆေးသည်",
@@ -933,7 +933,7 @@
                 "admins": "အက်ဒမင်များ",
                 "custom_proxies": "စိတ်ကြိုက် proxy များ",
                 "domains": "ဒိုမိန်းများ",
-                "nodes": "nodes",
+                "nodes": "node များ",
                 "settings": "ဆက်တင်များ",
                 "users": "အသုံးပြုသူများ"
             },
@@ -962,6 +962,16 @@
                 "pathChanges": "ဤ backup သည် အခြားပန်နယ်မှ ဖြစ်သည်။ ပြန်လည်ပြင်ဆင်ပြီးနောက် အက်ဒမင်လင့်ခ် ပြောင်းမည်။ ပြီးသည့်အခါ လင့်ခ်အသစ်များကို ပြမည်။",
                 "replaceOwner": "backup ပိုင်ရှင်၏ GUID ကို ထားရန်",
                 "replaceOwnerHint": "ဤပန်နယ်၏ပိုင်ရှင်သည် backup ပိုင်ရှင်၏ GUID ကို ယူသဖြင့် အက်ဒမင်လင့်ခ်အဟောင်းများ ဆက်အလုပ်လုပ်သည်။ အသုံးပြုသူများ ပြန်မထည့်ဘဲလည်း ရသည်။ သင့်လက်ရှိအက်ဒမင်လင့်ခ် ပြောင်းမည်။",
+                "keepPanelId": "Backup ထဲက ပန်နယ် ID ကို ထိန်းထားရန်",
+                "keepPanelIdHint": "ပန်နယ်ကို node များနှင့်အတူ ရွှေ့ရန်အတွက်: backup ထဲက node များသည် ဤပန်နယ်နှင့် ဆက်လက် အလုပ်လုပ်မည်။ မူလအားဖြင့် ပိတ်ထားသည်။",
+                "keepPanelIdTitle": "Backup ထဲက ပန်နယ် ID ကို ထိန်းထားမလား?",
+                "keepPanelIdIntro": "ပန်နယ်တိုင်းတွင် ID တစ်ခု ရှိသည်။ Node များသည် ၎င်းတို့၏ ပန်နယ်ကို ထို ID ဖြင့် သိပြီး ထို ID ပါသော ပန်နယ်၏ အမိန့်များကိုသာ လက်ခံသည်။",
+                "keepPanelIdOff": "ပိတ် (အများအားဖြင့် အကြံပြုသည်): ဤပန်နယ်သည် ၎င်း၏ ကိုယ်ပိုင် ID ကို ထိန်းထားသည်။ Backup ထဲက node များက လက်မခံသဖြင့် ပြန်ယူပြီးနောက် Node စာမျက်နှာမှ node တစ်ခုချင်းစီကို ပြန်ထည့်ပြီး အဟောင်းများကို ဖယ်ရှားပါ။ သင့် node များသည် ဆာဗာအသစ်များသို့ ရွှေ့ထားလျှင်လည်း ၎င်းတို့သည် node အသစ်များပင် ဖြစ်သဖြင့် ဤစနစ်ကို ပိတ်ထားပါ။",
+                "keepPanelIdOn": "ဖွင့်: ဤပန်နယ်သည် backup ထဲက ပန်နယ်၏ ID ကို ယူသည်။ Node အဟောင်းများ ဆက်လက် အလုပ်လုပ်နေပြီး ဤပန်နယ်၏ ဒိုမိန်းသည် ယခု ဤဆာဗာကို ညွှန်နေလျှင် ၎င်းတို့ကို ပြန်မထည့်ဘဲ ဆက်လက် အလုပ်လုပ်မည်။",
+                "keepPanelIdWarn": "ပန်နယ်အဟောင်းကို အပြီးပိတ်ထားမှသာ ဖွင့်ပါ။ ID တူသော ပန်နယ်နှစ်ခုသည် node တူများကို ထိန်းချုပ်မည်ဖြစ်ပြီး node များက အသုံးပြုသူများနှင့် အသုံးပြုမှုကို ရောထွေးသွားမည်။",
+                "keepPanelIdConfirm": "ဖွင့်ရန်",
+                "keepPanelIdCancel": "ပိတ်ထားရန်",
+                "otherServerNodes": "ဤ backup သည် အခြားဆာဗာမှ ဖြစ်သည်။ ၎င်းထဲက node များသည် “စောင့်ဆိုင်းနေသည်” အဖြစ် ပြန်ပေါ်လာမည်။ ၎င်းတို့ ချိတ်ဆက်သည်အထိ ဤပန်နယ်က မစောင့်ပါ။ သင့် node များကိုလည်း ဆာဗာအသစ်များသို့ ရွှေ့ထားလျှင် ပြန်ယူပြီးနောက် Node စာမျက်နှာမှ ထည့်ပြီး အဟောင်းများကို ဖယ်ရှားပါ။",
                 "run": "ပြန်လည်ပြင်ဆင်ရန်",
                 "running": "backup ကို ပြန်လည်ပြင်ဆင်နေသည်",
                 "sub": "ဤပန်နယ် သို့မဟုတ် အခြားပန်နယ်မှ backup တစ်ခုကို ပြန်ယူပါ။",
@@ -994,7 +1004,34 @@
             "name": "အမည်",
             "new": "Base ကွန်ဖစ်အသစ်",
             "side": "Side",
-            "version": "ဗားရှင်း"
+            "version": "ဗားရှင်း",
+            "discardMessage": "ဤ base config သို့ ပြုလုပ်ထားသော ပြောင်းလဲမှုများ မသိမ်းရသေးပါ။",
+            "editTitle": "Base config ကို တည်းဖြတ်ရန်",
+            "more": "ပိုမို",
+            "saveFailed": "Base config ကို သိမ်း၍ မရပါ",
+            "importOtherKind": "ဤဖိုင်သည် {side} / {core} base config အတွက် ဖြစ်သည်။ Base config အသစ်မှ တင်သွင်းပါ။",
+            "deleteFailed": "{name} ကို ဖျက်၍ မရပါ",
+            "allCores": "Core အားလုံး",
+            "builtinAlwaysOn": "ပါပြီးသား base config များသည် အမြဲ ဖွင့်ထားသည်",
+            "all": "အားလုံး",
+            "clearSearch": "ရှာဖွေမှု ရှင်းရန်",
+            "duplicateFailed": "Base config ကို ပွား၍ မရပါ",
+            "enableLabel": "{name} ကို သုံးရန်",
+            "off": "ပိတ်",
+            "on": "ဖွင့်",
+            "refresh": "ပြန်ဖွင့်ရန်",
+            "searchPlaceholder": "အမည်၊ ဖော်ပြချက်၊ core သို့မဟုတ် ဗားရှင်း ရှာရန်",
+            "status": "အခြေအနေ",
+            "subtitle": "Core တစ်ခုချင်းစီ စတင်သည့် အပြည့်အစုံ config ဖြစ်ပြီး proxy များနှင့် template များက ၎င်းကို ဖြည့်သည်။ တစ်ခုကို နှိပ်၍ ပြင်ပါ။",
+            "toggleFailed": "{name} ကို ပြောင်း၍ မရပါ",
+            "sides": {
+                "client": "Client",
+                "server": "Server"
+            },
+            "sideHints": {
+                "client": "အသုံးပြုသူများ ၎င်းတို့၏ အက်ပ်တွင် ရသော config များ၏ ကိုယ်ထည်",
+                "server": "ဆာဗာကိုယ်တိုင် လည်ပတ်သည့်အရာ"
+            }
         },
         "common": {
             "actions": "လုပ်ဆောင်ချက်များ",
@@ -1042,7 +1079,7 @@
             "available": "ရနိုင်သည်",
             "averageHint": "တစ်နေ့လျှင် အွန်လိုင်းအသုံးပြုသူ ပျမ်းမျှ (တစ်စုံတစ်ဦး အွန်လိုင်းရှိသည့်နေ့များသာ)။",
             "breakdown": "အသေးစိတ်ခွဲခြမ်း",
-            "cached": "Cached",
+            "cached": "Cache လုပ်ထားသည်",
             "clickForProcesses": "အသုံးပြုနေသော process များကို ပြရန် နှိပ်ပါ",
             "collapse": "အသေးစိတ်ကို ချုံ့ရန်",
             "connections": "ချိတ်ဆက်မှုများ",
@@ -1132,9 +1169,9 @@
             "uniqueIps": "ထူးခြား IP များ",
             "uniqueMonth": "နောက်ဆုံး ၃၀ ရက် မတူညီသော အသုံးပြုသူများ",
             "uniqueWeek": "နောက်ဆုံး ၇ ရက် မတူညီသော အသုံးပြုသူများ",
-            "upload": "Upload",
-            "uploadSinceBoot": "Uptime Upload",
-            "uptime": "Uptime",
+            "upload": "အပ်လုဒ်",
+            "uploadSinceBoot": "Uptime အပ်လုဒ်",
+            "uptime": "ဆာဗာ လည်ပတ်ချိန်",
             "usageComparison": "အသုံးပြုမှု နှိုင်းယှဉ်ချက်",
             "usageComparisonHint": "ယနေ့နှင့် မနေ့ကို အပတ်စဉ်နှင့် လစဉ် နေ့စဉ်ပျမ်းမျှနှင့် နှိုင်းယှဉ်ခြင်း",
             "usageOnDay": "အသုံးပြုမှု: {value}",
@@ -1518,7 +1555,8 @@
                 "validUntil": "{date} အထိ သက်တမ်းရှိ",
                 "vpnHint": "ဝဘ်ဆိုက်များနှင့် IP database များသည် datacenter လိပ်စာများကို VPN သို့မဟုတ် proxy ဆာဗာဟု မကြာခဏ သတ်မှတ်တတ်သည်။",
                 "website": "ဝဘ်ဆိုက်",
-                "yes": "ဟုတ်ပါသည်"
+                "yes": "ဟုတ်ပါသည်",
+                "completeInfo": "IP အချက်အလက် အပြည့်အစုံ"
             },
             "kpi": {
                 "busiestDay": "အရှုပ်ဆုံးနေ့",
@@ -1775,7 +1813,7 @@
                 },
                 "direct": {
                     "desc": "သင့်ဒိုမိန်းသည် ဤဆာဗာ၏ IP ကို တိုက်ရိုက်ညွှန်သည်။ Cloudflare (သို့မဟုတ် အလားတူ DNS) တွင်ရှိလျှင် တိမ်ကို ပိတ်ထားပါ: DNS only။",
-                    "name": "Direct"
+                    "name": "တိုက်ရိုက်"
                 },
                 "relay": {
                     "desc": "အသုံးပြုသူများသည် အလယ်ရှိ အခြားဆာဗာသို့ ချိတ်ဆက်ပြီး ၎င်းက traffic ကို ဤဆာဗာသို့ ဆက်ပို့သည်။ ဒိုမိန်းသည် အလယ်ဆာဗာကို ညွှန်သည်။",
@@ -1803,7 +1841,7 @@
                 "renew_failed": "လက်မှတ် မှန်ကန်ဆဲဖြစ်သော်လည်း သက်တမ်းတိုးခြင်း မအောင်မြင်ပါ။",
                 "saved": "Domains · သတိပေးချက်ဖြင့် သိမ်းပြီး",
                 "self_signed": "ယာယီ self-signed လက်မှတ်သာ ရှိသည်- app များ သတိပေးသည် သို့မဟုတ် ငြင်းပယ်သည်။",
-                "title": "Domains · {domain}",
+                "title": "ဒိုမိန်းများ · {domain}",
                 "where": "အသေးစိတ်- Domains စာမျက်နှာ။",
                 "not_default": "၎င်း၏လက်မှတ်မှန်ကန်သော်လည်း ဤ IP ဖြင့် panel ကိုဖွင့်သော browser သည် အခြားလက်မှတ်ကို ရပြီး သတိပေးသည်။ နောက်တစ်ကြိမ် သက်တမ်းတိုးချိန်တွင် ပြင်ဆင်ပါမည်။"
             },
@@ -1831,10 +1869,12 @@
                 "group": {
                     "ip": "IP အခြေပြု",
                     "l7": "L7 gateway",
-                    "sni": "SNI gateway"
+                    "sni": "SNI gateway",
+                    "dns": "DNS Tunnel"
                 },
                 "noneFit": "ဤဒိုမိန်းအမျိုးအစားနှင့် ကိုက်ညီသော စိတ်ကြိုက် proxy မရှိပါ၊ built-in proxy များကို သုံးမည်။",
                 "noneTicked": "မည်သည့်အရာမျှ မရွေးပါ: အလိုအလျောက်ကဲ့သို့ အလုပ်လုပ်သည်။",
+                "dnsNone": "ဤဒိုမိန်းအတွက် ဖြေကြားမည့် DNS tunnel ကို ရွေးပါ။ မရွေးမချင်း ၎င်းပေါ်တွင် မည်သည့်အရာမျှ မလည်ပတ်ပါ။",
                 "off": "ပိတ်",
                 "pick": "ရွေးရန်",
                 "pickHint": "သင်ရွေးသော proxy များသာ",
@@ -1849,30 +1889,30 @@
             "search": "ဒိုမိန်း သို့မဟုတ် အမည် ရှာရန်",
             "show": {
                 "all": "All domains",
-                "allHint": "Users see every domain's configs, including ones added later.",
-                "clear": "Clear",
+                "allHint": "အသုံးပြုသူများသည် နောက်မှ ထည့်သော ဒိုမိန်းများအပါအဝင် ဒိုမိန်းတိုင်း၏ config များကို မြင်ရသည်။",
+                "clear": "ရှင်းရန်",
                 "clearSearch": "Clear search",
-                "empty": "No other domains yet.",
+                "empty": "အခြားဒိုမိန်း မရှိသေးပါ။",
                 "filter": {
                     "all": "All",
                     "cdn": "CDN",
                     "direct": "Real certificate",
                     "fake": "Fake & Reality",
-                    "selected": "Selected"
+                    "selected": "ရွေးထားသည်"
                 },
                 "group": {
                     "cdn": "CDN",
                     "direct": "Real certificate",
                     "fake": "Fake TLS & Reality"
                 },
-                "noMatch": "No domain matches",
+                "noMatch": "ကိုက်ညီသော ဒိုမိန်း မရှိပါ",
                 "node": "Node",
-                "noneTicked": "Nothing ticked yet: users still see all domains.",
-                "pickHint": "Users see only the domains you tick.",
-                "search": "Search domain, name or node",
-                "selected": "{n} of {total} selected",
+                "noneTicked": "မည်သည့်အရာမျှ မရွေးရသေးပါ: အသုံးပြုသူများသည် ဒိုမိန်းအားလုံးကို မြင်ရဆဲဖြစ်သည်။",
+                "pickHint": "အသုံးပြုသူများသည် သင်ရွေးထားသော ဒိုမိန်းများကိုသာ မြင်ရသည်။",
+                "search": "ဒိုမိန်း၊ အမည် သို့မဟုတ် node ရှာရန်",
+                "selected": "{total} ခုအနက် {n} ခု ရွေးထားသည်",
                 "thisServer": "This server",
-                "tickServer": "Tick all domains of this server"
+                "tickServer": "ဤဆာဗာ၏ ဒိုမိန်းအားလုံးကို ရွေးရန်"
             },
             "stats": {
                 "all": "ဒိုမိန်းများ",
@@ -1885,7 +1925,7 @@
                 "autoRenew": "အလိုအလျောက် သက်တမ်းတိုး",
                 "certificate": "လက်မှတ်",
                 "covers": "ပါဝင်သည်",
-                "fingerprint": "Fingerprint",
+                "fingerprint": "လက်ဗွေ (Fingerprint)",
                 "issuedBy": "ထုတ်ပေးသူ",
                 "key": "Key",
                 "noCertNeeded": "မလိုပါ- TLS ကို ချေးယူ သို့မဟုတ် အတုလုပ်ထားသည်",
@@ -2032,12 +2072,12 @@
             "copiedShort": "ကူးယူပြီး",
             "copyAddress": "{name} လိပ်စာကို ကူးယူရန်",
             "help": {
-                "content": "Content Providers",
-                "flutter": "Flutter Developer",
-                "go": "Go Developer",
-                "python": "Python Developer",
-                "share": "Share Hiddify Manager with Others",
-                "swift": "Swift Developer"
+                "content": "ကွန်တင့် ပံ့ပိုးသူများ",
+                "flutter": "Flutter ဆော့ဖ်ဝဲရေးသူ",
+                "go": "Go ဆော့ဖ်ဝဲရေးသူ",
+                "python": "Python ဆော့ဖ်ဝဲရေးသူ",
+                "share": "Hiddify Manager ကို အခြားသူများနှင့် မျှဝေရန်",
+                "swift": "Swift ဆော့ဖ်ဝဲရေးသူ"
             },
             "networkHint": "ငွေကြေးတစ်ခုစီကို ၎င်း၏အမည်ဘေးတွင်ပြထားသော network ပေါ်တွင်သာ ပို့ပါ။ အခြား network ပေါ်တွင် ပို့ပါက ဆုံးရှုံးသွားပါမည်။",
             "otherHelp": "အခြားသော အကူအညီများလည်း ကျွန်ုပ်တို့ လိုအပ်သည်",
@@ -2151,7 +2191,7 @@
             "signOut": "ထွက်ရန်",
             "templateVariables": "Template Variable များ",
             "templates": "Template များ",
-            "utils": "Utils",
+            "utils": "ကိရိယာများ",
             "telegramBot": "Telegram ဘော့",
             "cleanIp": "စကန်နာ",
             "configTester": "ကွန်ဖစ် စမ်းသပ်ကိရိယာ",
@@ -2288,6 +2328,7 @@
                 "node_parent_rejected": "Node က ဤပန်နယ်သို့ ရောက်သော်လည်း ဤပန်နယ်က ငြင်းပယ်ခဲ့သည်။",
                 "node_parent_timeout": "ဤပန်နယ်က node ကို အချိန်မီ မဖြေခဲ့ပါ (node ၏ data သိမ်းရာတွင် အလုပ်များနေခြင်း ဖြစ်ဟန်တူသည်)။",
                 "node_timeout": "Node က ဖြေရာတွင် ကြာလွန်းသည်။",
+                "registered_elsewhere": "Node က ဖြေကြားသော်လည်း ဤပန်နယ်သို့ မဝင်ရောက်ခဲ့ပါ။ ဤပန်နယ်၏ လိပ်စာတွင် အခြားပန်နယ်တစ်ခုသို့ ရောက်သွားခြင်း ဖြစ်နိုင်သည်။",
                 "unknown": "ဤပန်နယ် မသိသော အကြောင်းတစ်ခုကြောင့် node ထည့်ခြင်း မအောင်မြင်ပါ။"
             },
             "info": {
@@ -2315,7 +2356,7 @@
             },
             "openAdmin": "ဖွင့်ရန်",
             "os": {
-                "arch": "Architecture",
+                "arch": "ဗိသုကာ (Architecture)",
                 "kernel": "Kernel",
                 "system": "စနစ်",
                 "title": "Operating system",
@@ -2358,7 +2399,7 @@
             "syncFailed": "{name} ကို sync မလုပ်နိုင်ပါ",
             "syncNow": "ယခု sync လုပ်ရန်",
             "synced": "{name} sync လုပ်ပြီးပါပြီ",
-            "title": "Nodes",
+            "title": "Node များ",
             "unreachable": "မရောက်နိုင်ပါ",
             "errorFix": {
                 "invalid_link": "Node ၏ admin panel ကို ဖွင့်ပြီး ဘရောက်ဇာ၏ လိပ်စာဘားမှ လိပ်စာအပြည့်အစုံကို ကူးကာ ဤနေရာတွင် paste လုပ်ပါ။",
@@ -2374,6 +2415,7 @@
                 "node_parent_rejected": "အောက်ပါ နည်းပညာဆိုင်ရာ အသေးစိတ်ကို ကူးပါ- ဤပန်နယ် ငြင်းပယ်ရသည့် အကြောင်းကို ပြောပြသည်။ ဤနေရာတွင် ပြင်ပြီး ပြန်ကြိုးစားပါ။",
                 "node_parent_timeout": "တစ်မိနစ်ခန့် စောင့်ပြီး ပြန်ကြိုးစားပါ။",
                 "node_timeout": "Node သည် အလုပ်များနေခြင်း သို့မဟုတ် ပြန်စနေခြင်း ဖြစ်နိုင်သည်။ တစ်မိနစ်ခန့် စောင့်ပြီး ပြန်ကြိုးစားပါ။",
+                "registered_elsewhere": "ဤပန်နယ်၏ ဒိုမိန်းသည် အခြားဆာဗာကို ညွှန်နေဆဲ ဖြစ်နိုင်သည် (ဥပမာ ဆာဗာအသစ်များသို့ ရွှေ့ပြီးနောက် ဆာဗာအဟောင်း)။ ဒိုမိန်းကို ဤဆာဗာသို့ ညွှန်ပါ၊ သို့မဟုတ် ဤဆာဗာကို ညွှန်သော ဒိုမိန်းဖြင့် ပန်နယ်ကို ဖွင့်ပြီး ထပ်ကြိုးစားပါ။",
                 "rejected": "Node သည် အခြားပန်နယ်တစ်ခု၏ ဖြစ်နေပြီး သို့မဟုတ် ၎င်း၏ပန်နယ် ဟောင်းနေနိုင်သည်။ Node ၏ ပန်နယ်ကို အပ်ဒိတ်လုပ်ပါ။ အခြားပန်နယ်၏ ဖြစ်နေလျှင် ထိုနေရာမှ အရင်ဖယ်ရှားပါ။ ထို့နောက် ပြန်ကြိုးစားပါ။",
                 "self": "အခြားဆာဗာ (node) ၏ admin လင့်ခ်ကို ထည့်ပါ။",
                 "timeout": "Node သည် အလုပ်များနေခြင်း သို့မဟုတ် ပြန်စနေခြင်း ဖြစ်နိုင်သည်။ တစ်မိနစ်ခန့် စောင့်ပြီး ပြန်ကြိုးစားပါ။",
@@ -2498,7 +2540,7 @@
                 "block": "ပိတ်ဆို့",
                 "core_endpoint": "hiddify-core (sing-box) endpoint",
                 "core_outbound": "hiddify-core (sing-box) outbound",
-                "direct": "Direct",
+                "direct": "တိုက်ရိုက်",
                 "psiphon": "Psiphon",
                 "socks": "Socks",
                 "tor": "Tor",
@@ -2582,7 +2624,7 @@
             "emptyMessage": "ရနိုင်သော ရွေးချယ်စရာ မရှိပါ",
             "emptySearchMessage": "ရလဒ် မတွေ့ပါ",
             "reject": "မဟုတ်ပါ",
-            "upload": "Upload"
+            "upload": "အပ်လုဒ်"
         },
         "protocols": {
             "changed": "ပြောင်းလဲပြီး",
@@ -2693,7 +2735,7 @@
             "exampleContext": "Render context",
             "exampleContextDomain": "ဒိုမိန်း",
             "exampleContextIp": "IP",
-            "exampleContextProxy": "Proxy ID",
+            "exampleContextProxy": "ပရောက်စီ ID",
             "exampleContextUa": "User-Agent",
             "exampleContextUser": "အသုံးပြုသူ",
             "exampleDomain": "ဒိုမိန်း",
@@ -2703,14 +2745,14 @@
             "exampleDomainPick": "ပန်နယ်မှ ရွေးရန်",
             "exampleIp": "IP လိပ်စာ",
             "exampleUaCustom": "စိတ်ကြိုက် User-Agent",
-            "exampleUaPreset": "Preset",
+            "exampleUaPreset": "ကြိုတင်သတ်မှတ်ချက်",
             "exampleUser": "အသုံးပြုသူ",
             "exampleUserAgent": "User-Agent",
             "exampleUserPick": "ပန်နယ်အသုံးပြုသူကို ရွေးရန်",
             "exampleUserSample": "နမူနာအသုံးပြုသူ",
-            "export": "Export",
+            "export": "တင်ပို့ရန်",
             "exportFailed": "Export မအောင်မြင်ပါ",
-            "fieldOverride": "Override",
+            "fieldOverride": "ထပ်ရေးရန်",
             "generateBundle": "ကွန်ဖစ်အားလုံး ဖန်တီးရန်",
             "generateBundleOk": "Bundle ကို အောင်မြင်စွာ ဖန်တီးပြီးပါပြီ",
             "generateBundlePartial": "သတိပေးချက် သို့မဟုတ် အမှားများနှင့် bundle ဖန်တီးပြီးပါပြီ",
@@ -2720,7 +2762,7 @@
             "goToSettings": "ဆက်တင်များသို့ သွားရန်",
             "ignoreSkip": "Skip tag များကို လျစ်လျူရှုရန်",
             "ignoreSkipHint": "template skip block က ပုံမှန်အားဖြင့် အပိုင်းတစ်ခုကို ကျော်မည့်တိုင် ကွန်ဖစ်ကို render လုပ်သည်",
-            "import": "Import",
+            "import": "တင်သွင်းရန်",
             "importFailed": "Import မအောင်မြင်ပါ",
             "importSuccess": "အောင်မြင်စွာ import လုပ်ပြီးပါပြီ (template {count} ခု)",
             "inboundPort": "Inbound ပို့တ်",
@@ -2849,7 +2891,43 @@
             "quickEnable": "ယခု ဖွင့်ရန်",
             "quickEnableDone": "ဆက်တင်များ သိမ်းပြီး proxy ကို ဖွင့်လိုက်ပါပြီ",
             "quickEnableHint": "ဤ proxy သည် အောက်ပါဆက်တင်များ လိုအပ်သည်။ ဤနေရာတွင် သတ်မှတ်ပြီး ယခုပင် ဖွင့်ပါ-",
-            "wireguardTemplate": "WireGuard .conf ပုံစံပြ"
+            "wireguardTemplate": "WireGuard .conf ပုံစံပြ",
+            "subtitle": "ဆာဗာ ပေးသော inbound များနှင့် အသုံးပြုသူများ ရသော လင့်ခ်များ။ တစ်ခုကို နှိပ်၍ ပြင်ပါ။ ပါပြီးသားများကို ပွားပြီး စိတ်ကြိုက်ပြင်နိုင်သည်။",
+            "more": "ပိုမို",
+            "discardMessage": "ဤပရောက်စီသို့ ပြုလုပ်ထားသော ပြောင်းလဲမှုများ မသိမ်းရသေးပါ။",
+            "editTitle": "ပရောက်စီကို တည်းဖြတ်ရန်",
+            "refresh": "ပြန်လည်ဖွင့်ရန်",
+            "searchPlaceholder": "အမည်၊ protocol၊ transport၊ mode သို့မဟုတ် tag ရှာရန်",
+            "clearSearch": "ရှာဖွေမှု ရှင်းရန်",
+            "stateAll": "အားလုံး",
+            "stateOn": "ဖွင့်",
+            "stateOff": "ပိတ်",
+            "tlsFilter": "TLS",
+            "actionsMenu": "အခြား လုပ်ဆောင်ချက်များ",
+            "enableLabel": "{name} ဖွင့် သို့မဟုတ် ပိတ်",
+            "deleteFailed": "{name} ကို ဖျက်၍ မရပါ",
+            "duplicateFailed": "{name} ကို ပွား၍ မရပါ",
+            "modeHints": {
+                "domains_l7_gateway": "ပန်နယ်၏ web gateway နောက်တွင်: port တစ်ခုတည်း၊ path သို့မဟုတ် host အလိုက် လမ်းကြောင်းခွဲသည်",
+                "domains_sni_gateway": "TLS server name အလိုက် လမ်းကြောင်းခွဲသည်",
+                "domains_dns_gateway": "DNS query များဖြင့် သယ်ယူသည်",
+                "ip": "ဆာဗာ၏ IP နှင့် ၎င်း၏ ကိုယ်ပိုင် port သို့ တိုက်ရိုက်",
+                "no_inbound": "Client အတွက်သာ: ဤဆာဗာတွင် inbound မရှိပါ",
+                "domains_auto_public_ports": "ဒိုမိန်းတစ်ခုချင်းစီသည် ၎င်း၏ ကိုယ်ပိုင် အများသုံး port တွင်",
+                "domains_single_public_port": "ဒိုမိန်းအားလုံးသည် အများသုံး port တစ်ခုတည်းတွင်",
+                "other": ""
+            },
+            "otherMode": "အခြား",
+            "overrideOn": "သင့်ကိုယ်ပိုင် တန်ဖိုးကို သုံးနေသည် (ကက်တလောက်၏ တန်ဖိုးသို့ ပြန်သွားရန် နှိပ်ပါ)",
+            "overrideOff": "ကက်တလောက်၏ တန်ဖိုးကို သုံးနေသည် (ကိုယ်ပိုင်တန်ဖိုး သုံးရန် နှိပ်ပါ)",
+            "sectionIdentity": "အမှတ်အသား",
+            "sectionConnection": "ချိတ်ဆက်မှု",
+            "sectionRouting": "Routing နှင့် Port များ",
+            "sectionServer": "Server",
+            "sectionClients": "Client config များ",
+            "builtinBadge": "ပါပြီးသား",
+            "customBadge": "စိတ်ကြိုက်",
+            "routingFooter": "Client များ ဤပရောက်စီသို့ ရောက်ပုံ: ပန်နယ်၏ gateway မှတစ်ဆင့်၊ သို့မဟုတ် ၎င်း၏ port များသို့ တိုက်ရိုက်။"
         },
         "pwa": {
             "gotIt": "နားလည်ပါပြီ",
@@ -2868,7 +2946,18 @@
                 "platform": "သင့်စက်",
                 "tabAndroid": "Android · Chrome",
                 "tabDesktop": "{os} · Chrome",
-                "tabIos": "iPhone · Safari"
+                "tabIos": "iPhone · Safari",
+                "mock": {
+                    "share": "မျှဝေရန်",
+                    "addToHomeScreen": "ပင်မမျက်နှာပြင်သို့ ထည့်ရန်",
+                    "cancel": "မလုပ်တော့ပါ",
+                    "add": "ထည့်ရန်",
+                    "openAsWebApp": "ဝဘ်အက်ပ်အဖြစ် ဖွင့်ရန်",
+                    "addToHomeScreenAndroid": "ပင်မမျက်နှာပြင်သို့ ထည့်ရန်",
+                    "installApp": "အက်ပ် ထည့်သွင်းရန်",
+                    "install": "ထည့်သွင်းရန်",
+                    "installAppQ": "အက်ပ် ထည့်သွင်းမလား?"
+                }
             },
             "installNow": "ယခု install လုပ်ရန်",
             "later": "နောက်မှ",
@@ -2937,7 +3026,7 @@
                 },
                 "modes": {
                     "cdn": "CDN",
-                    "direct": "Direct",
+                    "direct": "တိုက်ရိုက်",
                     "reality": "REALITY",
                     "relay": "Relay"
                 },
@@ -3005,7 +3094,7 @@
                 },
                 "nodes": {
                     "lead": "အခြား Hiddify ဆာဗာများကို ဤနေရာမှ စီမံရန် ရွေးချယ်ချိတ်ဆက်နိုင်သည်။",
-                    "title": "Nodes"
+                    "title": "Node များ"
                 },
                 "password": {
                     "lead": "အက်ဒမင်နေရာကို စကားဝှက်ဖြင့် ကာကွယ်ပါ။",
@@ -3064,7 +3153,7 @@
                 "copied": "HTML ကူးယူပြီး",
                 "copyFailed": "ဤနေရာတွင် ကူးယူခွင့် မရှိပါ",
                 "customColor": "စိတ်ကြိုက် အရောင်",
-                "defaultText": "Default: {text}",
+                "defaultText": "မူလ: {text}",
                 "editButton": "HTML Editor",
                 "find": {
                     "find": "ရှာရန်",
@@ -3087,8 +3176,8 @@
                 "linkTextHint": "အလွတ်: ရွေးထားသောစာ သို့မဟုတ် လင့်ခ်",
                 "lite": "အခြေခံ ကိရိယာများ",
                 "loadingSource": "ကုဒ် editor ကို ဖွင့်နေသည်…",
-                "moreLink": "Opens the \"Support Website\" setting",
-                "moreText": "Button text",
+                "moreLink": "“Support Website” ဆက်တင်ကို ဖွင့်သည်",
+                "moreText": "ခလုတ် စာ",
                 "newTab": "တဘ်အသစ်တွင် ဖွင့်ရန်",
                 "ok": "OK",
                 "opened": "{name} ဖွင့်ပြီး",
@@ -3116,7 +3205,7 @@
                     "dashed": "မျဉ်းပြတ်",
                     "dotted": "အစက်",
                     "fullWidth": "အကျယ် အပြည့်",
-                    "gradient": "Gradient",
+                    "gradient": "အရောင်ကူး",
                     "margin": "အောက် အကွာ",
                     "noTarget": "Block တစ်ခုထဲ cursor ထားပါ",
                     "none": "မရှိ",
@@ -3171,7 +3260,7 @@
                     "title": "Template များ"
                 },
                 "title": "HTML Editor",
-                "titleText": "Title",
+                "titleText": "ခေါင်းစဉ်",
                 "tooLong": "ဤဆက်တင်အတွက် ရှည်လွန်းသည်",
                 "toolbar": "ပုံစံချ ကိရိယာများ",
                 "tools": {
@@ -3360,10 +3449,20 @@
             "scan": "သို့မဟုတ် သင့်ဖုန်းကင်မရာဖြင့် ဤကုဒ်ကို စကန်ဖတ်ပါ။",
             "stepCreate": "chat ထဲမှာပဲ အသုံးပြုသူအသစ် ဖန်တီးပါ",
             "stepStart": "ဘော့ကို စတင်ပါ- မီနူး ပွင့်လာမည်",
-            "stepUsers": "အသုံးပြုသူများနှင့် ၎င်းတို့၏ အသုံးပြုမှုကို ကြည့်ပါ"
+            "stepUsers": "အသုံးပြုသူများနှင့် ၎င်းတို့၏ အသုံးပြုမှုကို ကြည့်ပါ",
+            "mock": {
+                "admin": "အက်ဒမင်",
+                "users": "အသုံးပြုသူများ",
+                "newUser": "အသုံးပြုသူအသစ်",
+                "backup": "ဘက်ကပ်",
+                "status": "အခြေအနေ",
+                "userCreated": "အသုံးပြုသူ ဖန်တီးပြီး",
+                "link": "လင့်ခ်",
+                "newUserMsg": "30 GB · ရက် 30"
+            }
         },
         "template": {
-            "builtin": "Built-in",
+            "builtin": "ပါပြီးသား",
             "builtinCustomized": "ပြင်ဆင်ထားသော built-in",
             "builtinDefault": "Catalog မူလကို သုံးနေသည်",
             "builtinDefaultHint": "Catalog မှ sync လုပ်ထားသော built-in template။ တည်းဖြတ်ရန် custom content ကို ဖွင့်ပါ။",
@@ -3392,16 +3491,56 @@
             "slug": "Slug",
             "slugDuplicate": "ဤ template slug ကို သုံးပြီးသား ဖြစ်သည်။ အခြား slug ရွေးပါ။",
             "slugHint": "core/category နောက်ပိုင်းကိုသာ တည်းဖြတ်နိုင်သည်",
-            "sysTooltip": "Built-in (စနစ်) ပစ္စည်း"
+            "sysTooltip": "Built-in (စနစ်) ပစ္စည်း",
+            "details": "အသေးစိတ်",
+            "discardMessage": "ဤ template သို့ ပြုလုပ်ထားသော ပြောင်းလဲမှုများ မသိမ်းရသေးပါ။",
+            "editTitle": "Template ကို တည်းဖြတ်ရန်",
+            "saveFailed": "Template ကို သိမ်း၍ မရပါ",
+            "allCategories": "အားလုံး",
+            "allCores": "Core အားလုံး",
+            "clearSearch": "ရှာဖွေမှု ရှင်းရန်",
+            "duplicateFailed": "Template ကို ပွား၍ မရပါ",
+            "refresh": "ပြန်ဖွင့်ရန်",
+            "searchPlaceholder": "ဖော်ပြချက်၊ slug သို့မဟုတ် core ရှာရန်",
+            "subtitle": "Core အားလုံး၏ config template များ။ တစ်ခုကို နှိပ်၍ ပြင်ပါ။ ပါပြီးသားများကို ပွားပြီး စိတ်ကြိုက်ပြင်နိုင်သည်။",
+            "categories": {
+                "base_config": "Base config",
+                "client_outbound": "Client outbound",
+                "server_inbound": "Server inbound"
+            }
         },
         "templateVariables": {
             "group": "အုပ်စု",
-            "listTitle": "Template Variable များ"
+            "listTitle": "Template Variable များ",
+            "valuesFailed": "လက်ရှိ တန်ဖိုးများကို ဖွင့်၍ မရပါ။",
+            "loadFailed": "Variable များကို ဖွင့်၍ မရပါ။",
+            "all": "အားလုံး",
+            "clear": "ရှာဖွေမှု ရှင်းရန်",
+            "copyFailed": "ကူး၍ မရပါ၊ စာသားကို ရွေးပြီး ကူးပါ",
+            "copySnippet": "{snippet} ကို ကူးရန်",
+            "refresh": "ပြန်ဖွင့်ရန်",
+            "searchPlaceholder": "အမည်၊ တန်ဖိုး သို့မဟုတ် ဖော်ပြချက် ရှာရန်",
+            "subtitle": "Template တစ်ခု ဖတ်နိုင်သမျှ အရာအားလုံး။ Variable ကို ကူးလျှင် ကူးထည့်ရန် အသင့်ဖြစ်သည်။",
+            "groups": {
+                "context": "Template context",
+                "custom_proxy": "စိတ်ကြိုက် ပရောက်စီ",
+                "domain": "ဒိုမိန်း",
+                "hconfig": "ပန်နယ် ဆက်တင်များ",
+                "loop": "Loop များနှင့် Inbound များ",
+                "platform": "Client platform",
+                "proxy": "ပရောက်စီ",
+                "user": "အသုံးပြုသူ",
+                "users": "အသုံးပြုသူ စာရင်း"
+            },
+            "sample": {
+                "domain": "ပထမဒိုမိန်းမှ တန်ဖိုးများ",
+                "user": "ပထမ အသုံးပြုနေသူမှ တန်ဖိုးများ"
+            }
         },
         "theme": {
             "caddy": "Smart Caddy theme",
             "caddyShort": "Smart Caddy",
-            "color": "Theme",
+            "color": "အသွင်အပြင်",
             "colors": {
                 "blue": "အပြာ",
                 "brown": "အညိုရင့်",
@@ -3489,7 +3628,7 @@
                 "hint": "ဤအသုံးပြုသူ၏ subscription သို့ ထည့်ပေါင်းသော ကွန်ဖစ်များ: တစ်ခု paste လုပ်ပါ (offline) သို့မဟုတ် အသုံးပြုသူအတွက် fetch လုပ်မည့် URL ပေးပါ (subscription)။ မည်သည့် app ဖော်မက်အတွက်ဖြစ်ကြောင်း ရွေးပါ သို့မဟုတ် အားလုံးအတွက် Auto။",
                 "inherited": "အထက်ရှိ အက်ဒမင်များထံမှ ကွန်ဖစ် {n} ခုလည်း ရရှိသည် | အထက်ရှိ အက်ဒမင်များထံမှ ကွန်ဖစ် {n} ခုလည်း ရရှိသည်",
                 "kind": {
-                    "offline": "Offline",
+                    "offline": "အော့ဖ်လိုင်း",
                     "subscription": "Subscription"
                 },
                 "offlinePlaceholder": "vless://…  သို့မဟုတ် JSON / YAML ကွန်ဖစ်",
@@ -3743,14 +3882,14 @@
             "extraHint": "URL-decode လုပ်ထားသော JSON။ လင့်ခ်မှ extra ကို ချန်လိုလျှင် ဗလာထားပါ။",
             "extraJson": "extra (JSON)",
             "fragment": "အမည်",
-            "input": "Input",
+            "input": "ထည့်သွင်းချက်",
             "links": "မျှဝေလင့်ခ်များ",
             "linksPlaceholder": "vless://, vmess://, ss://, trojan:// လင့်ခ် တစ်ခု သို့မဟုတ် ပိုများကို paste လုပ်ပါ (သို့မဟုတ် base64 subscription)",
-            "method": "Method",
+            "method": "နည်းလမ်း",
             "noQuery": "Query parameter မရှိပါ။ တစ်ခုထည့်ရန် Query ထည့်ရန်ကို သုံးပါ။",
             "notBase64": "Base64 မမှန်ကန်ပါ။",
             "notUrlEncoded": "URL ကုဒ်ဖြင့် စာသား မမှန်ကန်ပါ။",
-            "output": "Output",
+            "output": "ရလဒ်",
             "pass": "Pass",
             "path": "UrlPath",
             "port": "ပို့တ်",
@@ -3765,7 +3904,7 @@
             "subtitle": "မျှဝေလင့်ခ်များကို browser တွင် encode၊ decode နှင့် စစ်ဆေးပါ — ဆာဗာသို့ ဘာမျှ မပို့ပါ။",
             "swap": "Swap",
             "textLabel": "စာသား",
-            "title": "Text Decoders",
+            "title": "စာသား Decoder များ",
             "unwrappedSubscription": "base64 subscription ကို တွေ့ရှိပြီး လင့်ခ်တစ်ခုချင်းသို့ decode လုပ်ပြီးပါပြီ။",
             "urlEncodedLabel": "URL ကုဒ်ဖြင့်",
             "urlLive": "တစ်ဖက်ကို ပြင်လျှင် အခြားတစ်ဖက် ချက်ချင်း အပ်ဒိတ်ဖြစ်သည်။ စာသားဘက်သို့ ရာခိုင်နှုန်းကုဒ်ထည့်ထားသော စာသား ကူးထည့်လျှင် နှစ်ဖက်ကို အလိုအလျောက် လဲပေးသည်။",
@@ -3773,7 +3912,9 @@
             "urlTab": "URL",
             "user": "အသုံးပြုသူ",
             "vmessJson": "VMess JSON",
-            "vmessObject": "VMess JSON သည် object ဖြစ်ရမည်"
+            "vmessObject": "VMess JSON သည် object ဖြစ်ရမည်",
+            "sublinkNotShareLink": "မျှဝေလင့်ခ် မဟုတ်ပါ",
+            "sublinkErrorTitle": "လင့်ခ် {n}: {error}"
         },
         "validation": {
             "errors": "အမှားများ",
@@ -3869,6 +4010,12 @@
                 },
                 "missing": "ယခုအတွက် ရိုးရိုး:"
             }
+        },
+        "editorSheet": {
+            "unsaved": "မသိမ်းရသေးပါ",
+            "discardTitle": "ပြောင်းလဲမှုများကို စွန့်ပယ်မလား?",
+            "discard": "စွန့်ပယ်ရန်",
+            "keepEditing": "ဆက်ပြင်ရန်"
         },
         "broadcast": {
             "audience": {
@@ -4649,7 +4796,9 @@
             "title": "QR ကုဒ်",
             "tooLong": "ဤစာသားသည် QR ကုဒ်တစ်ခုအတွက် ရှည်လွန်းသည်။",
             "tooLongHiddify": "ဤစာသားသည် Hiddify ပုံစံအတွက် ရှည်လွန်းသော်လည်း ရိုးရိုးပုံစံတွင် ဆန့်သည်။",
-            "usePlain": "ရိုးရိုးကို သုံးရန်"
+            "usePlain": "ရိုးရိုးကို သုံးရန်",
+            "startCamera": "ကင်မရာ ဖွင့်ရန်",
+            "stopCamera": "ကင်မရာ ပိတ်ရန်"
         },
         "ssh": {
             "add": "အသစ် / Upload",
@@ -4658,6 +4807,7 @@
             "binary": "ဤသည် စာသားဖိုင် မဟုတ်ပါ ({size})။ ဒေါင်းလုဒ်လုပ်နိုင်သည်။",
             "builtin": "ပါပြီးသား",
             "byKey": "ကိုယ်ပိုင်ကီး (Private Key)",
+            "byPassword": "စကားဝှက်ဖြင့်",
             "cannotSave": "ဤနေရာတွင် မရနိုင်ပါ- စာမျက်နှာသည် HTTPS လိုအပ်သည်။",
             "chooseFile": "ဖိုင် ရွေးရန်",
             "close": "ပိတ်ရန်",
@@ -4739,12 +4889,14 @@
             "noCommands": "သိမ်းထားသော command မရှိသေးပါ- အောက်တွင် တစ်ခုထည့်ပါ။",
             "noConnected": "ဖွင့်ထားသော ချိတ်ဆက်မှု မရှိသေးပါ။",
             "noOutput": "Output မရှိပါ",
+            "noSecret": "သိမ်းထားသော စကားဝှက် သို့မဟုတ် key မရှိပါ",
             "none": "မရှိ",
             "note": "ပန်နယ်သည် ၎င်း၏ကိုယ်ပိုင်ဆာဗာမှ ချိတ်ဆက်သည်။ စကားဝှက်နှင့် key များကို ဤချိတ်ဆက်မှုအတွက်သာ သုံးပြီး ဘယ်တော့မှ မသိမ်းပါ။",
             "noteSaved": "ပန်နယ်သည် ၎င်း၏ကိုယ်ပိုင်ဆာဗာမှ ချိတ်ဆက်သည်။ ချိတ်ဆက်မှုကို စကားဝှက် သို့မဟုတ် key နှင့်အတူ သင့်အကောင့်အတွက် encrypt လုပ်ပြီး ဤဘရောက်ဇာတွင် သိမ်းထားသည်။",
             "openTab": "Tab ဖွင့်ရန်",
             "optional": "Key တွင် passphrase ပါမှသာ",
             "passphrase": "ကီး စကားဝှက် (Passphrase)",
+            "password": "စကားဝှက်",
             "permExec": "Execute / ဝင်ရန်",
             "permNone": "ဝင်ခွင့် မရှိ",
             "permRead": "ဖတ်ရန်",
@@ -4789,7 +4941,8 @@
             "uploadExtractGo": "Upload လုပ်ပြီး ဖြေရန်",
             "uploadFiles": "ဖိုင်များ Upload လုပ်ရန်",
             "username": "အသုံးပြုသူ",
-            "yourAccess": "သင်လုပ်ခွင့်ရှိသည်များ"
+            "yourAccess": "သင်လုပ်ခွင့်ရှိသည်များ",
+            "connectionLost": "ပန်နယ်နှင့် ချိတ်ဆက်မှု ပြတ်သွားသည်"
         },
         "wsTest": {
             "admins": "အက်ဒမင်များ",
@@ -5661,8 +5814,8 @@
             "label": "ACME အကောင့်များ"
         },
         "acme_email": {
-            "description": "Contact email of the Let's Encrypt and ZeroSSL accounts the panel gets certificates with. Changing it registers new accounts.",
-            "label": "📧 Certificate (ACME) Email"
+            "description": "ပန်နယ်က လက်မှတ်ရယူသည့် Let's Encrypt နှင့် ZeroSSL အကောင့်များ၏ ဆက်သွယ်ရန် အီးမေးလ်။ ပြောင်းလျှင် အကောင့်အသစ်များ မှတ်ပုံတင်မည်။",
+            "label": "📧 လက်မှတ် (ACME) အီးမေးလ်"
         },
         "additional_configs": {
             "description": "ထုတ်ပေးသော subscription များထဲသို့ အပိုကွန်ဖစ်များ ပေါင်းထည့်ပါ",
@@ -5737,8 +5890,8 @@
             "label": "🔄 အလိုအလျောက် မွမ်းမံ"
         },
         "backup_keep_days": {
-            "description": "Automatic backups older than this are deleted so they do not fill the disk. 0 keeps them all",
-            "label": "🗄️ Keep Backups (days)"
+            "description": "ဤရက်ထက် ဟောင်းသော အလိုအလျောက် backup များကို ဖျက်သဖြင့် disk မပြည့်တော့ပါ။ 0 ဆိုလျှင် အားလုံးကို ထိန်းထားသည်",
+            "label": "🗄️ Backup ထိန်းထားရက် (ရက်)"
         },
         "block_iran_sites": {
             "description": "အစိုးရမှ ထောက်လှမ်းခြင်းမှ ကာကွယ်ရန် ပြည်တွင်းဆိုက်များကို ပိတ်ဆို့ပါ။",
@@ -5761,20 +5914,20 @@
             "label": "🆔 ပံ့ပိုးမှုလင့်ခ် (အမှတ်တံဆိပ်ခေါင်းစဉ်နှင့် အသုံးပြုသူစာမျက်နှာ၏ ပံ့ပိုးမှုကဏ္ဍတွင်ပါရှိသည်)"
         },
         "branding_support_more": {
-            "description": "Opens the Support Website link. Empty: \"View More\".",
-            "label": "\"View More\" button text"
+            "description": "Support Website လင့်ခ်ကို ဖွင့်သည်။ ဗလာဖြစ်လျှင်: “View More”။",
+            "label": "“View More” ခလုတ် စာ"
         },
         "branding_support_more_show": {
             "description": "",
-            "label": "Show the \"View More\" button"
+            "label": "“View More” ခလုတ်ကို ပြရန်"
         },
         "branding_support_title": {
-            "description": "The title above the support text. Empty: \"Support\".",
-            "label": "Support box title"
+            "description": "Support စာသားအပေါ်ရှိ ခေါင်းစဉ်။ ဗလာဖြစ်လျှင်: “Support”။",
+            "label": "Support box ခေါင်းစဉ်"
         },
         "branding_support_title_show": {
             "description": "",
-            "label": "Show the support box title"
+            "label": "Support box ခေါင်းစဉ်ကို ပြရန်"
         },
         "branding_title": {
             "description": "အသုံးပြုသူစာမျက်နှာတွင်ပြသရန် စိတ်ကြိုက်ခေါင်းစဉ်ကို ထည့်သွင်းပါ။ (အသုံးပြုသူ၏ကြိုဆိုရေးစာသား မတိုင်ခင်)",
@@ -5796,8 +5949,8 @@
             "xray": "XRay"
         },
         "config_health_enable": {
-            "description": "Test every config of the subscription from the server after a start and every 6 hours, and warn the admins (Telegram) when configs stop working. Each check connects through every config to the server: some hosting providers take that for a flood. “Check now” on the dashboard always works.",
-            "label": "🩺 Automatic config health checks"
+            "description": "စတင်ပြီးနောက်နှင့် ၆ နာရီတိုင်း စာရင်းသွင်းမှု (subscription) ၏ config တိုင်းကို ဆာဗာမှ စမ်းသပ်ပြီး config များ အလုပ်မလုပ်တော့လျှင် အက်ဒမင်များကို (Telegram ဖြင့်) သတိပေးသည်။ စစ်ဆေးမှုတိုင်းသည် config တိုင်းမှတစ်ဆင့် ဆာဗာသို့ ချိတ်ဆက်သဖြင့် hosting အချို့က flood ဟု ထင်တတ်သည်။ ဒက်ရှ်ဘုတ်ရှိ “ယခု စစ်ဆေးရန်” သည် အမြဲ အလုပ်လုပ်သည်။",
+            "label": "🩺 Config ကျန်းမာရေး အလိုအလျောက် စစ်ဆေးမှု"
         },
         "config_tester_disabled": {
             "description": "Config စမ်းသပ်သူက ပိတ်ထားသော စိတ်ကြိုက်ပရောက်စီများ၊ ပြန်ဖွင့်နိုင်ရန် သိမ်းထားသည်",
@@ -5872,11 +6025,11 @@
             "label": "🔒 TLS ဒိုမိန်း Fronting"
         },
         "domain_label_mode": {
-            "description": "How a domain without an alias is named in the users' configs, profile title and subscription name.<br>🔒 Private: its kind and a code that does not reveal it (CDN K7Q)<br>🫥 Masked: most letters hidden (h*y.com)<br>🌐 Full Domain Name",
-            "full": "🌐 Full Domain Name",
-            "label": "🏷️ Config Names",
-            "masked": "🫥 Masked (h*y.com)",
-            "private": "🔒 Private: Kind and Code (CDN K7Q)"
+            "description": "နာမည်ကြီး (alias) မရှိသော ဒိုမိန်းကို အသုံးပြုသူများ၏ config၊ ပရိုဖိုင်ခေါင်းစဉ်နှင့် subscription အမည်တွင် မည်သို့ ခေါ်မည်ကို သတ်မှတ်သည်။<br>🔒 Private: အမျိုးအစားနှင့် မဖော်ပြသော ကုဒ် (CDN K7Q)<br>🫥 Masked: စာလုံးအများစု ဖုံးထားသည် (h*y.com)<br>🌐 ဒိုမိန်းအမည် အပြည့်အစုံ",
+            "full": "🌐 ဒိုမိန်းအမည် အပြည့်အစုံ",
+            "label": "🏷️ Config အမည်များ",
+            "masked": "🫥 ဖုံးထားသည် (h*y.com)",
+            "private": "🔒 Private: အမျိုးအစားနှင့် ကုဒ် (CDN K7Q)"
         },
         "firewall": {
             "description": "Firewall ကိုဖွင့်ခြင်းဖြင့် အသုံးပြုထားသော Ports (အနည်းဆုံး 22,443,80 နှင့် SSH) ကိုဖွင့်ပြီး အခြား Port အားလုံးကို ပိတ်ပါမည်။",
@@ -5916,7 +6069,7 @@
         },
         "http_ports": {
             "description": "ကုဒ်မထားသော ချိတ်ဆက်မှုများအဖြစ် အသုံးပြုရန် Port များကို ညွှန်ပြသော ကော်မာ ခွဲထားသော ကိန်းပြည့်များ (Port 80 ကို မည်သည့်ကိစ္စတွင်မဆို အသုံးပြုပါမည်)<inlang-LineFeed>",
-            "label": "🔎 HTTP Ports"
+            "label": "🔎 HTTP Port များ"
         },
         "http_proxy_enable": {
             "description": "၎င်းကိုခွင့်ပြုခြင်းဖြင့်၊ သင်၏အသုံးပြုသူများသည် ကုဒ်ဝှက်ထားသော HTTP Port ဖြင့် စနစ်သို့ ချိတ်ဆက်နိုင်သည်။ (အကြံပြုမထားပါ)",
@@ -5968,7 +6121,7 @@
         },
         "kcp_ports": {
             "description": "KCP ချိတ်ဆက်မှုအဖြစ် အသုံးပြုရန် Port များကို ညွှန်ပြသော ကော်မာ ခွဲထားသော ကိန်းပြည့်များ။",
-            "label": "KCP Ports"
+            "label": "KCP Port များ"
         },
         "lang": {
             "description": "အသုံးပြုသူဧရိယာရှိ သင့်အတွေ့အကြုံကို ပုဂ္ဂိုလ်ရေးသီးသန့်ပြုလုပ်ရန် အသုံးပြုသူမျက်နှာပြင်အတွက် ဘာသာစကားကို ရွေးချယ်ပါ။",
@@ -6094,11 +6247,11 @@
         },
         "mux_max_streams": {
             "description": "ချိတ်ဆက်မှုအသစ်တစ်ခုမဖွင့်မီ ချိတ်ဆက်မှုတစ်ခုတွင် အများဆုံး Multiplexed စီးကြောင်းများ",
-            "label": "↗️ MUX Max Streams"
+            "label": "↗️ MUX Stream အများဆုံး"
         },
         "mux_min_streams": {
             "description": "ချိတ်ဆက်မှုအသစ်မဖွင့်မီ ချိတ်ဆက်မှုတစ်ခုရှိ အနိမ့်ဆုံး Multiplexed စီးကြောင်းများ",
-            "label": "↘️ MUX Min Streams"
+            "label": "↘️ MUX Stream အနည်းဆုံး"
         },
         "mux_padding_enable": {
             "description": "MUX Padding ဖော်ပြချက်",
@@ -6137,7 +6290,7 @@
             "label": "OpenVPN လက်မှတ်"
         },
         "openvpn_enable": {
-            "description": "Enable OpenVPN (served by hiddify-core). The OpenVPN apps import the profile from the user page; the Hiddify app 5+ gets it in the subscription",
+            "description": "OpenVPN ကို ဖွင့်သည် (hiddify-core က ပံ့ပိုးသည်)။ OpenVPN အက်ပ်များသည် အသုံးပြုသူ စာမျက်နှာမှ ပရိုဖိုင်ကို တင်သွင်းပြီး Hiddify app 5+ သည် subscription ထဲတွင် ရသည်",
             "label": "OpenVPN"
         },
         "openvpn_private_key": {
@@ -6149,11 +6302,11 @@
             "label": "🔄 Package မွမ်းမံ မုဒ်"
         },
         "panel_mode": {
-            "child": "Child",
+            "child": "Child (ကလေး)",
             "description": "ပန်နယ်လည်ပတ်မုဒ်: standalone၊ parent သို့မဟုတ် child",
             "label": "ပန်နယ်မုဒ်",
-            "parent": "Parent",
-            "standalone": "Standalone"
+            "parent": "Parent (မိဘ)",
+            "standalone": "တစ်ခုတည်း"
         },
         "parent_admin_proxy_path": {
             "description": "မိဘပန်နယ်ရှိ အက်ဒမင် proxy လမ်းကြောင်း",
@@ -6509,7 +6662,7 @@
         },
         "tls_fragment_packets": {
             "description": "Fragment packet မုဒ် (ဥပမာ: tlshello သို့မဟုတ် 1-3)",
-            "label": "📦 TLS Fragment Packets"
+            "label": "📦 TLS Fragment Packet များ"
         },
         "tls_fragment_size": {
             "description": "Packet တစ်ခုစီ၏ အရွယ်အစား",
@@ -6533,7 +6686,7 @@
         },
         "tls_ports": {
             "description": "TLS ချိတ်ဆက်မှုအဖြစ် အသုံးပြုရန် Port များကို ညွှန်ပြသော ကော်မာခွဲထားသော ကိန်းပြည့်များ (Port 443 ကို မည်သည့်ကိစ္စတွင်မဆို အသုံးပြုပါမည်)\n",
-            "label": "🔎 TLS Ports"
+            "label": "🔎 TLS Port များ"
         },
         "tls_trick": {
             "description": "TLS Fragmentation ဖွဲ့စည်းမှုပုံစံများကို ဤကဏ္ဍတွင် သတ်မှတ်နိုင်သည်။",
@@ -6561,7 +6714,7 @@
         },
         "tuic_port": {
             "description": "(63000,60000) ကဲ့သို့သော port များကို ခွဲရန် ကော်မာကိုသုံးပါ",
-            "label": "🔎 TUIC Ports"
+            "label": "🔎 TUIC Port များ"
         },
         "unique_id": {
             "description": "ဤပန်နယ် instance ၏ ထူးခြား ID",
@@ -6673,8 +6826,8 @@
             "label": "🔰 Websocket"
         },
         "xhttp_different_up_down_enable": {
-            "description": "Allow XHTTP configs whose upload and download use different domains or settings. ⚠️ Many clients do not support this, so it is disabled by default.",
-            "label": "🈁 XHTTP with Different Upload/Download"
+            "description": "အပ်လုဒ်နှင့် ဒေါင်းလုဒ်တွင် ဒိုမိန်း သို့မဟုတ် ဆက်တင် မတူသော XHTTP config များကို ခွင့်ပြုသည်။ ⚠️ Client အများအပြားက မပံ့ပိုးသဖြင့် မူလအားဖြင့် ပိတ်ထားသည်။",
+            "label": "🈁 အပ်လုဒ်/ဒေါင်းလုဒ် မတူသော XHTTP"
         },
         "xhttp_enable": {
             "description": "ဤပရိုတိုကောသည် ချန်နယ်တစ်ခုချင်းစီတွင် အချက်အလက်များကို ပေးပို့လက်ခံသည်",
@@ -6880,7 +7033,7 @@
         "home": {
             "all_configs": "Configs အားလုံး",
             "allconfig": {
-                "clash-configs": "Clash Configs",
+                "clash-configs": "Clash Config များ",
                 "hiddify-managers": "HiddifyManager Admins ၏ Config အားလုံး",
                 "link-configs": "စာရင်းသွင်းလင့်ခ်",
                 "name": "အမည်နှင့် လင့်ခ်",
