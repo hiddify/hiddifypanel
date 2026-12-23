@@ -1,5 +1,6 @@
 """SSTP, IKEv2 and MASQUE: hiddify-core's VPN server endpoints and the client endpoints that connect to them."""
 
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -11,11 +12,13 @@ from jinja2 import ChoiceLoader, DictLoader, Environment, FileSystemLoader, Stri
 
 from hiddifypanel import hutils
 from hiddifypanel.database import db
+from hiddifypanel.models import Domain, DomainType
 from hiddifypanel.models.custom_proxy import CustomProxy, CustomProxyMode, used_server_ports
 from hiddifypanel.models.proxy import ProxyProto
 from hiddifypanel.proxy_v3.context_vars.builder.utils import fix_duplicate_json_commas, protocol_config_map, tls_layer_config_map
 from hiddifypanel.proxy_v3.context_vars.platform import PlatformVar
 from hiddifypanel.proxy_v3.context_vars.version import TemplateVersion
+from hiddifypanel.proxy_v3.custom_proxy_ports import firewall_protocols_for_proxy, ports_for_proxy_row
 from hiddifypanel.proxy_v3.template_catalog import custom_proxy_presets as presets
 
 UUID = "01234567-89ab-cdef-0123-456789abcdef"
@@ -132,6 +135,19 @@ def test_ikev2_works_on_one_port_an_admin_chose(catalog):
     server = endpoint(render(catalog["ikev2"].server_config.inbound_template, catalog["ikev2"], udp_ports=[7000]))
     client = endpoint(render(client_template(catalog["ikev2"], "hiddify-core"), catalog["ikev2"], udp_ports=[7000]))
     assert (server["listen_port"], server["nat_traversal_port"], client["server_port"]) == (7000, 7000, 7000)
+
+
+def test_ikev2_falls_back_to_tcp_for_the_app(catalog):
+    preset = catalog["ikev2"]
+    assert (tcp_udp(preset), preset.server_config.inbound_tcp_ports) == ("both", (4500,))
+    server = endpoint(render(preset.server_config.inbound_template, preset))
+    client = endpoint(render(client_template(preset, "hiddify-core"), preset))
+    assert (server["tcp_encapsulation"], server["tcp_port"]) == (True, 4500)
+    # UDP first: tcp_fallback is only tried when the server does not answer there
+    assert (client["transport"], client["tcp_fallback"], client["tcp_fallback_port"]) == ("udp_encapsulation", True, 4500)
+    udp_only = replace(preset, server_config=replace(preset.server_config, inbound_tcp_ports=()))
+    assert not {"tcp_encapsulation", "tcp_port"} & set(endpoint(render(preset.server_config.inbound_template, udp_only)))
+    assert not {"tcp_fallback", "tcp_fallback_port"} & set(endpoint(render(client_template(preset, "hiddify-core"), udp_only)))
 
 
 def test_ikev2_takes_what_windows_offers_but_last(catalog):
@@ -278,15 +294,16 @@ def server():
         patch("flask_babel.gettext", str),
     ):
         db.create_all()
-        yield SimpleNamespace(settings=settings, platform=platform, ikev2=add_proxy("ikev2", [500, 4500], is_builtin=True))
+        yield SimpleNamespace(settings=settings, platform=platform, ikev2=add_proxy("ikev2", [500, 4500], [4500], is_builtin=True))
         db.session.remove()
         db.drop_all()
 
 
-def add_proxy(proto, udp, *, is_builtin=False):
+def add_proxy(proto, udp, tcp=(), *, is_builtin=False):
     row = CustomProxy(
         child_id=0, name=proto, slug=proto, mode=CustomProxyMode.ip, proto=ProxyProto(proto), transport="other", tls_layer="tls",
-        server_core="hiddify-core", is_builtin=is_builtin, server_inbound_tcp_udp="udp", server_inbound_tcp_ports=[], server_inbound_udp_ports=udp,
+        server_core="hiddify-core", is_builtin=is_builtin, server_inbound_tcp_udp="both" if tcp else "udp",
+        server_inbound_tcp_ports=list(tcp), server_inbound_udp_ports=udp,
     )
     row.enable = True
     db.session.add(row)
@@ -313,12 +330,43 @@ def test_ikev2_gives_way_to_a_service_on_its_ports(server):
 
 def test_ikev2_gives_way_to_a_program_outside_the_panel(server, tmp_path):
     ports = tmp_path / "foreign-udp-ports"
-    with patch("hiddifypanel.models.custom_proxy.FOREIGN_UDP_PORTS_FILE", ports):
+    with patch("hiddifypanel.models.custom_proxy.FOREIGN_PORTS_DIR", tmp_path):
         assert server.ikev2.enable  # a manager that does not write the file
         ports.write_text("500 charon\n4500 charon\n")
         assert [b["label"] for b in server.ikev2.blocked_parent_enables()] == ["UDP 500 (charon)", "UDP 4500 (charon)"]
         ports.write_text("")
         assert server.ikev2.enable
+
+
+def test_ikev2_only_loses_the_tcp_fallback_when_its_tcp_port_is_taken(server, tmp_path):
+    def protocols():
+        ports = ports_for_proxy_row(server.ikev2)
+        assert firewall_protocols_for_proxy(server.ikev2) == [p for p, used in (("tcp", ports.tcp_ports), ("udp", ports.udp_ports)) if used]
+        assert server.ikev2.enable and ports.udp_ports == [500, 4500]
+        return ports.tcp_ports
+
+    assert protocols() == [4500]
+    other = add_proxy("vless", [], [4500])
+    other.server_inbound_tcp_udp = "tcp"
+    assert protocols() == []
+    other.enable = False
+    db.session.flush()
+    assert protocols() == [4500]
+    domain = Domain(domain="a.example", mode=DomainType.direct, child_id=0, http_port=4500)
+    db.session.add(domain)
+    db.session.flush()
+    assert protocols() == []
+    domain.http_port = None
+    db.session.flush()
+    with patch("hiddifypanel.models.custom_proxy.FOREIGN_PORTS_DIR", tmp_path):
+        (tmp_path / "foreign-tcp-ports").write_text("4500 sshd\n")
+        assert protocols() == []
+
+
+def test_ikev2_gives_way_to_a_domain_with_its_own_quic_port(server):
+    db.session.add(Domain(domain="a.example", mode=DomainType.direct, child_id=0, tls_port=4500))
+    db.session.flush()
+    assert [b["label"] for b in server.ikev2.blocked_parent_enables()] == ["UDP 4500 (a.example)"]
 
 
 def test_an_older_core_serves_none_of_them(server):

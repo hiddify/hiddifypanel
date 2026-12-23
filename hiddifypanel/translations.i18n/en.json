@@ -6322,7 +6322,7 @@
             "label": "MASQUE"
         },
         "ikev2_enable": {
-            "description": "⚠️ The server is easy to identify and the risk of filtering is very high: use it with caution. Enable IKEv2 (served by hiddify-core), the VPN iOS, macOS, Windows and Android have built in, on UDP ports 500 and 4500. They need a domain with a valid certificate; the username and password are both the user's UUID. The Hiddify app 6.2+ gets it in the subscription",
+            "description": "⚠️ The server is easy to identify and the risk of filtering is very high: use it with caution. Enable IKEv2 (served by hiddify-core), the VPN iOS, macOS, Windows and Android have built in, on UDP ports 500 and 4500. They need a domain with a valid certificate; the username and password are both the user's UUID. The Hiddify app 6.2+ gets it in the subscription and switches to TCP port 4500 where UDP is blocked",
             "label": "IKEv2"
         },
         "sstp_enable": {

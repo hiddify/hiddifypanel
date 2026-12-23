@@ -6311,7 +6311,7 @@
             "label": "MASQUE"
         },
         "ikev2_enable": {
-            "description": "⚠️ O servidor é fácil de identificar e o risco de filtragem é muito alto: use com cautela. Ativa o IKEv2 (servido pelo hiddify-core), a VPN integrada ao iOS, macOS, Windows e Android, nas portas UDP 500 e 4500. Exige um domínio com certificado válido; o nome de usuário e a senha são ambos o UUID do usuário. O aplicativo Hiddify 6.2+ o recebe na assinatura",
+            "description": "⚠️ O servidor é fácil de identificar e o risco de filtragem é muito alto: use com cautela. Ativa o IKEv2 (servido pelo hiddify-core), a VPN integrada ao iOS, macOS, Windows e Android, nas portas UDP 500 e 4500. Exige um domínio com certificado válido; o nome de usuário e a senha são ambos o UUID do usuário. O aplicativo Hiddify 6.2+ o recebe na assinatura e passa para a porta TCP 4500 onde o UDP é bloqueado",
             "label": "IKEv2"
         },
         "sstp_enable": {

@@ -6313,7 +6313,7 @@
             "label": "MASQUE"
         },
         "ikev2_enable": {
-            "description": "⚠️ ဆာဗာကို အလွယ်တကူ ဖော်ထုတ်နိုင်ပြီး ပိတ်ဆို့ခံရနိုင်ခြေ အလွန်မြင့်မားသည်၊ သတိထား၍ အသုံးပြုပါ။ IKEv2 ကို ဖွင့်သည် (hiddify-core က ပံ့ပိုးသည်)။ iOS၊ macOS၊ Windows နှင့် Android တွင် ပါဝင်ပြီးသား VPN ဖြစ်ပြီး UDP port 500 နှင့် 4500 ကို သုံးသည်။ တရားဝင် certificate ရှိသော ဒိုမိန်း လိုအပ်ပြီး username နှင့် password နှစ်ခုလုံးသည် အသုံးပြုသူ၏ UUID ဖြစ်သည်။ Hiddify app 6.2+ သည် subscription ထဲတွင် ရသည်",
+            "description": "⚠️ ဆာဗာကို အလွယ်တကူ ဖော်ထုတ်နိုင်ပြီး ပိတ်ဆို့ခံရနိုင်ခြေ အလွန်မြင့်မားသည်၊ သတိထား၍ အသုံးပြုပါ။ IKEv2 ကို ဖွင့်သည် (hiddify-core က ပံ့ပိုးသည်)။ iOS၊ macOS၊ Windows နှင့် Android တွင် ပါဝင်ပြီးသား VPN ဖြစ်ပြီး UDP port 500 နှင့် 4500 ကို သုံးသည်။ တရားဝင် certificate ရှိသော ဒိုမိန်း လိုအပ်ပြီး username နှင့် password နှစ်ခုလုံးသည် အသုံးပြုသူ၏ UUID ဖြစ်သည်။ Hiddify app 6.2+ သည် subscription ထဲတွင် ရပြီး UDP ပိတ်ထားသည့်နေရာတွင် TCP port 4500 ကို သုံးသည်",
             "label": "IKEv2"
         },
         "sstp_enable": {

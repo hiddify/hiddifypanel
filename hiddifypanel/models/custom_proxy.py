@@ -464,7 +464,15 @@ class CustomProxy(db.Model):  # type: ignore
             if upload != download:
                 return InboundTcpUdp.both
             return upload
+        if self.proto == ProxyProto.ikev2 and self.is_builtin and self._tcp_fallback_is_taken():
+            return InboundTcpUdp.udp
         return self.server_inbound_tcp_udp or InboundTcpUdp.both
+
+    def _tcp_fallback_is_taken(self) -> bool:
+        """Something else has the TCP port of the built-in IKEv2 (hiddify-core would not start): it is served on UDP only
+        then, and the apps get no TCP fallback."""
+        ports = normalize_port_list(self.server_inbound_tcp_ports)[:1]
+        return bool(ports) and ports[0] in _ports_in_use("tcp", int(self.child_id or 0), exclude_id=self.id)
 
     @hybrid_property
     def enable(self) -> bool:
@@ -532,7 +540,7 @@ class CustomProxy(db.Model):  # type: ignore
         # The built-in IKEv2's ports are fixed, not picked free: one another service has would keep the whole core from
         # starting. The other one keeps it.
         ports = normalize_port_list(self.server_inbound_udp_ports)
-        taken = _udp_ports_in_use(int(self.child_id or 0), exclude_id=self.id)
+        taken = _ports_in_use("udp", int(self.child_id or 0), exclude_id=self.id)
         return [{"key": f"udp-{port}", "label": f"UDP {port} ({taken[port]})"} for port in ports if port in taken]
 
     def is_effectively_enabled(self) -> bool:
@@ -1433,36 +1441,41 @@ def _proxy_label(row: CustomProxy) -> str:
 
 
 #: "<port> <program>" lines, written by the manager (as root) before every config dump: scripts/common/utils.sh
-FOREIGN_UDP_PORTS_FILE = Path("/opt/hiddify-manager/generated/foreign-udp-ports")
+FOREIGN_PORTS_DIR = Path("/opt/hiddify-manager/generated")
 
 
-def _foreign_udp_ports() -> dict[int, str]:
+def _foreign_ports(protocol: str) -> dict[int, str]:
     """The IKEv2 ports a program outside the panel has (strongSwan, ...) -> its name. Empty with a manager that does not
     write the file."""
     try:
-        lines = FOREIGN_UDP_PORTS_FILE.read_text().splitlines()
+        lines = (FOREIGN_PORTS_DIR / f"foreign-{protocol}-ports").read_text().splitlines()
     except OSError:
         return {}
     return {int(port): name for port, _, name in (line.partition(" ") for line in lines) if port.isdigit()}
 
 
-def _udp_ports_in_use(child_id: int, exclude_id: int | None) -> dict[int, str]:
-    """UDP ports of WireGuard, of the other proxies ``child_id`` serves on their own ports and of programs outside the
-    panel -> who has it."""
+def _ports_in_use(protocol: str, child_id: int, exclude_id: int | None) -> dict[int, str]:
+    """The "tcp" or "udp" ports of WireGuard, of the domains' own gateway ports, of the other proxies ``child_id`` serves on
+    their own ports and of programs outside the panel -> who has it."""
     from hiddifypanel.hutils.network.net import _port_list
     from hiddifypanel.models.config import hconfig
     from hiddifypanel.models.config_enum import ConfigEnum
+    from hiddifypanel.models.domain import Domain
     from hiddifypanel.proxy_v3.custom_proxy_ports import firewall_protocols_for_proxy, mode_uses_firewall_ports, ports_for_proxy_row
 
-    used = _foreign_udp_ports()
-    if hconfig(ConfigEnum.wireguard_enable, child_id):
+    used = _foreign_ports(protocol)
+    if protocol == "udp" and hconfig(ConfigEnum.wireguard_enable, child_id):
         used.update((int(port), "WireGuard") for port in _port_list(hconfig(ConfigEnum.wireguard_port, child_id)) if port.isdigit())
     with db.session.no_autoflush:
         rows = CustomProxy.query.filter(CustomProxy.child_id == child_id, CustomProxy.enable == True).all()  # noqa: E712
+        domains = Domain.query.filter(Domain.child_id == child_id).all()
+    for domain in domains:  # the gateway: TLS and HTTP on TCP, QUIC on UDP
+        used.update((int(port), domain.domain) for port in ([domain.tls_port] if protocol == "udp" else [domain.tls_port, domain.http_port]) if port)
     for row in rows:
-        if row.id == exclude_id or not mode_uses_firewall_ports(row.mode) or "udp" not in firewall_protocols_for_proxy(row):
+        if row.id == exclude_id or not mode_uses_firewall_ports(row.mode) or protocol not in firewall_protocols_for_proxy(row):
             continue
-        ports = [int(port) for port in ports_for_proxy_row(row, server_side=True).udp_ports if port]
+        resolved = ports_for_proxy_row(row, server_side=True)
+        ports = [int(port) for port in (resolved.udp_ports if protocol == "udp" else resolved.tcp_ports) if port]
         if ports and row.enable:
             used.update((port, _proxy_label(row)) for port in ports if port not in used)
     return used

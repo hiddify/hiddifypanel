@@ -52,12 +52,14 @@ DNS_GATEWAY_PROTOS = frozenset({"dnstt", "slipstream", "masterdns"})
 IP_BASED_UDP_PROTOS = frozenset({"tuic", "hysteria", "hysteria2"})
 DIRECT_RELAY_DOMAIN_MODES = VALID_DIRECT_RELAY_DOMAIN_MODES
 DIRECT_DNS_DOMAIN_MODES = DNS_DIRECT_DOMAIN_MODES
-UDP_ONLY_PROTOS = frozenset({"tuic", "hysteria", "hysteria2", "wireguard", "ikev2", "dnstt", "slipstream", "masterdns"})
+UDP_ONLY_PROTOS = frozenset({"tuic", "hysteria", "hysteria2", "wireguard", "dnstt", "slipstream", "masterdns"})
 TCP_ONLY_PROTOS = frozenset({"ssh", "anytls", "sstp"})
 TCP_ONLY_TRANSPORTS = frozenset({"grpc", "http", "httpupgrade", "tcp", "ws"})
-BOTH_PROTOS = frozenset({"mieru", "socks", "shadowsocks", "ss", "masque"})
+BOTH_PROTOS = frozenset({"mieru", "socks", "shadowsocks", "ss", "masque", "ikev2"})
 #: The standard ports, IKE and NAT traversal: the systems' own IKEv2 clients know no others.
 IKEV2_PORTS = (500, 4500)
+#: IKEv2 inside TCP (RFC 9329): the Hiddify app falls back to it where UDP is blocked.
+IKEV2_TCP_PORT = 4500
 REALITY_TERMINATION_TEMPLATE_SLUG = "xray/server/presets/reality_termination"
 REALITY_TERMINATION_TAG = "reality-termination"
 ADDITIONAL_CONFIG_SLUG = "additional-config"
@@ -636,8 +638,7 @@ def _build_preset(
     raw_transport = _raw_transport(primary.transport)
     transport_value = _parse_transport(primary.transport).value
     tls_layer = slot.tls_layer
-    # IKEv2 runs on UDP but is not QUIC: the QUIC switch must not turn it off
-    if (proto in UDP_ONLY_PROTOS and proto != "ikev2") or str(primary.l3).lower() == "h3_quic":
+    if proto in UDP_ONLY_PROTOS or str(primary.l3).lower() == "h3_quic":
         tls_layer = "quic_tls"
     if proto in ("shadowsocks", "ss", "socks", "mieru", "openvpn") and raw_transport not in ("shadowtls", "faketls"):
         tls_layer = "http"
@@ -695,7 +696,7 @@ def _build_preset(
             child_id=child_id,
         )
         if tcp_udp != InboundTcpUdp.udp:
-            inbound_tcp_ports = (public_port,)
+            inbound_tcp_ports = (IKEV2_TCP_PORT,) if proto == "ikev2" else (public_port,)
         if tcp_udp != InboundTcpUdp.tcp:
             inbound_udp_ports = IKEV2_PORTS if proto == "ikev2" else (public_port,)
 
