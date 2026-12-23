@@ -9,6 +9,9 @@ from hiddifypanel.models.proxy import ProxyCDN, ProxyL3, ProxyProto, ProxyTransp
 #: ``l3`` of the WireGuard row that hiddify-core serves as an endpoint (a separate preset from the wg-quick one).
 WIREGUARD_ENDPOINT_L3 = "wg_endpoint"
 
+#: ``l3`` of the SSTP and MASQUE rows behind the SNI gateway (separate presets from the ones on their own port).
+VPN_SNI_L3 = "sni"
+
 #: Not created for now: a hiddify-core WireGuard endpoint has no per-user accounting (usage, limits), which the
 #: wg-quick WireGuard rows have. The templates and builders stay; turn this on to get the preset again.
 WIREGUARD_ENDPOINT_ENABLED = False
@@ -102,6 +105,9 @@ EXTRA_PROXY_ROWS: list[dict[str, Any]] = [
     {"l3": "tls", "transport": "custom", "cdn": "direct", "proto": "sstp", "name": "SSTP"},
     {"l3": "tls", "transport": "custom", "cdn": "direct", "proto": "ikev2", "name": "IKEv2"},
     {"l3": "tls", "transport": "custom", "cdn": "direct", "proto": "masque", "name": "MASQUE"},
+    # SSTP and MASQUE again, on port 443: the SNI gateway sends the TLS / QUIC of a domain of their own to them
+    {"l3": VPN_SNI_L3, "transport": "custom", "cdn": "direct", "proto": "sstp", "name": "SSTP SNI"},
+    {"l3": VPN_SNI_L3, "transport": "custom", "cdn": "direct", "proto": "masque", "name": "MASQUE SNI"},
     {"l3": "tls", "transport": "custom", "cdn": "direct", "proto": "naive", "name": "Naive"},
     {"l3": "tls", "transport": "custom", "cdn": "relay", "proto": "naive", "name": "Naive Relay"},
     {"l3": "tls", "transport": "tcp", "cdn": "direct", "proto": "mieru", "name": "Mieru TCP"},

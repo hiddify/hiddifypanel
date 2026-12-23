@@ -2,4 +2,4 @@
 "type": "masque-client",
 "server": "{{ proxy.server }}",
 "server_port": {{ proxy.udp_port or proxy.tcp_port }},
-{% include 'hiddify-core/client/tls/shared_cert_tls' %}
+{% include 'hiddify-core/client/tls/vpn_tls' %}

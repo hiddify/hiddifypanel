@@ -42,7 +42,7 @@ from .inbound_builder import (
     supports_xray_preset,
 )
 from .preset_slots import H3_PROTOS, PresetSlot, iter_grouped_preset_slots, preset_display_name, preset_slug_name, preset_tag_name, tls_layer_for_xhttp_alpn
-from .proxy_matrix import VPN_ENDPOINT_PROTOS, is_wireguard_endpoint
+from .proxy_matrix import VPN_ENDPOINT_PROTOS, VPN_SNI_L3, is_wireguard_endpoint
 
 V2RAY_GATEWAY_PROTOS = frozenset({"vless", "vmess", "trojan"})
 
@@ -452,7 +452,7 @@ def _preset_protocol(combo) -> CustomProxyMode:
     proto = (combo.proto or "").lower()
     raw_transport = _raw_transport(combo.transport)
     l3 = str(combo.l3 or "").lower()
-    if proto in SNI_GATEWAY_PROTOS or raw_transport in ("shadowtls", "faketls"):
+    if proto in SNI_GATEWAY_PROTOS or raw_transport in ("shadowtls", "faketls") or l3 == VPN_SNI_L3:
         return CustomProxyMode.domains_sni_gateway
     # Naive QUIC is SNI-routed; Naive H2 stays on the L7 gateway.
     if proto == "naive" and l3 == "h3_quic":
@@ -597,7 +597,7 @@ def _build_categories(slot: PresetSlot) -> tuple[str, ...]:
             categories.append("http")
         elif l3 == "h3_quic" or proto in H3_PROTOS:
             categories.append("quic")
-        elif l3 in ("tls", "tls_h2", "tls_h2_h1"):
+        elif l3 in ("tls", "tls_h2", "tls_h2_h1", VPN_SNI_L3):
             categories.append("tls")
 
     if carries_reality:
@@ -638,7 +638,7 @@ def _build_preset(
         domain_modes = list(_v2ray_domain_modes(tls_layer, transport_value))
     elif raw_transport in ("shadowtls", "faketls"):
         domain_modes = list(VALID_FAKE_DIRECT_RELAY_DOMAIN_MODES)
-    elif proto in SNI_GATEWAY_PROTOS or proto == "naive":
+    elif proto in SNI_GATEWAY_PROTOS or proto == "naive" or primary.l3 == VPN_SNI_L3:
         domain_modes = list(DIRECT_RELAY_DOMAIN_MODES)
     elif mode == CustomProxyMode.domains_dns_gateway:
         domain_modes = list(DIRECT_DNS_DOMAIN_MODES)

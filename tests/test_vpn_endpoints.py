@@ -40,11 +40,11 @@ def catalog():
             proto = slot.primary.proto
             if proto in PROTOS:
                 server, slugs = presets.build_hiddify_inbound_template(slot.primary)
-                rows[proto] = presets._build_preset(slot, "hiddify-core", server, slugs)
+                rows[proto + ("-sni" if slot.primary.l3 == "sni" else "")] = presets._build_preset(slot, "hiddify-core", server, slugs)
         return rows
 
 
-def render(template, preset, *, core="6.2.1", ua=APP, users=(UUID,), trusted=True, usable=True, udp_ports=None, undefined=StrictUndefined):
+def render(template, preset, *, core="6.2.1", ua=APP, users=(UUID,), trusted=True, usable=True, udp_ports=None, undefined=StrictUndefined, side="server"):
     def skip(reason=""):
         raise Skipped(reason)
 
@@ -55,8 +55,13 @@ def render(template, preset, *, core="6.2.1", ua=APP, users=(UUID,), trusted=Tru
     env.filters["urlencoded"] = lambda v: "&".join(f"{k}={x}" for k, x in v.items() if x) if isinstance(v, dict) else str(v)
     env.globals["skip"] = skip
     tcp, udp = list(preset.server_config.inbound_tcp_ports), list(udp_ports or preset.server_config.inbound_udp_ports)
+    domain_cert = SimpleNamespace(is_trusted=trusted, is_usable=usable, cert_lines=["DOMAIN CERT"], key_lines=["DOMAIN KEY"], public_key_sha256="DOMAIN PIN")
+    if preset.mode == CustomProxyMode.domains_sni_gateway:
+        tcp, udp = [48000] if tcp_udp(preset) != "udp" else [], [48000] if tcp_udp(preset) != "tcp" else []
+        if side == "client":  # the gateway's port, not the server's own
+            tcp, udp = [443] * len(tcp), [443] * len(udp)
     proxy = SimpleNamespace(
-        proto=preset.proto, server="vpn.example", domain=None,
+        mode=preset.mode, proto=preset.proto, server="vpn.example", domain=SimpleNamespace(sni="own.example", cert=domain_cert),
         tcp_ports=tcp, udp_ports=udp, tcp_port=(tcp or [0])[0], udp_port=(udp or [0])[0], port=(tcp or udp)[0],
     )
     parser = hutils.flask.parse_user_agent.__globals__
@@ -71,11 +76,15 @@ def render(template, preset, *, core="6.2.1", ua=APP, users=(UUID,), trusted=Tru
         user=SimpleNamespace(uuid=UUID),
         users=[SimpleNamespace(uuid=u) for u in users],
         shared_cert=cert,
-        vpn_cert=cert,
+        vpn_cert=cert if preset.mode == CustomProxyMode.ip else SimpleNamespace(**vars(domain_cert), server_name="own.example"),
         platform=SimpleNamespace(hiddifycore_version=TemplateVersion(core), hiddify=platform.hiddify, singbox=platform.singbox, is_hiddify=platform.is_hiddify),
     )
     ctx.iter_ctx_domains = lambda: iter([ctx])
     return env.from_string(template).render(ctx=ctx)
+
+
+def tcp_udp(preset):
+    return str(preset.tcp_udp.value)
 
 
 def endpoint(text):
@@ -166,6 +175,26 @@ def test_an_app_that_does_not_know_the_endpoint_does_not_get_it(catalog, proto):
         with pytest.raises(Skipped):
             render(template, catalog[proto], ua=ua)
     render(template, catalog[proto], ua="SFA/1.15.0 (Build 1; sing-box 1.15.0)")
+
+
+@pytest.mark.parametrize("proto,network", [("sstp", "tcp"), ("masque", "both")])
+def test_on_443_behind_the_sni_gateway(catalog, proto, network):
+    own_port, preset = catalog[proto], catalog[f"{proto}-sni"]
+    assert (own_port.mode, preset.mode) == (CustomProxyMode.ip, CustomProxyMode.domains_sni_gateway)
+    assert own_port.slug != preset.slug and tcp_udp(preset) == network
+    server = endpoint(render(preset.server_config.inbound_template, preset))
+    # the gateway sends the PROXY protocol, so nobody else may reach the port
+    assert (server["type"], server["listen"], server["proxy_protocol"]) == (f"{proto}-server", "127.0.0.1", True)
+    assert (server["tls"]["server_name"], server["tls"]["certificate"]) == ("own.example", ["DOMAIN CERT"])
+    client = endpoint(render(client_template(preset, "hiddify-core"), preset, side="client", trusted=False))
+    assert (client["server_port"], client["tls"]["server_name"]) == (443, "own.example")
+    assert client["tls"]["certificate_public_key_sha256"] == ["DOMAIN PIN"]
+    assert "proxy_protocol" not in endpoint(render(own_port.server_config.inbound_template, own_port))
+
+
+def test_the_sstp_link_on_443(catalog):
+    link = render(client_template(catalog["sstp-sni"], "sublink"), catalog["sstp-sni"], undefined=Undefined, side="client").strip()
+    assert link == f"sstp://{UUID}:{UUID}@vpn.example:443/?sni=own.example#vpn"
 
 
 def test_an_untrusted_certificate_is_pinned(catalog):
