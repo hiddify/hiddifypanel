@@ -6308,6 +6308,18 @@
             "description": "OpenVPN ဆာဗာလက်မှတ်၏ ကိုယ်ပိုင်သော့",
             "label": "OpenVPN ကိုယ်ပိုင်သော့"
         },
+        "masque_enable": {
+            "description": "MASQUE ကို ဖွင့်သည် (hiddify-core က ပံ့ပိုးသည်)။ HTTP/3 ပေါ်မှ VPN ဖြစ်ပြီး UDP ပိတ်ထားသည့်နေရာတွင် HTTP/2 ကို သုံးသည်။ Hiddify app 6.2+ သည် subscription ထဲတွင် ရသည်",
+            "label": "MASQUE"
+        },
+        "ikev2_enable": {
+            "description": "⚠️ ဆာဗာကို အလွယ်တကူ ဖော်ထုတ်နိုင်ပြီး ပိတ်ဆို့ခံရနိုင်ခြေ အလွန်မြင့်မားသည်၊ သတိထား၍ အသုံးပြုပါ။ IKEv2 ကို ဖွင့်သည် (hiddify-core က ပံ့ပိုးသည်)။ iOS၊ macOS၊ Windows နှင့် Android တွင် ပါဝင်ပြီးသား VPN ဖြစ်ပြီး UDP port 500 နှင့် 4500 ကို သုံးသည်။ တရားဝင် certificate ရှိသော ဒိုမိန်း လိုအပ်ပြီး username နှင့် password နှစ်ခုလုံးသည် အသုံးပြုသူ၏ UUID ဖြစ်သည်။ Hiddify app 6.2+ သည် subscription ထဲတွင် ရပြီး UDP ပိတ်ထားသည့်နေရာတွင် TCP port 4500 ကို သုံးသည်",
+            "label": "IKEv2"
+        },
+        "sstp_enable": {
+            "description": "⚠️ SSTP Standard ၏ ဆာဗာကို အလွယ်တကူ ဖော်ထုတ်နိုင်ပြီး ပိတ်ဆို့ခံရနိုင်ခြေ အလွန်မြင့်မားသည်၊ သတိထား၍ အသုံးပြုပါ။ SSTP ကို ဖွင့်သည် (hiddify-core က ပံ့ပိုးသည်)။ port 443 ရှိ HTTPS အတွင်းမှ VPN ဖြစ်သည်။ SSTP Standard သည် Windows တွင် ပါဝင်ပြီးသား client နှင့် Hiddify app 6.2+ အတွက်ဖြစ်ပြီး သီးသန့်ဒိုမိန်း လိုအပ်သည်၊ ဒိုမိန်းများ စာမျက်နှာတွင် \"SSTP Standard\" ကို ထိုဒိုမိန်းနှင့် ချိတ်ပါ။ SSTP Safe သည် သင်၏ အခြားဒိုမိန်းများပေါ်ရှိ လျှို့ဝှက် path နောက်တွင် ပုန်းနေပြီး Hiddify app 6.3+ ဖြင့်သာ အလုပ်လုပ်သည်။ username နှင့် password နှစ်ခုလုံးသည် အသုံးပြုသူ၏ UUID ဖြစ်သည်",
+            "label": "SSTP"
+        },
         "package_mode": {
             "description": "ဖြန့်ချိထားသော ပက်ကေ့ခ်ျ သို့မဟုတ် စမ်းသပ်ဆော့ဖ်ဝဲတစ်ခုကို သင်အလိုရှိမရှိ သတ်မှတ်ပါ။",
             "label": "🔄 Package မွမ်းမံ မုဒ်"

@@ -1,0 +1,23 @@
+{# SSTP, the VPN inside HTTPS (hiddify-core's "sstp-server" endpoint), on 443. The clients log in with their uuid as username
+   and password.
+   SSTP Standard: behind the SNI gateway, for a domain of its own. The standard has one fixed path, which tells a prober what
+   the server is, but Windows has this client built in. Windows accepts a trusted certificate only, for the name it connects
+   to: the domain's.
+   SSTP Safe: behind HAProxy, which ends the TLS and finds it by its secret path, on any domain. Only the Hiddify app can use
+   another path. #}
+"type": "sstp-server",
+{% include 'hiddify-core/server/snippets/vpn_server' %}
+"address": ["10.95.0.1/16", "fd00:95::1/64"],
+"dns": ["1.1.1.1", "8.8.8.8"],
+{% if ctx.proxy.mode == "domains_l7_gateway" %}
+"path": "/{{ ctx.proxy.path }}/sstp",
+"tls": {"enabled": false}
+{% else %}
+"tls": {
+  "enabled": true,
+  "server_name": "{{ ctx.vpn_cert.server_name }}",
+  "alpn": ["http/1.1"],
+  "certificate": {{ ctx.vpn_cert.cert_lines | tojson }},
+  "key": {{ ctx.vpn_cert.key_lines | tojson }}
+}
+{% endif %}

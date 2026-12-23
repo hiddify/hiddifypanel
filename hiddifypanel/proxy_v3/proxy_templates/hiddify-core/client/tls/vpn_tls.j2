@@ -1,0 +1,14 @@
+{# The TLS of the SSTP and MASQUE clients: the certificate of the domain behind the SNI gateway, else the one the IP based
+   proxies share. #}
+{% set sni_gateway = proxy.mode == "domains_sni_gateway" %}
+{% set cert = domain.cert if sni_gateway else ctx.shared_cert %}
+"tls": {
+  "enabled": true,
+  "server_name": "{{ domain.sni if sni_gateway else cert.server_name }}",
+  {% if not cert.is_trusted %}
+  "insecure": true,
+  {% if cert.public_key_sha256 %}
+  "certificate_public_key_sha256": {{ [cert.public_key_sha256] | tojson }},
+  {% endif %}
+  {% endif %}
+}

@@ -1,0 +1,21 @@
+{# MASQUE (CONNECT-IP, RFC 9484), a VPN inside HTTP (hiddify-core's "masque-server" endpoint), on 443. Behind the SNI gateway,
+   for a domain of its own: HTTP/3, and HTTP/1.1 for networks that block UDP. HAProxy does not pass CONNECT-IP over HTTP/3, so
+   behind it (by the path, on any domain) it is HTTP/2 only. #}
+"type": "masque-server",
+{% include 'hiddify-core/server/snippets/vpn_server' %}
+"address": ["10.97.0.1/16", "fd00:97::1/64"],
+{# not the standard path. A core without hiddify-sing-box#53 asks for the password before it looks at
+   the path and so answers a prober; behind HAProxy (MASQUE H2) the server is hidden anyway #}
+"path": "/{{ ctx.proxy.path }}/{target}/{ipproto}/",
+{% if ctx.proxy.mode == "domains_l7_gateway" %}
+{# behind HAProxy, which ends the TLS, finds the proxy by its path and speaks HTTP/1.1 to it #}
+"version": [1]
+{% else %}
+"tls": {
+  "enabled": true,
+  "server_name": "{{ ctx.vpn_cert.server_name }}",
+  "alpn": ["h3", "h2", "http/1.1"],
+  "certificate": {{ ctx.vpn_cert.cert_lines | tojson }},
+  "key": {{ ctx.vpn_cert.key_lines | tojson }}
+}
+{% endif %}

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 from enum import auto
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from loguru import logger
@@ -36,6 +37,12 @@ from hiddifypanel.proxy_v3.domain_mode_filter import (
     normalize_domain_modes,
     transport_tls_supports_reality,
 )
+
+
+#: The first hiddify-core with the SSTP, IKEv2 and MASQUE servers.
+VPN_SERVERS_CORE_VERSION = "6.2.0"
+#: The first one (and the first Hiddify app) with SSTP on a path of its own, behind HAProxy: SSTP Safe.
+SSTP_PATH_CORE_VERSION = "6.3.0"
 
 
 class JinjaEnum(StrEnum):
@@ -457,7 +464,15 @@ class CustomProxy(db.Model):  # type: ignore
             if upload != download:
                 return InboundTcpUdp.both
             return upload
+        if self.proto == ProxyProto.ikev2 and self.is_builtin and self._tcp_fallback_is_taken():
+            return InboundTcpUdp.udp
         return self.server_inbound_tcp_udp or InboundTcpUdp.both
+
+    def _tcp_fallback_is_taken(self) -> bool:
+        """Something else has the TCP port of the built-in IKEv2 (hiddify-core would not start): it is served on UDP only
+        then, and the apps get no TCP fallback."""
+        ports = normalize_port_list(self.server_inbound_tcp_ports)[:1]
+        return bool(ports) and ports[0] in _ports_in_use("tcp", int(self.child_id or 0), exclude_id=self.id)
 
     @hybrid_property
     def enable(self) -> bool:
@@ -507,7 +522,26 @@ class CustomProxy(db.Model):  # type: ignore
         selected = hconfig(ConfigEnum.common_proxy_core, child_id)
         if common_proxy_core_blocks(self.is_common_proxy, self.server_core, selected):
             blocked.append({"key": ConfigEnum.common_proxy_core.name, "label": str(_(f"config.{ConfigEnum.common_proxy_core.name}.label"))})
-        return blocked
+        return blocked or self._vpn_server_blocks()
+
+    def _vpn_server_blocks(self) -> list[dict[str, str]]:
+        """Why this server could not run SSTP, IKEv2 or MASQUE though they are switched on: then neither the server, the
+        users' configs nor the firewall get the proxy."""
+        if self.proto not in (ProxyProto.sstp, ProxyProto.ikev2, ProxyProto.masque):
+            return []
+        from hiddifypanel.proxy_v3.context_vars.server_platform_var import get_server_platform_var
+
+        by_path = self.proto == ProxyProto.sstp and self.mode == CustomProxyMode.domains_l7_gateway
+        needed = SSTP_PATH_CORE_VERSION if by_path else VPN_SERVERS_CORE_VERSION
+        if get_server_platform_var().hiddifycore_version < needed:
+            return [{"key": "hiddify-core", "label": f"Hiddify Core {needed}+"}]
+        if self.proto != ProxyProto.ikev2 or not self.is_builtin:
+            return []
+        # The built-in IKEv2's ports are fixed, not picked free: one another service has would keep the whole core from
+        # starting. The other one keeps it.
+        ports = normalize_port_list(self.server_inbound_udp_ports)
+        taken = _ports_in_use("udp", int(self.child_id or 0), exclude_id=self.id)
+        return [{"key": f"udp-{port}", "label": f"UDP {port} ({taken[port]})"} for port in ports if port in taken]
 
     def is_effectively_enabled(self) -> bool:
         return bool(self.enable)
@@ -1406,6 +1440,47 @@ def _proxy_label(row: CustomProxy) -> str:
     return row.name or row.slug or str(row.id)
 
 
+#: "<port> <program>" lines, written by the manager (as root) before every config dump: scripts/common/utils.sh
+FOREIGN_PORTS_DIR = Path("/opt/hiddify-manager/generated")
+
+
+def foreign_ports(protocol: str) -> dict[int, str]:
+    """The IKEv2 ports a program outside the panel has (strongSwan, ...) -> its name. Empty with a manager that does not
+    write the file."""
+    try:
+        lines = (FOREIGN_PORTS_DIR / f"foreign-{protocol}-ports").read_text().splitlines()
+    except OSError:
+        return {}
+    return {int(port): name for port, _, name in (line.partition(" ") for line in lines) if port.isdigit()}
+
+
+def _ports_in_use(protocol: str, child_id: int, exclude_id: int | None) -> dict[int, str]:
+    """The "tcp" or "udp" ports of WireGuard, of the domains' own gateway ports, of the other proxies ``child_id`` serves on
+    their own ports and of programs outside the panel -> who has it."""
+    from hiddifypanel.hutils.network.net import _port_list
+    from hiddifypanel.models.config import hconfig
+    from hiddifypanel.models.config_enum import ConfigEnum
+    from hiddifypanel.models.domain import Domain
+    from hiddifypanel.proxy_v3.custom_proxy_ports import firewall_protocols_for_proxy, mode_uses_firewall_ports, ports_for_proxy_row
+
+    used = foreign_ports(protocol)
+    if protocol == "udp" and hconfig(ConfigEnum.wireguard_enable, child_id):
+        used.update((int(port), "WireGuard") for port in _port_list(hconfig(ConfigEnum.wireguard_port, child_id)) if port.isdigit())
+    with db.session.no_autoflush:
+        rows = CustomProxy.query.filter(CustomProxy.child_id == child_id, CustomProxy.enable == True).all()  # noqa: E712
+        domains = Domain.query.filter(Domain.child_id == child_id).all()
+    for domain in domains:  # the gateway: TLS and HTTP on TCP, QUIC on UDP
+        used.update((int(port), domain.domain) for port in ([domain.tls_port] if protocol == "udp" else [domain.tls_port, domain.http_port]) if port)
+    for row in rows:
+        if row.id == exclude_id or not mode_uses_firewall_ports(row.mode) or protocol not in firewall_protocols_for_proxy(row):
+            continue
+        resolved = ports_for_proxy_row(row, server_side=True)
+        ports = [int(port) for port in (resolved.udp_ports if protocol == "udp" else resolved.tcp_ports) if port]
+        if ports and row.enable:
+            used.update((port, _proxy_label(row)) for port in ports if port not in used)
+    return used
+
+
 def used_server_ports(child_id: int, exclude_id: int | None = None) -> dict[int, str]:
     """Server-side inbound ports of every proxy on ``child_id`` -> proxy name."""
     from hiddifypanel.proxy_v3.custom_proxy_ports import ports_for_proxy_row
@@ -1414,6 +1489,8 @@ def used_server_ports(child_id: int, exclude_id: int | None = None) -> dict[int,
     for row in CustomProxy.query.filter(CustomProxy.child_id == child_id).all():
         if row.id is None or row.id == exclude_id or row.mode == CustomProxyMode.no_inbound:
             continue
+        if row.is_builtin and row.proto == ProxyProto.ikev2 and not row.enable:
+            continue  # its fixed ports are free for others while it is off (see CustomProxy._vpn_server_blocks)
         resolved = ports_for_proxy_row(row, server_side=True)
         for port in [*resolved.tcp_ports, *resolved.udp_ports]:
             if port:

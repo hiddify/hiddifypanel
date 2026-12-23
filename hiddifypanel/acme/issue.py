@@ -16,7 +16,7 @@ from acme import challenges as acme_challenges
 from acme import crypto_util, messages
 from acme import errors as acme_errors
 from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from loguru import logger
 
 from hiddifypanel.acme import challenges, client
@@ -121,9 +121,9 @@ def _self_check(path: str, expected: str) -> str:
         return f"not reachable ({e})"
 
 
-def _order(acme: client.Acme, host: str | list[str], log: list[str], deadline: float | None = None) -> tuple[str, str]:
+def _order(acme: client.Acme, host: str | list[str], log: list[str], deadline: float | None = None, *, rsa_key: bool = False) -> tuple[str, str]:
     """One order: a name, an IP address, or several IP addresses (``host`` a list: one certificate for all of them)."""
-    key = ec.generate_private_key(ec.SECP256R1())
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048) if rsa_key else ec.generate_private_key(ec.SECP256R1())
     key_pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
     hosts = host if isinstance(host, list) else [host]
     ips = [ip for h in hosts if (ip := ip_of(h))]
@@ -169,7 +169,7 @@ def _order(acme: client.Acme, host: str | list[str], log: list[str], deadline: f
 MAX_IPS = 100  # identifiers per Let's Encrypt order
 
 
-def issue_ips(ips: list[str], deadline: float | None = None) -> Issued:
+def issue_ips(ips: list[str], deadline: float | None = None, *, rsa_key: bool = False) -> Issued:
     """One Let's Encrypt certificate (``shortlived`` profile) for several IP addresses of this server: the one HAProxy
     sends when a browser opens the panel by an IP (no SNI). Raises IssueError like ``issue``."""
     hosts = sorted({str(ip) for h in ips if (ip := ip_of((h or "").strip().lower()))}, key=lambda h: (":" in h, h))
@@ -185,7 +185,7 @@ def issue_ips(ips: list[str], deadline: float | None = None) -> Issued:
         try:
             logger.info(f"ACME {label}: asking {client.LETSENCRYPT} for one certificate")
             acme = client.get(client.LETSENCRYPT)
-            cert_pem, key_pem = _order(acme, hosts, log, deadline)
+            cert_pem, key_pem = _order(acme, hosts, log, deadline, rsa_key=rsa_key)
             return Issued(cert_pem, key_pem, client.LETSENCRYPT, log)
         except Exception as e:
             code = e.code if isinstance(e, messages.Error) else None
@@ -199,11 +199,11 @@ def issue_ips(ips: list[str], deadline: float | None = None) -> Issued:
     raise IssueError("no CA tried")
 
 
-def issue(host: str, deadline: float | None = None) -> Issued:
+def issue(host: str, deadline: float | None = None, *, rsa_key: bool = False) -> Issued:
     """A certificate for ``host``; raises IssueError (``rate_limited`` when every CA refused for its rate limits).
 
     ``deadline`` (time.monotonic()): no new try after it, and the CA's validation is waited for until then at most
-    (``timed_out`` when it stopped there)."""
+    (``timed_out`` when it stopped there). ``rsa_key``: an RSA key instead of an EC one."""
     host = (host or "").strip().lower().strip("[]")
     if not host or "*" in host:
         raise IssueError(f"no ACME certificate for {host!r} (wildcards come from the CDN)")
@@ -223,7 +223,7 @@ def issue(host: str, deadline: float | None = None) -> Issued:
             try:
                 logger.info(f"ACME {host}: asking {ca}")
                 acme = client.get(ca)
-                cert_pem, key_pem = _order(acme, host, log, deadline)
+                cert_pem, key_pem = _order(acme, host, log, deadline, rsa_key=rsa_key)
                 logger.info(f"ACME {host}: issued by {ca}")
                 return Issued(cert_pem, key_pem, ca, log)
             except Exception as e:

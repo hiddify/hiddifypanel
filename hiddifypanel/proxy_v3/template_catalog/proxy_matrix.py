@@ -9,6 +9,9 @@ from hiddifypanel.models.proxy import ProxyCDN, ProxyL3, ProxyProto, ProxyTransp
 #: ``l3`` of the WireGuard row that hiddify-core serves as an endpoint (a separate preset from the wg-quick one).
 WIREGUARD_ENDPOINT_L3 = "wg_endpoint"
 
+#: ``l3`` of the SSTP and MASQUE rows behind the SNI gateway.
+VPN_SNI_L3 = "sni"
+
 #: Not created for now: a hiddify-core WireGuard endpoint has no per-user accounting (usage, limits), which the
 #: wg-quick WireGuard rows have. The templates and builders stay; turn this on to get the preset again.
 WIREGUARD_ENDPOINT_ENABLED = False
@@ -98,6 +101,15 @@ EXTRA_PROXY_ROWS: list[dict[str, Any]] = [
     # are two proxies (as Mieru's)
     {"l3": "tls", "transport": "udp", "cdn": "direct", "proto": "openvpn", "name": "OpenVPN UDP"},
     {"l3": "tls", "transport": "tcp", "cdn": "direct", "proto": "openvpn", "name": "OpenVPN TCP"},
+    # hiddify-core's other VPN server endpoints. IKEv2 on its own UDP ports; SSTP and MASQUE on 443 only, not on ports of
+    # their own, which a port scan finds: the SNI gateway sends the TLS / QUIC of a domain of their own to them
+    {"l3": "tls", "transport": "custom", "cdn": "direct", "proto": "ikev2", "name": "IKEv2"},
+    {"l3": VPN_SNI_L3, "transport": "custom", "cdn": "direct", "proto": "sstp", "name": "SSTP Standard"},
+    {"l3": VPN_SNI_L3, "transport": "custom", "cdn": "direct", "proto": "masque", "name": "MASQUE SNI"},
+    # these need no domain of their own: HAProxy finds them by their secret path, on any direct domain. Only the Hiddify
+    # app can change SSTP's path; Windows and the others need SSTP Standard
+    {"l3": "tls_h1", "transport": "custom", "cdn": "direct", "proto": "sstp", "name": "SSTP Safe"},
+    {"l3": "tls_h2", "transport": "custom", "cdn": "direct", "proto": "masque", "name": "MASQUE H2"},
     {"l3": "tls", "transport": "custom", "cdn": "direct", "proto": "naive", "name": "Naive"},
     {"l3": "tls", "transport": "custom", "cdn": "relay", "proto": "naive", "name": "Naive Relay"},
     {"l3": "tls", "transport": "tcp", "cdn": "direct", "proto": "mieru", "name": "Mieru TCP"},
@@ -109,6 +121,9 @@ EXTRA_PROXY_ROWS: list[dict[str, Any]] = [
     {"l3": "tls", "transport": "custom", "cdn": "direct", "proto": "anytls", "name": "AnyTLS"},
     {"l3": "tls", "transport": "custom", "cdn": "relay", "proto": "anytls", "name": "AnyTLS Relay"},
 ]
+
+# The VPN servers hiddify-core serves as endpoints (not inbounds), on the server's own ports.
+VPN_ENDPOINT_PROTOS = frozenset({"openvpn", "sstp", "ikev2", "masque"})
 
 # WireGuard served by hiddify-core itself (a sing-box wireguard endpoint), on its own port: it does not use the
 # wg-quick service of the plain WireGuard rows above.

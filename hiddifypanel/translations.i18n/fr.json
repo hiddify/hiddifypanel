@@ -6847,6 +6847,18 @@
             "description": "Clé privée du certificat du serveur OpenVPN",
             "label": "Clé privée OpenVPN"
         },
+        "masque_enable": {
+            "description": "Active MASQUE (servi par hiddify-core), un VPN sur HTTP/3, et sur HTTP/2 là où l'UDP est bloqué. L'application Hiddify 6.2+ le reçoit dans l'abonnement",
+            "label": "MASQUE"
+        },
+        "ikev2_enable": {
+            "description": "⚠️ Le serveur est facile à identifier et le risque de filtrage est très élevé : à utiliser avec prudence. Active IKEv2 (servi par hiddify-core), le VPN intégré à iOS, macOS, Windows et Android, sur les ports UDP 500 et 4500. Il exige un domaine avec un certificat valide ; le nom d'utilisateur et le mot de passe sont tous deux l'UUID de l'utilisateur. L'application Hiddify 6.2+ le reçoit dans l'abonnement et passe au port TCP 4500 là où l'UDP est bloqué",
+            "label": "IKEv2"
+        },
+        "sstp_enable": {
+            "description": "⚠️ Le serveur de SSTP Standard est facile à identifier et le risque de filtrage est très élevé : à utiliser avec prudence. Active SSTP (servi par hiddify-core), un VPN dans HTTPS sur le port 443. SSTP Standard est destiné au client intégré à Windows et à l'application Hiddify 6.2+ ; il lui faut un domaine dédié : associez-lui « SSTP Standard » sur la page Domaines. SSTP Safe se cache derrière un chemin secret sur vos autres domaines, uniquement pour l'application Hiddify 6.3+. Le nom d'utilisateur et le mot de passe sont tous deux l'UUID de l'utilisateur",
+            "label": "SSTP"
+        },
         "parent_sync_cursor": {
             "description": "Jusqu'où ce nœud a lu le flux de modifications du panneau parent",
             "label": "Position de synchronisation du parent"

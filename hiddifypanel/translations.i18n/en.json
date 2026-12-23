@@ -6317,6 +6317,18 @@
             "description": "Private key of the OpenVPN server certificate",
             "label": "OpenVPN Private Key"
         },
+        "masque_enable": {
+            "description": "Enable MASQUE (served by hiddify-core), a VPN over HTTP/3, and over HTTP/2 where UDP is blocked. The Hiddify app 6.2+ gets it in the subscription",
+            "label": "MASQUE"
+        },
+        "ikev2_enable": {
+            "description": "⚠️ The server is easy to identify and the risk of filtering is very high: use it with caution. Enable IKEv2 (served by hiddify-core), the VPN iOS, macOS, Windows and Android have built in, on UDP ports 500 and 4500. They need a domain with a valid certificate; the username and password are both the user's UUID. The Hiddify app 6.2+ gets it in the subscription and switches to TCP port 4500 where UDP is blocked",
+            "label": "IKEv2"
+        },
+        "sstp_enable": {
+            "description": "⚠️ The server of SSTP Standard is easy to identify and the risk of filtering is very high: use it with caution. Enable SSTP (served by hiddify-core), a VPN inside HTTPS on port 443. SSTP Standard is for the client Windows has built in and for the Hiddify app 6.2+; it needs a domain of its own: attach \"SSTP Standard\" to it on the Domains page. SSTP Safe hides behind a secret path on your other domains, for the Hiddify app 6.3+ only. The username and password are both the user's UUID",
+            "label": "SSTP"
+        },
         "package_mode": {
             "description": "Specify whether you want Released Package or Beta one",
             "label": "🔄 Package Update Mode"

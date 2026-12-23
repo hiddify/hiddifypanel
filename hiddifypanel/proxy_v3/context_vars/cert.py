@@ -99,14 +99,14 @@ def _cert_from_store(row: TlsStore) -> CertVar:
     return CertVar.from_tls_store(row, verify_peer=trusted, server_name=server_name)
 
 
-def select_shared_certificate() -> CertVar:
+def _shared_certificate_row() -> TlsStore | None:
     """Pick one cert for IP-based proxies: valid if possible, otherwise any usable cert.
 
     Same ORM query for client and server: a domain with an IP-based proxy attached first, then trusted, then valid, then
     not a subscription-only domain (its name would show up as the TLS server name of the proxies and tie them to the
     subscription link), then lowest domain id.
     """
-    row: TlsStore | None = (
+    return (
         TlsStore.query.join(TlsStore.domain)
         .options(joinedload(TlsStore.domain))
         .filter(TlsStore.certificate != "", TlsStore.private_key != "")
@@ -121,6 +121,30 @@ def select_shared_certificate() -> CertVar:
         )
         .first()
     )
+
+
+def shared_certificate_domain_id() -> int | None:
+    """The domain whose certificate the IP based proxies share."""
+    row = _shared_certificate_row()
+    return None if row is None else row.domain_id
+
+
+def select_shared_certificate() -> CertVar:
+    """The certificate the IP based proxies share (see _shared_certificate_row)."""
+    row = _shared_certificate_row()
     if row is None:
         return CertVar.empty()
     return _cert_from_store(row)
+
+
+def vpn_certificate(shared: CertVar, *, rsa_key: bool = False) -> CertVar:
+    """The certificate of the VPN servers the systems' own clients use. They check that it has the address they connect to:
+    when the shared one is of an IP address, that is one address only, and nobody could connect by the server's IPv6 one.
+    Then it is the certificate of all the addresses (acme/default_cert.py), if it is a real one that has this address too
+    (and an RSA key with ``rsa_key``, see acme/renew.py wants_rsa)."""
+    from hiddifypanel.acme import default_cert
+
+    if not shared.is_trusted:
+        return shared
+    pair = default_cert.real_pair_for(shared.server_name, rsa_key=rsa_key)
+    return shared if pair is None else shared.model_copy(update={"certificate": pair[0], "private_key": pair[1]})

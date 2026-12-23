@@ -42,7 +42,7 @@ from .inbound_builder import (
     supports_xray_preset,
 )
 from .preset_slots import H3_PROTOS, PresetSlot, iter_grouped_preset_slots, preset_display_name, preset_slug_name, preset_tag_name, tls_layer_for_xhttp_alpn
-from .proxy_matrix import is_wireguard_endpoint
+from .proxy_matrix import VPN_ENDPOINT_PROTOS, VPN_SNI_L3, is_wireguard_endpoint
 
 V2RAY_GATEWAY_PROTOS = frozenset({"vless", "vmess", "trojan"})
 
@@ -53,9 +53,13 @@ IP_BASED_UDP_PROTOS = frozenset({"tuic", "hysteria", "hysteria2"})
 DIRECT_RELAY_DOMAIN_MODES = VALID_DIRECT_RELAY_DOMAIN_MODES
 DIRECT_DNS_DOMAIN_MODES = DNS_DIRECT_DOMAIN_MODES
 UDP_ONLY_PROTOS = frozenset({"tuic", "hysteria", "hysteria2", "wireguard", "dnstt", "slipstream", "masterdns"})
-TCP_ONLY_PROTOS = frozenset({"ssh", "anytls"})
+TCP_ONLY_PROTOS = frozenset({"ssh", "anytls", "sstp"})
 TCP_ONLY_TRANSPORTS = frozenset({"grpc", "http", "httpupgrade", "tcp", "ws"})
-BOTH_PROTOS = frozenset({"mieru", "socks", "shadowsocks", "ss"})
+BOTH_PROTOS = frozenset({"mieru", "socks", "shadowsocks", "ss", "masque", "ikev2"})
+#: The standard ports, IKE and NAT traversal: the systems' own IKEv2 clients know no others.
+IKEV2_PORTS = (500, 4500)
+#: IKEv2 inside TCP (RFC 9329): the Hiddify app falls back to it where UDP is blocked.
+IKEV2_TCP_PORT = 4500
 REALITY_TERMINATION_TEMPLATE_SLUG = "xray/server/presets/reality_termination"
 REALITY_TERMINATION_TAG = "reality-termination"
 ADDITIONAL_CONFIG_SLUG = "additional-config"
@@ -380,6 +384,10 @@ def _preset_l7_reverse_proto(
         return slot_l7
     if str(proto or "").lower() == "naive":
         return "h2"
+    if str(proto or "").lower() == "masque":
+        return "h1"  # HAProxy turns the client's HTTP/2 CONNECT into an Upgrade; over HTTP/2 the core refuses it
+    if str(proto or "").lower() == "sstp":
+        return "h1"
     if transport == "xhttp":
         return "h2"
     if transport in ("ws", "httpupgrade", "http"):
@@ -446,18 +454,25 @@ def _preset_tcp_udp(
     return InboundTcpUdp.both
 
 
+def _is_vpn_by_path(combo) -> bool:
+    """MASQUE H2 and SSTP Safe: behind HAProxy, which finds them by their path."""
+    return (combo.proto, combo.l3) in (("masque", "tls_h2"), ("sstp", "tls_h1"))
+
+
 def _preset_protocol(combo) -> CustomProxyMode:
     proto = (combo.proto or "").lower()
     raw_transport = _raw_transport(combo.transport)
     l3 = str(combo.l3 or "").lower()
-    if proto in SNI_GATEWAY_PROTOS or raw_transport in ("shadowtls", "faketls"):
+    if _is_vpn_by_path(combo):
+        return CustomProxyMode.domains_l7_gateway
+    if proto in SNI_GATEWAY_PROTOS or raw_transport in ("shadowtls", "faketls") or l3 == VPN_SNI_L3:
         return CustomProxyMode.domains_sni_gateway
     # Naive QUIC is SNI-routed; Naive H2 stays on the L7 gateway.
     if proto == "naive" and l3 == "h3_quic":
         return CustomProxyMode.domains_sni_gateway
     if proto in DNS_GATEWAY_PROTOS:
         return CustomProxyMode.domains_dns_gateway
-    if proto in IP_BASED_UDP_PROTOS or proto in ("shadowsocks", "ss", "socks", "wireguard", "openvpn", "ssh", "mieru", "snell") or raw_transport == "tcp":
+    if proto in IP_BASED_UDP_PROTOS or proto in VPN_ENDPOINT_PROTOS or proto in ("shadowsocks", "ss", "socks", "wireguard", "ssh", "mieru", "snell") or raw_transport == "tcp":
         return CustomProxyMode.ip
     return CustomProxyMode.domains_l7_gateway
 
@@ -591,7 +606,7 @@ def _build_categories(slot: PresetSlot) -> tuple[str, ...]:
             categories.append("http")
         elif l3 == "h3_quic" or proto in H3_PROTOS:
             categories.append("quic")
-        elif l3 in ("tls", "tls_h2", "tls_h2_h1"):
+        elif l3 in ("tls", "tls_h2", "tls_h2_h1", VPN_SNI_L3):
             categories.append("tls")
 
     if carries_reality:
@@ -627,11 +642,13 @@ def _build_preset(
         tls_layer = "quic_tls"
     if proto in ("shadowsocks", "ss", "socks", "mieru", "openvpn") and raw_transport not in ("shadowtls", "faketls"):
         tls_layer = "http"
+    if proto == "sstp" and _is_vpn_by_path(primary):
+        tls_layer = "tls_h1"  # SSTP is HTTP/1.1 only: the client must not offer HTTP/2 to HAProxy
     if proto in V2RAY_GATEWAY_PROTOS:
         domain_modes = list(_v2ray_domain_modes(tls_layer, transport_value))
     elif raw_transport in ("shadowtls", "faketls"):
         domain_modes = list(VALID_FAKE_DIRECT_RELAY_DOMAIN_MODES)
-    elif proto in SNI_GATEWAY_PROTOS or proto == "naive":
+    elif proto in SNI_GATEWAY_PROTOS or proto == "naive" or primary.l3 == VPN_SNI_L3 or _is_vpn_by_path(primary):
         domain_modes = list(DIRECT_RELAY_DOMAIN_MODES)
     elif mode == CustomProxyMode.domains_dns_gateway:
         domain_modes = list(DIRECT_DNS_DOMAIN_MODES)
@@ -662,6 +679,8 @@ def _build_preset(
             transport=raw_transport if proto in ("mieru", "openvpn") else transport_value,
             l3=primary.l3,
         )
+        if _is_vpn_by_path(primary):
+            tcp_udp = InboundTcpUdp.tcp
     tag = _backend_tag(primary, core)
     l7_reverse = _preset_l7_reverse_proto(transport_value, mode, slot.l7_reverse_proto, proto=proto)
     # HTTP/2 without TLS (h2c: gRPC over plain HTTP) does not pass CDNs such as Cloudflare: ship it disabled.
@@ -677,9 +696,9 @@ def _build_preset(
             child_id=child_id,
         )
         if tcp_udp != InboundTcpUdp.udp:
-            inbound_tcp_ports = (public_port,)
+            inbound_tcp_ports = (IKEV2_TCP_PORT,) if proto == "ikev2" else (public_port,)
         if tcp_udp != InboundTcpUdp.tcp:
-            inbound_udp_ports = (public_port,)
+            inbound_udp_ports = IKEV2_PORTS if proto == "ikev2" else (public_port,)
 
     client_cores = tuple(
         PresetClientCore(
@@ -796,7 +815,7 @@ def iter_custom_proxy_presets(child_id: int = 0) -> list[CustomProxyPreset]:
                 xray_built = build_xray_inbound_template(primary, l7_gateway=l7_gateway)
             except ValueError:
                 pass
-        if supports_hiddify_preset(primary) or primary.proto in ("wireguard", "openvpn"):
+        if supports_hiddify_preset(primary) or primary.proto == "wireguard" or primary.proto in VPN_ENDPOINT_PROTOS:
             try:
                 hiddify_built = build_hiddify_inbound_template(primary, l7_gateway=l7_gateway)
             except ValueError:

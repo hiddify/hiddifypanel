@@ -6306,6 +6306,18 @@
             "description": "OpenVPN 服务器证书的私钥",
             "label": "OpenVPN 私钥"
         },
+        "masque_enable": {
+            "description": "启用 MASQUE（由 hiddify-core 提供），基于 HTTP/3 的 VPN，在 UDP 被封锁时使用 HTTP/2。Hiddify 应用 6.2 及以上版本会在订阅中获得它",
+            "label": "MASQUE"
+        },
+        "ikev2_enable": {
+            "description": "⚠️ 服务器很容易被识别，被封锁的风险非常高：请谨慎使用。 启用 IKEv2（由 hiddify-core 提供），即 iOS、macOS、Windows 和 Android 内置的 VPN，使用 UDP 端口 500 和 4500。需要具有有效证书的域名；用户名和密码均为用户的 UUID。Hiddify 应用 6.2 及以上版本会在订阅中获得它，并在 UDP 被封锁时改用 TCP 端口 4500",
+            "label": "IKEv2"
+        },
+        "sstp_enable": {
+            "description": "⚠️ SSTP Standard 的服务器很容易被识别，被封锁的风险非常高：请谨慎使用。启用 SSTP（由 hiddify-core 提供），即 443 端口上 HTTPS 内的 VPN。SSTP Standard 适用于 Windows 内置客户端和 Hiddify 应用 6.2 及以上版本，需要专用域名：请在域名页面将“SSTP Standard”绑定到该域名。SSTP Safe 隐藏在您其他域名的秘密路径之后，仅支持 Hiddify 应用 6.3 及以上版本。用户名和密码均为用户的 UUID",
+            "label": "SSTP"
+        },
         "package_mode": {
             "description": "指定您想要发布的包还是开发的包",
             "label": "🔄 包更新模式"

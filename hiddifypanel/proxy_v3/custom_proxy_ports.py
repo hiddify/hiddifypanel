@@ -137,7 +137,7 @@ def firewall_protocols_for_proxy(row: CustomProxy) -> list[str]:
                 if protocol not in protocols:
                     protocols.append(protocol)
         return protocols or ["tcp"]
-    return firewall_protocols(row.server_inbound_tcp_udp or InboundTcpUdp.both)
+    return firewall_protocols(row.effective_server_tcp_udp())
 
 
 def ports_dict_for_proxy_row(row: CustomProxy, *, domain_id: int | None = None, server_side: bool = True) -> dict:

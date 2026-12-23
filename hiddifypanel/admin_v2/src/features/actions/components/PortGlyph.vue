@@ -108,6 +108,7 @@ const LOOKS: [RegExp, Glyph, Tone][] = [
   [/^quic$/, 'bolt', 'orange'],
   [/ssh/, 'terminal', 'gray'],
   [/wireguard|warp/, 'shield', 'red'],
+  [/openvpn|sstp|ikev2|masque/, 'shield', 'indigo'],
   [/hysteria/, 'wave', 'purple'],
   [/tuic/, 'plane', 'teal'],
   [/snell/, 'layers', 'indigo'],
