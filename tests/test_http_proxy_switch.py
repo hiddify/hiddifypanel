@@ -25,6 +25,8 @@ class HttpProxySwitchTest(unittest.TestCase):
             dict(proto=ProxyProto.shadowsocks, transport=CustomProxyTransport.other),
             dict(proto=ProxyProto.mieru, transport=CustomProxyTransport.tcp),
             dict(proto=ProxyProto.mieru, transport=CustomProxyTransport.other),
+            dict(proto=ProxyProto.openvpn, transport=CustomProxyTransport.tcp),
+            dict(proto=ProxyProto.openvpn, transport=CustomProxyTransport.other),
             dict(proto=ProxyProto.dnstt, transport=CustomProxyTransport.other),
             dict(proto=ProxyProto.slipstream, transport=CustomProxyTransport.other),
             dict(proto=ProxyProto.masterdns, transport=CustomProxyTransport.other),
@@ -60,8 +62,13 @@ class HttpProxySwitchTest(unittest.TestCase):
                     download_tls_layer=TlsLayer(p.download_tls_layer) if p.download_tls_layer else None,
                     categories=p.categories,
                 )
-                expected = [] if p.proto in ("shadowsocks", "mieru", "dnstt", "slipstream", "masterdns") else [ConfigEnum.http_proxy_enable]
+                expected = [] if p.proto in ("shadowsocks", "mieru", "openvpn", "dnstt", "slipstream", "masterdns") else [ConfigEnum.http_proxy_enable]
                 self.assertEqual(keys, expected)
+
+    def test_openvpn_tcp_does_not_follow_the_tcp_transport_switch(self):
+        """Its "tcp" is the network it listens on, not the V2Ray TCP transport."""
+        keys = parent_enable_keys(proto=ProxyProto.openvpn, transport=CustomProxyTransport.tcp, tls_layer=TlsLayer.http)
+        self.assertEqual(keys, [ConfigEnum.openvpn_enable])
 
 
 if __name__ == "__main__":
