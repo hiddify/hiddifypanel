@@ -114,6 +114,12 @@ def test_ikev2_works_on_one_port_an_admin_chose(catalog):
     assert (server["listen_port"], server["nat_traversal_port"], client["server_port"]) == (7000, 7000, 7000)
 
 
+def test_ikev2_takes_what_windows_offers_but_last(catalog):
+    server = endpoint(render(catalog["ikev2"].server_config.inbound_template, catalog["ikev2"]))
+    for key, weak in (("ike_proposals", "modp1024"), ("esp_proposals", "sha1")):
+        assert [weak in proposal.split("-") for proposal in server[key]] == [False, False, True]
+
+
 @pytest.mark.parametrize("proto", PROTOS)
 def test_the_client_logs_in_as_the_server_expects(catalog, proto):
     server = endpoint(render(catalog[proto].server_config.inbound_template, catalog[proto]))
