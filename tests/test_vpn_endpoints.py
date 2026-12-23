@@ -105,6 +105,7 @@ def test_ikev2_uses_the_standard_ports_the_systems_clients_know(catalog):
     client = endpoint(render(client_template(catalog["ikev2"], "hiddify-core"), catalog["ikev2"]))
     assert (server["listen_port"], server["nat_traversal_port"]) == (500, 4500)
     assert client["server_port"] == 4500
+    assert server["mtu"] == 1280
     assert client["remote_id"] == server["local_id"]
 
 

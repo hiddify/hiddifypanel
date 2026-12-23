@@ -5,6 +5,9 @@
    every IP based proxy shares: the remote ID is its domain. #}
 "type": "ikev2-server",
 {% include 'hiddify-core/server/snippets/vpn_server' %}
+{# Room for the ESP and UDP headers on mobile and other networks below 1500 bytes: with the core's default a full packet does
+   not fit there and HTTPS pages hang #}
+"mtu": 1280,
 "nat_traversal_port": {{ ctx.proxy.udp_ports[1] if ctx.proxy.udp_ports|length > 1 else ctx.proxy.udp_port }},
 "local_id": "{{ ctx.shared_cert.server_name }}",
 "address": ["10.96.0.1/16"],
