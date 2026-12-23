@@ -1,4 +1,9 @@
 "type": "sstp-client",
 "server": "{{ proxy.server }}",
 "server_port": {{ proxy.tcp_port }},
+{% if proxy.mode == "domains_l7_gateway" %}
+"path": "/{{ proxy.path }}/sstp",
+{% include 'hiddify-core/client/tls/tls_http' %}
+{% else %}
 {% include 'hiddify-core/client/tls/vpn_tls' %}
+{% endif %}

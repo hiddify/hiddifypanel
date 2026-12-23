@@ -40,7 +40,7 @@ def catalog():
             proto = slot.primary.proto
             if proto in PROTOS:
                 server, slugs = presets.build_hiddify_inbound_template(slot.primary)
-                rows[proto + ("-h2" if slot.primary.l3 == "tls_h2" else "")] = presets._build_preset(slot, "hiddify-core", server, slugs)
+                rows[proto + {"tls_h2": "-h2", "tls_h1": "-safe"}.get(slot.primary.l3, "")] = presets._build_preset(slot, "hiddify-core", server, slugs)
         return rows
 
 
@@ -107,7 +107,7 @@ def client_template(preset, core):
 
 def test_only_ikev2_has_ports_of_its_own(catalog):
     """A port scan finds those; SSTP and MASQUE are on 443 only."""
-    assert set(catalog) == {"ikev2", "sstp", "masque", "masque-h2"}
+    assert set(catalog) == {"ikev2", "sstp", "sstp-safe", "masque", "masque-h2"}
     assert {k for k, p in catalog.items() if p.server_config.inbound_tcp_ports or p.server_config.inbound_udp_ports} == {"ikev2"}
 
 
@@ -209,6 +209,38 @@ def test_masque_uses_a_path_of_its_own(catalog):
         server = endpoint(render(preset.server_config.inbound_template, preset))
         client = endpoint(render(client_template(preset, "hiddify-core"), preset, side="client"))
         assert client["path"] == server["path"] == f"/{preset.custom_path}/{{target}}/{{ipproto}}/" and preset.custom_path
+
+
+SAFE = {"core": "6.3.0", "ua": APP.replace("6.2.1", "6.3.0")}
+
+
+def test_sstp_safe_by_its_path_on_any_domain(catalog):
+    preset = catalog["sstp-safe"]
+    assert (preset.name, catalog["sstp"].name) == ("SSTP Safe HC", "SSTP Standard HC")
+    assert (preset.mode, tcp_udp(preset), preset.l7_reverse_proto, preset.tls_layer) == (CustomProxyMode.domains_l7_gateway, "tcp", "h1", "tls_h1")
+    assert set(preset.domain_modes) == {"direct-valid", "relay-valid"}  # a CDN does not pass SSTP
+    server = endpoint(render(preset.server_config.inbound_template, preset, usable=False, **SAFE))
+    client = endpoint(render(client_template(preset, "hiddify-core"), preset, side="client", usable=False, **SAFE))
+    assert (server["listen"], server["proxy_protocol"]) == ("127.0.0.1", True)
+    assert server["tls"] == {"enabled": False}  # HAProxy ends it: nothing is encrypted twice
+    assert (client["server_port"], client["tls"]["enabled"]) == (443, True)
+    assert client["path"] == server["path"] == f"/{preset.custom_path}/sstp" and preset.custom_path
+    # the standard path for Windows, which cannot use another
+    standard = catalog["sstp"]
+    assert "path" not in endpoint(render(standard.server_config.inbound_template, standard, **SAFE))
+    assert "path" not in endpoint(render(client_template(standard, "hiddify-core"), standard, side="client", **SAFE))
+
+
+def test_sstp_safe_only_where_the_core_knows_the_path(catalog):
+    """An unknown field would break the whole config of the core and of the app."""
+    preset = catalog["sstp-safe"]
+    server, client = preset.server_config.inbound_template, client_template(preset, "hiddify-core")
+    assert served(server, preset, **SAFE) and not served(server, preset, core="6.2.1")
+    assert not served(server, preset, core="6.3.0", users=())
+    assert served(client, preset, **SAFE)
+    for ua in (APP, "SFA/1.16.0 (Build 1; sing-box 1.16.0)"):
+        assert not served(client, preset, ua=ua)
+    assert "sstp://" not in client_template(preset, "sublink")
 
 
 def test_the_sstp_link_on_443(catalog):

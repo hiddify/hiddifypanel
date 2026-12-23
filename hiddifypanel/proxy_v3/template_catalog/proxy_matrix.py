@@ -104,9 +104,11 @@ EXTRA_PROXY_ROWS: list[dict[str, Any]] = [
     # hiddify-core's other VPN server endpoints. IKEv2 on its own UDP ports; SSTP and MASQUE on 443 only, not on ports of
     # their own, which a port scan finds: the SNI gateway sends the TLS / QUIC of a domain of their own to them
     {"l3": "tls", "transport": "custom", "cdn": "direct", "proto": "ikev2", "name": "IKEv2"},
-    {"l3": VPN_SNI_L3, "transport": "custom", "cdn": "direct", "proto": "sstp", "name": "SSTP SNI"},
+    {"l3": VPN_SNI_L3, "transport": "custom", "cdn": "direct", "proto": "sstp", "name": "SSTP Standard"},
     {"l3": VPN_SNI_L3, "transport": "custom", "cdn": "direct", "proto": "masque", "name": "MASQUE SNI"},
-    # MASQUE over HTTP/2 needs no domain of its own: HAProxy finds it by its path, on any direct domain
+    # these need no domain of their own: HAProxy finds them by their secret path, on any direct domain. Only the Hiddify
+    # app can change SSTP's path; Windows and the others need SSTP Standard
+    {"l3": "tls_h1", "transport": "custom", "cdn": "direct", "proto": "sstp", "name": "SSTP Safe"},
     {"l3": "tls_h2", "transport": "custom", "cdn": "direct", "proto": "masque", "name": "MASQUE H2"},
     {"l3": "tls", "transport": "custom", "cdn": "direct", "proto": "naive", "name": "Naive"},
     {"l3": "tls", "transport": "custom", "cdn": "relay", "proto": "naive", "name": "Naive Relay"},

@@ -6315,7 +6315,7 @@
             "label": "IKEv2"
         },
         "sstp_enable": {
-            "description": "⚠️ O servidor é fácil de identificar e o risco de filtragem é muito alto: use com cautela. Ativa o SSTP (servido pelo hiddify-core), a VPN dentro de HTTPS integrada ao Windows. Funciona na porta 443 com um domínio próprio: associe \"SSTP SNI\" a ele na página Domínios; o nome de usuário e a senha são ambos o UUID do usuário. O aplicativo Hiddify 6.2+ o recebe na assinatura",
+            "description": "⚠️ O servidor do SSTP Standard é fácil de identificar e o risco de filtragem é muito alto: use com cautela. Ativa o SSTP (servido pelo hiddify-core), uma VPN dentro de HTTPS na porta 443. O SSTP Standard é para o cliente integrado ao Windows e para o aplicativo Hiddify 6.2+; precisa de um domínio próprio: associe \"SSTP Standard\" a ele na página Domínios. O SSTP Safe fica escondido atrás de um caminho secreto nos seus outros domínios, somente para o aplicativo Hiddify 6.3+. O nome de usuário e a senha são ambos o UUID do usuário",
             "label": "SSTP"
         },
         "package_mode": {

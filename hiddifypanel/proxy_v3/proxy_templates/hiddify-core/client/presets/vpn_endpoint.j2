@@ -3,6 +3,7 @@
    decides there. #}
 {% block endpoints %}
   {{ skip("needs the Hiddify app 6.2+ or sing-box 1.15+") if (ctx.platform.hiddify.version < "6.2.0" if ctx.platform.is_hiddify else ctx.platform.singbox.version < "1.15.0") }}
+  {{ skip("needs the Hiddify app 6.3+: no other client can change the path of SSTP") if ctx.proxy.proto == "sstp" and ctx.proxy.mode == "domains_l7_gateway" and (not ctx.platform.is_hiddify or ctx.platform.hiddify.version < "6.3.0") }}
   {{ skip("the server has no certificate, so it does not serve this") if ctx.proxy.mode == "ip" and not ctx.shared_cert.is_usable }}
   {% for ctx in ctx.iter_ctx_domains() if ctx.proxy.mode != "domains_sni_gateway" or ctx.proxy.domain.cert.is_usable %}
     {% set proxy = ctx.proxy %}

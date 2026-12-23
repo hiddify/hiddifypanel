@@ -41,6 +41,8 @@ from hiddifypanel.proxy_v3.domain_mode_filter import (
 
 #: The first hiddify-core with the SSTP, IKEv2 and MASQUE servers.
 VPN_SERVERS_CORE_VERSION = "6.2.0"
+#: The first one (and the first Hiddify app) with SSTP on a path of its own, behind HAProxy: SSTP Safe.
+SSTP_PATH_CORE_VERSION = "6.3.0"
 
 
 class JinjaEnum(StrEnum):
@@ -521,8 +523,10 @@ class CustomProxy(db.Model):  # type: ignore
             return []
         from hiddifypanel.proxy_v3.context_vars.server_platform_var import get_server_platform_var
 
-        if get_server_platform_var().hiddifycore_version < VPN_SERVERS_CORE_VERSION:
-            return [{"key": "hiddify-core", "label": f"Hiddify Core {VPN_SERVERS_CORE_VERSION}+"}]
+        by_path = self.proto == ProxyProto.sstp and self.mode == CustomProxyMode.domains_l7_gateway
+        needed = SSTP_PATH_CORE_VERSION if by_path else VPN_SERVERS_CORE_VERSION
+        if get_server_platform_var().hiddifycore_version < needed:
+            return [{"key": "hiddify-core", "label": f"Hiddify Core {needed}+"}]
         if self.proto != ProxyProto.ikev2 or not self.is_builtin:
             return []
         # The built-in IKEv2's ports are fixed, not picked free: one another service has would keep the whole core from
