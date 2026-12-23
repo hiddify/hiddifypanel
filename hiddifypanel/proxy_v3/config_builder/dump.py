@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from loguru import logger
+
 from hiddifypanel.hutils.core_load import CORES, LOAD_FILE, count_user_entries
 from hiddifypanel.hutils.core_load import save as save_core_load
 from hiddifypanel.proxy_v3.config_builder.dns_proxy.server import DnsProxyServerDriver
@@ -272,6 +274,25 @@ def invalidate_config_caches() -> None:
     clear_jinja_template_caches()
 
 
+def _refresh_foreign_ports() -> None:
+    """Clear the cached proxies when a program outside the panel took or freed an IKEv2 port since the last dump: no
+    database change does it, and hiddify-core does not start with a port that is taken."""
+    from hiddifypanel.cache import CacheMode, cache
+    from hiddifypanel.hutils.node.child import schedule_notify_parent_config_changed
+    from hiddifypanel.models.custom_proxy import foreign_ports
+
+    now = json.dumps([sorted(foreign_ports(protocol).items()) for protocol in ("tcp", "udp")])
+    try:
+        # not under the cache's own prefix, which is cleared as a whole
+        before = cache.client.getset("ikev2-foreign-ports", now)
+    except Exception as err:
+        logger.warning(f"Could not compare the ports of other programs with the last ones: {err}")
+        before = None
+    if before is None or (before.decode() if isinstance(before, bytes) else before) != now:
+        cache.invalidate(CacheMode.proxies)
+        schedule_notify_parent_config_changed()
+
+
 def dump_all_server_configs(
     output_dir: str | Path,
     child_id: int = 0,
@@ -284,6 +305,7 @@ def dump_all_server_configs(
     # models/cache_events.py), so a dump does not clear them; ``invalidate_cache=True`` still forces it.
     if invalidate_cache:
         invalidate_config_caches()
+    _refresh_foreign_ports()
     # hiddify-core's OpenVPN endpoint needs the server certificate (of the child being dumped): made when it has none
     from hiddifypanel.hutils.crypto import ensure_openvpn_certificate
 

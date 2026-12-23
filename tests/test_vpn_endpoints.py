@@ -11,10 +11,12 @@ from flask import Flask
 from jinja2 import ChoiceLoader, DictLoader, Environment, FileSystemLoader, StrictUndefined, Undefined
 
 from hiddifypanel import hutils
+from hiddifypanel.cache import cache
 from hiddifypanel.database import db
 from hiddifypanel.models import Domain, DomainType
 from hiddifypanel.models.custom_proxy import CustomProxy, CustomProxyMode, used_server_ports
 from hiddifypanel.models.proxy import ProxyProto
+from hiddifypanel.proxy_v3.config_builder import dump
 from hiddifypanel.proxy_v3.context_vars.builder.utils import fix_duplicate_json_commas, protocol_config_map, tls_layer_config_map
 from hiddifypanel.proxy_v3.context_vars.platform import PlatformVar
 from hiddifypanel.proxy_v3.context_vars.version import TemplateVersion
@@ -379,3 +381,26 @@ def test_ikev2_reserves_its_ports_only_while_it_is_served(server):
     assert {500, 4500} <= set(used_server_ports(0))
     server.settings["ikev2_enable"] = False
     assert not {500, 4500} & set(used_server_ports(0))
+
+
+def test_a_program_that_takes_a_port_clears_the_cached_proxies(tmp_path):
+    """The proxies are cached for minutes, and no database change tells that another program came."""
+    store, cleared = {}, []
+    client = SimpleNamespace(getset=lambda key, value: (store.get(key), store.update({key: value.encode()}))[0])
+    with (
+        patch.object(cache, "client", client),
+        patch.object(cache, "invalidate", lambda *modes: cleared.append(modes)),
+        patch("hiddifypanel.hutils.node.child.schedule_notify_parent_config_changed", lambda: None),
+        patch("hiddifypanel.models.custom_proxy.FOREIGN_PORTS_DIR", tmp_path),
+    ):
+
+        def clears():
+            cleared.clear()
+            dump._refresh_foreign_ports()
+            return bool(cleared)
+
+        assert clears() and not clears()  # nothing known yet, then no change
+        (tmp_path / "foreign-tcp-ports").write_text("4500 sshd\n")
+        assert clears() and not clears()
+        (tmp_path / "foreign-tcp-ports").write_text("")
+        assert clears() and not clears()

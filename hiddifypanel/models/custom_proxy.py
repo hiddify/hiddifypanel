@@ -1444,7 +1444,7 @@ def _proxy_label(row: CustomProxy) -> str:
 FOREIGN_PORTS_DIR = Path("/opt/hiddify-manager/generated")
 
 
-def _foreign_ports(protocol: str) -> dict[int, str]:
+def foreign_ports(protocol: str) -> dict[int, str]:
     """The IKEv2 ports a program outside the panel has (strongSwan, ...) -> its name. Empty with a manager that does not
     write the file."""
     try:
@@ -1463,7 +1463,7 @@ def _ports_in_use(protocol: str, child_id: int, exclude_id: int | None) -> dict[
     from hiddifypanel.models.domain import Domain
     from hiddifypanel.proxy_v3.custom_proxy_ports import firewall_protocols_for_proxy, mode_uses_firewall_ports, ports_for_proxy_row
 
-    used = _foreign_ports(protocol)
+    used = foreign_ports(protocol)
     if protocol == "udp" and hconfig(ConfigEnum.wireguard_enable, child_id):
         used.update((int(port), "WireGuard") for port in _port_list(hconfig(ConfigEnum.wireguard_port, child_id)) if port.isdigit())
     with db.session.no_autoflush:
