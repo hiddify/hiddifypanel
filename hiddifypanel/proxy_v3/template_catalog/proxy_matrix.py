@@ -108,6 +108,8 @@ EXTRA_PROXY_ROWS: list[dict[str, Any]] = [
     # SSTP and MASQUE again, on port 443: the SNI gateway sends the TLS / QUIC of a domain of their own to them
     {"l3": VPN_SNI_L3, "transport": "custom", "cdn": "direct", "proto": "sstp", "name": "SSTP SNI"},
     {"l3": VPN_SNI_L3, "transport": "custom", "cdn": "direct", "proto": "masque", "name": "MASQUE SNI"},
+    # MASQUE over HTTP/2 needs no domain of its own: HAProxy finds it by its path, on any direct domain
+    {"l3": "tls_h2", "transport": "custom", "cdn": "direct", "proto": "masque", "name": "MASQUE H2"},
     {"l3": "tls", "transport": "custom", "cdn": "direct", "proto": "naive", "name": "Naive"},
     {"l3": "tls", "transport": "custom", "cdn": "relay", "proto": "naive", "name": "Naive Relay"},
     {"l3": "tls", "transport": "tcp", "cdn": "direct", "proto": "mieru", "name": "Mieru TCP"},

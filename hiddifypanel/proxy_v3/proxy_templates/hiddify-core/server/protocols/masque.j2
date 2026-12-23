@@ -3,6 +3,11 @@
 "type": "masque-server",
 {% include 'hiddify-core/server/snippets/vpn_server' %}
 "address": ["10.97.0.1/16", "fd00:97::1/64"],
+{% if ctx.proxy.mode == "domains_l7_gateway" %}
+{# behind HAProxy, which ends the TLS, finds the proxy by its path and speaks HTTP/1.1 to it #}
+"version": [1],
+"path": "/{{ ctx.proxy.path }}/{target}/{ipproto}/"
+{% else %}
 "tls": {
   "enabled": true,
   "server_name": "{{ ctx.vpn_cert.server_name }}",
@@ -10,3 +15,4 @@
   "certificate": {{ ctx.vpn_cert.cert_lines | tojson }},
   "key": {{ ctx.vpn_cert.key_lines | tojson }}
 }
+{% endif %}

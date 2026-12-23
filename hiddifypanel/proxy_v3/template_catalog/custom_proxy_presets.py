@@ -382,6 +382,8 @@ def _preset_l7_reverse_proto(
         return slot_l7
     if str(proto or "").lower() == "naive":
         return "h2"
+    if str(proto or "").lower() == "masque":
+        return "h1"  # HAProxy turns the client's HTTP/2 CONNECT into an Upgrade; over HTTP/2 the core refuses it
     if transport == "xhttp":
         return "h2"
     if transport in ("ws", "httpupgrade", "http"):
@@ -448,10 +450,16 @@ def _preset_tcp_udp(
     return InboundTcpUdp.both
 
 
+def _is_masque_h2(combo) -> bool:
+    return combo.proto == "masque" and combo.l3 == "tls_h2"
+
+
 def _preset_protocol(combo) -> CustomProxyMode:
     proto = (combo.proto or "").lower()
     raw_transport = _raw_transport(combo.transport)
     l3 = str(combo.l3 or "").lower()
+    if _is_masque_h2(combo):
+        return CustomProxyMode.domains_l7_gateway
     if proto in SNI_GATEWAY_PROTOS or raw_transport in ("shadowtls", "faketls") or l3 == VPN_SNI_L3:
         return CustomProxyMode.domains_sni_gateway
     # Naive QUIC is SNI-routed; Naive H2 stays on the L7 gateway.
@@ -638,7 +646,7 @@ def _build_preset(
         domain_modes = list(_v2ray_domain_modes(tls_layer, transport_value))
     elif raw_transport in ("shadowtls", "faketls"):
         domain_modes = list(VALID_FAKE_DIRECT_RELAY_DOMAIN_MODES)
-    elif proto in SNI_GATEWAY_PROTOS or proto == "naive" or primary.l3 == VPN_SNI_L3:
+    elif proto in SNI_GATEWAY_PROTOS or proto == "naive" or primary.l3 == VPN_SNI_L3 or _is_masque_h2(primary):
         domain_modes = list(DIRECT_RELAY_DOMAIN_MODES)
     elif mode == CustomProxyMode.domains_dns_gateway:
         domain_modes = list(DIRECT_DNS_DOMAIN_MODES)
@@ -669,6 +677,8 @@ def _build_preset(
             transport=raw_transport if proto in ("mieru", "openvpn") else transport_value,
             l3=primary.l3,
         )
+        if _is_masque_h2(primary):
+            tcp_udp = InboundTcpUdp.tcp
     tag = _backend_tag(primary, core)
     l7_reverse = _preset_l7_reverse_proto(transport_value, mode, slot.l7_reverse_proto, proto=proto)
     # HTTP/2 without TLS (h2c: gRPC over plain HTTP) does not pass CDNs such as Cloudflare: ship it disabled.

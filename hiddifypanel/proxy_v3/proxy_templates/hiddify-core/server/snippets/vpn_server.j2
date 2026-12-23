@@ -3,11 +3,11 @@
    Their "address" has an IPv6 subnet too: without one, a user's IPv6 traffic would go around the VPN. #}
 {{ skip("hiddify-core " ~ ctx.platform.hiddifycore_version ~ " has no " ~ ctx.proxy.proto ~ " server (6.2.0+)") if ctx.platform.hiddifycore_version < "6.2.0" }}
 {{ skip(ctx.proxy.proto ~ " has no user to serve") if not ctx.users }}
-{{ skip(ctx.proxy.proto ~ " needs a domain with a certificate") if not ctx.vpn_cert.is_usable }}
+{{ skip(ctx.proxy.proto ~ " needs a domain with a certificate") if ctx.proxy.mode != "domains_l7_gateway" and not ctx.vpn_cert.is_usable }}
 {# the endpoint shell only sets the port #}
-{% if ctx.proxy.mode == "domains_sni_gateway" %}
+{% if ctx.proxy.mode != "ip" %}
 "listen": "127.0.0.1",
-{# TCP only: the gateway tells the user's address this way #}
+{# TCP only: the gateway (443) tells the user's address this way #}
 "proxy_protocol": true,
 {% else %}
 "listen": "::",

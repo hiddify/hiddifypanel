@@ -40,7 +40,7 @@ def catalog():
             proto = slot.primary.proto
             if proto in PROTOS:
                 server, slugs = presets.build_hiddify_inbound_template(slot.primary)
-                rows[proto + ("-sni" if slot.primary.l3 == "sni" else "")] = presets._build_preset(slot, "hiddify-core", server, slugs)
+                rows[proto + {"sni": "-sni", "tls_h2": "-h2"}.get(slot.primary.l3, "")] = presets._build_preset(slot, "hiddify-core", server, slugs)
         return rows
 
 
@@ -50,18 +50,20 @@ def render(template, preset, *, core="6.2.1", ua=APP, users=(UUID,), trusted=Tru
 
     root = Path(presets.__file__).resolve().parents[1] / "proxy_templates"
     tags = {"hiddify-core/server/tag": "vpn", "hiddify-core/client/tag": "vpn", "sublink/tag": "vpn"}
+    if preset.mode == CustomProxyMode.domains_l7_gateway:
+        tags["hiddify-core/client/tls/tls_http"] = '"tls": {"enabled": true}'
     env = Environment(loader=ChoiceLoader([DictLoader(tags), TemplateLoader(root)]), undefined=undefined)
     env.filters["trim_no_line"] = lambda value: " ".join(str(value).split())
     env.filters["urlencoded"] = lambda v: "&".join(f"{k}={x}" for k, x in v.items() if x) if isinstance(v, dict) else str(v)
     env.globals["skip"] = skip
     tcp, udp = list(preset.server_config.inbound_tcp_ports), list(udp_ports or preset.server_config.inbound_udp_ports)
     domain_cert = SimpleNamespace(is_trusted=trusted, is_usable=usable, cert_lines=["DOMAIN CERT"], key_lines=["DOMAIN KEY"], public_key_sha256="DOMAIN PIN")
-    if preset.mode == CustomProxyMode.domains_sni_gateway:
+    if preset.mode != CustomProxyMode.ip:
         tcp, udp = [48000] if tcp_udp(preset) != "udp" else [], [48000] if tcp_udp(preset) != "tcp" else []
         if side == "client":  # the gateway's port, not the server's own
             tcp, udp = [443] * len(tcp), [443] * len(udp)
     proxy = SimpleNamespace(
-        mode=preset.mode, proto=preset.proto, server="vpn.example", domain=SimpleNamespace(sni="own.example", cert=domain_cert),
+        mode=preset.mode, path=preset.custom_path, proto=preset.proto, server="vpn.example", domain=SimpleNamespace(sni="own.example", cert=domain_cert),
         tcp_ports=tcp, udp_ports=udp, tcp_port=(tcp or [0])[0], udp_port=(udp or [0])[0], port=(tcp or udp)[0],
     )
     parser = hutils.flask.parse_user_agent.__globals__
@@ -190,6 +192,18 @@ def test_on_443_behind_the_sni_gateway(catalog, proto, network):
     assert (client["server_port"], client["tls"]["server_name"]) == (443, "own.example")
     assert client["tls"]["certificate_public_key_sha256"] == ["DOMAIN PIN"]
     assert "proxy_protocol" not in endpoint(render(own_port.server_config.inbound_template, own_port))
+
+
+def test_masque_h2_by_its_path_on_any_domain(catalog):
+    preset = catalog["masque-h2"]
+    assert (preset.mode, tcp_udp(preset), preset.l7_reverse_proto) == (CustomProxyMode.domains_l7_gateway, "tcp", "h1")
+    assert set(preset.domain_modes) == {"direct-valid", "relay-valid"}  # a CDN does not pass CONNECT-IP
+    server = endpoint(render(preset.server_config.inbound_template, preset, usable=False))
+    client = endpoint(render(client_template(preset, "hiddify-core"), preset, side="client", usable=False))
+    assert (server["listen"], server["proxy_protocol"], server["version"]) == ("127.0.0.1", True, [1])
+    assert "tls" not in server  # HAProxy ends it
+    assert (client["server_port"], client["version"], client["tls"]["enabled"]) == (443, 2, True)
+    assert client["path"] == server["path"] == f"/{preset.custom_path}/{{target}}/{{ipproto}}/" and preset.custom_path
 
 
 def test_the_sstp_link_on_443(catalog):
