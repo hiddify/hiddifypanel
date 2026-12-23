@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 from enum import auto
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from loguru import logger
@@ -1427,14 +1428,29 @@ def _proxy_label(row: CustomProxy) -> str:
     return row.name or row.slug or str(row.id)
 
 
+#: "<port> <program>" lines, written by the manager (as root) before every config dump: scripts/common/utils.sh
+FOREIGN_UDP_PORTS_FILE = Path("/opt/hiddify-manager/generated/foreign-udp-ports")
+
+
+def _foreign_udp_ports() -> dict[int, str]:
+    """The IKEv2 ports a program outside the panel has (strongSwan, ...) -> its name. Empty with a manager that does not
+    write the file."""
+    try:
+        lines = FOREIGN_UDP_PORTS_FILE.read_text().splitlines()
+    except OSError:
+        return {}
+    return {int(port): name for port, _, name in (line.partition(" ") for line in lines) if port.isdigit()}
+
+
 def _udp_ports_in_use(child_id: int, exclude_id: int | None) -> dict[int, str]:
-    """UDP ports of WireGuard and of the other proxies ``child_id`` serves on their own ports -> who has it."""
+    """UDP ports of WireGuard, of the other proxies ``child_id`` serves on their own ports and of programs outside the
+    panel -> who has it."""
     from hiddifypanel.hutils.network.net import _port_list
     from hiddifypanel.models.config import hconfig
     from hiddifypanel.models.config_enum import ConfigEnum
     from hiddifypanel.proxy_v3.custom_proxy_ports import firewall_protocols_for_proxy, mode_uses_firewall_ports, ports_for_proxy_row
 
-    used: dict[int, str] = {}
+    used = _foreign_udp_ports()
     if hconfig(ConfigEnum.wireguard_enable, child_id):
         used.update((int(port), "WireGuard") for port in _port_list(hconfig(ConfigEnum.wireguard_port, child_id)) if port.isdigit())
     with db.session.no_autoflush:

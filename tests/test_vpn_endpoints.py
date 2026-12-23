@@ -225,6 +225,16 @@ def test_ikev2_gives_way_to_a_service_on_its_ports(server):
     assert server.ikev2.enable
 
 
+def test_ikev2_gives_way_to_a_program_outside_the_panel(server, tmp_path):
+    ports = tmp_path / "foreign-udp-ports"
+    with patch("hiddifypanel.models.custom_proxy.FOREIGN_UDP_PORTS_FILE", ports):
+        assert server.ikev2.enable  # a manager that does not write the file
+        ports.write_text("500 charon\n4500 charon\n")
+        assert [b["label"] for b in server.ikev2.blocked_parent_enables()] == ["UDP 500 (charon)", "UDP 4500 (charon)"]
+        ports.write_text("")
+        assert server.ikev2.enable
+
+
 def test_an_older_core_serves_none_of_them(server):
     server.platform.hiddifycore_version = TemplateVersion("5.9.11")
     assert not server.ikev2.enable and not add_proxy("sstp", [], is_builtin=True).enable
