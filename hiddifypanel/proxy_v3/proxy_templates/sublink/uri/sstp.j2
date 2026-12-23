@@ -1,5 +1,6 @@
 {# sstp://<user>:<password>@<server>:<port>?sni=<name>&insecure=1#<name>, as hiddify-core reads it (ray2sing sstp.go) #}
 {% set cert = ctx.shared_cert %}
+{{ skip("the server has no certificate, so it does not serve this") if not cert.is_usable }}
 {% for ctx in ctx.iter_ctx_domains() %}
   {% set proxy = ctx.proxy %}
   {% set uri = namespace(

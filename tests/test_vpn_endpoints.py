@@ -6,10 +6,12 @@ from unittest.mock import patch
 
 import json5
 import pytest
+from flask import Flask
 from jinja2 import ChoiceLoader, DictLoader, Environment, FileSystemLoader, StrictUndefined, Undefined
 
 from hiddifypanel import hutils
-from hiddifypanel.models.custom_proxy import CustomProxyMode
+from hiddifypanel.database import db
+from hiddifypanel.models.custom_proxy import CustomProxy, CustomProxyMode, used_server_ports
 from hiddifypanel.models.proxy import ProxyProto
 from hiddifypanel.proxy_v3.context_vars.builder.utils import fix_duplicate_json_commas, protocol_config_map, tls_layer_config_map
 from hiddifypanel.proxy_v3.context_vars.platform import PlatformVar
@@ -133,6 +135,18 @@ def test_a_server_that_could_not_run_or_would_be_open_is_not_served(catalog, pro
 
 
 @pytest.mark.parametrize("proto", PROTOS)
+def test_no_client_config_without_the_servers_certificate(catalog, proto):
+    with pytest.raises(Skipped):
+        render(client_template(catalog[proto], "hiddify-core"), catalog[proto], usable=False)
+
+
+def test_masque_connects_to_the_port_the_server_listens_on(catalog):
+    server = endpoint(render(catalog["masque"].server_config.inbound_template, catalog["masque"], udp_ports=[9443]))
+    client = endpoint(render(client_template(catalog["masque"], "hiddify-core"), catalog["masque"], udp_ports=[9443]))
+    assert client["server_port"] == server["listen_port"] == 9443
+
+
+@pytest.mark.parametrize("proto", PROTOS)
 def test_an_app_that_does_not_know_the_endpoint_does_not_get_it(catalog, proto):
     template = client_template(catalog[proto], "hiddify-core")
     # hiddify-core 5.9 is sing-box 1.15 as well, without these clients
@@ -156,3 +170,68 @@ def test_the_sstp_link(catalog):
     port = catalog["sstp"].server_config.inbound_tcp_ports[0]
     link = render(client_template(catalog["sstp"], "sublink"), catalog["sstp"], trusted=False, undefined=Undefined).strip()
     assert link == f"sstp://{UUID}:{UUID}@vpn.example:{port}/?sni=vpn.example&insecure=1#vpn"
+
+
+class Settings(dict):
+    def __call__(self, key, child_id=0):
+        return self.get(str(key), "")
+
+
+@pytest.fixture
+def server():
+    """A panel database with the built-in IKEv2 proxy, switched on, on a server with hiddify-core 6.2.1."""
+    app = Flask("vpn-test")
+    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite://"
+    db.init_app(app)
+    settings = Settings(ikev2_enable=True, sstp_enable=True, hysteria_enable=True, quic_enable=True, wireguard_enable=False, wireguard_port="4500")
+    platform = SimpleNamespace(hiddifycore_version=TemplateVersion("6.2.1"))
+    with (
+        app.app_context(),
+        patch("hiddifypanel.models.config.hconfig", settings),
+        patch("hiddifypanel.proxy_v3.context_vars.server_platform_var.get_server_platform_var", lambda: platform),
+        patch("flask_babel.gettext", str),
+    ):
+        db.create_all()
+        yield SimpleNamespace(settings=settings, platform=platform, ikev2=add_proxy("ikev2", [500, 4500], is_builtin=True))
+        db.session.remove()
+        db.drop_all()
+
+
+def add_proxy(proto, udp, *, is_builtin=False):
+    row = CustomProxy(
+        child_id=0, name=proto, slug=proto, mode=CustomProxyMode.ip, proto=ProxyProto(proto), transport="other", tls_layer="tls",
+        server_core="hiddify-core", is_builtin=is_builtin, server_inbound_tcp_udp="udp", server_inbound_tcp_ports=[], server_inbound_udp_ports=udp,
+    )
+    row.enable = True
+    db.session.add(row)
+    db.session.flush()
+    return row
+
+
+def test_ikev2_is_served_when_its_ports_are_free(server):
+    add_proxy("hysteria2", [7000])
+    assert server.ikev2.enable
+
+
+def test_ikev2_gives_way_to_a_service_on_its_ports(server):
+    server.settings["wireguard_enable"] = True
+    assert not server.ikev2.enable
+    assert server.ikev2.blocked_parent_enables()[0]["label"] == "UDP 4500 (WireGuard)"
+    server.settings["wireguard_enable"] = False
+    other = add_proxy("hysteria2", [500])
+    assert [b["label"] for b in server.ikev2.blocked_parent_enables()] == ["UDP 500 (hysteria2)"]
+    other.enable = False
+    db.session.flush()
+    assert server.ikev2.enable
+
+
+def test_an_older_core_serves_none_of_them(server):
+    server.platform.hiddifycore_version = TemplateVersion("5.9.11")
+    assert not server.ikev2.enable and not add_proxy("sstp", [], is_builtin=True).enable
+    assert add_proxy("hysteria2", [7000]).enable
+
+
+def test_ikev2_reserves_its_ports_only_while_it_is_served(server):
+    assert {500, 4500} <= set(used_server_ports(0))
+    server.settings["ikev2_enable"] = False
+    assert not {500, 4500} & set(used_server_ports(0))

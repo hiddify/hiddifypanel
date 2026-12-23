@@ -464,16 +464,10 @@ def _preset_protocol(combo) -> CustomProxyMode:
     return CustomProxyMode.domains_l7_gateway
 
 
-def _stable_public_port(slug: str) -> int:
-    """Deterministic public port in [10000, 50000] from the builtin slug."""
-    mixed = zlib.crc32(slug.encode("utf-8")) % 40_001
+def _stable_public_port(slug: str, last: int = 50_000) -> int:
+    """Deterministic public port in [10000, last] from the builtin slug."""
+    mixed = zlib.crc32(slug.encode("utf-8")) % (last - 10_000 + 1)
     return 10_000 + mixed
-
-
-def _stable_port_below_ephemeral(slug: str) -> int:
-    """Deterministic public port in [10000, 32767] from the builtin slug: Linux gives outgoing connections the ports from
-    32768 on, and one that holds the port keeps the whole core from starting ("address already in use")."""
-    return 10_000 + zlib.crc32(slug.encode("utf-8")) % 22_768
 
 
 def ip_mode_public_port(proto: str, raw_transport: str, *, wireguard_endpoint: bool, slug: str, child_id: int) -> int:
@@ -487,7 +481,9 @@ def ip_mode_public_port(proto: str, raw_transport: str, *, wireguard_endpoint: b
     if proto in ("shadowsocks", "ss") and raw_transport not in ("shadowtls", "faketls"):
         return _hconfig_port(ConfigEnum.shadowsocks2022_port, child_id, fallback_slug=slug)
     if proto in ("sstp", "masque"):
-        return _stable_port_below_ephemeral(slug)
+        # Linux gives outgoing connections the ports from 32768 on: one that holds the port keeps the whole core from
+        # starting ("address already in use")
+        return _stable_public_port(slug, last=32_767)
     return _stable_public_port(slug)
 
 

@@ -1,5 +1,5 @@
-{# HTTP/3, falling back to HTTP/2 by itself where UDP is blocked #}
+{# the one port the server listens on (UDP first, as its endpoint shell). HTTP/3, falling back to HTTP/2 by itself where UDP is blocked #}
 "type": "masque-client",
 "server": "{{ proxy.server }}",
-"server_port": {{ proxy.port }},
+"server_port": {{ proxy.udp_port or proxy.tcp_port }},
 {% include 'hiddify-core/client/tls/shared_cert_tls' %}

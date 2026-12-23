@@ -3,20 +3,11 @@
    port only, both are served on it (the Hiddify app and sing-box can use that, the systems' own clients cannot).
    The clients log in (EAP-MSCHAPv2) with their uuid as username and password and check the server's certificate, the one
    every IP based proxy shares: the remote ID is its domain. #}
-{{ skip("hiddify-core " ~ ctx.platform.hiddifycore_version ~ " has no IKEv2 server (6.2.0+)") if ctx.platform.hiddifycore_version < "6.2.0" }}
-{{ skip("IKEv2 has no user to serve") if not ctx.users }}
-{{ skip("IKEv2 needs a domain with a certificate") if not ctx.shared_cert.is_usable }}
 "type": "ikev2-server",
-{# its listen fields default to 127.0.0.1 (the endpoint shell only sets the port) #}
-"listen": "::",
+{% include 'hiddify-core/server/snippets/vpn_server' %}
 "nat_traversal_port": {{ ctx.proxy.udp_ports[1] if ctx.proxy.udp_ports|length > 1 else ctx.proxy.udp_port }},
 "local_id": "{{ ctx.shared_cert.server_name }}",
 "address": ["10.96.0.1/16"],
 "dns": ["1.1.1.1", "8.8.8.8"],
-"users": [
-  {% for user in ctx.users %}
-  {"username": "{{ user.uuid }}", "password": "{{ user.uuid }}"},
-  {% endfor %}
-],
 "certificate": {{ ctx.shared_cert.cert_lines | tojson }},
 "key": {{ ctx.shared_cert.key_lines | tojson }}
