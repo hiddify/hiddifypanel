@@ -3,6 +3,7 @@
 - Only domains that need a real certificate (``Domain.need_valid_ssl``: valid TLS mode), no wildcard (the CDN has it), at
   most 64 characters; in the order sub-link-only, direct, relay, CDN, worker; a domain that failed before goes last.
 - Renewed 14 days before it expires (3 days for an IP address: those last ~6 days).
+- An EC key; an RSA one for the certificate IKEv2 uses (``wants_rsa``).
 - Several domains at once (``WORKERS``); HAProxy's map and ssl transactions are serialized (``haproxy_api.map_lock``,
   ``store``), and a domain is never issued twice at once (``state.domain_lock``).
 - A failure is remembered: the scheduled run waits longer before each new try, and waits out a rate limit (as long as
@@ -19,6 +20,8 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from typing import cast
 
+from cryptography import x509
+from cryptography.hazmat.primitives.asymmetric import rsa
 from flask import Flask, current_app
 from loguru import logger
 
@@ -26,8 +29,11 @@ from hiddifypanel.acme import default_cert, issue as acme_issue
 from hiddifypanel.acme import state, store
 from hiddifypanel.acme.models import CertJob, DomainResult, JobState, RenewSummary
 from hiddifypanel.database import db
+from hiddifypanel.models.config import hconfig
+from hiddifypanel.models.config_enum import ConfigEnum
 from hiddifypanel.models.domain import Domain, DomainType
 from hiddifypanel.models.tls_store import TlsStore
+from hiddifypanel.proxy_v3.context_vars.cert import shared_certificate_domain_id
 from hiddifypanel.proxy_v3.tls_store_sync import tls_payload
 
 WORKERS = 4
@@ -64,6 +70,16 @@ def can_issue(domain: Domain) -> bool:
     return bool(domain.need_valid_ssl and host and "*" not in host and len(host) <= acme_issue.MAX_NAME)
 
 
+def wants_rsa(domain: Domain) -> bool:
+    """Android's own IKEv2 client takes a server certificate with an RSA key only. With IKEv2 on, the certificate the IP
+    based proxies share gets one; every other domain keeps the lighter EC keys."""
+    return bool(hconfig(ConfigEnum.ikev2_enable, domain.child_id)) and shared_certificate_domain_id() == domain.id
+
+
+def _has_rsa_key(certificate: str) -> bool:
+    return isinstance(x509.load_pem_x509_certificate(certificate.encode()).public_key(), rsa.RSAPublicKey)
+
+
 def renewal_due(domain: Domain, now: datetime | None = None) -> str | None:
     """Why ``domain`` needs a (new) certificate, or None when its one is fine."""
     host = host_of(domain)
@@ -79,6 +95,8 @@ def renewal_due(domain: Domain, now: datetime | None = None) -> str | None:
     expires: datetime | None = payload["expires_at"]
     if expires is not None and expires - (now or datetime.utcnow()) < before:
         return f"expires {expires:%Y-%m-%d %H:%M} UTC"
+    if wants_rsa(domain) and not _has_rsa_key(row.certificate):
+        return "IKEv2 needs an RSA key"
     return None
 
 
@@ -115,7 +133,7 @@ def _issue(domain: Domain, res: DomainResult, deadline: float | None = None) -> 
     started = time.time()
     state.set_job(domain.id, CertJob(JobState.running, started=started))
     try:
-        issued = acme_issue.issue(host, deadline)
+        issued = acme_issue.issue(host, deadline, rsa_key=wants_rsa(domain))
     except acme_issue.IssueError as e:
         if e.timed_out:  # not the CA's fault: no back-off, the next renewal tries again
             return _failed(domain, res, str(e))
