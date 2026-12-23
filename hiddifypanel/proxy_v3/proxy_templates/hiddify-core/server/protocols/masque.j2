@@ -4,8 +4,8 @@
 "type": "masque-server",
 {% include 'hiddify-core/server/snippets/vpn_server' %}
 "address": ["10.97.0.1/16", "fd00:97::1/64"],
-{# not the standard path. Only HAProxy (MASQUE H2) hides the server with it: the core asks for the password before it looks at
-   the path, and so answers a prober #}
+{# not the standard path. A core without hiddify-sing-box#53 asks for the password before it looks at
+   the path and so answers a prober; behind HAProxy (MASQUE H2) the server is hidden anyway #}
 "path": "/{{ ctx.proxy.path }}/{target}/{ipproto}/",
 {% if ctx.proxy.mode == "domains_l7_gateway" %}
 {# behind HAProxy, which ends the TLS, finds the proxy by its path and speaks HTTP/1.1 to it #}
