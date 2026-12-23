@@ -206,6 +206,14 @@ def test_masque_h2_by_its_path_on_any_domain(catalog):
     assert client["path"] == server["path"] == f"/{preset.custom_path}/{{target}}/{{ipproto}}/" and preset.custom_path
 
 
+def test_masque_uses_a_path_of_its_own(catalog):
+    for key in ("masque", "masque-sni", "masque-h2"):
+        preset = catalog[key]
+        server = endpoint(render(preset.server_config.inbound_template, preset))
+        client = endpoint(render(client_template(preset, "hiddify-core"), preset, side="client"))
+        assert client["path"] == server["path"] == f"/{preset.custom_path}/{{target}}/{{ipproto}}/" and preset.custom_path
+
+
 def test_the_sstp_link_on_443(catalog):
     link = render(client_template(catalog["sstp-sni"], "sublink"), catalog["sstp-sni"], undefined=Undefined, side="client").strip()
     assert link == f"sstp://{UUID}:{UUID}@vpn.example:443/?sni=own.example#vpn"

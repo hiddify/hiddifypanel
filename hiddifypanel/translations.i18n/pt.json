@@ -6311,11 +6311,11 @@
             "label": "MASQUE"
         },
         "ikev2_enable": {
-            "description": "Ativa o IKEv2 (servido pelo hiddify-core), a VPN integrada ao iOS, macOS, Windows e Android, nas portas UDP 500 e 4500. Exige um domínio com certificado válido; o nome de usuário e a senha são ambos o UUID do usuário. O aplicativo Hiddify 6.2+ o recebe na assinatura",
+            "description": "⚠️ O servidor é fácil de identificar e o risco de filtragem é muito alto: use com cautela. Ativa o IKEv2 (servido pelo hiddify-core), a VPN integrada ao iOS, macOS, Windows e Android, nas portas UDP 500 e 4500. Exige um domínio com certificado válido; o nome de usuário e a senha são ambos o UUID do usuário. O aplicativo Hiddify 6.2+ o recebe na assinatura",
             "label": "IKEv2"
         },
         "sstp_enable": {
-            "description": "Ativa o SSTP (servido pelo hiddify-core), a VPN dentro de HTTPS integrada ao Windows. O Windows exige um domínio com certificado válido; o nome de usuário e a senha são ambos o UUID do usuário. O aplicativo Hiddify 6.2+ o recebe na assinatura",
+            "description": "⚠️ O servidor é fácil de identificar e o risco de filtragem é muito alto: use com cautela. Ativa o SSTP (servido pelo hiddify-core), a VPN dentro de HTTPS integrada ao Windows. O Windows exige um domínio com certificado válido; o nome de usuário e a senha são ambos o UUID do usuário. O aplicativo Hiddify 6.2+ o recebe na assinatura",
             "label": "SSTP"
         },
         "package_mode": {

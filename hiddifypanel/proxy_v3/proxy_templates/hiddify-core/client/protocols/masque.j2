@@ -2,9 +2,9 @@
 "type": "masque-client",
 "server": "{{ proxy.server }}",
 "server_port": {{ proxy.udp_port or proxy.tcp_port }},
+"path": "/{{ proxy.path }}/{target}/{ipproto}/",
 {% if proxy.mode == "domains_l7_gateway" %}
 "version": 2,
-"path": "/{{ proxy.path }}/{target}/{ipproto}/",
 {% include 'hiddify-core/client/tls/tls_http' %}
 {% else %}
 {% include 'hiddify-core/client/tls/vpn_tls' %}

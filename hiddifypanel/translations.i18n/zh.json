@@ -6311,11 +6311,11 @@
             "label": "MASQUE"
         },
         "ikev2_enable": {
-            "description": "启用 IKEv2（由 hiddify-core 提供），即 iOS、macOS、Windows 和 Android 内置的 VPN，使用 UDP 端口 500 和 4500。需要具有有效证书的域名；用户名和密码均为用户的 UUID。Hiddify 应用 6.2 及以上版本会在订阅中获得它",
+            "description": "⚠️ 服务器很容易被识别，被封锁的风险非常高：请谨慎使用。 启用 IKEv2（由 hiddify-core 提供），即 iOS、macOS、Windows 和 Android 内置的 VPN，使用 UDP 端口 500 和 4500。需要具有有效证书的域名；用户名和密码均为用户的 UUID。Hiddify 应用 6.2 及以上版本会在订阅中获得它",
             "label": "IKEv2"
         },
         "sstp_enable": {
-            "description": "启用 SSTP（由 hiddify-core 提供），即 Windows 内置的 HTTPS VPN。Windows 需要具有有效证书的域名；用户名和密码均为用户的 UUID。Hiddify 应用 6.2 及以上版本会在订阅中获得它",
+            "description": "⚠️ 服务器很容易被识别，被封锁的风险非常高：请谨慎使用。 启用 SSTP（由 hiddify-core 提供），即 Windows 内置的 HTTPS VPN。Windows 需要具有有效证书的域名；用户名和密码均为用户的 UUID。Hiddify 应用 6.2 及以上版本会在订阅中获得它",
             "label": "SSTP"
         },
         "package_mode": {
