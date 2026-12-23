@@ -135,3 +135,16 @@ def select_shared_certificate() -> CertVar:
     if row is None:
         return CertVar.empty()
     return _cert_from_store(row)
+
+
+def vpn_certificate(shared: CertVar, *, rsa_key: bool = False) -> CertVar:
+    """The certificate of the VPN servers the systems' own clients use. They check that it has the address they connect to:
+    when the shared one is of an IP address, that is one address only, and nobody could connect by the server's IPv6 one.
+    Then it is the certificate of all the addresses (acme/default_cert.py), if it is a real one that has this address too
+    (and an RSA key with ``rsa_key``, see acme/renew.py wants_rsa)."""
+    from hiddifypanel.acme import default_cert
+
+    if not shared.is_trusted:
+        return shared
+    pair = default_cert.real_pair_for(shared.server_name, rsa_key=rsa_key)
+    return shared if pair is None else shared.model_copy(update={"certificate": pair[0], "private_key": pair[1]})

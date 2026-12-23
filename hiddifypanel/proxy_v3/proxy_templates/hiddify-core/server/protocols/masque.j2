@@ -2,11 +2,11 @@
    and HTTP/1.1 on the same TCP port for networks that block UDP. #}
 "type": "masque-server",
 {% include 'hiddify-core/server/snippets/vpn_server' %}
-"address": ["10.97.0.1/16"],
+"address": ["10.97.0.1/16", "fd00:97::1/64"],
 "tls": {
   "enabled": true,
   "server_name": "{{ ctx.shared_cert.server_name }}",
   "alpn": ["h3", "h2", "http/1.1"],
-  "certificate": {{ ctx.shared_cert.cert_lines | tojson }},
-  "key": {{ ctx.shared_cert.key_lines | tojson }}
+  "certificate": {{ ctx.vpn_cert.cert_lines | tojson }},
+  "key": {{ ctx.vpn_cert.key_lines | tojson }}
 }

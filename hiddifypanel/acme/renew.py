@@ -277,10 +277,10 @@ def run(*, force: bool = False, wait_lock: bool = False, apply: bool = True, onl
         # After the addresses' own certificates: the shared one for all of them (the panel opened by any IP). The
         # workers saved the new certificates in their own sessions: this one still holds the rows export_all read.
         db.session.expire_all()
-        default_cert.ensure_safely(install=True, allow_issue=True, deadline=deadline, force=force)
-        if not due:
-            return summary
-    logger.info(f"ACME: renewal done: {summary.issued} issued, {summary.failed} failed ({summary.rate_limited} rate limited)")
+        if default_cert.ensure_safely(install=True, allow_issue=True, deadline=deadline, force=force):
+            summary.changed += 1  # hiddify-core's VPN servers have it inline (cert.vpn_certificate)
+    if due:
+        logger.info(f"ACME: renewal done: {summary.issued} issued, {summary.failed} failed ({summary.rate_limited} rate limited)")
     if summary.changed and apply:
         refresh_cores()
     return summary

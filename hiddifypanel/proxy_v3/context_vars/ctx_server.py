@@ -4,7 +4,7 @@ from collections.abc import Iterator
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .cert import CertVar
+from .cert import CertVar, vpn_certificate
 from .domain import DomainIPVar
 from .hconfig import HConfigVar
 from ..outbounds import OutboundsVar
@@ -52,6 +52,11 @@ class ServerContextVar(BaseModel):
             shared_cert=self.shared_cert,
             outbounds=self.outbounds,
         )
+
+    @property
+    def vpn_cert(self) -> CertVar:
+        """The certificate of the SSTP, IKEv2 and MASQUE servers (see cert.vpn_certificate)."""
+        return vpn_certificate(self.shared_cert, rsa_key=bool(self.hconfig.ikev2_enable))
 
 
 class ServerContextProxyVar(ServerContextVar):

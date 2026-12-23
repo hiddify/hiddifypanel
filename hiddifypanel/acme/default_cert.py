@@ -27,6 +27,7 @@ from datetime import datetime, timedelta
 
 from cryptography import x509
 from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
 from loguru import logger
 
 from hiddifypanel.acme import issue as acme_issue
@@ -45,6 +46,7 @@ class Current:
     ips: frozenset[str]
     expires_at: datetime | None
     self_signed: bool
+    rsa_key: bool = False
 
 
 def _norm(ip: str) -> str | None:
@@ -117,7 +119,7 @@ def _read_current(stamp: tuple) -> Current | None:
         ips = frozenset(str(ip) for ip in san.get_values_for_type(x509.IPAddress))
     except x509.ExtensionNotFound:
         ips = frozenset()
-    return Current(ips=ips, expires_at=cert.not_valid_after_utc.replace(tzinfo=None), self_signed=cert.issuer == cert.subject)
+    return Current(ips=ips, expires_at=cert.not_valid_after_utc.replace(tzinfo=None), self_signed=cert.issuer == cert.subject, rsa_key=isinstance(key, rsa.RSAPrivateKey))
 
 
 def covers(ip: str, cur: Current | None = None) -> bool | None:
@@ -128,6 +130,26 @@ def covers(ip: str, cur: Current | None = None) -> bool | None:
         return None
     norm = _norm(ip)
     return bool(norm and norm in cur.ips)
+
+
+def real_pair_for(ip: str, *, rsa_key: bool) -> tuple[str, str] | None:
+    """(certificate, key) of the default certificate when it is a real one, still valid, that has ``ip`` (and an RSA key
+    with ``rsa_key``); None otherwise, also when ``ip`` is a name."""
+    cur = current()
+    if cur is None or cur.self_signed or not covers(ip, cur) or (rsa_key and not cur.rsa_key):
+        return None
+    if cur.expires_at is not None and cur.expires_at <= datetime.utcnow():
+        return None
+    return DEFAULT_CERT.read_text(encoding="utf-8"), DEFAULT_KEY.read_text(encoding="utf-8")
+
+
+def _wants_rsa() -> bool:
+    """With IKEv2 on (it serves this certificate, and Android's own client takes RSA keys only)."""
+    from hiddifypanel.models import Child
+    from hiddifypanel.models.config import hconfig
+    from hiddifypanel.models.config_enum import ConfigEnum
+
+    return bool(hconfig(ConfigEnum.ikev2_enable, Child.current().id))
 
 
 def _write(cert_pem: str, key_pem: str, install: bool) -> bool:
@@ -180,6 +202,7 @@ def ensure(*, install: bool, allow_issue: bool, deadline: float | None = None, f
     want = sorted(valid, key=_ip_key)[: acme_issue.MAX_IPS]
     cur = current()
     now = datetime.utcnow()
+    wants_rsa = _wants_rsa()
 
     if want:
         if len(want) == 1:
@@ -192,13 +215,14 @@ def ensure(*, install: bool, allow_issue: bool, deadline: float | None = None, f
             cur is not None
             and not cur.self_signed
             and cur.ips == frozenset(want)
+            and (cur.rsa_key or not wants_rsa)
             and (cur.expires_at is None or cur.expires_at - now > RENEW_BEFORE)
         )
         if shared_ok:
             return "the shared certificate is up to date"
         if allow_issue and (force or not (why := _waiting())):
             try:
-                issued = acme_issue.issue_ips(want, deadline)
+                issued = acme_issue.issue_ips(want, deadline, rsa_key=wants_rsa)
                 state.clear_failure(FAILURE_HOST)
                 _write(issued.cert_pem, issued.key_pem, install)
                 logger.info(f"certificates: one certificate for {', '.join(want)} is the default (opening the panel by any of them)")
@@ -242,9 +266,12 @@ def ensure(*, install: bool, allow_issue: bool, deadline: float | None = None, f
     return f"self-signed default certificate for {', '.join(hosts)}"
 
 
-def ensure_safely(**kwargs) -> None:
-    """``ensure`` that never raises (it runs inside the export and the renewal of every other certificate)."""
+def ensure_safely(**kwargs) -> bool:
+    """``ensure`` that never raises (it runs inside the export and the renewal of every other certificate). True when the
+    certificate changed."""
+    before = current()
     try:
         logger.debug(f"certificates: default: {ensure(**kwargs)}")
     except Exception as e:
         logger.exception(f"certificates: the default certificate could not be made: {e}")
+    return current() != before

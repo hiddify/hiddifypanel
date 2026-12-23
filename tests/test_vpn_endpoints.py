@@ -63,13 +63,15 @@ def render(template, preset, *, core="6.2.1", ua=APP, users=(UUID,), trusted=Tru
     uncached = getattr(parser["__parse_user_agent"], "__wrapped__", parser["__parse_user_agent"])
     with patch.dict(parser, {"__parse_user_agent": uncached}):  # without the Redis cache
         platform = PlatformVar.from_user_agent(ua)
+    cert = SimpleNamespace(
+        server_name="vpn.example", is_trusted=trusted, is_usable=usable, cert_lines=["CERT"], key_lines=["KEY"], public_key_sha256="PIN", pinnedPeerCertSha256=[]
+    )
     ctx = SimpleNamespace(
         proxy=proxy,
         user=SimpleNamespace(uuid=UUID),
         users=[SimpleNamespace(uuid=u) for u in users],
-        shared_cert=SimpleNamespace(
-            server_name="vpn.example", is_trusted=trusted, is_usable=usable, cert_lines=["CERT"], key_lines=["KEY"], public_key_sha256="PIN", pinnedPeerCertSha256=[]
-        ),
+        shared_cert=cert,
+        vpn_cert=cert,
         platform=SimpleNamespace(hiddifycore_version=TemplateVersion(core), hiddify=platform.hiddify, singbox=platform.singbox, is_hiddify=platform.is_hiddify),
     )
     ctx.iter_ctx_domains = lambda: iter([ctx])
@@ -106,7 +108,8 @@ def test_ikev2_uses_the_standard_ports_the_systems_clients_know(catalog):
     assert (server["listen_port"], server["nat_traversal_port"]) == (500, 4500)
     assert client["server_port"] == 4500
     assert server["mtu"] == 1280
-    assert client["remote_id"] == server["local_id"]
+    assert client["remote_id"] == "vpn.example"
+    assert "local_id" not in server  # it answers with the address the client asked for, IPv4 or IPv6
 
 
 def test_ikev2_works_on_one_port_an_admin_chose(catalog):
@@ -130,8 +133,10 @@ def test_the_client_logs_in_as_the_server_expects(catalog, proto):
 
 
 def test_the_servers_do_not_share_a_subnet(catalog):
-    subnets = {endpoint(render(catalog[p].server_config.inbound_template, catalog[p]))["address"][0] for p in PROTOS}
-    assert len(subnets | {"10.93.0.1/16", "10.94.0.1/16"}) == 5
+    addresses = [endpoint(render(catalog[p].server_config.inbound_template, catalog[p]))["address"] for p in PROTOS]
+    assert len({a[0] for a in addresses} | {"10.93.0.1/16", "10.94.0.1/16"}) == 5
+    # and IPv6, or a user's IPv6 traffic would go around the VPN
+    assert len({a[1] for a in addresses if ":" in a[1]}) == 3
 
 
 @pytest.mark.parametrize("proto", PROTOS)

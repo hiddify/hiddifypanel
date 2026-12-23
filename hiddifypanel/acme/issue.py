@@ -169,7 +169,7 @@ def _order(acme: client.Acme, host: str | list[str], log: list[str], deadline: f
 MAX_IPS = 100  # identifiers per Let's Encrypt order
 
 
-def issue_ips(ips: list[str], deadline: float | None = None) -> Issued:
+def issue_ips(ips: list[str], deadline: float | None = None, *, rsa_key: bool = False) -> Issued:
     """One Let's Encrypt certificate (``shortlived`` profile) for several IP addresses of this server: the one HAProxy
     sends when a browser opens the panel by an IP (no SNI). Raises IssueError like ``issue``."""
     hosts = sorted({str(ip) for h in ips if (ip := ip_of((h or "").strip().lower()))}, key=lambda h: (":" in h, h))
@@ -185,7 +185,7 @@ def issue_ips(ips: list[str], deadline: float | None = None) -> Issued:
         try:
             logger.info(f"ACME {label}: asking {client.LETSENCRYPT} for one certificate")
             acme = client.get(client.LETSENCRYPT)
-            cert_pem, key_pem = _order(acme, hosts, log, deadline)
+            cert_pem, key_pem = _order(acme, hosts, log, deadline, rsa_key=rsa_key)
             return Issued(cert_pem, key_pem, client.LETSENCRYPT, log)
         except Exception as e:
             code = e.code if isinstance(e, messages.Error) else None

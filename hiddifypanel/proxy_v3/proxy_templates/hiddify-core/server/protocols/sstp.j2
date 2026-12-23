@@ -3,12 +3,12 @@
    Windows accepts a trusted one only, for the name it connects to. #}
 "type": "sstp-server",
 {% include 'hiddify-core/server/snippets/vpn_server' %}
-"address": ["10.95.0.1/16"],
+"address": ["10.95.0.1/16", "fd00:95::1/64"],
 "dns": ["1.1.1.1", "8.8.8.8"],
 "tls": {
   "enabled": true,
   "server_name": "{{ ctx.shared_cert.server_name }}",
   "alpn": ["http/1.1"],
-  "certificate": {{ ctx.shared_cert.cert_lines | tojson }},
-  "key": {{ ctx.shared_cert.key_lines | tojson }}
+  "certificate": {{ ctx.vpn_cert.cert_lines | tojson }},
+  "key": {{ ctx.vpn_cert.key_lines | tojson }}
 }

@@ -2,15 +2,15 @@
    clients only know the standard ports, UDP 500 and 4500 (NAT traversal): the proxy's first and second UDP port. With one
    port only, both are served on it (the Hiddify app and sing-box can use that, the systems' own clients cannot).
    The clients log in (EAP-MSCHAPv2) with their uuid as username and password and check the server's certificate, the one
-   every IP based proxy shares: the remote ID is its domain. #}
+   every IP based proxy shares, or the one of all the server's addresses (ctx.vpn_cert). #}
 "type": "ikev2-server",
 {% include 'hiddify-core/server/snippets/vpn_server' %}
 {# Room for the ESP and UDP headers on mobile and other networks below 1500 bytes: with the core's default a full packet does
    not fit there and HTTPS pages hang #}
 "mtu": 1280,
 "nat_traversal_port": {{ ctx.proxy.udp_ports[1] if ctx.proxy.udp_ports|length > 1 else ctx.proxy.udp_port }},
-"local_id": "{{ ctx.shared_cert.server_name }}",
-"address": ["10.96.0.1/16"],
+{# no "local_id": the server answers with the name or address (IPv4 or IPv6) the client asked for, when the certificate has it #}
+"address": ["10.96.0.1/16", "fd00:96::1/64"],
 "dns": ["1.1.1.1", "8.8.8.8"],
 {# The core's own lists, then what Windows offers unless its registry is changed ("Policy match error" without them): DH group
    2 and, for the traffic, HMAC-SHA1. They come last, so a client that offers anything better gets that. #}
@@ -24,5 +24,5 @@
   "aes256-aes128-sha256-sha384-sha512-curve25519-ecp256-ecp384-ecp521-modp3072-modp4096-modp2048-none",
   "aes256-aes128-sha1-none"
 ],
-"certificate": {{ ctx.shared_cert.cert_lines | tojson }},
-"key": {{ ctx.shared_cert.key_lines | tojson }}
+"certificate": {{ ctx.vpn_cert.cert_lines | tojson }},
+"key": {{ ctx.vpn_cert.key_lines | tojson }}
