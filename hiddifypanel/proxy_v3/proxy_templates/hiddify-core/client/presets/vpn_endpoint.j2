@@ -1,0 +1,17 @@
+{# SSTP, IKEv2 and MASQUE for the Hiddify app 6.2+ and sing-box 1.15+ (client endpoints; one the app does not know would
+   break its whole config). hiddify-core 5.9 calls itself sing-box 1.15 too but lacks two of them: the app's own version
+   decides there. #}
+{% block endpoints %}
+  {{ skip("needs the Hiddify app 6.2+ or sing-box 1.15+") if (ctx.platform.hiddify.version < "6.2.0" if ctx.platform.is_hiddify else ctx.platform.singbox.version < "1.15.0") }}
+  {% for ctx in ctx.iter_ctx_domains() %}
+    {% set proxy = ctx.proxy %}
+    {% set domain = ctx.proxy.domain %}
+    {% set tag %}{%- include 'hiddify-core/client/tag' -%}{% endset %}
+    {
+      "tag": "{{ tag | trim_no_line }}",
+      {% include '__PROTO_SLUG__' %},
+      "username": "{{ ctx.user.uuid }}",
+      "password": "{{ ctx.user.uuid }}",
+    },
+  {% endfor %}
+{% endblock %}

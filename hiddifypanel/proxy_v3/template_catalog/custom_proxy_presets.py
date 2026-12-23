@@ -42,7 +42,7 @@ from .inbound_builder import (
     supports_xray_preset,
 )
 from .preset_slots import H3_PROTOS, PresetSlot, iter_grouped_preset_slots, preset_display_name, preset_slug_name, preset_tag_name, tls_layer_for_xhttp_alpn
-from .proxy_matrix import is_wireguard_endpoint
+from .proxy_matrix import VPN_ENDPOINT_PROTOS, is_wireguard_endpoint
 
 V2RAY_GATEWAY_PROTOS = frozenset({"vless", "vmess", "trojan"})
 
@@ -52,10 +52,12 @@ DNS_GATEWAY_PROTOS = frozenset({"dnstt", "slipstream", "masterdns"})
 IP_BASED_UDP_PROTOS = frozenset({"tuic", "hysteria", "hysteria2"})
 DIRECT_RELAY_DOMAIN_MODES = VALID_DIRECT_RELAY_DOMAIN_MODES
 DIRECT_DNS_DOMAIN_MODES = DNS_DIRECT_DOMAIN_MODES
-UDP_ONLY_PROTOS = frozenset({"tuic", "hysteria", "hysteria2", "wireguard", "dnstt", "slipstream", "masterdns"})
-TCP_ONLY_PROTOS = frozenset({"ssh", "anytls"})
+UDP_ONLY_PROTOS = frozenset({"tuic", "hysteria", "hysteria2", "wireguard", "ikev2", "dnstt", "slipstream", "masterdns"})
+TCP_ONLY_PROTOS = frozenset({"ssh", "anytls", "sstp"})
 TCP_ONLY_TRANSPORTS = frozenset({"grpc", "http", "httpupgrade", "tcp", "ws"})
-BOTH_PROTOS = frozenset({"mieru", "socks", "shadowsocks", "ss"})
+BOTH_PROTOS = frozenset({"mieru", "socks", "shadowsocks", "ss", "masque"})
+#: The standard ports, IKE and NAT traversal: the systems' own IKEv2 clients know no others.
+IKEV2_PORTS = (500, 4500)
 REALITY_TERMINATION_TEMPLATE_SLUG = "xray/server/presets/reality_termination"
 REALITY_TERMINATION_TAG = "reality-termination"
 ADDITIONAL_CONFIG_SLUG = "additional-config"
@@ -457,7 +459,7 @@ def _preset_protocol(combo) -> CustomProxyMode:
         return CustomProxyMode.domains_sni_gateway
     if proto in DNS_GATEWAY_PROTOS:
         return CustomProxyMode.domains_dns_gateway
-    if proto in IP_BASED_UDP_PROTOS or proto in ("shadowsocks", "ss", "socks", "wireguard", "openvpn", "ssh", "mieru", "snell") or raw_transport == "tcp":
+    if proto in IP_BASED_UDP_PROTOS or proto in VPN_ENDPOINT_PROTOS or proto in ("shadowsocks", "ss", "socks", "wireguard", "ssh", "mieru", "snell") or raw_transport == "tcp":
         return CustomProxyMode.ip
     return CustomProxyMode.domains_l7_gateway
 
@@ -466,6 +468,12 @@ def _stable_public_port(slug: str) -> int:
     """Deterministic public port in [10000, 50000] from the builtin slug."""
     mixed = zlib.crc32(slug.encode("utf-8")) % 40_001
     return 10_000 + mixed
+
+
+def _stable_port_below_ephemeral(slug: str) -> int:
+    """Deterministic public port in [10000, 32767] from the builtin slug: Linux gives outgoing connections the ports from
+    32768 on, and one that holds the port keeps the whole core from starting ("address already in use")."""
+    return 10_000 + zlib.crc32(slug.encode("utf-8")) % 22_768
 
 
 def ip_mode_public_port(proto: str, raw_transport: str, *, wireguard_endpoint: bool, slug: str, child_id: int) -> int:
@@ -478,6 +486,8 @@ def ip_mode_public_port(proto: str, raw_transport: str, *, wireguard_endpoint: b
         return _hconfig_port(ConfigEnum.wireguard_port, child_id, fallback_slug=slug)
     if proto in ("shadowsocks", "ss") and raw_transport not in ("shadowtls", "faketls"):
         return _hconfig_port(ConfigEnum.shadowsocks2022_port, child_id, fallback_slug=slug)
+    if proto in ("sstp", "masque"):
+        return _stable_port_below_ephemeral(slug)
     return _stable_public_port(slug)
 
 
@@ -623,7 +633,8 @@ def _build_preset(
     raw_transport = _raw_transport(primary.transport)
     transport_value = _parse_transport(primary.transport).value
     tls_layer = slot.tls_layer
-    if proto in UDP_ONLY_PROTOS or str(primary.l3).lower() == "h3_quic":
+    # IKEv2 runs on UDP but is not QUIC: the QUIC switch must not turn it off
+    if (proto in UDP_ONLY_PROTOS and proto != "ikev2") or str(primary.l3).lower() == "h3_quic":
         tls_layer = "quic_tls"
     if proto in ("shadowsocks", "ss", "socks", "mieru", "openvpn") and raw_transport not in ("shadowtls", "faketls"):
         tls_layer = "http"
@@ -679,7 +690,7 @@ def _build_preset(
         if tcp_udp != InboundTcpUdp.udp:
             inbound_tcp_ports = (public_port,)
         if tcp_udp != InboundTcpUdp.tcp:
-            inbound_udp_ports = (public_port,)
+            inbound_udp_ports = IKEV2_PORTS if proto == "ikev2" else (public_port,)
 
     client_cores = tuple(
         PresetClientCore(
@@ -796,7 +807,7 @@ def iter_custom_proxy_presets(child_id: int = 0) -> list[CustomProxyPreset]:
                 xray_built = build_xray_inbound_template(primary, l7_gateway=l7_gateway)
             except ValueError:
                 pass
-        if supports_hiddify_preset(primary) or primary.proto in ("wireguard", "openvpn"):
+        if supports_hiddify_preset(primary) or primary.proto == "wireguard" or primary.proto in VPN_ENDPOINT_PROTOS:
             try:
                 hiddify_built = build_hiddify_inbound_template(primary, l7_gateway=l7_gateway)
             except ValueError:

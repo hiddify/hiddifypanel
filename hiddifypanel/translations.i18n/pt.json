@@ -6306,6 +6306,18 @@
             "description": "Chave privada do certificado do servidor OpenVPN",
             "label": "Chave privada OpenVPN"
         },
+        "masque_enable": {
+            "description": "Ativa o MASQUE (servido pelo hiddify-core), uma VPN sobre HTTP/3, e sobre HTTP/2 onde o UDP é bloqueado. O aplicativo Hiddify 6.2+ o recebe na assinatura",
+            "label": "MASQUE"
+        },
+        "ikev2_enable": {
+            "description": "Ativa o IKEv2 (servido pelo hiddify-core), a VPN integrada ao iOS, macOS, Windows e Android, nas portas UDP 500 e 4500. Exige um domínio com certificado válido; o nome de usuário e a senha são ambos o UUID do usuário. O aplicativo Hiddify 6.2+ o recebe na assinatura",
+            "label": "IKEv2"
+        },
+        "sstp_enable": {
+            "description": "Ativa o SSTP (servido pelo hiddify-core), a VPN dentro de HTTPS integrada ao Windows. O Windows exige um domínio com certificado válido; o nome de usuário e a senha são ambos o UUID do usuário. O aplicativo Hiddify 6.2+ o recebe na assinatura",
+            "label": "SSTP"
+        },
         "package_mode": {
             "description": "Especifique se você deseja um pacote lançado ou desenvolvido",
             "label": "🔄 Modo de atualização de pacotes"

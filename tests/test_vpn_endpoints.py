@@ -1,0 +1,158 @@
+"""SSTP, IKEv2 and MASQUE: hiddify-core's VPN server endpoints and the client endpoints that connect to them."""
+
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import json5
+import pytest
+from jinja2 import ChoiceLoader, DictLoader, Environment, FileSystemLoader, StrictUndefined, Undefined
+
+from hiddifypanel import hutils
+from hiddifypanel.models.custom_proxy import CustomProxyMode
+from hiddifypanel.models.proxy import ProxyProto
+from hiddifypanel.proxy_v3.context_vars.builder.utils import fix_duplicate_json_commas, protocol_config_map, tls_layer_config_map
+from hiddifypanel.proxy_v3.context_vars.platform import PlatformVar
+from hiddifypanel.proxy_v3.context_vars.version import TemplateVersion
+from hiddifypanel.proxy_v3.template_catalog import custom_proxy_presets as presets
+
+UUID = "01234567-89ab-cdef-0123-456789abcdef"
+PROTOS = ("sstp", "ikev2", "masque")
+APP = "HiddifyNext/6.2.1 (android) like ClashMeta v2ray sing-box"
+
+
+class Skipped(Exception):
+    pass
+
+
+class TemplateLoader(FileSystemLoader):
+    def get_source(self, environment, template):
+        return super().get_source(environment, template if template.endswith(".j2") else template + ".j2")
+
+
+@pytest.fixture(scope="module")
+def catalog():
+    with patch.object(presets, "hconfig", return_value=""):
+        rows = {}
+        for slot in presets.iter_grouped_preset_slots():
+            proto = slot.primary.proto
+            if proto in PROTOS:
+                server, slugs = presets.build_hiddify_inbound_template(slot.primary)
+                rows[proto] = presets._build_preset(slot, "hiddify-core", server, slugs)
+        return rows
+
+
+def render(template, preset, *, core="6.2.1", ua=APP, users=(UUID,), trusted=True, usable=True, udp_ports=None, undefined=StrictUndefined):
+    def skip(reason=""):
+        raise Skipped(reason)
+
+    root = Path(presets.__file__).resolve().parents[1] / "proxy_templates"
+    tags = {"hiddify-core/server/tag": "vpn", "hiddify-core/client/tag": "vpn", "sublink/tag": "vpn"}
+    env = Environment(loader=ChoiceLoader([DictLoader(tags), TemplateLoader(root)]), undefined=undefined)
+    env.filters["trim_no_line"] = lambda value: " ".join(str(value).split())
+    env.filters["urlencoded"] = lambda v: "&".join(f"{k}={x}" for k, x in v.items() if x) if isinstance(v, dict) else str(v)
+    env.globals["skip"] = skip
+    tcp, udp = list(preset.server_config.inbound_tcp_ports), list(udp_ports or preset.server_config.inbound_udp_ports)
+    proxy = SimpleNamespace(
+        proto=preset.proto, server="vpn.example", domain=None,
+        tcp_ports=tcp, udp_ports=udp, tcp_port=(tcp or [0])[0], udp_port=(udp or [0])[0], port=(tcp or udp)[0],
+    )
+    parser = hutils.flask.parse_user_agent.__globals__
+    uncached = getattr(parser["__parse_user_agent"], "__wrapped__", parser["__parse_user_agent"])
+    with patch.dict(parser, {"__parse_user_agent": uncached}):  # without the Redis cache
+        platform = PlatformVar.from_user_agent(ua)
+    ctx = SimpleNamespace(
+        proxy=proxy,
+        user=SimpleNamespace(uuid=UUID),
+        users=[SimpleNamespace(uuid=u) for u in users],
+        shared_cert=SimpleNamespace(
+            server_name="vpn.example", is_trusted=trusted, is_usable=usable, cert_lines=["CERT"], key_lines=["KEY"], public_key_sha256="PIN", pinnedPeerCertSha256=[]
+        ),
+        platform=SimpleNamespace(hiddifycore_version=TemplateVersion(core), hiddify=platform.hiddify, singbox=platform.singbox, is_hiddify=platform.is_hiddify),
+    )
+    ctx.iter_ctx_domains = lambda: iter([ctx])
+    return env.from_string(template).render(ctx=ctx)
+
+
+def endpoint(text):
+    return json5.loads(fix_duplicate_json_commas("[" + text + "]"))[0]
+
+
+def client_template(preset, core):
+    return next(c.outbounds_template for c in preset.client_cores if c.core == core)
+
+
+@pytest.mark.parametrize("proto,tcp,udp", [("sstp", True, False), ("ikev2", False, True), ("masque", True, True)])
+def test_each_listens_on_its_own_ports(catalog, proto, tcp, udp):
+    preset = catalog[proto]
+    assert preset.mode == CustomProxyMode.ip
+    assert (bool(preset.server_config.inbound_tcp_ports), bool(preset.server_config.inbound_udp_ports)) == (tcp, udp)
+    # their own switch decides alone, not the QUIC or HTTP one
+    assert ProxyProto(proto) in protocol_config_map
+    assert preset.tls_layer not in {layer.value for layer in tls_layer_config_map}
+
+
+def test_the_ports_are_not_ones_linux_gives_to_outgoing_connections(catalog):
+    for proto in PROTOS:
+        config = catalog[proto].server_config
+        assert all(port < 32768 for port in (*config.inbound_tcp_ports, *config.inbound_udp_ports))
+
+
+def test_ikev2_uses_the_standard_ports_the_systems_clients_know(catalog):
+    server = endpoint(render(catalog["ikev2"].server_config.inbound_template, catalog["ikev2"]))
+    client = endpoint(render(client_template(catalog["ikev2"], "hiddify-core"), catalog["ikev2"]))
+    assert (server["listen_port"], server["nat_traversal_port"]) == (500, 4500)
+    assert client["server_port"] == 4500
+    assert client["remote_id"] == server["local_id"]
+
+
+def test_ikev2_works_on_one_port_an_admin_chose(catalog):
+    server = endpoint(render(catalog["ikev2"].server_config.inbound_template, catalog["ikev2"], udp_ports=[7000]))
+    client = endpoint(render(client_template(catalog["ikev2"], "hiddify-core"), catalog["ikev2"], udp_ports=[7000]))
+    assert (server["listen_port"], server["nat_traversal_port"], client["server_port"]) == (7000, 7000, 7000)
+
+
+@pytest.mark.parametrize("proto", PROTOS)
+def test_the_client_logs_in_as_the_server_expects(catalog, proto):
+    server = endpoint(render(catalog[proto].server_config.inbound_template, catalog[proto]))
+    client = endpoint(render(client_template(catalog[proto], "hiddify-core"), catalog[proto]))
+    assert (server["type"], client["type"]) == (f"{proto}-server", f"{proto}-client")
+    assert {"username": client["username"], "password": client["password"]} in server["users"]
+
+
+def test_the_servers_do_not_share_a_subnet(catalog):
+    subnets = {endpoint(render(catalog[p].server_config.inbound_template, catalog[p]))["address"][0] for p in PROTOS}
+    assert len(subnets | {"10.93.0.1/16", "10.94.0.1/16"}) == 5
+
+
+@pytest.mark.parametrize("proto", PROTOS)
+@pytest.mark.parametrize("case", [{"core": "5.9.11"}, {"users": ()}, {"usable": False}])
+def test_a_server_that_could_not_run_or_would_be_open_is_not_served(catalog, proto, case):
+    with pytest.raises(Skipped):
+        render(catalog[proto].server_config.inbound_template, catalog[proto], **case)
+
+
+@pytest.mark.parametrize("proto", PROTOS)
+def test_an_app_that_does_not_know_the_endpoint_does_not_get_it(catalog, proto):
+    template = client_template(catalog[proto], "hiddify-core")
+    # hiddify-core 5.9 is sing-box 1.15 as well, without these clients
+    for ua in ("HiddifyNext/5.9.15 (android) sing-box 1.15.0", "SFA/1.14.0 (Build 1; sing-box 1.14.0)"):
+        with pytest.raises(Skipped):
+            render(template, catalog[proto], ua=ua)
+    render(template, catalog[proto], ua="SFA/1.15.0 (Build 1; sing-box 1.15.0)")
+
+
+def test_an_untrusted_certificate_is_pinned(catalog):
+    def client(proto, trusted):
+        return endpoint(render(client_template(catalog[proto], "hiddify-core"), catalog[proto], trusted=trusted))
+
+    assert client("ikev2", False)["certificate"] == ["CERT"] and "certificate" not in client("ikev2", True)
+    for proto in ("sstp", "masque"):
+        assert client(proto, False)["tls"]["certificate_public_key_sha256"] == ["PIN"]
+        assert "insecure" not in client(proto, True)["tls"]
+
+
+def test_the_sstp_link(catalog):
+    port = catalog["sstp"].server_config.inbound_tcp_ports[0]
+    link = render(client_template(catalog["sstp"], "sublink"), catalog["sstp"], trusted=False, undefined=Undefined).strip()
+    assert link == f"sstp://{UUID}:{UUID}@vpn.example:{port}/?sni=vpn.example&insecure=1#vpn"

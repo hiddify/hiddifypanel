@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from .fragment_loader import fragment_slug, list_fragments, load_template_slug
 from .paths import preset_shell_slug
-from .proxy_matrix import ProxyCombination
+from .proxy_matrix import VPN_ENDPOINT_PROTOS, ProxyCombination
 
 # Map legacy matrix names to on-disk fragment basenames.
 from .snell_version import with_snell_version
@@ -140,7 +140,7 @@ def _is_standalone_hiddify_server(combo: ProxyCombination) -> bool:
 
 
 def supports_hiddify_preset(combo: ProxyCombination) -> bool:
-    if combo.proto in ("wireguard", "openvpn"):  # endpoints (build_hiddify_endpoint), not inbounds
+    if combo.proto == "wireguard" or combo.proto in VPN_ENDPOINT_PROTOS:  # endpoints (build_hiddify_endpoint), not inbounds
         return False
     # DNS tunnels are OS services (dns_proxy), not hiddify-core inbounds.
     if str(combo.proto).lower() in {"dnstt", "slipstream", "masterdns"}:
@@ -292,7 +292,7 @@ def build_hiddify_standalone_inbound(combo: ProxyCombination) -> tuple[str, list
 
 
 def build_hiddify_endpoint(proto: str) -> tuple[str, list[str]]:
-    """hiddify-core serves WireGuard and OpenVPN itself, as endpoints: the ``endpoint_other`` preset around the protocol."""
+    """hiddify-core serves WireGuard and the VPN protocols (VPN_ENDPOINT_PROTOS) itself, as endpoints: the ``endpoint_other`` preset around the protocol."""
     proto_slug = fragment_slug("hiddify-core", "protocols", proto, side="server")
     content = _render_preset_shell(
         "hiddify-core",
@@ -315,8 +315,8 @@ def build_hiddify_inbound_template(combo: ProxyCombination, *, l7_gateway: bool 
         from .proxy_matrix import is_wireguard_endpoint
 
         return build_hiddify_endpoint("wireguard") if is_wireguard_endpoint(combo) else build_hiddify_wireguard_server_stub()
-    if combo.proto == "openvpn":
-        return build_hiddify_endpoint("openvpn")
+    if combo.proto in VPN_ENDPOINT_PROTOS:
+        return build_hiddify_endpoint(combo.proto)
     if _is_standalone_hiddify_server(combo):
         content, slugs = build_hiddify_standalone_inbound(combo)
         return with_snell_version(content, combo), slugs

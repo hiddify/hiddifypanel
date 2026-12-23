@@ -1,0 +1,5 @@
+{# HTTP/3, falling back to HTTP/2 by itself where UDP is blocked #}
+"type": "masque-client",
+"server": "{{ proxy.server }}",
+"server_port": {{ proxy.port }},
+{% include 'hiddify-core/client/tls/shared_cert_tls' %}

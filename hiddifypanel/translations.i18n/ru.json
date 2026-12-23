@@ -6306,6 +6306,18 @@
             "description": "Закрытый ключ сертификата сервера OpenVPN",
             "label": "Закрытый ключ OpenVPN"
         },
+        "masque_enable": {
+            "description": "Включить MASQUE (обслуживается hiddify-core) — VPN поверх HTTP/3, а где UDP заблокирован — поверх HTTP/2. Приложение Hiddify 6.2+ получает его в подписке",
+            "label": "MASQUE"
+        },
+        "ikev2_enable": {
+            "description": "Включить IKEv2 (обслуживается hiddify-core) — VPN, встроенный в iOS, macOS, Windows и Android, на UDP-портах 500 и 4500. Нужен домен с действительным сертификатом; имя пользователя и пароль — UUID пользователя. Приложение Hiddify 6.2+ получает его в подписке",
+            "label": "IKEv2"
+        },
+        "sstp_enable": {
+            "description": "Включить SSTP (обслуживается hiddify-core) — VPN внутри HTTPS, встроенный в Windows. Windows требует домен с действительным сертификатом; имя пользователя и пароль — UUID пользователя. Приложение Hiddify 6.2+ получает его в подписке",
+            "label": "SSTP"
+        },
         "package_mode": {
             "description": "Укажите, хотите ли вы релиз версию пакета или версию в стадии разработки.",
             "label": "🔄 Режим обновления пакетов"

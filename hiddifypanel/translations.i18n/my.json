@@ -6308,6 +6308,18 @@
             "description": "OpenVPN ဆာဗာလက်မှတ်၏ ကိုယ်ပိုင်သော့",
             "label": "OpenVPN ကိုယ်ပိုင်သော့"
         },
+        "masque_enable": {
+            "description": "MASQUE ကို ဖွင့်သည် (hiddify-core က ပံ့ပိုးသည်)။ HTTP/3 ပေါ်မှ VPN ဖြစ်ပြီး UDP ပိတ်ထားသည့်နေရာတွင် HTTP/2 ကို သုံးသည်။ Hiddify app 6.2+ သည် subscription ထဲတွင် ရသည်",
+            "label": "MASQUE"
+        },
+        "ikev2_enable": {
+            "description": "IKEv2 ကို ဖွင့်သည် (hiddify-core က ပံ့ပိုးသည်)။ iOS၊ macOS၊ Windows နှင့် Android တွင် ပါဝင်ပြီးသား VPN ဖြစ်ပြီး UDP port 500 နှင့် 4500 ကို သုံးသည်။ တရားဝင် certificate ရှိသော ဒိုမိန်း လိုအပ်ပြီး username နှင့် password နှစ်ခုလုံးသည် အသုံးပြုသူ၏ UUID ဖြစ်သည်။ Hiddify app 6.2+ သည် subscription ထဲတွင် ရသည်",
+            "label": "IKEv2"
+        },
+        "sstp_enable": {
+            "description": "SSTP ကို ဖွင့်သည် (hiddify-core က ပံ့ပိုးသည်)။ Windows တွင် ပါဝင်ပြီးသား HTTPS အတွင်းမှ VPN ဖြစ်သည်။ Windows အတွက် တရားဝင် certificate ရှိသော ဒိုမိန်း လိုအပ်ပြီး username နှင့် password နှစ်ခုလုံးသည် အသုံးပြုသူ၏ UUID ဖြစ်သည်။ Hiddify app 6.2+ သည် subscription ထဲတွင် ရသည်",
+            "label": "SSTP"
+        },
         "package_mode": {
             "description": "ဖြန့်ချိထားသော ပက်ကေ့ခ်ျ သို့မဟုတ် စမ်းသပ်ဆော့ဖ်ဝဲတစ်ခုကို သင်အလိုရှိမရှိ သတ်မှတ်ပါ။",
             "label": "🔄 Package မွမ်းမံ မုဒ်"

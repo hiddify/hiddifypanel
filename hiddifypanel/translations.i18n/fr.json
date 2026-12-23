@@ -6847,6 +6847,18 @@
             "description": "Clé privée du certificat du serveur OpenVPN",
             "label": "Clé privée OpenVPN"
         },
+        "masque_enable": {
+            "description": "Active MASQUE (servi par hiddify-core), un VPN sur HTTP/3, et sur HTTP/2 là où l'UDP est bloqué. L'application Hiddify 6.2+ le reçoit dans l'abonnement",
+            "label": "MASQUE"
+        },
+        "ikev2_enable": {
+            "description": "Active IKEv2 (servi par hiddify-core), le VPN intégré à iOS, macOS, Windows et Android, sur les ports UDP 500 et 4500. Il exige un domaine avec un certificat valide ; le nom d'utilisateur et le mot de passe sont tous deux l'UUID de l'utilisateur. L'application Hiddify 6.2+ le reçoit dans l'abonnement",
+            "label": "IKEv2"
+        },
+        "sstp_enable": {
+            "description": "Active SSTP (servi par hiddify-core), le VPN dans HTTPS intégré à Windows. Windows exige un domaine avec un certificat valide ; le nom d'utilisateur et le mot de passe sont tous deux l'UUID de l'utilisateur. L'application Hiddify 6.2+ le reçoit dans l'abonnement",
+            "label": "SSTP"
+        },
         "parent_sync_cursor": {
             "description": "Jusqu'où ce nœud a lu le flux de modifications du panneau parent",
             "label": "Position de synchronisation du parent"

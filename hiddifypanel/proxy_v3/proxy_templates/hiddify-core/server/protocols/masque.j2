@@ -1,0 +1,22 @@
+{# MASQUE (CONNECT-IP, RFC 9484), a VPN inside HTTP (hiddify-core's "masque-server" endpoint): HTTP/3 on its UDP port, HTTP/2
+   and HTTP/1.1 on the same TCP port for networks that block UDP. The clients log in with their uuid as username and
+   password; without users the server would let anyone in, so it is not served then. #}
+{{ skip("hiddify-core " ~ ctx.platform.hiddifycore_version ~ " has no MASQUE server (6.2.0+)") if ctx.platform.hiddifycore_version < "6.2.0" }}
+{{ skip("MASQUE has no user to serve") if not ctx.users }}
+{{ skip("MASQUE needs a domain with a certificate") if not ctx.shared_cert.is_usable }}
+"type": "masque-server",
+{# its listen fields default to 127.0.0.1 (the endpoint shell only sets the port) #}
+"listen": "::",
+"address": ["10.97.0.1/16"],
+"users": [
+  {% for user in ctx.users %}
+  {"username": "{{ user.uuid }}", "password": "{{ user.uuid }}"},
+  {% endfor %}
+],
+"tls": {
+  "enabled": true,
+  "server_name": "{{ ctx.shared_cert.server_name }}",
+  "alpn": ["h3", "h2", "http/1.1"],
+  "certificate": {{ ctx.shared_cert.cert_lines | tojson }},
+  "key": {{ ctx.shared_cert.key_lines | tojson }}
+}

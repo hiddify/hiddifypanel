@@ -98,6 +98,10 @@ EXTRA_PROXY_ROWS: list[dict[str, Any]] = [
     # are two proxies (as Mieru's)
     {"l3": "tls", "transport": "udp", "cdn": "direct", "proto": "openvpn", "name": "OpenVPN UDP"},
     {"l3": "tls", "transport": "tcp", "cdn": "direct", "proto": "openvpn", "name": "OpenVPN TCP"},
+    # hiddify-core's other VPN server endpoints, each on its own ports: SSTP on TCP, IKEv2 on UDP, MASQUE on both
+    {"l3": "tls", "transport": "custom", "cdn": "direct", "proto": "sstp", "name": "SSTP"},
+    {"l3": "tls", "transport": "custom", "cdn": "direct", "proto": "ikev2", "name": "IKEv2"},
+    {"l3": "tls", "transport": "custom", "cdn": "direct", "proto": "masque", "name": "MASQUE"},
     {"l3": "tls", "transport": "custom", "cdn": "direct", "proto": "naive", "name": "Naive"},
     {"l3": "tls", "transport": "custom", "cdn": "relay", "proto": "naive", "name": "Naive Relay"},
     {"l3": "tls", "transport": "tcp", "cdn": "direct", "proto": "mieru", "name": "Mieru TCP"},
@@ -109,6 +113,9 @@ EXTRA_PROXY_ROWS: list[dict[str, Any]] = [
     {"l3": "tls", "transport": "custom", "cdn": "direct", "proto": "anytls", "name": "AnyTLS"},
     {"l3": "tls", "transport": "custom", "cdn": "relay", "proto": "anytls", "name": "AnyTLS Relay"},
 ]
+
+# The VPN servers hiddify-core serves as endpoints (not inbounds), on the server's own ports.
+VPN_ENDPOINT_PROTOS = frozenset({"openvpn", "sstp", "ikev2", "masque"})
 
 # WireGuard served by hiddify-core itself (a sing-box wireguard endpoint), on its own port: it does not use the
 # wg-quick service of the plain WireGuard rows above.

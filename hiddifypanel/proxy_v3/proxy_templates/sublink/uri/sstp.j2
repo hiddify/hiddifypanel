@@ -1,0 +1,18 @@
+{# sstp://<user>:<password>@<server>:<port>?sni=<name>&insecure=1#<name>, as hiddify-core reads it (ray2sing sstp.go) #}
+{% set cert = ctx.shared_cert %}
+{% for ctx in ctx.iter_ctx_domains() %}
+  {% set proxy = ctx.proxy %}
+  {% set uri = namespace(
+    protocol='sstp',
+    user=ctx.user.uuid,
+    password=ctx.user.uuid,
+    host=proxy.server,
+    port=proxy.tcp_port,
+    query_params={
+      'sni': cert.server_name or '',
+      'insecure': '' if cert.is_trusted else '1',
+    },
+  ) %}
+  {% set uri.fragment %}{%- include 'sublink/tag' -%}{% endset %}
+  {% include 'sublink/uri/final_link_maker' %}
+{% endfor %}

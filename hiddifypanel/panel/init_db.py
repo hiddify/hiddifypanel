@@ -26,6 +26,12 @@ from hiddifypanel.proxy_v3.tls_store_sync import import_legacy_certificates, mig
 MAX_DB_VERSION = 218
 
 
+def _v219(child_id):
+    """SSTP, IKEv2 and MASQUE (hiddify-core 6.2's VPN server endpoints): off. The preset sync adds their proxies."""
+    for key in (ConfigEnum.sstp_enable, ConfigEnum.ikev2_enable, ConfigEnum.masque_enable):
+        add_config_if_not_exist(key, False, child_id)
+
+
 def _v218(child_id):
     """WARP per node: a node follows the parent's WARP until its admin sets WARP on the node (ConfigEnum.warp_node_own).
     Every node starts as following (as before: a sync of changed outbounds set its WARP from the parent's); the row also

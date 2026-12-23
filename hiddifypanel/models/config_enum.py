@@ -434,6 +434,10 @@ class ConfigEnum(metaclass=FastEnum):
     openvpn_enable = _BoolConfigDscr(ConfigCategory.proxies, ApplyMode.apply_config)
     openvpn_certificate = _StrConfigDscr(ConfigCategory.hidden, ApplyMode.apply_config, hide_in_virtual_child=True)
     openvpn_private_key = _StrConfigDscr(ConfigCategory.hidden, ApplyMode.apply_config, hide_in_virtual_child=True)
+    # The other VPN servers of hiddify-core 6.2+, on the certificate the IP based proxies share. Users log in with their uuid.
+    sstp_enable = _BoolConfigDscr(ConfigCategory.proxies, ApplyMode.apply_config)
+    ikev2_enable = _BoolConfigDscr(ConfigCategory.proxies, ApplyMode.apply_config)
+    masque_enable = _BoolConfigDscr(ConfigCategory.proxies, ApplyMode.apply_config)
     socks_enable = _BoolConfigDscr(ConfigCategory.proxies, ApplyMode.apply_config)
 
     hiddifycli_enable = _BoolConfigDscr(ConfigCategory.hidden, ApplyMode.reinstall)
