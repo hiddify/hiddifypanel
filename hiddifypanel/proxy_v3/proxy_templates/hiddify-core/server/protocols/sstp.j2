@@ -1,7 +1,6 @@
-{# SSTP, the VPN inside HTTPS that Windows has built in (hiddify-core's "sstp-server" endpoint), on its own TCP port, or on 443 behind
-   the SNI gateway. The
-   clients log in with their uuid as username and password. The certificate is the one every IP based proxy shares:
-   Windows accepts a trusted one only, for the name it connects to. #}
+{# SSTP, the VPN inside HTTPS that Windows has built in (hiddify-core's "sstp-server" endpoint), on 443 behind the SNI gateway,
+   for a domain of its own. The clients log in with their uuid as username and password. Windows accepts a trusted
+   certificate only, for the name it connects to: the domain's. #}
 "type": "sstp-server",
 {% include 'hiddify-core/server/snippets/vpn_server' %}
 "address": ["10.95.0.1/16", "fd00:95::1/64"],

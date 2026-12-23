@@ -40,7 +40,7 @@ def catalog():
             proto = slot.primary.proto
             if proto in PROTOS:
                 server, slugs = presets.build_hiddify_inbound_template(slot.primary)
-                rows[proto + {"sni": "-sni", "tls_h2": "-h2"}.get(slot.primary.l3, "")] = presets._build_preset(slot, "hiddify-core", server, slugs)
+                rows[proto + ("-h2" if slot.primary.l3 == "tls_h2" else "")] = presets._build_preset(slot, "hiddify-core", server, slugs)
         return rows
 
 
@@ -93,24 +93,29 @@ def endpoint(text):
     return json5.loads(fix_duplicate_json_commas("[" + text + "]"))[0]
 
 
+def served(template, preset, **case):
+    """False when the template skips itself or has no domain it could serve."""
+    try:
+        return bool(render(template, preset, **case).strip())
+    except Skipped:
+        return False
+
+
 def client_template(preset, core):
     return next(c.outbounds_template for c in preset.client_cores if c.core == core)
 
 
-@pytest.mark.parametrize("proto,tcp,udp", [("sstp", True, False), ("ikev2", False, True), ("masque", True, True)])
-def test_each_listens_on_its_own_ports(catalog, proto, tcp, udp):
-    preset = catalog[proto]
-    assert preset.mode == CustomProxyMode.ip
-    assert (bool(preset.server_config.inbound_tcp_ports), bool(preset.server_config.inbound_udp_ports)) == (tcp, udp)
-    # their own switch decides alone, not the QUIC or HTTP one
+def test_only_ikev2_has_ports_of_its_own(catalog):
+    """A port scan finds those; SSTP and MASQUE are on 443 only."""
+    assert set(catalog) == {"ikev2", "sstp", "masque", "masque-h2"}
+    assert {k for k, p in catalog.items() if p.server_config.inbound_tcp_ports or p.server_config.inbound_udp_ports} == {"ikev2"}
+
+
+@pytest.mark.parametrize("proto", PROTOS)
+def test_its_own_switch_decides_alone(catalog, proto):
+    # not the QUIC or HTTP one
     assert ProxyProto(proto) in protocol_config_map
-    assert preset.tls_layer not in {layer.value for layer in tls_layer_config_map}
-
-
-def test_the_ports_are_not_ones_linux_gives_to_outgoing_connections(catalog):
-    for proto in PROTOS:
-        config = catalog[proto].server_config
-        assert all(port < 32768 for port in (*config.inbound_tcp_ports, *config.inbound_udp_ports))
+    assert catalog[proto].tls_layer not in {layer.value for layer in tls_layer_config_map}
 
 
 def test_ikev2_uses_the_standard_ports_the_systems_clients_know(catalog):
@@ -153,20 +158,14 @@ def test_the_servers_do_not_share_a_subnet(catalog):
 @pytest.mark.parametrize("proto", PROTOS)
 @pytest.mark.parametrize("case", [{"core": "5.9.11"}, {"users": ()}, {"usable": False}])
 def test_a_server_that_could_not_run_or_would_be_open_is_not_served(catalog, proto, case):
-    with pytest.raises(Skipped):
-        render(catalog[proto].server_config.inbound_template, catalog[proto], **case)
+    template = catalog[proto].server_config.inbound_template
+    assert served(template, catalog[proto]) and not served(template, catalog[proto], **case)
 
 
 @pytest.mark.parametrize("proto", PROTOS)
 def test_no_client_config_without_the_servers_certificate(catalog, proto):
-    with pytest.raises(Skipped):
-        render(client_template(catalog[proto], "hiddify-core"), catalog[proto], usable=False)
-
-
-def test_masque_connects_to_the_port_the_server_listens_on(catalog):
-    server = endpoint(render(catalog["masque"].server_config.inbound_template, catalog["masque"], udp_ports=[9443]))
-    client = endpoint(render(client_template(catalog["masque"], "hiddify-core"), catalog["masque"], udp_ports=[9443]))
-    assert client["server_port"] == server["listen_port"] == 9443
+    template = client_template(catalog[proto], "hiddify-core")
+    assert served(template, catalog[proto]) and not served(template, catalog[proto], usable=False)
 
 
 @pytest.mark.parametrize("proto", PROTOS)
@@ -181,9 +180,8 @@ def test_an_app_that_does_not_know_the_endpoint_does_not_get_it(catalog, proto):
 
 @pytest.mark.parametrize("proto,network", [("sstp", "tcp"), ("masque", "both")])
 def test_on_443_behind_the_sni_gateway(catalog, proto, network):
-    own_port, preset = catalog[proto], catalog[f"{proto}-sni"]
-    assert (own_port.mode, preset.mode) == (CustomProxyMode.ip, CustomProxyMode.domains_sni_gateway)
-    assert own_port.slug != preset.slug and tcp_udp(preset) == network
+    preset = catalog[proto]
+    assert (preset.mode, tcp_udp(preset)) == (CustomProxyMode.domains_sni_gateway, network)
     server = endpoint(render(preset.server_config.inbound_template, preset))
     # the gateway sends the PROXY protocol, so nobody else may reach the port
     assert (server["type"], server["listen"], server["proxy_protocol"]) == (f"{proto}-server", "127.0.0.1", True)
@@ -191,7 +189,6 @@ def test_on_443_behind_the_sni_gateway(catalog, proto, network):
     client = endpoint(render(client_template(preset, "hiddify-core"), preset, side="client", trusted=False))
     assert (client["server_port"], client["tls"]["server_name"]) == (443, "own.example")
     assert client["tls"]["certificate_public_key_sha256"] == ["DOMAIN PIN"]
-    assert "proxy_protocol" not in endpoint(render(own_port.server_config.inbound_template, own_port))
 
 
 def test_masque_h2_by_its_path_on_any_domain(catalog):
@@ -207,7 +204,7 @@ def test_masque_h2_by_its_path_on_any_domain(catalog):
 
 
 def test_masque_uses_a_path_of_its_own(catalog):
-    for key in ("masque", "masque-sni", "masque-h2"):
+    for key in ("masque", "masque-h2"):
         preset = catalog[key]
         server = endpoint(render(preset.server_config.inbound_template, preset))
         client = endpoint(render(client_template(preset, "hiddify-core"), preset, side="client"))
@@ -215,7 +212,7 @@ def test_masque_uses_a_path_of_its_own(catalog):
 
 
 def test_the_sstp_link_on_443(catalog):
-    link = render(client_template(catalog["sstp-sni"], "sublink"), catalog["sstp-sni"], undefined=Undefined, side="client").strip()
+    link = render(client_template(catalog["sstp"], "sublink"), catalog["sstp"], undefined=Undefined, side="client").strip()
     assert link == f"sstp://{UUID}:{UUID}@vpn.example:443/?sni=own.example#vpn"
 
 
@@ -225,14 +222,8 @@ def test_an_untrusted_certificate_is_pinned(catalog):
 
     assert client("ikev2", False)["certificate"] == ["CERT"] and "certificate" not in client("ikev2", True)
     for proto in ("sstp", "masque"):
-        assert client(proto, False)["tls"]["certificate_public_key_sha256"] == ["PIN"]
+        assert client(proto, False)["tls"]["certificate_public_key_sha256"] == ["DOMAIN PIN"]
         assert "insecure" not in client(proto, True)["tls"]
-
-
-def test_the_sstp_link(catalog):
-    port = catalog["sstp"].server_config.inbound_tcp_ports[0]
-    link = render(client_template(catalog["sstp"], "sublink"), catalog["sstp"], trusted=False, undefined=Undefined).strip()
-    assert link == f"sstp://{UUID}:{UUID}@vpn.example:{port}/?sni=vpn.example&insecure=1#vpn"
 
 
 class Settings(dict):

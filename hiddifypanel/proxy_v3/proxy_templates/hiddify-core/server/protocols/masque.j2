@@ -1,6 +1,6 @@
-{# MASQUE (CONNECT-IP, RFC 9484), a VPN inside HTTP (hiddify-core's "masque-server" endpoint): HTTP/3 on its UDP port, and
-   HTTP/1.1 on the same TCP port for networks that block UDP. HTTP/3 behind the SNI gateway needs a domain of its own:
-   HAProxy does not pass CONNECT-IP over HTTP/3. #}
+{# MASQUE (CONNECT-IP, RFC 9484), a VPN inside HTTP (hiddify-core's "masque-server" endpoint), on 443. Behind the SNI gateway,
+   for a domain of its own: HTTP/3, and HTTP/1.1 for networks that block UDP. HAProxy does not pass CONNECT-IP over HTTP/3, so
+   behind it (by the path, on any domain) it is HTTP/2 only. #}
 "type": "masque-server",
 {% include 'hiddify-core/server/snippets/vpn_server' %}
 "address": ["10.97.0.1/16", "fd00:97::1/64"],

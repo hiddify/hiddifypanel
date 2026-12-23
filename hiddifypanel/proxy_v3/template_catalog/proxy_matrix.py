@@ -9,7 +9,7 @@ from hiddifypanel.models.proxy import ProxyCDN, ProxyL3, ProxyProto, ProxyTransp
 #: ``l3`` of the WireGuard row that hiddify-core serves as an endpoint (a separate preset from the wg-quick one).
 WIREGUARD_ENDPOINT_L3 = "wg_endpoint"
 
-#: ``l3`` of the SSTP and MASQUE rows behind the SNI gateway (separate presets from the ones on their own port).
+#: ``l3`` of the SSTP and MASQUE rows behind the SNI gateway.
 VPN_SNI_L3 = "sni"
 
 #: Not created for now: a hiddify-core WireGuard endpoint has no per-user accounting (usage, limits), which the
@@ -101,11 +101,9 @@ EXTRA_PROXY_ROWS: list[dict[str, Any]] = [
     # are two proxies (as Mieru's)
     {"l3": "tls", "transport": "udp", "cdn": "direct", "proto": "openvpn", "name": "OpenVPN UDP"},
     {"l3": "tls", "transport": "tcp", "cdn": "direct", "proto": "openvpn", "name": "OpenVPN TCP"},
-    # hiddify-core's other VPN server endpoints, each on its own ports: SSTP on TCP, IKEv2 on UDP, MASQUE on both
-    {"l3": "tls", "transport": "custom", "cdn": "direct", "proto": "sstp", "name": "SSTP"},
+    # hiddify-core's other VPN server endpoints. IKEv2 on its own UDP ports; SSTP and MASQUE on 443 only, not on ports of
+    # their own, which a port scan finds: the SNI gateway sends the TLS / QUIC of a domain of their own to them
     {"l3": "tls", "transport": "custom", "cdn": "direct", "proto": "ikev2", "name": "IKEv2"},
-    {"l3": "tls", "transport": "custom", "cdn": "direct", "proto": "masque", "name": "MASQUE"},
-    # SSTP and MASQUE again, on port 443: the SNI gateway sends the TLS / QUIC of a domain of their own to them
     {"l3": VPN_SNI_L3, "transport": "custom", "cdn": "direct", "proto": "sstp", "name": "SSTP SNI"},
     {"l3": VPN_SNI_L3, "transport": "custom", "cdn": "direct", "proto": "masque", "name": "MASQUE SNI"},
     # MASQUE over HTTP/2 needs no domain of its own: HAProxy finds it by its path, on any direct domain
