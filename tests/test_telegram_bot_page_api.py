@@ -1,12 +1,19 @@
 """The admin's Telegram bot page API (restapi/v2/admin/telegram_bot_api.py): the bot's state from Telegram, a test
 message, and the icons option."""
 
+import contextlib
 import inspect
+import threading
+import time
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
 from unittest import mock
 
+import requests
 from apiflask import APIFlask
+from apiflask.exceptions import HTTPError
+from telebot import apihelper
 from telebot.apihelper import ApiTelegramException
 
 from hiddifypanel.panel.commercial.restapi.v2.admin import telegram_bot_api as api
@@ -83,7 +90,7 @@ class PhotoTests(PageApiTestCase):
         for p in (
             mock.patch.object(panel_api, "token", lambda: self.config["telegram_bot_token"]),
             mock.patch.object(panel_api, "call", call),
-            mock.patch.object(panel_api, "download", lambda path: self.files[path]),
+            mock.patch.object(panel_api, "download", lambda path, deadline: self.files[path]),
         ):
             p.start()
             self.addCleanup(p.stop)
@@ -95,21 +102,78 @@ class PhotoTests(PageApiTestCase):
     def test_the_bots_own_photo_in_a_small_size(self):
         res = self.photo()
         self.assertEqual((res.status_code, res.mimetype, res.data), (200, "image/jpeg", b"jpeg"))
-        self.assertEqual(self.asked[0], ("getUserProfilePhotos", {"user_id": "1", "limit": 1}))
+        method, params = self.asked[0]
+        self.assertEqual((method, params["user_id"], params["limit"]), ("getUserProfilePhotos", "1", 1))
+        self.assertLessEqual(params["timeout"], 7.5)  # to connect and to read: 15 s for the three requests together
 
     def test_a_small_photo_has_no_bigger_size(self):
         self.calls["getUserProfilePhotos"] = {"photos": [[{"file_id": "s", "width": 160}]]}
         self.files["photos/s.jpg"] = b"small"
         self.assertEqual(self.photo().data, b"small")
 
-    def test_no_photo_no_token_or_no_telegram_is_empty_not_an_error(self):
+    def test_no_photo_or_no_token_is_empty(self):
         self.calls["getUserProfilePhotos"] = {"total_count": 0, "photos": []}
         self.assertEqual((self.photo().status_code, self.photo().data), (204, b""))
-        self.calls["getUserProfilePhotos"] = ConnectionError("https://api.telegram.org/bot1:abc/x timed out")
-        self.assertEqual(self.photo().status_code, 204)
         self.config["telegram_bot_token"] = ""
         self.asked.clear()
         self.assertEqual((self.photo().status_code, self.asked), (204, []))
+
+    def test_no_telegram_is_an_error_without_the_token(self):
+        """Not "no photo": the page keeps the one it shows."""
+        self.calls["getUserProfilePhotos"] = ConnectionError("https://api.telegram.org/bot1:abc/x timed out")
+        with mock.patch.object(api, "logger") as log, self.assertRaises(HTTPError) as error:
+            self.photo()
+        self.assertEqual(error.exception.status_code, 424)
+        said = str(log.mock_calls) + str(vars(error.exception))
+        self.assertIn("timed out", said)
+        self.assertNotIn("1:abc", said)
+
+
+class DownloadTests(unittest.TestCase):
+    """A file of the bot, from a server of our own in Telegram's place."""
+
+    def setUp(self):
+        class Files(BaseHTTPRequestHandler):
+            def do_GET(self):
+                found = self.path == "/file/bot1:abc/photos/m.jpg"
+                self.send_response(200 if found or "slow" in self.path else 404)
+                self.end_headers()
+                if found:
+                    self.wfile.write(b"jpeg" * 50_000)
+                elif "slow" in self.path:
+                    with contextlib.suppress(OSError):  # piece by piece, each within the read timeout
+                        for _ in range(100):
+                            self.wfile.write(b"x" * 70_000)
+                            time.sleep(0.05)
+
+            def log_message(self, *args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Files)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        for p in (
+            mock.patch.object(panel_api, "token", lambda: "1:abc"),
+            mock.patch.object(apihelper, "FILE_URL", f"http://127.0.0.1:{server.server_port}/file/bot{{0}}/{{1}}"),
+        ):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_the_whole_file(self):
+        self.assertEqual(panel_api.download("photos/m.jpg", panel_api._Deadline(10)), b"jpeg" * 50_000)
+
+    def test_a_missing_file_is_an_error_and_its_text_can_be_logged(self):
+        with self.assertRaises(requests.HTTPError) as error:
+            panel_api.download("photos/gone.jpg", panel_api._Deadline(10))
+        self.assertIn("1:abc", str(error.exception))
+        self.assertNotIn("1:abc", panel_api.safe(error.exception))
+
+    def test_a_slow_file_stops_at_the_deadline(self):
+        start = time.monotonic()
+        with self.assertRaises(TimeoutError):
+            panel_api.download("slow", panel_api._Deadline(0.5))
+        self.assertLess(time.monotonic() - start, 2)
 
 
 class StateTests(PageApiTestCase):

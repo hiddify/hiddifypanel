@@ -50,11 +50,23 @@ function setPhoto(photo: Blob | null) {
 }
 
 let photoLoad = 0
+/** Whose photo it is: another bot (a new token) must not show with it. */
+let photoBot: number | null = null
+let left = false
 /** Apart from the bot's state, so the page does not wait for it. */
 async function loadPhoto() {
+  if (left) return
   const id = ++photoLoad
-  const photo = state.value?.bot ? await telegramBotApi.photo().catch(() => null) : null
-  if (id === photoLoad) setPhoto(photo)
+  const bot = state.value?.bot?.id ?? null
+  if (bot !== photoBot) setPhoto(null)
+  photoBot = bot
+  if (bot === null) return
+  try {
+    const photo = await telegramBotApi.photo()
+    if (id === photoLoad) setPhoto(photo)
+  } catch {
+    // Telegram did not answer: the photo that shows is still the bot's
+  }
 }
 
 function ago(iso: string | null): string {
@@ -103,6 +115,7 @@ async function setWebhook() {
   try {
     const res = await telegramBotApi.setWebhook()
     state.value = { ...res.state, icons: state.value?.icons ?? res.state.icons }
+    if ((state.value.bot?.id ?? null) !== photoBot) void loadPhoto()
     if (res.ok) toast.add({ severity: 'success', summary: t('tgBot.webhook.done'), life: 3500 })
     else toast.add({ severity: 'warn', summary: t('tgBot.webhook.failed'), detail: t('tgBot.webhook.failedHint'), life: 7000 })
   } catch (e) {
@@ -123,6 +136,7 @@ function onConnectCheck() {
 
 onMounted(() => load())
 onUnmounted(() => {
+  left = true
   photoLoad++
   setPhoto(null)
 })

@@ -60,7 +60,7 @@ export const telegramBotApi = {
     const { data } = await getHttp().get<BotState>('telegram-bot/', { timeout: 60_000, noRetry: true })
     return data
   },
-  /** The bot's profile photo, or null when it has none. */
+  /** The bot's profile photo, or null when it has none; throws when Telegram did not give it. */
   async photo(): Promise<Blob | null> {
     const { data, status } = await getHttp().get<Blob>('telegram-bot/photo/', { responseType: 'blob', timeout: 40_000, noRetry: true })
     return status === 200 && data.size ? data : null
