@@ -1,6 +1,7 @@
 """The admin's Telegram bot page API (restapi/v2/admin/telegram_bot_api.py): the bot's state from Telegram, a test
 message, and the icons option."""
 
+import inspect
 import unittest
 from types import SimpleNamespace
 from unittest import mock
@@ -9,6 +10,7 @@ from apiflask import APIFlask
 from telebot.apihelper import ApiTelegramException
 
 from hiddifypanel.panel.commercial.restapi.v2.admin import telegram_bot_api as api
+from hiddifypanel.panel.commercial.telegrambot import panel_api
 
 EXPECTED = "https://panel.example.com/adminpath/api/v1/tgbot/"
 
@@ -59,6 +61,55 @@ class PageApiTestCase(unittest.TestCase):
         for p in patches:
             p.start()
             self.addCleanup(p.stop)
+
+
+class PhotoTests(PageApiTestCase):
+    """The bot's own profile photo, or an empty answer: the page shows the first letter of its name then."""
+
+    def setUp(self):
+        super().setUp()
+        self.asked = []
+        self.files = {"photos/m.jpg": b"jpeg"}
+        sizes = [{"file_id": name, "width": width} for name, width in (("l", 640), ("s", 160), ("m", 320))]
+        self.calls.update(getUserProfilePhotos={"total_count": 1, "photos": [sizes]})
+
+        def call(method, **params):
+            self.asked.append((method, params))
+            result = self.calls.get(method, {"file_path": f"photos/{params.get('file_id')}.jpg"})
+            if isinstance(result, Exception):
+                raise result
+            return result
+
+        for p in (
+            mock.patch.object(panel_api, "token", lambda: self.config["telegram_bot_token"]),
+            mock.patch.object(panel_api, "call", call),
+            mock.patch.object(panel_api, "download", lambda path: self.files[path]),
+        ):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def photo(self):
+        with APIFlask("photo-test").test_request_context():
+            return inspect.unwrap(api.TelegramBotPhotoApi.get)(None)
+
+    def test_the_bots_own_photo_in_a_small_size(self):
+        res = self.photo()
+        self.assertEqual((res.status_code, res.mimetype, res.data), (200, "image/jpeg", b"jpeg"))
+        self.assertEqual(self.asked[0], ("getUserProfilePhotos", {"user_id": "1", "limit": 1}))
+
+    def test_a_small_photo_has_no_bigger_size(self):
+        self.calls["getUserProfilePhotos"] = {"photos": [[{"file_id": "s", "width": 160}]]}
+        self.files["photos/s.jpg"] = b"small"
+        self.assertEqual(self.photo().data, b"small")
+
+    def test_no_photo_no_token_or_no_telegram_is_empty_not_an_error(self):
+        self.calls["getUserProfilePhotos"] = {"total_count": 0, "photos": []}
+        self.assertEqual((self.photo().status_code, self.photo().data), (204, b""))
+        self.calls["getUserProfilePhotos"] = ConnectionError("https://api.telegram.org/bot1:abc/x timed out")
+        self.assertEqual(self.photo().status_code, 204)
+        self.config["telegram_bot_token"] = ""
+        self.asked.clear()
+        self.assertEqual((self.photo().status_code, self.asked), (204, []))
 
 
 class StateTests(PageApiTestCase):

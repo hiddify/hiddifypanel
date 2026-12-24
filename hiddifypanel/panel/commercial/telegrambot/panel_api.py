@@ -23,6 +23,26 @@ def call(method: str, timeout: float = TIMEOUT, **params) -> dict:
     return apihelper._make_request(token(), method, params={**params, "timeout": timeout})
 
 
+def download(file_path: str, timeout: float = TIMEOUT) -> bytes:
+    """A file of the bot. Its address has the token in it, so the panel fetches it: a browser must never get the address."""
+    from telebot import apihelper
+
+    url = (apihelper.FILE_URL or "https://api.telegram.org/file/bot{0}/{1}").format(token(), file_path)
+    result = apihelper._get_req_session().get(url, proxies=apihelper.proxy, timeout=timeout)
+    result.raise_for_status()
+    return result.content
+
+
+def profile_photo(min_width: int = 320) -> bytes | None:
+    """The bot's own profile photo (JPEG): its smallest size at least ``min_width`` wide. None when it has none."""
+    photos = call("getUserProfilePhotos", user_id=token().partition(":")[0], limit=1).get("photos") or []
+    if not photos or not photos[0]:
+        return None
+    sizes = sorted(photos[0], key=lambda size: size["width"])
+    size = next((s for s in sizes if s["width"] >= min_width), sizes[-1])
+    return download(call("getFile", file_id=size["file_id"])["file_path"])
+
+
 def token_rejected(e: Exception) -> bool:
     """Telegram does not know the token (Unauthorized / Not Found)."""
     return getattr(e, "error_code", None) in (401, 404)

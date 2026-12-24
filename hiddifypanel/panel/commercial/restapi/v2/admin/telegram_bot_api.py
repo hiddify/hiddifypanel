@@ -6,7 +6,7 @@ from __future__ import annotations
 import datetime
 
 from apiflask import abort
-from flask import request
+from flask import Response, request
 from flask.views import MethodView
 from loguru import logger
 
@@ -142,6 +142,23 @@ class TelegramBotApi(MethodView):
 
     def get(self):
         return _state()
+
+
+class TelegramBotPhotoApi(MethodView):
+    decorators = [login_required(ROLES)]
+
+    def get(self):
+        """The bot's profile photo; empty (204) when it has none or Telegram did not give it: the page shows a letter then"""
+        from hiddifypanel.panel.commercial.telegrambot import panel_api
+
+        photo = None
+        if hconfig(ConfigEnum.telegram_bot_token):
+            try:
+                photo = panel_api.profile_photo()
+            except Exception as e:
+                logger.info(f"tgbot page: no profile photo: {_safe(e)}")
+        headers = {"Cache-Control": "no-store"}  # a new photo shows with the next check
+        return Response(photo, mimetype="image/jpeg", headers=headers) if photo else Response(status=204, headers=headers)
 
 
 class TelegramBotTestApi(MethodView):

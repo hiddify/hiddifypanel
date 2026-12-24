@@ -3,7 +3,7 @@
  * The panel's Telegram bot (owner only): is it alive and does Telegram reach this panel, a test message to the
  * admin's own chat, setting the webhook again, and the animated button icons. The token itself is in Settings.
  */
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from 'primevue/usetoast'
 import Button from 'primevue/button'
@@ -41,6 +41,22 @@ const health = computed<{ kind: Health; label: string }>(() => {
 const botLink = computed(() => (state.value?.bot?.username ? `https://t.me/${state.value.bot.username}` : ''))
 const initial = computed(() => (state.value?.bot?.name || 'B').trim().charAt(0).toUpperCase())
 
+/** The bot's own photo (a blob: address); empty while it loads or when the bot has none: its first letter shows. */
+const photoUrl = ref('')
+
+function setPhoto(photo: Blob | null) {
+  if (photoUrl.value) URL.revokeObjectURL(photoUrl.value)
+  photoUrl.value = photo ? URL.createObjectURL(photo) : ''
+}
+
+let photoLoad = 0
+/** Apart from the bot's state, so the page does not wait for it. */
+async function loadPhoto() {
+  const id = ++photoLoad
+  const photo = state.value?.bot ? await telegramBotApi.photo().catch(() => null) : null
+  if (id === photoLoad) setPhoto(photo)
+}
+
 function ago(iso: string | null): string {
   if (!iso) return ''
   const seconds = (new Date(iso).getTime() - Date.now()) / 1000
@@ -60,6 +76,7 @@ async function load(quiet = false) {
   loadError.value = null
   try {
     state.value = await telegramBotApi.state()
+    void loadPhoto()
   } catch (e) {
     loadError.value = apiErrorMessage(e)
   } finally {
@@ -105,6 +122,10 @@ function onConnectCheck() {
 }
 
 onMounted(() => load())
+onUnmounted(() => {
+  photoLoad++
+  setPhoto(null)
+})
 </script>
 
 <template>
@@ -143,7 +164,10 @@ onMounted(() => load())
     <div v-else-if="state" class="tb-grid">
       <!-- The bot -->
       <section class="tb-card tb-hero tb-span" :class="`tb-hero--${health.kind}`">
-        <div class="tb-hero__avatar" aria-hidden="true">{{ initial }}</div>
+        <div class="tb-hero__avatar" aria-hidden="true">
+          <img v-if="photoUrl" :src="photoUrl" alt="" @error="setPhoto(null)" />
+          <template v-else>{{ initial }}</template>
+        </div>
         <div class="tb-hero__body">
           <h3 class="tb-hero__name">{{ state.bot?.name || t('tgBot.unnamed') }}</h3>
           <a v-if="botLink" :href="botLink" target="_blank" rel="noopener" class="tb-hero__user" dir="ltr">@{{ state.bot?.username }}</a>
@@ -333,6 +357,12 @@ onMounted(() => load())
   font-size: 1.9rem;
   font-weight: 600;
   box-shadow: 0 8px 22px -10px color-mix(in srgb, #229ed9 80%, transparent);
+}
+.tb-hero__avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
 }
 .tb-hero__body {
   display: flex;
