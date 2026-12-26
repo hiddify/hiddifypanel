@@ -23,7 +23,7 @@ class ProxyRenderCache:
 
     @classmethod
     def load(cls, child_id: int) -> ProxyRenderCache:
-        from hiddifypanel.models.server_ip import ServerIp
+        from hiddifypanel.hutils.network.server_ip_sync import stored_ips
 
         cache = cls(child_id=child_id)
         hconfigs = get_hconfigs(child_id)
@@ -56,7 +56,7 @@ class ProxyRenderCache:
             }
             cache.proxies.append(entry)
 
-        for ip_row in ServerIp.query.filter(ServerIp.child_id == child_id).order_by(ServerIp.id).all():
+        for ip_row in stored_ips(child_id):
             payload = ip_row.to_dict()
             if int(ip_row.version or 4) == 6:
                 cache.ips_v6.append(payload)

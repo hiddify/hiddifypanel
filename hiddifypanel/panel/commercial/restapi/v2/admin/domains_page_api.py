@@ -28,6 +28,7 @@ from hiddifypanel.acme import store as acme_store
 from hiddifypanel.auth import login_required
 from hiddifypanel.cache import cache
 from hiddifypanel.database import db
+from hiddifypanel.hutils.network.server_ip_sync import is_own_ip_row
 from hiddifypanel.models import Child, ConfigEnum, CustomProxy, CustomProxyMode, Domain, DomainType, FakeMode, Role, hconfig, set_hconfig
 from hiddifypanel.models.domain import normalize_domain_name
 from hiddifypanel.models.tls_store import TlsStore
@@ -290,27 +291,21 @@ def _show_options(child_id: int) -> list[dict[str, Any]]:
 
 
 def _server_ips(child_id: int) -> list[dict[str, Any]]:
-    """Every public address of this server, to put in the DNS record of a new domain (A for IPv4, AAAA for IPv6):
-    the ones found on its interfaces and the ones added in the server IPs list."""
-    import ipaddress
+    """Every public address of this server, to put in the DNS record of a new domain (A for IPv4, AAAA for IPv6)."""
+    from hiddifypanel.hutils.network.server_ip_sync import server_addresses
 
-    from hiddifypanel.models.server_ip import ServerIp
+    return [{"ip": str(a.ip), "version": a.ip.version, "label": a.label, "gone": a.gone} for a in server_addresses(child_id)]
 
-    found: dict[str, dict[str, Any]] = {}
+
+def _follow_domains_page(child_id: int, removed: str = "") -> None:
+    """The server's IPs shown elsewhere follow this page (``removed``: one that was deleted or renamed)."""
+    from hiddifypanel.hutils.network.server_ip_sync import follow_domains_page
+
     try:
-        for ip in hutils.network.get_ips_lazy():
-            if ip.is_global:
-                found.setdefault(str(ip), {"ip": str(ip), "version": ip.version, "label": ""})
-    except Exception:
-        pass
-    for row in ServerIp.query.filter(ServerIp.child_id == child_id, ServerIp.enabled.is_(True)).all():
-        try:
-            ip = ipaddress.ip_address(str(row.address).strip())
-        except ValueError:
-            continue
-        if ip.is_global:
-            found.setdefault(str(ip), {"ip": str(ip), "version": ip.version, "label": ""})["label"] = row.label or ""
-    return sorted(found.values(), key=lambda r: (r["version"], r["ip"]))
+        follow_domains_page(child_id, removed)
+    except Exception as e:
+        db.session.rollback()
+        logger.warning(f"the server's IPs do not follow the Domains page yet: {e}")
 
 
 def _list_out(child_id: int) -> dict[str, Any]:
@@ -546,6 +541,7 @@ class DomainsPageApi(_RequireModifyDomains, MethodView):
         _apply_body(d, body, child_id)
         db.session.add(d)
         warnings = _save(d, is_created=True)
+        _follow_domains_page(child_id)
         cert = start_certificate(d)
         return {"created_id": d.id, "certificate_requested": cert, "warnings": warnings, "restart_mode": APPLY, **_list_out(child_id)}
 
@@ -568,6 +564,7 @@ class DomainsPageItemApi(_RequireModifyDomains, MethodView):
         before = (d.domain, d.mode, d.fake_mode)
         _apply_body(d, request.get_json(silent=True) or {}, d.child_id)
         warnings = _save(d, is_created=False)
+        _follow_domains_page(d.child_id, before[0] if d.domain != before[0] and is_own_ip_row(*before) else "")
         cert = start_certificate(d) if before != (d.domain, d.mode, d.fake_mode) and d.tls_status != "valid" else False
         return {"certificate_requested": cert, "warnings": warnings, "restart_mode": APPLY, **_list_out(d.child_id)}
 
@@ -585,8 +582,10 @@ class DomainsPageItemApi(_RequireModifyDomains, MethodView):
             if other.server_domain_id == d.id:
                 other.server_domain = None
         name = d.domain or ""
+        own_ip = is_own_ip_row(name, d.mode, d.fake_mode)
         db.session.delete(d)
         db.session.commit()
+        _follow_domains_page(child_id, name if own_ip else "")
         try:
             acme_store.remove_domain(name)
         except Exception as e:

@@ -105,10 +105,10 @@ def child_id_from_row(row: dict, force_child_unique_id: str | None = None) -> in
 def _restorable_server_ips(rows: list[dict]) -> list[dict]:
     """The backup's server IPs without this server's auto-detected ones. Those are the addresses of the machine the
     backup was made on: restored on another server, they were offered as this server's IPs (e.g. for a new domain's
-    DNS record) next to its real ones. This server finds its own again (sync_server_ips). IPs added by hand and the
-    other nodes' IPs are kept."""
+    DNS record) next to its real ones. This server finds its own again (sync_server_ips). IPs added by hand, the
+    other nodes' IPs and the ones deleted on the Domains page (turned off) are kept."""
     current = Child.current().id
-    return [row for row in rows if not (isinstance(row, dict) and row.get("is_auto") and child_id_from_row(row) == current)]
+    return [row for row in rows if not (isinstance(row, dict) and row.get("is_auto") and row.get("enabled", True) and child_id_from_row(row) == current)]
 
 
 def _custom_proxies_for_backup(CustomProxy) -> list[dict]:

@@ -268,10 +268,11 @@ async function copyIp(ip: string) {
           <h4 class="wz__dns-title"><i class="pi pi-server" />{{ t('domains.wizard.dnsTitle') }}</h4>
           <p class="wz__dns-hint">{{ t('domains.wizard.dnsHint') }}</p>
           <ul class="wz__dns-list">
-            <li v-for="row in serverIps" :key="row.ip" class="wz__dns-row">
+            <li v-for="row in serverIps" :key="row.ip" class="wz__dns-row" :class="{ 'wz__dns-row--gone': row.gone }">
               <span class="wz__dns-type">{{ row.version === 4 ? 'A' : 'AAAA' }}</span>
               <code dir="ltr" class="wz__dns-ip">{{ row.ip }}</code>
               <small v-if="row.label" class="wz__dns-label">{{ row.label }}</small>
+              <small v-if="row.gone" class="wz__dns-gone"><i class="pi pi-exclamation-triangle" />{{ t('domains.wizard.dnsGone') }}</small>
               <Button type="button" icon="pi pi-copy" text rounded size="small" :aria-label="t('common.copy')" v-tooltip.top="t('common.copy')" @click="copyIp(row.ip)" />
             </li>
           </ul>
@@ -398,6 +399,19 @@ async function copyIp(ip: string) {
 }
 .wz__dns-label {
   color: var(--p-text-muted-color);
+}
+.wz__dns-row--gone .wz__dns-ip {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+.wz__dns-gone {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--p-orange-600);
+}
+.app-dark .wz__dns-gone {
+  color: var(--p-orange-300);
 }
 .wz__dns-ip {
   flex: 1;

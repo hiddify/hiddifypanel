@@ -1076,7 +1076,7 @@ def _panel_routing_allowlist(child_id: int = 0) -> tuple[list[str], list[str]]:
     """Hostnames and IPs that must never hit Block (panel, sub domains, this server)."""
     from hiddifypanel import hutils
     from hiddifypanel.models.domain import Domain
-    from hiddifypanel.models.server_ip import ServerIp
+    from hiddifypanel.hutils.network.server_ip_sync import stored_ips
 
     sites: list[str] = []
     ips: list[str] = []
@@ -1114,8 +1114,9 @@ def _panel_routing_allowlist(child_id: int = 0) -> tuple[list[str], list[str]]:
         for part in re.split(r"[\s,|;]+", row.cdn_ip or ""):
             add_host(part)
 
-    for ip_row in ServerIp.query.filter(ServerIp.child_id == child_id, ServerIp.enabled.is_(True)).all():
-        add_host(ip_row.address)
+    for ip_row in stored_ips(child_id):
+        if ip_row.enabled:
+            add_host(ip_row.address)
 
     try:
         for ip in hutils.network.get_ips():
