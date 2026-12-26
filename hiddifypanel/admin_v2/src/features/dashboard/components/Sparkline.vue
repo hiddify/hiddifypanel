@@ -44,6 +44,13 @@ const columns = computed(() => {
   const slot = WIDTH / Math.max(1, n)
   return points.value.map((p, i) => ({ x: i * slot + slot * 0.18, w: slot * 0.64, y: p.y, h: Math.max(1, props.height - p.y) }))
 })
+/** The point under the pointer (``ratio`` of the width): a line's points go from edge to edge, each column has an equal
+ *  slot (see ``columns``) */
+function indexAt(ratio: number): number {
+  const last = props.values.length - 1
+  const index = props.kind === 'column' ? Math.floor(ratio * (last + 1)) : Math.round(ratio * last)
+  return Math.min(last, Math.max(0, index))
+}
 
 const area = computed(() => {
   if (points.value.length < 2) return ''
@@ -52,8 +59,13 @@ const area = computed(() => {
   return `${line.value} L${last.x.toFixed(2)},${props.height} L${first.x.toFixed(2)},${props.height} Z`
 })
 
-/** The one strong column: the hovered one, whose value the tip shows; else the last */
-const strongColumn = computed(() => hover.value?.index ?? columns.value.length - 1)
+/** The one strong column: the hovered one, whose value the tip shows; else the last (also when a shorter period came and
+ *  the hovered one is gone) */
+const strongColumn = computed(() => {
+  const last = columns.value.length - 1
+  const index = hover.value?.index ?? last
+  return index > last ? last : index
+})
 
 /** The hovered day and its value, apart: the day quiet, the value bold in the line's colour */
 const hoverParts = computed(() => {
@@ -87,10 +99,7 @@ function onMove(event: PointerEvent) {
   if (props.values.length === 0) return
   const rect = (event.currentTarget as SVGElement).getBoundingClientRect()
   const ratio = rect.width ? (event.clientX - rect.left) / rect.width : 0
-  // The points of a line go from edge to edge; each column has an equal slot
-  const n = props.values.length
-  const index = Math.min(n - 1, Math.max(0, props.kind === 'column' ? Math.floor(ratio * n) : Math.round(ratio * (n - 1))))
-  hover.value = { index, clientX: event.clientX, clientY: event.clientY }
+  hover.value = { index: indexAt(ratio), clientX: event.clientX, clientY: event.clientY }
 }
 
 function onLeave(event: PointerEvent) {
@@ -157,6 +166,11 @@ onBeforeUnmount(hideNow)
 }
 .sparkline__column--strong {
   fill-opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sparkline__column {
+    transition: none;
+  }
 }
 .spark-enter-active {
   transition:
