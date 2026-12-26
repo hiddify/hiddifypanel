@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ipaddress
 import time
+from dataclasses import dataclass
 
 from hiddifypanel import hutils
 from hiddifypanel.cache import redis_client
@@ -37,17 +38,52 @@ def stored_ips(child_id: int, live: list | None = None) -> list[ServerIp]:
     return current_rows(rows, hutils.network.get_ips_lazy() if live is None else live)
 
 
-def shown_addresses(found: list[str], by_hand: list[str]) -> list[str]:
-    """The addresses for the IP sheet, IPv4 first: the first two public ones of each version, and one more of ``by_hand``."""
-    def public(values: list[str], version: int) -> list[str]:
-        ips = [ip for ip in map(_parsed, values) if ip and ip.version == version and ip.is_global]
-        return list(dict.fromkeys(map(str, ips)))
+@dataclass(frozen=True)
+class ServerAddress:
+    ip: ipaddress.IPv4Address | ipaddress.IPv6Address
+    label: str = ""
 
-    out = []
-    for version in (4, 6):
-        current = public(found, version)
-        out += current[:2] + [ip for ip in public(by_hand, version) if ip not in current][:1]
-    return out
+
+def domain_page_ips(child_id: int = 0) -> list:
+    """The server's addresses on the Domains page, in its order: the direct domains that are an IP."""
+    from hiddifypanel.models.domain import Domain, DomainType, FakeMode
+
+    rows = Domain.query.filter(Domain.child_id == child_id, Domain.mode == DomainType.direct).order_by(*Domain.ordering()).all()
+    return list(dict.fromkeys(ip for d in rows if d.fake_mode in (None, FakeMode.valid) and (ip := _parsed(d.domain))))
+
+
+def server_addresses(child_id: int = 0, live: list | None = None) -> list[ServerAddress]:
+    """The public addresses to show as a server's. The Domains page decides: an IP added there is shown, and one deleted
+    there is not, though the machine still has it (see ``forget_server_ip``), unless nothing else is left. Then the ones
+    it has now (``live``; default: this machine's), and the ones added by hand.
+
+    The one in use comes first of its version: on the Domains page and live, then the one the server goes out with."""
+    if live is None:
+        live = hutils.network.get_ips_lazy()
+    rows = {ip: row for row in stored_ips(child_id, live) if (ip := _parsed(row.address))}
+    on_page = domain_page_ips(child_id)
+    now = [ip for ip in live if ip not in rows or rows[ip].enabled]
+    main = [next(iter(ip for ip in now if ip.version == version), None) for version in (4, 6)]
+    stored = sorted((ip for ip, row in rows.items() if row.enabled), key=lambda ip: bool(rows[ip].is_auto))
+    order = dict.fromkeys([*(ip for ip in on_page if ip in live), *main, *on_page, *stored, *now])
+    shown = [ip for ip in order if ip and ip.is_global] or [ip for ip in dict.fromkeys(live) if ip.is_global]
+    return [ServerAddress(ip, (rows[ip].label or "") if ip in rows else "") for ip in sorted(shown, key=lambda ip: ip.version)]
+
+
+def forget_server_ip(address: str, child_id: int = 0) -> None:
+    """``address`` was deleted on the Domains page. One the machine still has stays as a row that is turned off: without
+    it the next look at the machine would bring it back."""
+    if not (ip := _parsed(address)) or ip in domain_page_ips(child_id):
+        return
+    row = next((r for r in ServerIp.query.filter(ServerIp.child_id == child_id).all() if _parsed(r.address) == ip), None)
+    if ip in hutils.network.get_ips():
+        if not row:
+            row = ServerIp(child_id=child_id, address=str(ip), version=ip.version, is_auto=True)
+            db.session.add(row)
+        row.enabled = False
+    elif row:
+        db.session.delete(row)
+    db.session.commit()
 
 
 def _gone_for_long(child_id: int, old: list[ServerIp]) -> list[ServerIp]:

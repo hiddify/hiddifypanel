@@ -290,31 +290,21 @@ def _show_options(child_id: int) -> list[dict[str, Any]]:
 
 
 def _server_ips(child_id: int) -> list[dict[str, Any]]:
-    """Every public address of this server, to put in the DNS record of a new domain (A for IPv4, AAAA for IPv6):
-    the ones it has now and the ones added in the server IPs list, not the ones it had before."""
-    import ipaddress
+    """Every public address of this server, to put in the DNS record of a new domain (A for IPv4, AAAA for IPv6)."""
+    from hiddifypanel.hutils.network.server_ip_sync import server_addresses
 
-    from hiddifypanel.hutils.network.server_ip_sync import stored_ips
+    return [{"ip": str(a.ip), "version": a.ip.version, "label": a.label} for a in server_addresses(child_id)]
 
-    found: dict[str, dict[str, Any]] = {}
-    live = None
+
+def _left_the_page(name: str, child_id: int) -> None:
+    """A deleted or renamed domain: when it was an IP of this server, it is not shown anywhere else either."""
+    from hiddifypanel.hutils.network.server_ip_sync import forget_server_ip
+
     try:
-        live = hutils.network.get_ips_lazy()
-        for ip in live:
-            if ip.is_global:
-                found.setdefault(str(ip), {"ip": str(ip), "version": ip.version, "label": ""})
-    except Exception:
-        pass
-    for row in stored_ips(child_id, live or []):
-        if not row.enabled:
-            continue
-        try:
-            ip = ipaddress.ip_address(str(row.address).strip())
-        except ValueError:
-            continue
-        if ip.is_global:
-            found.setdefault(str(ip), {"ip": str(ip), "version": ip.version, "label": ""})["label"] = row.label or ""
-    return sorted(found.values(), key=lambda r: (r["version"], r["ip"]))
+        forget_server_ip(name, child_id)
+    except Exception as e:
+        db.session.rollback()
+        logger.warning(f"{name}: still among the server's IPs: {e}")
 
 
 def _list_out(child_id: int) -> dict[str, Any]:
@@ -572,6 +562,8 @@ class DomainsPageItemApi(_RequireModifyDomains, MethodView):
         before = (d.domain, d.mode, d.fake_mode)
         _apply_body(d, request.get_json(silent=True) or {}, d.child_id)
         warnings = _save(d, is_created=False)
+        if d.domain != before[0]:
+            _left_the_page(before[0], d.child_id)
         cert = start_certificate(d) if before != (d.domain, d.mode, d.fake_mode) and d.tls_status != "valid" else False
         return {"certificate_requested": cert, "warnings": warnings, "restart_mode": APPLY, **_list_out(d.child_id)}
 
@@ -591,6 +583,7 @@ class DomainsPageItemApi(_RequireModifyDomains, MethodView):
         name = d.domain or ""
         db.session.delete(d)
         db.session.commit()
+        _left_the_page(name, child_id)
         try:
             acme_store.remove_domain(name)
         except Exception as e:

@@ -144,11 +144,3 @@ def test_a_manual_address_written_differently_is_not_stored_twice(host, monkeypa
     monkeypatch.setattr(server_ip_sync, "db", SimpleNamespace(session=SimpleNamespace(add=lambda _r: None, commit=lambda: None)))
     assert server_ip_sync.sync_server_ips() == 1
     assert added == [NEW]
-
-
-@pytest.mark.parametrize(
-    "live, manual, expected",
-    [([NEW, OLD], [MANUAL], [NEW, OLD, MANUAL]), ([NEW], [], [NEW]), ([NEW, OLD, "9.9.9.9"], [], [NEW, OLD])],
-)
-def test_the_server_sheet_lists_current_addresses_first_and_keeps_a_manual_one(live, manual, expected):
-    assert server_ip_sync.shown_addresses(live, manual) == expected
