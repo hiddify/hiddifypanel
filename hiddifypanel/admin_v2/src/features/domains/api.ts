@@ -87,7 +87,7 @@ export interface DomainsMeta {
   is_super_admin: boolean
   proxies: DomainProxy[]
   /** This server's public addresses: what a new domain's DNS record should point to. */
-  server_ips?: { ip: string; version: 4 | 6; label: string }[]
+  server_ips?: { ip: string; version: 4 | 6; label: string; /** still on this page, but the server does not have it now */ gone?: boolean }[]
 }
 
 /** Per-domain trick mode for the TLS Fragment template. */
@@ -345,19 +345,19 @@ export const domainsApi = {
     return data
   },
   async create(payload: DomainPayload): Promise<DomainsState> {
-    forgetIpInfo()
     // Saving checks DNS (and Cloudflare): give it time.
     const { data } = await getHttp().post<DomainsState>('domains-page/', payload, { timeout: 60_000 })
+    forgetIpInfo()
     return data
   },
   async update(id: number, payload: DomainPayload): Promise<DomainsState> {
-    forgetIpInfo()
     const { data } = await getHttp().patch<DomainsState>(`domains-page/${id}/`, payload, { timeout: 60_000 })
+    forgetIpInfo()
     return data
   },
   async remove(id: number): Promise<DomainsState> {
-    forgetIpInfo()
     const { data } = await getHttp().delete<DomainsState>(`domains-page/${id}/`, { timeout: 30_000 })
+    forgetIpInfo()
     return data
   },
   async reorder(ids: number[]): Promise<DomainsState> {

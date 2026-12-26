@@ -2479,6 +2479,7 @@
                 "check": "Vérifier",
                 "checking": "Vérification du DNS…",
                 "continueBackground": "Fermer (continue en arrière-plan)",
+                "dnsGone": "N'est plus sur ce serveur",
                 "dnsHint": "Dans votre DNS, ajoutez l'enregistrement ci-dessous pour ce domaine (la valeur est l'adresse de ce serveur).",
                 "dnsTitle": "Faites-le pointer vers ce serveur",
                 "finish": "Terminé",

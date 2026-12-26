@@ -106,8 +106,10 @@ async function load(id: number) {
   try {
     const data = await nodesApi.ipInfo(id)
     if (props.node?.id !== id) return
+    // The same IP stays open: the fresh answer may have others before it
+    const open = current.value?.ip
     info.value = data
-    if (selected.value >= data.ips.length) selected.value = 0 // the kept answer had more
+    selected.value = Math.max(0, data.ips.findIndex((ip) => ip.ip === open))
     if (data.ips.length) store(id, data)
   } catch (err) {
     // With a kept answer on screen, a failed refresh is not worth an error
@@ -1285,9 +1287,8 @@ html.app-dark .ips__company {
   padding: 0.15rem;
   border-radius: 0.65rem;
   background: color-mix(in srgb, var(--p-text-color) 7%, transparent);
-  /* a server with many addresses: the row scrolls */
-  overflow-x: auto;
-  scrollbar-width: none;
+  /* a server with many addresses: more rows */
+  flex-wrap: wrap;
 }
 .ips__segment {
   flex: 1 0 auto;

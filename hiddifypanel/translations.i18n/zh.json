@@ -1985,6 +1985,7 @@
                 "check": "检查",
                 "checking": "正在检查 DNS…",
                 "continueBackground": "关闭（继续运行）",
+                "dnsGone": "已不在此服务器上",
                 "dnsHint": "在 DNS 中为该域名添加下面的记录（值为此服务器的地址）。",
                 "dnsTitle": "将其指向此服务器",
                 "finish": "完成",

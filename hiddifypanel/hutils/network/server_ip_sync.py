@@ -42,47 +42,75 @@ def stored_ips(child_id: int, live: list | None = None) -> list[ServerIp]:
 class ServerAddress:
     ip: ipaddress.IPv4Address | ipaddress.IPv6Address
     label: str = ""
+    #: On the Domains page, but the server does not have it now (its IP changed and the row was not deleted yet).
+    gone: bool = False
+
+
+def is_own_ip_row(name: str, mode, fake_mode) -> bool:
+    """A row of the Domains page that is an IP of the server itself: not a relay's or a CDN's, nor a fake or Reality one."""
+    from hiddifypanel.models.domain import DomainType, FakeMode
+
+    return mode == DomainType.direct and fake_mode in (None, FakeMode.valid) and _parsed(name) is not None
 
 
 def domain_page_ips(child_id: int = 0) -> list:
-    """The server's addresses on the Domains page, in its order: the direct domains that are an IP."""
-    from hiddifypanel.models.domain import Domain, DomainType, FakeMode
+    """The server's addresses on the Domains page, in its order."""
+    from hiddifypanel.models.domain import Domain
 
-    rows = Domain.query.filter(Domain.child_id == child_id, Domain.mode == DomainType.direct).order_by(*Domain.ordering()).all()
-    return list(dict.fromkeys(ip for d in rows if d.fake_mode in (None, FakeMode.valid) and (ip := _parsed(d.domain))))
+    rows = Domain.query.filter(Domain.child_id == child_id).order_by(*Domain.ordering()).all()
+    return list(dict.fromkeys(_parsed(d.domain) for d in rows if is_own_ip_row(d.domain, d.mode, d.fake_mode)))
 
 
 def server_addresses(child_id: int = 0, live: list | None = None) -> list[ServerAddress]:
-    """The public addresses to show as a server's. The Domains page decides: an IP added there is shown, and one deleted
-    there is not, though the machine still has it (see ``forget_server_ip``), unless nothing else is left. Then the ones
-    it has now (``live``; default: this machine's), and the ones added by hand.
+    """The public addresses to show as a server's, IPv4 first. ``live``: the ones it has now (default: this machine's).
 
-    The one in use comes first of its version: on the Domains page and live, then the one the server goes out with."""
+    The Domains page decides, for each IP by itself, however many there are:
+    - live: shown, unless it was deleted on the page (its row is turned off, see ``follow_domains_page``);
+    - on the page: shown; when the server no longer has it, after the live ones and marked ``gone``;
+    - added by hand: shown;
+    - had once and on neither: not shown.
+    An IPv4 server never loses its last live IPv4, nor any server its last live address: a new domain has to point
+    somewhere."""
     if live is None:
         live = hutils.network.get_ips_lazy()
+    live = [ip for ip in dict.fromkeys(live) if ip.is_global]
     rows = {ip: row for row in stored_ips(child_id, live) if (ip := _parsed(row.address))}
+    on_page = [ip for ip in domain_page_ips(child_id) if ip.is_global]
+    current = [ip for ip in live if ip in on_page or ip not in rows or rows[ip].enabled]
+    if not any(ip.version == 4 for ip in current):
+        current += [ip for ip in live if ip.version == 4][:1]
+    current = current or live[:1]
+    by_hand = [ip for ip, row in rows.items() if row.enabled and ip.is_global and not row.is_auto]
+    stored = [ip for ip, row in rows.items() if row.enabled and ip.is_global]
+    # live and on the page first: the ones in use
+    order = dict.fromkeys([*(ip for ip in on_page if ip in live), *current, *by_hand, *stored, *on_page])
+    gone = {ip for ip in on_page if ip not in live and ip not in by_hand and hutils.network.is_old_server_ip(str(ip), live)}
+    order = sorted(order, key=lambda ip: (ip.version, ip in gone))
+    return [ServerAddress(ip, (rows[ip].label or "") if ip in rows else "", ip in gone) for ip in order]
+
+
+def follow_domains_page(child_id: int = 0, removed: str = "") -> None:
+    """After a change on the Domains page (``removed``: an IP of the server that left it).
+
+    One the machine still has, or may have (behind NAT the look from outside can fail), stays as a row that is turned off:
+    without it the next look would bring it back. So does one added by hand, with its label. On the page again, the row
+    is turned on."""
     on_page = domain_page_ips(child_id)
-    now = [ip for ip in live if ip not in rows or rows[ip].enabled]
-    main = [next(iter(ip for ip in now if ip.version == version), None) for version in (4, 6)]
-    stored = sorted((ip for ip, row in rows.items() if row.enabled), key=lambda ip: bool(rows[ip].is_auto))
-    order = dict.fromkeys([*(ip for ip in on_page if ip in live), *main, *on_page, *stored, *now])
-    shown = [ip for ip in order if ip and ip.is_global] or [ip for ip in dict.fromkeys(live) if ip.is_global]
-    return [ServerAddress(ip, (rows[ip].label or "") if ip in rows else "") for ip in sorted(shown, key=lambda ip: ip.version)]
-
-
-def forget_server_ip(address: str, child_id: int = 0) -> None:
-    """``address`` was deleted on the Domains page. One the machine still has stays as a row that is turned off: without
-    it the next look at the machine would bring it back."""
-    if not (ip := _parsed(address)) or ip in domain_page_ips(child_id):
-        return
-    row = next((r for r in ServerIp.query.filter(ServerIp.child_id == child_id).all() if _parsed(r.address) == ip), None)
-    if ip in hutils.network.get_ips():
-        if not row:
-            row = ServerIp(child_id=child_id, address=str(ip), version=ip.version, is_auto=True)
-            db.session.add(row)
-        row.enabled = False
-    elif row:
-        db.session.delete(row)
+    rows = {_parsed(row.address): row for row in ServerIp.query.filter(ServerIp.child_id == child_id).all()}
+    for ip in on_page:
+        if ip in rows and not rows[ip].enabled:
+            rows[ip].enabled = True
+    if (ip := _parsed(removed)) and ip not in on_page:
+        row = rows.get(ip)
+        live = hutils.network.get_ips()
+        if ip not in live and hutils.network.is_old_server_ip(str(ip), live) and (row is None or (row.is_auto and not row.label)):
+            if row:
+                db.session.delete(row)
+        else:
+            if not row:
+                row = ServerIp(child_id=child_id, address=str(ip), version=ip.version, is_auto=True)
+                db.session.add(row)
+            row.enabled = False
     db.session.commit()
 
 

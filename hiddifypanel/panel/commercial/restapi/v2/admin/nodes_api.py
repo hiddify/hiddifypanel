@@ -280,7 +280,7 @@ class NodeOsApi(MethodView):
 
 
 #: Addresses of each version on the IP sheet: each one is looked up in several open sources.
-MAX_NODE_IPS = 4
+MAX_NODE_IPS = 8
 
 
 def _node_ips(node_id: int) -> list[str]:
