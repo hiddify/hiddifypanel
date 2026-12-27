@@ -90,7 +90,6 @@
                 --menu-safe-bottom: calc(var(--tg-safe-area-inset-bottom, 0px) + var(--tg-content-safe-area-inset-bottom, 0px));
             }
             position: absolute;
-            overscroll-behavior: contain;
             transform: translateX(calc(-100% * var(--layout-dir-sign) - var(--menu-float) * 2 * var(--layout-dir-sign)));
             inset-inline-start: var(--menu-float);
             top: calc(var(--menu-scroll-y, 0px) + var(--safe-top) + var(--menu-gap));
@@ -120,6 +119,10 @@
                 transform 0.4s cubic-bezier(0.05, 0.74, 0.2, 0.99),
                 inset-inline-start 0.4s cubic-bezier(0.05, 0.74, 0.2, 0.99),
                 visibility 0s linear 0.4s;
+        }
+
+        .layout-sidebar-scroll {
+            overscroll-behavior: contain;
         }
 
         // The dark layer behind the menu is part of the page (absolute, as tall as the whole page), not fixed to the
