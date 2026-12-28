@@ -8,9 +8,10 @@ server's own address is not known, nothing is said about the domain.
 
 from __future__ import annotations
 
+import hashlib
 import ipaddress
 from collections.abc import Iterable
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import dataclass
 
 import dns.exception
@@ -27,6 +28,8 @@ IP = ipaddress.IPv4Address | ipaddress.IPv6Address
 SERVER_SECONDS = 5
 QUERY_SECONDS = 9
 CACHE_SECONDS = 60
+#: For all the domains together: what is not known by then is not marked
+TOTAL_SECONDS = 30
 #: Asked when the DNS server reports a failure for a domain: is it that domain, or is DNS down on this server?
 CONTROL_NAME = "cloudflare.com"
 _STUB = "127.0.0.53"
@@ -83,13 +86,29 @@ def lookup(host: str) -> DnsAnswer:
         name = dns.name.from_text(host)  # absolute: the server's search domains are not tried
     except (dns.exception.DNSException, UnicodeError):
         return DnsAnswer()
+    seen: frozenset[str] = frozenset()
     answer = DnsAnswer()
     for resolver in _resolvers():
         resolver.timeout = SERVER_SECONDS
         answer = _ask(resolver, name)
         if answer.complete or answer.failed:
             break
-    return answer
+        seen |= answer.ips  # half an answer: the next server's failure does not undo it
+    return DnsAnswer(answer.ips | seen, answer.complete, answer.failed)
+
+
+def lookup_now(host: str) -> list[IP]:
+    """The addresses of ``host`` right now (``check_host`` uses this answer from here on)."""
+    try:
+        return [ipaddress.ip_address(host)]
+    except ValueError:
+        lookup.invalidate(host)
+        return [ipaddress.ip_address(ip) for ip in lookup(host).ips]
+
+
+def wildcard_probe(name: str) -> str:
+    """A name under ``*.example.com`` that has no record of its own (``www`` may), the same one every time (the cache)."""
+    return name.replace("*", hashlib.sha256(name.encode()).hexdigest()[:10])
 
 
 def _dns_works() -> bool:
@@ -110,8 +129,11 @@ def check_host(host: str, server_ips: Iterable[IP], *, must_be_here: bool) -> di
         return {"kind": "no_dns", "ips": []} if gone else None
     if not must_be_here or not complete or ips & server_ips:
         return None
-    if not {ip.version for ip in ips} & {ip.version for ip in server_ips}:
-        return None  # e.g. only an A record, and the server's IPv4 could not be found out
+    asked, known = {ip.version for ip in ips}, {ip.version for ip in server_ips}
+    # Not told: no family in common, or its A record may well be right: behind NAT the server's IPv4 is only known from
+    # outside, and that can fail. (No IPv6 is just a server without IPv6.)
+    if not asked & known or (4 in asked and 4 not in known):
+        return None
     return {"kind": "elsewhere", "ips": [str(ip) for ip in sorted(ips, key=lambda ip: (ip.version, ip))]}
 
 
@@ -128,6 +150,10 @@ def check_hosts(hosts: dict[int, tuple[str, bool]], server_ips: Iterable[IP]) ->
             logger.warning(f"DNS check of a domain failed: {e}")
             return None
 
-    with ThreadPoolExecutor(max_workers=min(32, len(hosts)), thread_name_prefix="domain-dns") as pool:
-        results = pool.map(check, hosts.values())
-        return {key: found for key, found in zip(hosts, results) if found}
+    pool = ThreadPoolExecutor(max_workers=min(32, len(hosts)), thread_name_prefix="domain-dns")
+    try:
+        jobs = {key: pool.submit(check, item) for key, item in hosts.items()}
+        wait(jobs.values(), timeout=TOTAL_SECONDS)
+        return {key: job.result() for key, job in jobs.items() if job.done() and job.result()}
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)

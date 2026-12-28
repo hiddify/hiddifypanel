@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import ipaddress
+import threading
+from types import SimpleNamespace
 
 import dns.exception
 import dns.message
@@ -86,3 +88,36 @@ def test_a_failure_the_server_reported_counts_even_when_the_next_one_timed_out()
     assert domain_dns._ask(Resolver(), name) == answer(complete=False, failed=True)
     errors[0] = errors[1]
     assert domain_dns._ask(Resolver(), name) == answer(complete=False)
+
+
+def test_the_ipv4_of_a_server_behind_nat_may_be_unknown(zone):
+    zone["a.example"] = answer(V4, OTHER6)  # the A record is right, which can not be seen now
+    assert check_host("a.example", [ipaddress.ip_address(V6)], must_be_here=True) is None
+
+
+def test_a_server_without_ipv6_still_sees_a_move(zone):
+    zone["a.example"] = answer(OTHER, OTHER6)
+    assert check_host("a.example", [ipaddress.ip_address(V4)], must_be_here=True)["kind"] == "elsewhere"
+
+
+def test_half_an_answer_is_kept_when_the_next_server_fails(monkeypatch):
+    raw = domain_dns.lookup.__wrapped__
+    answers = [answer(V4, complete=False), answer(complete=False, failed=True)]
+    monkeypatch.setattr(domain_dns, "_resolvers", lambda: [SimpleNamespace(), SimpleNamespace()])
+    monkeypatch.setattr(domain_dns, "_ask", lambda *_: answers.pop(0))
+    monkeypatch.setattr(domain_dns, "lookup", raw)
+    assert check_host("a.example", [ipaddress.ip_address(OTHER)], must_be_here=True) is None
+
+
+def test_a_slow_domain_does_not_hold_the_others(monkeypatch):
+    done = threading.Event()
+    monkeypatch.setattr(domain_dns, "TOTAL_SECONDS", 0.3)
+    monkeypatch.setattr(domain_dns, "lookup", lambda host: done.wait(5) and answer() if host == "slow.example" else answer())
+    assert list(check_hosts({1: ("slow.example", True), 2: ("gone.example", True)}, SERVER)) == [2]
+    done.set()
+
+
+def test_wildcards_are_asked_by_a_steady_name():
+    probe = domain_dns.wildcard_probe("*.a.example")
+    assert probe == domain_dns.wildcard_probe("*.a.example") and probe.endswith(".a.example") and "*" not in probe
+    assert domain_dns.wildcard_probe("a.example") == "a.example"

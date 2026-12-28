@@ -288,19 +288,33 @@ const state = ref<DomainsState | null>(null)
 watch(state, () => void loadDomainProblems())
 
 /** Domains that do not work in DNS any more, by id: asked after the list, which does not wait for DNS */
-const dnsProblems = ref(new Map<number, DomainDnsProblem>())
+const dnsFound = ref<(DomainDnsProblem & { key: string })[]>([])
+/** What a domain's DNS answer is about: once this changes, the last answer is not about it any more */
+const dnsKey = (d: DomainRow) => [d.id, d.domain, d.mode, d.fake_mode, d.cdn_ip, d.server_domain_id].join(' ')
+const dnsKeys = computed(() => new Map((state.value?.domains ?? []).map((d) => [d.id, dnsKey(d)])))
+const dnsProblems = computed(() => new Map(dnsFound.value.filter((p) => dnsKeys.value.get(p.id) === p.key).map((p) => [p.id, p])))
 const DNS_ICON: Record<DomainDnsProblem['kind'], string> = { no_dns: 'pi pi-ban', elsewhere: 'pi pi-directions-alt' }
 let dnsAsked = 0
 async function loadDnsProblems() {
   const asked = ++dnsAsked
+  const keys = dnsKeys.value
   try {
     const found = await domainsApi.dnsProblems()
-    if (asked === dnsAsked) dnsProblems.value = new Map(found.map((p) => [p.id, p]))
+    if (asked === dnsAsked) dnsFound.value = found.map((p) => ({ ...p, key: keys.get(p.id) ?? '' }))
   } catch {
     /* the marks stay as they were */
   }
 }
-watch(state, () => void loadDnsProblems())
+// Not on every new list: a new order or certificate changes nothing in DNS
+watch(
+  () => [...dnsKeys.value.values()].sort().join('\n'),
+  (keys) => keys && void loadDnsProblems(),
+)
+// While something is marked, look again: the mark goes soon after the DNS record is fixed
+const dnsTimer = window.setInterval(() => {
+  if (dnsProblems.value.size && !document.hidden) void loadDnsProblems()
+}, 90_000)
+onBeforeUnmount(() => window.clearInterval(dnsTimer))
 
 /** How to reorder, once in this browser: when the list first shows at least two domains (something to reorder). */
 const GUIDE_KEY = 'hiddify.domains.guide.seen'
@@ -348,6 +362,8 @@ const menuKey = ref(0)
 
 const ipsVisible = ref(false)
 const ipsId = ref<number | null>(null)
+// The dialog asked DNS anew: the marks follow it
+watch(ipsVisible, (open) => !open && void loadDnsProblems())
 function openIps(d: DomainRow) {
   ipsId.value = d.id
   ipsVisible.value = true

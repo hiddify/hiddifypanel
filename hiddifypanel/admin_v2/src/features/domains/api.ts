@@ -340,7 +340,7 @@ export const domainsApi = {
   },
   async dnsProblems(): Promise<DomainDnsProblem[]> {
     // The server asks DNS for every domain: give it time.
-    const { data } = await getHttp().get<{ problems: DomainDnsProblem[] }>('domains-page/dns/', { timeout: 45_000 })
+    const { data } = await getHttp().get<{ problems: DomainDnsProblem[] }>('domains-page/dns/', { timeout: 45_000, noRetry: true })
     return data.problems ?? []
   },
   async options(): Promise<DomainsOptions> {
