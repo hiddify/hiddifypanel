@@ -2254,6 +2254,12 @@
       },
       "howto": "El orden importa: arrastre el control ☰ para ordenar. Las configuraciones enumeran los dominios en este orden, y el primero se usa para los enlaces del panel.",
       "howtoFiltered": "Borre la búsqueda y los filtros para cambiar el orden.",
+      "dns": {
+          "elsewhere": "Apunta a otro servidor",
+          "elsewhere_hint": "Ninguna dirección de este dominio es de este servidor, así que las conexiones por él no llegan aquí.",
+          "no_dns": "Sin registro DNS",
+          "no_dns_hint": "Este dominio no tiene dirección en el DNS: puede haber caducado o su registro fue eliminado. Nadie puede conectarse a través de él."
+      },
       "ips": {
         "elsewhere": "otro servidor / CDN",
         "none": "No se encontró ningún registro DNS para este dominio.",

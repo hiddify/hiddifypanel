@@ -2254,6 +2254,12 @@
       },
       "howto": "Tartib muhim: saralash uchun ☰ tutqichini torting. Konfiguratsiyalar domenlarni shu tartibda sanaydi, birinchisi esa panel havolalari uchun ishlatiladi.",
       "howtoFiltered": "Tartibni oʻzgartirish uchun qidiruv va filtrlarni tozalang.",
+      "dns": {
+          "elsewhere": "Boshqa serverga ishora qiladi",
+          "elsewhere_hint": "Bu domenning birorta manzili bu serverniki emas, shuning uchun u orqali ulanishlar bu yerga yetib kelmaydi.",
+          "no_dns": "DNS yozuvi yo‘q",
+          "no_dns_hint": "Bu domenning DNSda manzili yo‘q: muddati tugagan yoki yozuvi o‘chirilgan bo‘lishi mumkin. U orqali hech kim ulana olmaydi."
+      },
       "ips": {
         "elsewhere": "boshqa server / CDN",
         "none": "Bu domen uchun DNS yozuvi topilmadi.",

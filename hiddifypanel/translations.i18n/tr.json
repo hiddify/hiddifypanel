@@ -2254,6 +2254,12 @@
       },
       "howto": "Sıra önemlidir: sıralamak için ☰ tutamacını sürükleyin. Yapılandırmalar alan adlarını bu sırayla listeler ve ilki panel bağlantıları için kullanılır.",
       "howtoFiltered": "Sırayı değiştirmek için aramayı ve filtreleri temizleyin.",
+      "dns": {
+          "elsewhere": "Başka bir sunucuyu gösteriyor",
+          "elsewhere_hint": "Bu alan adının adreslerinden hiçbiri bu sunucuya ait değil, bu yüzden onun üzerinden yapılan bağlantılar buraya ulaşmaz.",
+          "no_dns": "DNS kaydı yok",
+          "no_dns_hint": "Bu alan adının DNS'te adresi yok: süresi dolmuş veya kaydı silinmiş olabilir. Kimse onun üzerinden bağlanamaz."
+      },
       "ips": {
         "elsewhere": "başka bir sunucu / CDN",
         "none": "Bu alan adı için DNS kaydı bulunamadı.",

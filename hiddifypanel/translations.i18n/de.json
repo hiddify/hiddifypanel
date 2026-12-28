@@ -2254,6 +2254,12 @@
       },
       "howto": "Die Reihenfolge ist wichtig: Ziehen Sie den Griff ☰ zum Sortieren. Konfigurationen listen Domains in dieser Reihenfolge auf, und die erste wird für Panel-Links verwendet.",
       "howtoFiltered": "Löschen Sie Suche und Filter, um die Reihenfolge zu ändern.",
+      "dns": {
+          "elsewhere": "Zeigt auf einen anderen Server",
+          "elsewhere_hint": "Keine Adresse dieser Domain gehört zu diesem Server, daher kommen Verbindungen über sie hier nicht an.",
+          "no_dns": "Kein DNS-Eintrag",
+          "no_dns_hint": "Diese Domain hat keine Adresse im DNS: Sie ist vielleicht abgelaufen oder ihr Eintrag wurde gelöscht. Niemand kann sich über sie verbinden."
+      },
       "ips": {
         "elsewhere": "anderer Server / CDN",
         "none": "Für diese Domain wurde kein DNS-Eintrag gefunden.",

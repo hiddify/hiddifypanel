@@ -630,6 +630,37 @@ class DomainsPageProblemsApi(_RequireModifyDomains, MethodView):
         return {"problems": domain_problems(_child_id())}
 
 
+def domain_dns_problems(child_id: int) -> list[dict[str, Any]]:
+    """Domains that do not work in DNS any more (expired, or a direct one that points to another server now).
+
+    Not the ones whose name is only sent as SNI (Fake, Reality, DNS), nor a relay reached by its own IP: they need no DNS."""
+    from hiddifypanel.hutils.network import domain_dns
+    from hiddifypanel.models.server_ip import ServerIp
+
+    hosts: dict[int, tuple[str, bool]] = {}
+    for d in _domains(child_id):
+        if not d.domain or d.fake_mode != FakeMode.valid or (d.mode == DomainType.relay and (d.cdn_ip or "").strip()):
+            continue
+        # a wildcard record answers for any name under it
+        hosts[d.id] = (d.domain.replace("*", "www"), d.mode == DomainType.direct)
+    mine = set(hutils.network.get_ips())
+    # Added by hand: e.g. a floating IP, which the server can not see itself. The found ones may be from before a move.
+    for row in ServerIp.query.filter(ServerIp.child_id == child_id, ServerIp.enabled.is_(True), ServerIp.is_auto.is_(False)).all():
+        try:
+            mine.add(ipaddress.ip_address(str(row.address).strip()))
+        except ValueError:
+            continue
+    return [{"id": domain_id, **found} for domain_id, found in domain_dns.check_hosts(hosts, mine).items()]
+
+
+class DomainsPageDnsApi(_RequireModifyDomains, MethodView):
+    decorators = [login_required(ROLES)]
+
+    def get(self):
+        """Domains that have no DNS record or point to another server (asks DNS: seconds, so not part of the list)"""
+        return {"problems": domain_dns_problems(_child_id())}
+
+
 class DomainsPageOrderApi(_RequireModifyDomains, MethodView):
     decorators = [login_required(ROLES)]
 

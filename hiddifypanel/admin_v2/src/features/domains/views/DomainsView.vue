@@ -61,6 +61,7 @@
           :style="[{ '--kind-color': KIND_META[kindOf(d.mode)].color }, rowDrag.styleOf(d.id)]"
           :class="{
             'dm-row--minor': isFakeProxyMode(d.fake_mode),
+            'dm-row--dead': dnsProblems.has(d.id),
             'dm-row--new': d.id === justChanged,
             'dm-row--lifted': d.id === rowDrag.lifted.value,
             'dm-row--held': d.id === rowDrag.held.value,
@@ -107,6 +108,10 @@
                 <span v-if="d.alias && d.alias !== d.domain" class="dm-row__alias"><IconText :text="d.alias" /></span>
               </div>
               <div class="dm-row__chips">
+                <!-- Not in DNS any more, or pointing to another server: first, since nothing else of the row matters then -->
+                <button v-if="dnsProblems.has(d.id)" type="button" class="dm-badge dm-badge--dns" v-tooltip.top="dnsTip(d)" @click="openIps(d)">
+                  <i :class="DNS_ICON[dnsProblems.get(d.id)!.kind]" />{{ t(`domains.dns.${dnsProblems.get(d.id)!.kind}`) }}
+                </button>
                 <span class="dm-badge dm-badge--kind">{{ t(`domains.kind.${kindOf(d.mode)}.name`) }}</span>
                 <span
                   v-if="d.tls.needs_valid"
@@ -269,7 +274,7 @@ import DomainDialog from '@/features/domains/components/DomainDialog.vue'
 import { loadDomainProblems, rememberDomainWarnings } from '@/shared/composables/useDomainNotices'
 import DomainsGuideDialog from '@/features/domains/components/DomainsGuideDialog.vue'
 import { CERT_ERROR_STEPS, certErrorKind } from '@/features/domains/cert-error'
-import { KIND_META, KINDS, TLS_ICON, domainsApi, isFakeProxyMode, kindOf, type DomainKind, type DomainProxy, type DomainRow, type DomainTls, type DomainsOptions, type TlsStatus, type DomainsState } from '@/features/domains/api'
+import { KIND_META, KINDS, TLS_ICON, domainsApi, isFakeProxyMode, kindOf, type DomainDnsProblem, type DomainKind, type DomainProxy, type DomainRow, type DomainTls, type DomainsOptions, type TlsStatus, type DomainsState } from '@/features/domains/api'
 import IconText from '@/shared/components/IconText.vue'
 
 const { t, locale } = useI18n()
@@ -281,6 +286,21 @@ const MODE_ICON: Record<string, string> = { reality: 'pi pi-eye-slash', fake: 'p
 const state = ref<DomainsState | null>(null)
 // The notifications follow the list (a certificate obtained or failed, a domain removed)
 watch(state, () => void loadDomainProblems())
+
+/** Domains that do not work in DNS any more, by id: asked after the list, which does not wait for DNS */
+const dnsProblems = ref(new Map<number, DomainDnsProblem>())
+const DNS_ICON: Record<DomainDnsProblem['kind'], string> = { no_dns: 'pi pi-ban', elsewhere: 'pi pi-directions-alt' }
+let dnsAsked = 0
+async function loadDnsProblems() {
+  const asked = ++dnsAsked
+  try {
+    const found = await domainsApi.dnsProblems()
+    if (asked === dnsAsked) dnsProblems.value = new Map(found.map((p) => [p.id, p]))
+  } catch {
+    /* the marks stay as they were */
+  }
+}
+watch(state, () => void loadDnsProblems())
 
 /** How to reorder, once in this browser: when the list first shows at least two domains (something to reorder). */
 const GUIDE_KEY = 'hiddify.domains.guide.seen'
@@ -506,6 +526,15 @@ function tlsTip(d: DomainRow) {
           ? t('domains.tls.notDefaultHint')
           : t(`domains.tls.${tls.status}Hint`)
   return tipCard(TIP_TONE[state] ?? '#64748b', certIcon(d), certLabel(d), hint, `${life}${rows.length ? `<dl class="dm-tip__rows">${rows.join('')}</dl>` : ''}${error}`)
+}
+
+/** The DNS problem's card: what it means, and where the domain points instead */
+function dnsTip(d: DomainRow) {
+  const problem = dnsProblems.value.get(d.id)
+  if (!problem) return undefined
+  const chips = problem.ips.slice(0, 4).map((ip) => `<span class="dm-tip__chip" dir="ltr">${esc(ip)}</span>`).join('')
+  const body = chips ? `<dl class="dm-tip__rows">${tipRow(t('domains.ips.title'), `<span class="dm-tip__chips">${chips}</span>`, true)}</dl>` : ''
+  return tipCard('#dc2626', DNS_ICON[problem.kind], t(`domains.dns.${problem.kind}`), t(`domains.dns.${problem.kind}_hint`), body)
 }
 
 /** A decoy TLS mode's card (Reality, Fake, DNS, a built-in server's fake-TLS name): what it does, no certificate of its own */
@@ -842,8 +871,8 @@ onBeforeUnmount(() => feed?.stop())
   gap: 0.5rem;
   padding: 0.7rem 0.9rem 0.7rem 0.6rem;
   border-radius: 16px;
-  background: var(--p-content-background);
-  border: 1px solid var(--p-content-border-color);
+  background: var(--row-bg, var(--p-content-background));
+  border: 1px solid var(--row-border, var(--p-content-border-color));
   border-inline-start: 4px solid var(--kind-color);
   animation: dm-in 0.35s ease both;
   transition:
@@ -892,6 +921,12 @@ onBeforeUnmount(() => feed?.stop())
 .dm-row.dm-row--minor:hover {
   opacity: 1;
 }
+/* Its domain is gone or points to another server: a pale red box */
+.dm-row--dead {
+  --row-bg: color-mix(in srgb, var(--p-red-500, #ef4444) 7%, var(--p-content-background));
+  --row-border: color-mix(in srgb, var(--p-red-500, #ef4444) 45%, var(--p-content-border-color));
+  border-inline-start-color: var(--p-red-500, #ef4444);
+}
 .dm-row--new {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--p-primary-color) 35%, transparent);
 }
@@ -910,7 +945,7 @@ onBeforeUnmount(() => feed?.stop())
   position: relative;
   z-index: 5;
   opacity: 1;
-  background: var(--p-content-background);
+  background: var(--row-bg, var(--p-content-background));
   box-shadow: 0 18px 36px -14px rgb(15 23 42 / 45%);
 }
 .dm-list--moving .dm-row--lifted .dm-row__handle {
@@ -1149,6 +1184,12 @@ a.dm-row__domain:hover {
 }
 .dm-badge--port {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.dm-badge--dns {
+  --tone: var(--p-red-500, #ef4444);
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
 }
 .dm-tls--valid {
   --tone: var(--p-green-600, #16a34a);
