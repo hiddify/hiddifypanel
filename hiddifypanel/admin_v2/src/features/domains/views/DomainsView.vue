@@ -907,8 +907,9 @@ onBeforeUnmount(() => feed?.stop())
   min-height: 4.7rem;
   align-content: center;
   display: grid;
-  /* the middle block has a column of its own share (not just its width at the far side): it starts near the middle */
-  grid-template-columns: auto auto minmax(0, 1.1fr) minmax(0, 1fr) auto;
+  /* The middle block starts at the same place in every row: each row is its own grid, so the name's column must not depend
+     on the buttons (some rows have "Get Certificate" too). 23rem: the number, the icon, the gaps and all the buttons. */
+  grid-template-columns: auto auto calc((100% - 23rem) * 0.52) minmax(0, 1fr) auto;
   grid-template-areas:
     'order icon title lines side'
     'order icon chips lines side';
