@@ -95,7 +95,8 @@ def contact_error(res: NodeApiErrorSchema | str) -> tuple[str, str]:
         detail = f"{reason}: {msg}" if reason else msg
     detail = " ".join(_URL_PATH.sub(r"\1/…", detail).split())[:400]
     if res.code in (401, 403):
-        code = "auth"
+        # only the node's own JSON answer: a CDN's or firewall's page (a challenge) says nothing about this panel's key
+        code = "auth" if isinstance(said, dict) else "not_panel"
     elif res.code in (404, 405):
         code = "not_found"
     elif res.code in GATEWAY_STATUSES:

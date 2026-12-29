@@ -20,6 +20,8 @@ export interface BackupSummary extends PanelCounts {
   admin_path_changes: boolean
   /** Made on another server (none of its own IPs is this server's). */
   other_server?: boolean
+  /** Its nodes know their panel by another id: they refuse this panel unless it takes that id (keep_panel_id). */
+  panel_id_differs?: boolean
 }
 
 export interface BackupFile {

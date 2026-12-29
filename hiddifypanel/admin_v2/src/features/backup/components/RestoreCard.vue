@@ -41,21 +41,16 @@ const PARTS = (['settings', 'users', 'domains', 'nodes'] as const).map((key) => 
 /** The backup has nodes: only then is Nodes offered (a backup of a panel without nodes has nothing to choose). */
 const hasNodes = computed(() => (summary.value?.nodes ?? 0) > 0)
 const shownParts = computed(() => PARTS.filter((p) => p.key !== 'nodes' || hasNodes.value))
-// Keeping the panel ID is offered only with nodes, and asked about before it is turned on (what on / off do)
+// The backup's nodes know their panel by its ID, and this panel has another one (any new install): pressing Restore asks
+// whether the old panel is off, i.e. whether this one may take its ID (the nodes come only with settings or domains)
 const keepAsk = ref(false)
-// (and the nodes come back only with the settings or the domains)
-const canKeepPanelId = computed(() => hasNodes.value && options.value.nodes && (options.value.settings || options.value.domains))
-function setKeepPanelId(on: boolean) {
-  if (on) keepAsk.value = true
-  else options.value.keep_panel_id = false
-}
+let answered = false
+const asksPanelId = computed(() => hasNodes.value && !!summary.value?.panel_id_differs && options.value.nodes && (options.value.settings || options.value.domains))
 function answerKeep(on: boolean) {
   options.value.keep_panel_id = on
-  keepAsk.value = false
+  answered = true
+  keepAsk.value = false // the confirm opens once this dialog is gone (both lock the page's scroll)
 }
-watch(canKeepPanelId, (can) => {
-  if (!can) options.value.keep_panel_id = false
-})
 
 // Nodes is not a part on its own: a node comes back with its share of the parts above (alone it would be empty)
 const anyPart = computed(() => options.value.settings || options.value.users || options.value.domains)
@@ -176,6 +171,17 @@ function clear() {
 
 function start() {
   if (!source.value || !anyPart.value) return
+  options.value.keep_panel_id = false
+  if (asksPanelId.value) keepAsk.value = true
+  else confirmRun()
+}
+
+function onKeepHidden() {
+  if (answered) confirmRun() // closed without an answer: nothing is restored
+  answered = false
+}
+
+function confirmRun() {
   const parts = shownParts.value.filter((p) => options.value[p.key]).map((p) => t(`backup.restore.part.${p.key}`))
   dangerConfirm({
     header: t('backup.restore.confirmTitle'),
@@ -296,16 +302,7 @@ async function run() {
         </span>
         <ToggleSwitch v-model="options.replace_owner_admin" :disabled="busy" />
       </label>
-      <label v-if="showAdvanced && canKeepPanelId" class="rc__part rc__part--single" :class="{ 'rc__part--on': options.keep_panel_id }" style="--c: #ff9500">
-        <span class="rc__part-icon"><BackupGlyph name="idcard" host=".rc__part" /></span>
-        <span class="rc__part-text">
-          <b>{{ t('backup.restore.keepPanelId') }}</b>
-          <small>{{ t('backup.restore.keepPanelIdHint') }}</small>
-        </span>
-        <ToggleSwitch :model-value="options.keep_panel_id" :disabled="busy" @update:model-value="setKeepPanelId" />
-      </label>
-
-      <Message v-if="summary.other_server && canKeepPanelId && !options.keep_panel_id" severity="info" :closable="false" size="small">
+      <Message v-if="asksPanelId" severity="info" :closable="false" size="small">
         <template #icon><BackupGlyph name="info" host=".p-message" class="p-message-icon" /></template>
         {{ t('backup.restore.otherServerNodes') }}
       </Message>
@@ -326,11 +323,11 @@ async function run() {
       </div>
     </template>
 
-    <Dialog v-model:visible="keepAsk" modal :draggable="false" :header="t('backup.restore.keepPanelIdTitle')" :style="{ width: 'min(34rem, calc(100vw - 1.5rem))' }" @hide="keepAsk = false">
+    <Dialog v-model:visible="keepAsk" modal :draggable="false" :header="t('backup.restore.keepPanelIdTitle')" :style="{ width: 'min(34rem, calc(100vw - 1.5rem))' }" @after-hide="onKeepHidden">
       <div class="rc__keep">
         <p>{{ t('backup.restore.keepPanelIdIntro') }}</p>
-        <p>{{ t('backup.restore.keepPanelIdOff') }}</p>
         <p>{{ t('backup.restore.keepPanelIdOn') }}</p>
+        <p>{{ t('backup.restore.keepPanelIdOff') }}</p>
         <Message severity="warn" :closable="false" size="small">{{ t('backup.restore.keepPanelIdWarn') }}</Message>
       </div>
       <template #footer>

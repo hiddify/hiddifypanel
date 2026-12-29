@@ -167,6 +167,7 @@ def after_fetched(action: Callable[[], None], *, grace: float = 3.0, give_up: fl
     seconds), and at the latest after ``give_up`` seconds. Used for what restarts the panel's services (and with them Redis and the
     database): that must not take the result away before it is read. Outside a job it simply waits ``fallback_delay``."""
     job = _current_job.get()
+    app = current_app._get_current_object()  # the action reads the database, in a thread of its own
 
     def run() -> None:
         if not job:
@@ -179,7 +180,8 @@ def after_fetched(action: Callable[[], None], *, grace: float = 3.0, give_up: fl
                         break
                 time.sleep(0.5)
             time.sleep(grace)
-        action()
+        with app.app_context():
+            action()
 
     threading.Thread(target=run, daemon=True).start()
 

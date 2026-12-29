@@ -389,7 +389,13 @@ def _take_backup_panel_id(backup_id: str) -> None:
     current = Child.current()
     if not backup_id or backup_id in ("self", "default") or backup_id == current.unique_id:
         return
-    if Child.query.filter(Child.unique_id == backup_id, Child.id != current.id).first() is not None:
+    known = Child.query.filter(Child.unique_id == backup_id, Child.id != current.id).first()
+    if known is not None and known.mode == ChildMode.parent and not hutils.node.is_child():
+        # This panel was once a node of the backup's panel and no longer is: only its row was left here.
+        hutils.node.parent.delete_child_rows(known)
+        db.session.flush()
+        known = None
+    if known is not None:
         logger.warning("restore: the backup's panel id is a node's here: this panel keeps its own")
         return
     current.unique_id = backup_id

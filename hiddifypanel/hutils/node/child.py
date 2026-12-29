@@ -311,6 +311,33 @@ def _classify_parent_error(res: NodeApiErrorSchema, parent_host: str, step: str 
     return RegisterFailure(step, "parent_rejected", f"HTTP {res.code}: {_parent_error_message(res)}", parent_host)
 
 
+def _forget_other_parents(parent_unique_id: str) -> None:
+    """A node has one parent. Its row here (mode=parent) is what lets a panel in, so the row of an earlier parent (or of
+    the same panel before it was restored on a new server) would let that panel still order this node around."""
+    from .parent import delete_child_rows
+
+    ids = [c.id for c in Child.query.filter(Child.mode == ChildMode.parent, Child.unique_id != parent_unique_id).all()]
+    for child_id in ids:
+        try:  # each on its own: it may have been a node of this panel before, with rows of its own here
+            delete_child_rows(Child.by_id(child_id))
+            db.session.commit()
+            logger.info(f"Earlier parent {child_id} of this node forgotten")
+        except Exception:  # noqa: BLE001  registered already: a row that cannot go must not make that a failure
+            db.session.rollback()
+            logger.exception(f"Could not forget the earlier parent {child_id} of this node")
+
+
+def is_earlier_parent(parent: Child) -> bool:
+    """Whether ``parent`` is a parent this node had before the one it follows now (nodes linked again by an older
+    version keep both rows). The change feed's cursor says whom the node follows; without one it is not known: False."""
+    from . import sync_feed
+
+    current = sync_feed.cursor_parent()
+    if not current or current == parent.unique_id:
+        return False
+    return Child.query.filter(Child.mode == ChildMode.parent, Child.unique_id == current).first() is not None
+
+
 def register_to_parent_detailed(name: str, apikey: str, mode: ChildMode = ChildMode.remote, *, defer_apply: bool = False, reg: str = "") -> RegisterFailure | None:
     """Register this panel with its parent; ``None`` when it worked. ``reg`` is the registration id of the log lines.
 
@@ -377,6 +404,8 @@ def register_to_parent_detailed(name: str, apikey: str, mode: ChildMode = ChildM
         if failure is not None:
             logger.error(f"[register {reg or '-'} node] the parent {parent_host} did not take the node's own users: {failure.kind}: {failure.reason}")
             return failure
+    # Only now, with everything through: a registration that fails half way leaves the old parent as it was.
+    _forget_other_parents(res.parent_unique_id)
     sync_status.record(SyncKind.admins, SyncSource.register, len(res.admin_users), items=res.admin_users)
     sync_status.record(SyncKind.users, SyncSource.register, len(res.users), items=res.users, via_ws=bool(res.users_via_ws), missing_sent=len(missing_users))
     sync_status.record(SyncKind.domains, SyncSource.register, len(payload.panel_data.domains), items=payload.panel_data.domains, direction="sent")
