@@ -630,12 +630,13 @@ class DomainsPageProblemsApi(_RequireModifyDomains, MethodView):
         return {"problems": domain_problems(_child_id())}
 
 
-def _own_addresses(child_id: int) -> set[ipaddress.IPv4Address | ipaddress.IPv6Address]:
+def _own_addresses(child_id: int, *, wait: bool = True) -> set[ipaddress.IPv4Address | ipaddress.IPv6Address]:
     """What a domain of this server may point to: the addresses it has now, and the ones added by hand (e.g. a floating
-    IP, which it can not see itself). Not the other found ones: they may be from before the server moved."""
+    IP, which it can not see itself). Not the other found ones: they may be from before the server moved.
+    ``wait``: look the address up from outside when that is due (seconds), instead of taking the last known one."""
     from hiddifypanel.models.server_ip import ServerIp
 
-    mine = set(hutils.network.get_ips())
+    mine = set(hutils.network.get_ips() if wait else hutils.network.get_ips_lazy())
     for row in ServerIp.query.filter(ServerIp.child_id == child_id, ServerIp.enabled.is_(True), ServerIp.is_auto.is_(False)).all():
         try:
             mine.add(ipaddress.ip_address(str(row.address).strip()))
@@ -644,21 +645,26 @@ def _own_addresses(child_id: int) -> set[ipaddress.IPv4Address | ipaddress.IPv6A
     return mine
 
 
-def domain_dns_problems(child_id: int) -> list[dict[str, Any]]:
-    """Domains that do not work in DNS any more (expired, or a direct one that points to another server now).
+def _needs_dns(d: Domain) -> bool:
+    """Not a name that is only sent as SNI (Fake, Reality, DNS), nor a relay reached by an IP or by its server domain."""
+    if not d.domain or d.fake_mode != FakeMode.valid:
+        return False
+    return d.mode != DomainType.relay or not ((d.cdn_ip or "").strip() or d.usable_server_domain())
 
-    Not the ones whose name is only sent as SNI (Fake, Reality, DNS), nor a relay reached by an IP or by its server domain: they need no DNS."""
+
+def domain_dns_problems(child_id: int) -> dict[str, Any]:
+    """Domains that do not work in DNS any more (expired, or a direct one that points to another server now), and the
+    ids of the ones that could not be checked now (the page asks again)."""
     from hiddifypanel.hutils.network import domain_dns
 
-    hosts: dict[int, tuple[str, bool]] = {}
-    for d in _domains(child_id):
-        if not d.domain or d.fake_mode != FakeMode.valid:
-            continue
-        if d.mode == DomainType.relay and ((d.cdn_ip or "").strip() or d.usable_server_domain()):
-            continue
-        hosts[d.id] = (domain_dns.wildcard_probe(d.domain), d.mode == DomainType.direct)
+    hosts = {d.id: (domain_dns.wildcard_probe(d.domain), d.mode == DomainType.direct) for d in _domains(child_id) if _needs_dns(d)}
     mine = _own_addresses(child_id)
-    return [{"id": domain_id, **found} for domain_id, found in domain_dns.check_hosts(hosts, mine).items()]
+    db.session.commit()  # gives the database connection back: DNS can take many seconds
+    found = domain_dns.check_hosts(hosts, mine)
+    return {
+        "problems": [{"id": key, **f} for key, f in found.items() if f["kind"] != "unknown"],
+        "unknown": [key for key, f in found.items() if f["kind"] == "unknown"],
+    }
 
 
 class DomainsPageDnsApi(_RequireModifyDomains, MethodView):
@@ -666,7 +672,7 @@ class DomainsPageDnsApi(_RequireModifyDomains, MethodView):
 
     def get(self):
         """Domains that have no DNS record or point to another server (asks DNS: seconds, so not part of the list)"""
-        return {"problems": domain_dns_problems(_child_id())}
+        return domain_dns_problems(_child_id())
 
 
 class DomainsPageOrderApi(_RequireModifyDomains, MethodView):
@@ -691,17 +697,24 @@ class DomainsPageIpsApi(_RequireModifyDomains, MethodView):
     decorators = [login_required(ROLES)]
 
     def get(self, domain_id: int):
-        """Where the domain (or its server domain) points now, and whether that is this server"""
+        """Where connections of the domain go now (its server domain or clean IP, else itself), and whether that is this
+        server. ``own_ips``: the domain's own addresses when they go somewhere else, since its DNS mark is about those"""
         from hiddifypanel.hutils.network import domain_dns
 
         d = _get_domain(domain_id)
         target = d.get_server() or d.domain
         if not target:
             return {"domain": d.domain, "target": "", "ips": []}
-        mine = _own_addresses(d.child_id)
+        domain = d.domain
+        names = [target, domain] if target != domain and _needs_dns(d) else [target]
+        mine = _own_addresses(d.child_id, wait=False)
+        db.session.commit()  # gives the database connection back: DNS can take many seconds
         # The same lookup as the page's DNS marks (a domain whose name servers are gone took the system's one a minute)
-        ips = sorted(domain_dns.lookup_now(domain_dns.wildcard_probe(target)), key=lambda ip: (ip.version, str(ip)))
-        return {"domain": d.domain, "target": target, "ips": [{"ip": str(ip), "version": ip.version, "is_server_ip": ip in mine} for ip in ips]}
+        found = [
+            [{"ip": str(ip), "version": ip.version, "is_server_ip": ip in mine} for ip in ips]
+            for ips in domain_dns.lookup_now(*map(domain_dns.wildcard_probe, names))
+        ]
+        return {"domain": domain, "target": target, "ips": found[0], "own_ips": found[1] if len(found) > 1 else None}
 
 
 class DomainsPageDetectApi(_RequireModifyDomains, MethodView):

@@ -110,7 +110,7 @@
               <div class="dm-row__chips">
                 <!-- Not in DNS any more, or pointing to another server: first, since nothing else of the row matters then -->
                 <button v-if="dnsProblems.has(d.id)" type="button" class="dm-badge dm-badge--dns" v-tooltip.top="dnsTip(d)" @click="openIps(d)">
-                  <i :class="DNS_ICON[dnsProblems.get(d.id)!.kind]" />{{ t(`domains.dns.${dnsProblems.get(d.id)!.kind}`) }}
+                  <i :class="DNS_ICON[dnsProblems.get(d.id)!.kind]" /><span>{{ t(`domains.dns.${dnsProblems.get(d.id)!.kind}`) }}</span>
                 </button>
                 <span class="dm-badge dm-badge--kind">{{ t(`domains.kind.${kindOf(d.mode)}.name`) }}</span>
                 <span
@@ -295,26 +295,38 @@ const dnsKeys = computed(() => new Map((state.value?.domains ?? []).map((d) => [
 const dnsProblems = computed(() => new Map(dnsFound.value.filter((p) => dnsKeys.value.get(p.id) === p.key).map((p) => [p.id, p])))
 const DNS_ICON: Record<DomainDnsProblem['kind'], string> = { no_dns: 'pi pi-ban', elsewhere: 'pi pi-directions-alt' }
 let dnsAsked = 0
+let dnsTimer: number | undefined
+/** Asked again: soon when a domain could not be checked (over the minute the server keeps an answer, and wants between two
+ *  failures before it marks), while something is marked (the mark goes once DNS is fixed), and now and then otherwise */
+const DNS_AGAIN_MS = { unsettled: 65_000, marked: 90_000, fine: 5 * 60_000 }
 async function loadDnsProblems() {
   const asked = ++dnsAsked
   const keys = dnsKeys.value
+  window.clearTimeout(dnsTimer)
+  let unsettled = true
   try {
-    const found = await domainsApi.dnsProblems()
-    if (asked === dnsAsked) dnsFound.value = found.map((p) => ({ ...p, key: keys.get(p.id) ?? '' }))
+    const { problems, unknown } = await domainsApi.dnsProblems()
+    if (asked !== dnsAsked) return
+    const unsure = new Set(unknown)
+    dnsFound.value = [...dnsFound.value.filter((p) => unsure.has(p.id)), ...problems.map((p) => ({ ...p, key: keys.get(p.id) ?? '' }))]
+    unsettled = unknown.length > 0
   } catch {
-    /* the marks stay as they were */
+    if (asked !== dnsAsked) return // the marks stay as they were
   }
+  askDnsAgain(unsettled ? DNS_AGAIN_MS.unsettled : dnsProblems.value.size ? DNS_AGAIN_MS.marked : DNS_AGAIN_MS.fine)
+}
+function askDnsAgain(ms: number) {
+  dnsTimer = window.setTimeout(() => (document.hidden ? askDnsAgain(ms) : void loadDnsProblems()), ms)
 }
 // Not on every new list: a new order or certificate changes nothing in DNS
 watch(
   () => [...dnsKeys.value.values()].sort().join('\n'),
   (keys) => keys && void loadDnsProblems(),
 )
-// While something is marked, look again: the mark goes soon after the DNS record is fixed
-const dnsTimer = window.setInterval(() => {
-  if (dnsProblems.value.size && !document.hidden) void loadDnsProblems()
-}, 90_000)
-onBeforeUnmount(() => window.clearInterval(dnsTimer))
+onBeforeUnmount(() => {
+  dnsAsked++ // an answer still on its way starts no timer
+  window.clearTimeout(dnsTimer)
+})
 
 /** How to reorder, once in this browser: when the list first shows at least two domains (something to reorder). */
 const GUIDE_KEY = 'hiddify.domains.guide.seen'
@@ -1204,9 +1216,15 @@ a.dm-row__domain:hover {
 }
 .dm-badge--dns {
   --tone: var(--p-red-500, #ef4444);
+  max-width: 100%;
   border: 0;
   font-family: inherit;
   cursor: pointer;
+}
+/* A long translation is cut here, not laid over the middle column (its card has all of it) */
+.dm-badge--dns span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .dm-tls--valid {
   --tone: var(--p-green-600, #16a34a);
