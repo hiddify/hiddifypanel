@@ -292,15 +292,26 @@ def remove_node(child: Child) -> bool:
 
     Returns whether the node confirmed; it is removed here either way (it may be offline).
     """
-    from hiddifypanel.models import CustomProxy, Domain, ProxyBaseConfig, ProxyTemplate, ServerIp, UserDetail
-
     unlinked = False
     base_url = (child.node_base_url or "").strip()
-    if base_url and child.mode == ChildMode.remote:
+    # A node reinstalled with another id and added again has two rows at one address: removing the old one must not tell
+    # the node (it is the same panel) to leave.
+    twin = Child.query.filter(Child.id != child.id, Child.mode == ChildMode.remote, Child.node_base_url == child.node_base_url).first() if base_url else None
+    if base_url and child.mode == ChildMode.remote and twin is None:
         res = NodeApiClient(base_url, max_retry=1, timeout=15).post("/api/v2/child/unregister-parent/", None, dict)
         unlinked = not isinstance(res, NodeApiErrorSchema)
         if not unlinked:
             logger.warning(f"Node {child.name} did not confirm leaving this parent: {res.msg}")
+    delete_child_rows(child)
+    db.session.commit()
+    cache.invalidate_all_cached_functions()
+    return unlinked
+
+
+def delete_child_rows(child: Child) -> None:
+    """Delete another panel's row here with everything that refers to it (not committed)."""
+    from hiddifypanel.models import CustomProxy, Domain, ProxyBaseConfig, ProxyTemplate, ServerIp, UserDetail
+
     # The node's domains (and their links) go with it; deleted one by one for the before_delete hook.
     for domain in Domain.query.filter(Domain.child_id == child.id).all():
         db.session.delete(domain)
@@ -309,9 +320,6 @@ def remove_node(child: Child) -> bool:
     for model in (CustomProxy, ProxyTemplate, ProxyBaseConfig, ServerIp, UserDetail):
         model.query.filter(model.child_id == child.id).delete(synchronize_session=False)
     db.session.delete(child)
-    db.session.commit()
-    cache.invalidate_all_cached_functions()
-    return unlinked
 
 
 def is_child_domain_active(child: Child, domain: Domain) -> bool:

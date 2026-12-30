@@ -9,6 +9,7 @@ import { useI18n } from 'vue-i18n'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import Message from 'primevue/message'
+import RadioButton from 'primevue/radiobutton'
 import Skeleton from 'primevue/skeleton'
 import ToggleSwitch from 'primevue/toggleswitch'
 import { apiErrorMessage } from '@/core/api/client'
@@ -31,7 +32,6 @@ const reading = ref(false)
 const summary = ref<BackupSummary | null>(null)
 const error = ref<string | null>(null)
 const busy = ref(false)
-const showAdvanced = ref(false)
 const started = ref<StartedRun | null>(null)
 const runOpen = ref(false)
 const options = ref<RestoreOptions>({ settings: true, users: true, domains: true, nodes: true, replace_owner_admin: false, keep_panel_id: false })
@@ -41,21 +41,30 @@ const PARTS = (['settings', 'users', 'domains', 'nodes'] as const).map((key) => 
 /** The backup has nodes: only then is Nodes offered (a backup of a panel without nodes has nothing to choose). */
 const hasNodes = computed(() => (summary.value?.nodes ?? 0) > 0)
 const shownParts = computed(() => PARTS.filter((p) => p.key !== 'nodes' || hasNodes.value))
-// Keeping the panel ID is offered only with nodes, and asked about before it is turned on (what on / off do)
-const keepAsk = ref(false)
-// (and the nodes come back only with the settings or the domains)
-const canKeepPanelId = computed(() => hasNodes.value && options.value.nodes && (options.value.settings || options.value.domains))
-function setKeepPanelId(on: boolean) {
-  if (on) keepAsk.value = true
-  else options.value.keep_panel_id = false
+// What only the admin knows is asked after pressing Restore, in one dialog, and has no default:
+// - the backup's nodes know their panel by its ID, and this panel has another one (any new install): is the old panel
+//   off, i.e. may this one take its ID? (the nodes come only with settings or domains)
+// - the backup's owner has another account than this panel's: are they the same person? (the admins come with the users)
+const askOpen = ref(false)
+const asksPanelId = computed(() => hasNodes.value && !!summary.value?.panel_id_differs && options.value.nodes && (options.value.settings || options.value.domains))
+const asksOwner = computed(() => !!summary.value?.owner_differs && options.value.users)
+const answers = ref<{ panel: boolean | null; owner: boolean | null }>({ panel: null, owner: null })
+const questions = computed(() => [
+  ...(asksOwner.value
+    ? [{ key: 'owner' as const, title: 'ownerTitle', intro: '', warn: '', choices: [{ value: true, label: 'ownerYes', hint: 'ownerYesHint', more: options.value.settings ? 'ownerYesLink' : '' }, { value: false, label: 'ownerNo', hint: 'ownerNoHint', more: '' }] }]
+    : []),
+  ...(asksPanelId.value
+    ? [{ key: 'panel' as const, title: 'keepPanelIdTitle', intro: 'keepPanelIdIntro', warn: 'keepPanelIdWarn', choices: [{ value: true, label: 'keepPanelIdConfirm', hint: 'keepPanelIdOn', more: '' }, { value: false, label: 'keepPanelIdCancel', hint: 'keepPanelIdOff', more: '' }] }]
+    : []),
+])
+const allAnswered = computed(() => questions.value.every((q) => answers.value[q.key] !== null))
+let answered = false
+function continueRestore() {
+  options.value.keep_panel_id = asksPanelId.value && answers.value.panel === true
+  options.value.replace_owner_admin = asksOwner.value && answers.value.owner === true
+  answered = true
+  askOpen.value = false // the confirm opens once this dialog is gone (both lock the page's scroll)
 }
-function answerKeep(on: boolean) {
-  options.value.keep_panel_id = on
-  keepAsk.value = false
-}
-watch(canKeepPanelId, (can) => {
-  if (!can) options.value.keep_panel_id = false
-})
 
 // Nodes is not a part on its own: a node comes back with its share of the parts above (alone it would be empty)
 const anyPart = computed(() => options.value.settings || options.value.users || options.value.domains)
@@ -124,7 +133,6 @@ watch(
     const asked = ++summaryAsk
     options.value.nodes = true
     options.value.keep_panel_id = false
-    // an owner GUID chosen for another backup must not apply, unseen under a closed Advanced, to this one
     options.value.replace_owner_admin = false
     summary.value = null
     error.value = null
@@ -176,6 +184,19 @@ function clear() {
 
 function start() {
   if (!source.value || !anyPart.value) return
+  options.value.keep_panel_id = false
+  options.value.replace_owner_admin = false
+  answers.value = { panel: null, owner: null }
+  if (questions.value.length) askOpen.value = true
+  else confirmRun()
+}
+
+function onAskHidden() {
+  if (answered) confirmRun() // closed without an answer: nothing is restored
+  answered = false
+}
+
+function confirmRun() {
   const parts = shownParts.value.filter((p) => options.value[p.key]).map((p) => t(`backup.restore.part.${p.key}`))
   dangerConfirm({
     header: t('backup.restore.confirmTitle'),
@@ -183,6 +204,12 @@ function start() {
     acceptLabel: t('backup.restore.run'),
     accept: () => void run(),
   })
+}
+
+/** The backup is restored: what the card says about it (and its questions) is no longer so. */
+function closeRun() {
+  runOpen.value = false
+  clear()
 }
 
 async function run() {
@@ -285,27 +312,7 @@ async function run() {
         </label>
       </div>
 
-      <button type="button" class="rc__adv" :aria-expanded="showAdvanced" @click="showAdvanced = !showAdvanced">
-        <BackupGlyph name="sliders" />{{ t('backup.restore.advanced') }}<BackupGlyph name="chevron" class="rc__chev" :class="{ 'rc__chev--up': showAdvanced }" />
-      </button>
-      <label v-if="showAdvanced" class="rc__part rc__part--single" :class="{ 'rc__part--on': options.replace_owner_admin }" style="--c: #ff9500">
-        <span class="rc__part-icon"><BackupGlyph name="idcard" host=".rc__part" /></span>
-        <span class="rc__part-text">
-          <b>{{ t('backup.restore.replaceOwner') }}</b>
-          <small>{{ t('backup.restore.replaceOwnerHint') }}</small>
-        </span>
-        <ToggleSwitch v-model="options.replace_owner_admin" :disabled="busy" />
-      </label>
-      <label v-if="showAdvanced && canKeepPanelId" class="rc__part rc__part--single" :class="{ 'rc__part--on': options.keep_panel_id }" style="--c: #ff9500">
-        <span class="rc__part-icon"><BackupGlyph name="idcard" host=".rc__part" /></span>
-        <span class="rc__part-text">
-          <b>{{ t('backup.restore.keepPanelId') }}</b>
-          <small>{{ t('backup.restore.keepPanelIdHint') }}</small>
-        </span>
-        <ToggleSwitch :model-value="options.keep_panel_id" :disabled="busy" @update:model-value="setKeepPanelId" />
-      </label>
-
-      <Message v-if="summary.other_server && canKeepPanelId && !options.keep_panel_id" severity="info" :closable="false" size="small">
+      <Message v-if="asksPanelId" severity="info" :closable="false" size="small">
         <template #icon><BackupGlyph name="info" host=".p-message" class="p-message-icon" /></template>
         {{ t('backup.restore.otherServerNodes') }}
       </Message>
@@ -326,21 +333,30 @@ async function run() {
       </div>
     </template>
 
-    <Dialog v-model:visible="keepAsk" modal :draggable="false" :header="t('backup.restore.keepPanelIdTitle')" :style="{ width: 'min(34rem, calc(100vw - 1.5rem))' }" @hide="keepAsk = false">
-      <div class="rc__keep">
-        <p>{{ t('backup.restore.keepPanelIdIntro') }}</p>
-        <p>{{ t('backup.restore.keepPanelIdOff') }}</p>
-        <p>{{ t('backup.restore.keepPanelIdOn') }}</p>
-        <Message severity="warn" :closable="false" size="small">{{ t('backup.restore.keepPanelIdWarn') }}</Message>
+    <Dialog v-model:visible="askOpen" modal :draggable="false" :header="t('backup.restore.askTitle')" :style="{ width: 'min(36rem, calc(100vw - 1.5rem))' }" @after-hide="onAskHidden">
+      <div class="rc__ask">
+        <fieldset v-for="q in questions" :key="q.key" class="rc__q" :aria-describedby="q.intro ? `rc-${q.key}-intro` : undefined">
+          <legend>{{ t(`backup.restore.${q.title}`) }}</legend>
+          <p v-if="q.intro" :id="`rc-${q.key}-intro`">{{ t(`backup.restore.${q.intro}`) }}</p>
+          <label v-for="c in q.choices" :key="c.label" class="rc__choice" :class="{ 'rc__choice--on': answers[q.key] === c.value }">
+            <RadioButton v-model="answers[q.key]" :name="`rc-${q.key}`" :value="c.value" />
+            <span>
+              <b>{{ t(`backup.restore.${c.label}`) }}</b>
+              <small>{{ t(`backup.restore.${c.hint}`) }}</small>
+              <small v-if="c.more">{{ t(`backup.restore.${c.more}`) }}</small>
+            </span>
+          </label>
+          <Message v-if="q.warn && answers[q.key]" severity="warn" :closable="false" size="small">{{ t(`backup.restore.${q.warn}`) }}</Message>
+        </fieldset>
       </div>
       <template #footer>
-        <Button :label="t('backup.restore.keepPanelIdCancel')" severity="secondary" text autofocus @click="answerKeep(false)" />
-        <Button :label="t('backup.restore.keepPanelIdConfirm')" severity="warn" @click="answerKeep(true)" />
+        <Button :label="t('common.cancel')" severity="secondary" text @click="askOpen = false" />
+        <Button :label="t('backup.restore.askContinue')" :disabled="!allAnswered" @click="continueRestore" />
       </template>
     </Dialog>
 
     <Dialog v-model:visible="runOpen" modal :draggable="false" :closable="false" :header="t('backup.restore.running')" :style="{ width: 'min(46rem, calc(100vw - 1.5rem))' }" :breakpoints="{ '640px': '100vw' }">
-      <RunPanel v-if="started" :key="started.started" :action="started.action" :file="started.log" :started="started.started" :sources="started" @close="runOpen = false" />
+      <RunPanel v-if="started" :key="started.started" :action="started.action" :file="started.log" :started="started.started" :sources="started" @close="closeRun" />
     </Dialog>
   </section>
 </template>
@@ -594,10 +610,6 @@ html.app-dark .rc__part:not(.rc__part--on) .rc__part-icon {
   transform: scaleY(0.6);
   transform-origin: top;
 }
-.rc__part--single {
-  border-radius: 16px;
-  background: var(--bk-fill-soft);
-}
 .rc__part-icon {
   flex-shrink: 0;
   width: 2.1rem;
@@ -634,30 +646,6 @@ html.app-dark .rc__part:not(.rc__part--on) .rc__part-icon {
   line-height: 1.35;
   color: var(--p-text-muted-color);
 }
-.rc__adv {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  align-self: flex-start;
-  padding: 0.2rem 0.1rem;
-  border: 0;
-  background: transparent;
-  color: var(--p-text-muted-color);
-  font: inherit;
-  font-size: 0.84rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.rc__adv:hover {
-  color: var(--p-primary-color);
-}
-.rc__chev {
-  font-size: 0.72rem;
-  transition: transform 0.25s ease;
-}
-.rc__chev--up {
-  transform: rotate(180deg);
-}
 .rc__actions {
   display: flex;
   justify-content: flex-end;
@@ -680,12 +668,53 @@ html.app-dark .rc__part:not(.rc__part--on) .rc__part-icon {
     animation: none;
   }
 }
-.rc__keep {
+.rc__ask {
   display: grid;
-  gap: 0.75rem;
+  gap: 1.5rem;
   line-height: 1.7;
 }
-.rc__keep p {
+.rc__q {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
   margin: 0;
+  padding: 0;
+  border: 0;
+}
+.rc__q legend {
+  padding: 0;
+  margin-bottom: 0.4rem;
+  font-weight: 700;
+}
+.rc__q p {
+  margin: 0;
+  color: var(--p-text-muted-color);
+  font-size: 0.875rem;
+}
+.rc__choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.rc__choice:hover {
+  border-color: color-mix(in srgb, var(--p-primary-color) 45%, var(--p-content-border-color));
+}
+.rc__choice--on {
+  border-color: var(--p-primary-color);
+  background: color-mix(in srgb, var(--p-primary-color) 7%, transparent);
+}
+.rc__choice > span {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.rc__choice small {
+  color: var(--p-text-muted-color);
+  font-size: 0.8125rem;
 }
 </style>

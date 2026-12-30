@@ -26,8 +26,6 @@ export type BackupGlyphName =
   | 'replay'
   | 'trash'
   | 'file'
-  | 'idcard'
-  | 'sliders'
   | 'dots'
   | 'copy'
   | 'database'
@@ -164,21 +162,6 @@ onBeforeUnmount(() => {
         <path d="M14 3v5h5" />
         <path class="m-ink" pathLength="1" d="M8.5 13h7" />
         <path class="m-ink m-ink--2" pathLength="1" d="M8.5 16.5h4.5" />
-      </g>
-      <!-- an ID card whose lines are written -->
-      <g v-else-if="name === 'idcard'">
-        <rect x="3" y="5" width="18" height="14" rx="2.5" />
-        <circle cx="8.5" cy="10.8" r="2" />
-        <path d="M5.8 15.8c.5-1.2 1.5-1.9 2.7-1.9s2.2.7 2.7 1.9" />
-        <path class="m-ink" pathLength="1" d="M14 10h4" />
-        <path class="m-ink m-ink--2" pathLength="1" d="M14 13.6h3" />
-      </g>
-      <!-- the knobs of the sliders move -->
-      <g v-else-if="name === 'sliders'">
-        <path d="M4 7h16M4 12h16M4 17h16" />
-        <circle class="m-knob" cx="9" cy="7" r="2.1" />
-        <circle class="m-knob m-knob--2" cx="15" cy="12" r="2.1" />
-        <circle class="m-knob m-knob--3" cx="8" cy="17" r="2.1" />
       </g>
       <!-- the three dots make a wave -->
       <g v-else-if="name === 'dots'">
@@ -332,15 +315,6 @@ onBeforeUnmount(() => {
   animation: m-ink 1.5s ease-in-out infinite;
 }
 .bg--live .m-ink--2 {
-  animation-delay: 0.2s;
-}
-.bg--live .m-knob {
-  animation: m-knob 1.4s ease-in-out infinite;
-}
-.bg--live .m-knob--2 {
-  animation-name: m-knob-back;
-}
-.bg--live .m-knob--3 {
   animation-delay: 0.2s;
 }
 .bg--live .m-wave {
@@ -521,24 +495,6 @@ onBeforeUnmount(() => {
   80%,
   100% {
     stroke-dashoffset: 0;
-  }
-}
-@keyframes m-knob {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  50% {
-    transform: translateX(5px);
-  }
-}
-@keyframes m-knob-back {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  50% {
-    transform: translateX(-5px);
   }
 }
 @keyframes m-wave {

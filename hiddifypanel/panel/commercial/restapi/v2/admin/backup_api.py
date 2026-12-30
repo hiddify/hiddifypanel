@@ -76,7 +76,51 @@ def summarize(data: dict) -> dict[str, Any]:
         # The admin link changes when settings are restored from another panel.
         "admin_path_changes": bool(admin_path) and admin_path != hconfig(ConfigEnum.proxy_path_admin),
         "other_server": other_server,
+        # Its nodes know their panel by another id than this panel's: they refuse this one unless it takes that id.
+        "panel_id_differs": bool(nodes) and _panel_id_differs(data),
+        # Its owner is another account than this panel's: the page asks whether they are the same person.
+        "owner_differs": _owner_differs(data),
     }
+
+
+def _backup_panel_id(data: dict) -> str:
+    """The id of the panel the backup was made on ("" when it has no real one: a very old backup)."""
+    hiddify.backup_root_first(data)
+    panel_id = str(hiddify.get_backup_child_unique_id(data) or "")
+    return "" if panel_id in ("self", "default") else panel_id
+
+
+def _keeps_panel_id(data: dict, options: dict[str, bool]) -> bool:
+    """Keep the backup's panel id? Only with the nodes: the id is what they know this panel by (without them it would only
+    clash with the old panel), and with the settings or the domains: the nodes come back only with them."""
+    return bool(options.get("keep_panel_id") and options.get("nodes", True) and hiddify.backup_nodes(data) and (options.get("settings") or options.get("domains")))
+
+
+def _keep_panel_id_problem(data: dict) -> str:
+    """Why this panel should not take the backup's panel id ("" when it can): said before anything is restored."""
+    if hutils.node.is_child():
+        return "This panel is a node: its main panel would no longer recognise it. Disconnect it from its main panel first."
+    others = Child.query.filter(Child.id != 0, Child.mode == ChildMode.remote).all()
+    panel_id = _backup_panel_id(data)
+    if any(c.unique_id == panel_id for c in others):
+        return "The backup's panel is a node of this panel. Remove that node first."
+    known = hiddify.backup_node_ids(data)
+    if own := [c.name for c in others if c.unique_id not in known]:
+        return f"These nodes of this panel are not in the backup and would no longer accept it: {', '.join(own)}. Remove them first and add them again after the restore, or choose that the old panel is still running."
+    return ""
+
+
+def _owner_differs(data: dict) -> bool:
+    """Whether the backup's owner has another account than this panel's (account 1), which may take it over
+    (replace_owner_admin). Also when that account is an agent here since an earlier restore: the two become one."""
+    owner = hiddify.backup_owner_uuid(data.get("admin_users") or [])
+    mine = AdminUser.query.filter(AdminUser.id == 1).first()
+    return bool(owner) and mine is not None and str(mine.uuid) != owner
+
+
+def _panel_id_differs(data: dict) -> bool:
+    panel_id = _backup_panel_id(data)
+    return bool(panel_id) and panel_id != str(hconfig(ConfigEnum.unique_id))
 
 
 def _auto_ips(server_ips: list[dict]) -> set:
@@ -345,6 +389,8 @@ class BackupRestoreApi(MethodView):
         options["nodes"] = body.get("nodes") is None or bool(body.get("nodes"))
         if not (options["settings"] or options["users"] or options["domains"]):
             abort(400, "Choose at least one part to restore")
+        if _keeps_panel_id(data, options) and summary["panel_id_differs"] and (problem := _keep_panel_id_problem(data)):
+            abort(400, problem)
         try:
             token = stash_restore(data, options)
         except Exception as e:
@@ -419,12 +465,7 @@ def run_restore(payload: dict) -> None:
         override_unique_id=False,
         override_child_unique_id=True,
         replace_owner_admin=options.get("replace_owner_admin", False),
-        # Only with the nodes: the id is what they know this panel by (without them it would only clash with the old panel).
-        # and with the settings or the domains: the nodes come back only with them.
-        keep_panel_id=bool(options.get("keep_panel_id"))
-        and options.get("nodes", True)
-        and bool(hiddify.backup_nodes(data))
-        and bool(options.get("settings") or options.get("domains")),
+        keep_panel_id=_keeps_panel_id(data, options),
     )
     # After the restore: a restored setting would bring back the backup's (the setup wizard on a restored panel).
     set_hconfig(ConfigEnum.first_setup, False)

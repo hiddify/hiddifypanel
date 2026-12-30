@@ -935,7 +935,6 @@
         "users": "kullanıcı"
       },
       "restore": {
-        "advanced": "Gelişmiş",
         "change": "Başka birini seç",
         "confirmMessage": "Panelin şu bölümleri değiştirilir: {parts}. Geri istemeniz ihtimaline karşı önce bir yedek alın.",
         "confirmTitle": "Bu yedek geri yüklensin mi?",
@@ -957,18 +956,22 @@
           "usersHint": "Kullanıcılar, kullanımları ve sınırları, ayrıca yöneticiler"
         },
         "pathChanges": "Bu yedek başka bir panelden geliyor: geri yükledikten sonra yönetici bağlantısı değişir. Yeni bağlantılar işlem bitince gösterilir.",
-        "replaceOwner": "Yedek sahibinin GUID'ini koru",
-        "replaceOwnerHint": "Bu panelin sahibi yedek sahibinin GUID'ini alır, böylece eski yönetici bağlantıları çalışmaya devam eder. Kullanıcıları geri yüklemeden de çalışır. Mevcut yönetici bağlantınız değişir.",
-        "keepPanelId": "Yedekteki Panel Kimliğini Koru",
-        "keepPanelIdHint": "Panel ve düğümlerini birlikte taşımak için: yedekteki düğümler bu panelle çalışmaya devam eder. Varsayılan olarak kapalıdır.",
-        "keepPanelIdTitle": "Yedekteki Panel Kimliği Korunsun mu?",
+        "askTitle": "Geri Yüklemeden Önce",
+        "askContinue": "Devam et",
+        "ownerTitle": "Yedekteki panelin sahibi siz misiniz?",
+        "ownerYes": "Evet, sahibi benim",
+        "ownerYesHint": "Eski hesabınızla süper yönetici kalırsınız, temsilcileriniz ve kullanıcılarınız sizin altınızdadır. Parola yedekteki paroladır; parola içermeyen eski bir yedekte bu panelin parolası kalır. Şu an kullandığınız yönetici bağlantısı çalışmaz olur ve eski geçiş anahtarları geri gelmez.",
+        "ownerYesLink": "Eski yönetici bağlantınız bu sunucuya işaret eden alan adlarında yeniden çalışır.",
+        "ownerNo": "Hayır, başkasının paneli",
+        "ownerNoHint": "Şu anki hesabınız ve parolanızla süper yönetici kalırsınız. Yedekteki panelin sahibi temsilcilerinizden biri olur, kendi temsilcileri ve kullanıcıları onun altında kalır.",
+        "keepPanelIdTitle": "Eski panel kalıcı olarak kapatıldı mı?",
         "keepPanelIdIntro": "Her panelin bir kimliği vardır. Düğümleri panellerini bu kimlikle tanır ve yalnızca bu kimliğe sahip panelden komut kabul eder.",
-        "keepPanelIdOff": "Kapalı (çoğu durumda önerilir): bu panel kendi kimliğini korur. Yedekteki düğümler bu paneli kabul etmez; bu yüzden geri yüklemeden sonra her düğümü Düğümler sayfasından yeniden ekleyin ve eskilerini kaldırın. Düğümleriniz de yeni sunuculara taşındıysa zaten yeni düğümlerdir: bunu kapalı tutun.",
-        "keepPanelIdOn": "Açık: bu panel, yedekteki panelin kimliğini alır. Eski düğümler hâlâ çalışıyorsa ve bu panelin alan adı artık bu sunucuyu gösteriyorsa, yeniden eklemeye gerek kalmadan bu panelle çalışmaya devam eder.",
-        "keepPanelIdWarn": "Yalnızca eski panel kalıcı olarak kapalıysa açın. Aynı kimliğe sahip iki panel aynı düğümleri yönetir ve düğümler kullanıcılarını ve kullanımlarını birbirine karıştırır.",
-        "keepPanelIdConfirm": "Aç",
-        "keepPanelIdCancel": "Kapalı Kalsın",
-        "otherServerNodes": "Bu yedek başka bir sunucuya ait. Düğümleri bekleyen olarak geri gelir: bu panel, bağlanana kadar onları beklemez. Düğümleriniz de yeni sunuculara taşındıysa, geri yüklemeden sonra onları Düğümler sayfasından ekleyin ve eskilerini kaldırın.",
+        "keepPanelIdOff": "Bu panel kendi kimliğini korur ve geri yüklemeden sonra her düğümü Düğümler sayfasından yeniden eklersiniz.",
+        "keepPanelIdOn": "Bu panel, yedekteki panelin kimliğini alır. Eski düğümler hâlâ çalışıyorsa ve bu panelin alan adı artık bu sunucuyu gösteriyorsa, yeniden eklemeye gerek kalmadan bu panelle çalışmaya devam eder.",
+        "keepPanelIdWarn": "Aynı kimliğe sahip iki panel aynı düğümleri yönetir ve düğümler kullanıcılarını ve kullanımlarını birbirine karıştırır.",
+        "keepPanelIdConfirm": "Evet, düğümler bağlı kalsın",
+        "keepPanelIdCancel": "Hayır, hâlâ çalışıyor",
+        "otherServerNodes": "Bu yedekteki düğümler panellerini başka bir kimlikle tanıyor. Geri yüklemeyi başlattığınızda, düğümlerin bağlı kalabilmesi için eski panelin kapalı olup olmadığı sorulur.",
         "run": "Geri yükle",
         "running": "Yedek geri yükleniyor",
         "sub": "Bu panelden veya başka bir panelden bir yedeği geri getirin.",
@@ -2928,7 +2931,7 @@
       "connection": "Bağlantı",
       "contact": {
         "auth": {
-          "fix": "Bu düğümü burada kaldırın (çöp kutusu düğmesi), sonra \"Düğüm ekle\" ve düğümün yönetici bağlantısıyla yeniden ekleyin.",
+          "fix": "Bu düğümü \"Düğüm ekle\" ve düğümün yönetici bağlantısıyla yeniden ekleyin. Önce kaldırmanız gerekmez.",
           "title": "Düğüm bu paneli tanımıyor",
           "why": "Düğüm yanıt verdi ama bu panelin anahtarını reddetti. Artık bu panel onun ana paneli değil: yeniden kurulmuş, bir yedekten geri yüklenmiş veya başka bir ana panele bağlanmış. Yine de kendi raporlarını buraya gönderebilir, bu yüzden Çevrimiçi görünebilir."
         },
@@ -3109,6 +3112,7 @@
         "late": "Gecikmeli",
         "never": "Henüz bağlanmadı",
         "offline": "Çevrimdışı",
+        "relink": "Yeniden bağlanmalı",
         "online": "Çevrimiçi"
       },
       "subtitle": "Bu panele bağlı diğer Hiddify sunucuları. Kullanıcılar ve yöneticiler onlarla otomatik paylaşılır.",

@@ -68,7 +68,7 @@
         v-for="(node, index) in nodes"
         :key="node.id"
         class="node-card"
-        :class="[`node-card--${node.status}`, { 'node-card--new': node.id === justAdded, 'node-card--live': liveOpen.has(node.id) }]"
+        :class="[`node-card--${statusOf(node)}`, { 'node-card--new': node.id === justAdded, 'node-card--live': liveOpen.has(node.id) }]"
         :style="{ '--node-delay': `${Math.min(index, 10) * 50}ms` }"
       >
         <header class="node-card__head">
@@ -108,9 +108,9 @@
             </button>
             <div class="node-card__host" dir="ltr">{{ node.host || '—' }}</div>
           </div>
-          <span class="node-status" :class="`node-status--${node.status}`">
-            <span class="nodes-dot" :class="`nodes-dot--${node.status}`" />
-            {{ t(`nodes.status.${node.status}`) }}
+          <span class="node-status" :class="`node-status--${statusOf(node)}`">
+            <span class="nodes-dot" :class="`nodes-dot--${statusOf(node)}`" />
+            {{ t(`nodes.status.${statusOf(node)}`) }}
           </span>
         </header>
 
@@ -361,7 +361,7 @@ import { nodeProblems } from '@/shared/composables/useNodeNotices'
 import NodeSyncPanel from '@/features/node-home/components/NodeSyncPanel.vue'
 import { NodeContactFailure, type NodeSyncLoader } from '@/features/node-home/composables/useNodeSyncStatus'
 import FlagIcon from '@/shared/components/FlagIcon.vue'
-import { nodesApi, type NodeOs, type NodeStatus, type PanelNode } from '@/features/nodes/api'
+import { nodesApi, type NodeOs, type PanelNode, type ShownNodeStatus } from '@/features/nodes/api'
 import { osLogo } from '@/features/nodes/os-logos'
 
 interface PingState {
@@ -419,9 +419,18 @@ const renaming = ref(false)
 const now = ref(Date.now())
 let timer: number | undefined
 
+/** "Online" only says the node still reports here. When it refuses this panel's key (the last check, or the notifications'),
+ *  nothing works the other way (its configs in the subscriptions, updates, live charts): it has to be linked again. */
+function statusOf(node: PanelNode): ShownNodeStatus {
+  const ping = pings[node.id]
+  // (a check of our own that failed, "unknown", says nothing about the node: what was known stays)
+  const code = ping && ping.state !== 'checking' && ping.code !== 'unknown' ? ping.code : nodeProblems.value.find((p) => p.id === node.id)?.code
+  return code === 'auth' ? 'relink' : node.status
+}
+
 const summary = computed(() =>
-  (['online', 'late', 'offline', 'never'] as NodeStatus[])
-    .map((status) => ({ status, count: nodes.value.filter((node) => node.status === status).length }))
+  (['online', 'relink', 'late', 'offline', 'never'] as ShownNodeStatus[])
+    .map((status) => ({ status, count: nodes.value.filter((node) => statusOf(node) === status).length }))
     .filter((item) => item.count > 0 || item.status === 'online'),
 )
 
@@ -732,7 +741,7 @@ async function syncNode(node: PanelNode) {
   try {
     await nodesApi.sync(node.id)
     toast.add({ severity: 'success', summary: t('nodes.synced', { name: node.name }), life: 3000 })
-    await load(true)
+    await Promise.all([load(true), pingNode(node)])
   } catch (err) {
     // The node could not be asked: say why and what to do (the "Not reachable" sheet has the rest)
     const why = (err as { response?: { data?: { error_code?: string; error?: string } } })?.response?.data
@@ -870,6 +879,9 @@ onBeforeUnmount(() => {
   background: inherit;
   animation: nodes-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
+.nodes-dot--relink {
+  background: var(--p-orange-500, #f97316);
+}
 .nodes-dot--late {
   background: var(--p-amber-500, #f59e0b);
 }
@@ -916,6 +928,9 @@ onBeforeUnmount(() => {
 }
 .node-card--online {
   --node-accent: var(--p-green-500, #22c55e);
+}
+.node-card--relink {
+  --node-accent: var(--p-orange-500, #f97316);
 }
 .node-card--late {
   --node-accent: var(--p-amber-500, #f59e0b);

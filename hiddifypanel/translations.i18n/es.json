@@ -935,7 +935,6 @@
         "users": "usuarios"
       },
       "restore": {
-        "advanced": "Avanzado",
         "change": "Elegir otra",
         "confirmMessage": "Estas partes del panel se reemplazan: {parts}. Haga primero una copia de seguridad si podría querer recuperarlas.",
         "confirmTitle": "¿Restaurar esta copia de seguridad?",
@@ -957,18 +956,22 @@
           "usersHint": "Usuarios, su consumo y límites, y los administradores"
         },
         "pathChanges": "Esta copia viene de otro panel: después de restaurar, el enlace de administrador cambia. Los nuevos enlaces se muestran al terminar.",
-        "replaceOwner": "Conservar el GUID del propietario de la copia",
-        "replaceOwnerHint": "El propietario de este panel toma el GUID del propietario de la copia, así los enlaces de administrador antiguos siguen funcionando. Funciona sin restaurar los usuarios. Su enlace de administrador actual cambia.",
-        "keepPanelId": "Conservar el ID del panel de la copia",
-        "keepPanelIdHint": "Para mover un panel junto con sus nodos: los nodos de la copia siguen funcionando con este panel. Desactivado por defecto.",
-        "keepPanelIdTitle": "¿Conservar el ID del panel de la copia?",
+        "askTitle": "Antes de restaurar",
+        "askContinue": "Continuar",
+        "ownerTitle": "¿Es usted el propietario del panel de la copia?",
+        "ownerYes": "Sí, soy el propietario",
+        "ownerYesHint": "Sigue siendo superadministrador con su cuenta anterior, con sus agentes y usuarios bajo usted. La contraseña es la que tenía en la copia; una copia antigua sin contraseñas conserva la de este panel. El enlace de administrador que usa ahora deja de funcionar y las llaves de acceso antiguas no vuelven.",
+        "ownerYesLink": "Su enlace de administrador antiguo vuelve a funcionar en los dominios que apuntan a este servidor.",
+        "ownerNo": "No, es el panel de otra persona",
+        "ownerNoHint": "Sigue siendo superadministrador con la cuenta y la contraseña actuales. El propietario del panel de la copia pasa a ser uno de sus agentes, con sus propios agentes y usuarios bajo él.",
+        "keepPanelIdTitle": "¿El panel antiguo está apagado para siempre?",
         "keepPanelIdIntro": "Cada panel tiene un ID. Sus nodos reconocen a su panel por él y solo aceptan órdenes de un panel con ese ID.",
-        "keepPanelIdOff": "Desactivado (recomendado en la mayoría de los casos): este panel conserva su propio ID. Los nodos de la copia no lo aceptan, así que tras restaurar vuelva a añadir cada nodo desde la página Nodos y elimine los antiguos. Si sus nodos también se han movido a servidores nuevos, son nodos nuevos de todos modos: déjelo desactivado.",
-        "keepPanelIdOn": "Activado: este panel toma el ID del panel de la copia. Los nodos antiguos, si siguen funcionando y el dominio de este panel ya apunta a este servidor, siguen trabajando con él sin tener que añadirlos de nuevo.",
-        "keepPanelIdWarn": "Actívelo solo si el panel antiguo está apagado para siempre. Dos paneles con el mismo ID controlan los mismos nodos, y los nodos mezclan sus usuarios y su consumo.",
-        "keepPanelIdConfirm": "Activar",
-        "keepPanelIdCancel": "Dejar desactivado",
-        "otherServerNodes": "Esta copia es de otro servidor. Sus nodos vuelven como en espera: este panel no los espera hasta que se conecten. Si sus nodos también se han movido a servidores nuevos, añádalos desde la página Nodos tras restaurar y elimine los antiguos.",
+        "keepPanelIdOff": "Este panel conserva su propio ID y, tras la restauración, usted agrega de nuevo cada nodo desde la página Nodos.",
+        "keepPanelIdOn": "Este panel toma el ID del panel de la copia. Los nodos antiguos, si siguen funcionando y el dominio de este panel ya apunta a este servidor, siguen trabajando con él sin tener que añadirlos de nuevo.",
+        "keepPanelIdWarn": "Dos paneles con el mismo ID controlan los mismos nodos, y los nodos mezclan sus usuarios y su consumo.",
+        "keepPanelIdConfirm": "Sí, mantener los nodos conectados",
+        "keepPanelIdCancel": "No, sigue funcionando",
+        "otherServerNodes": "Los nodos de esta copia conocen su panel por otro ID. Al restaurar se le pregunta si el panel antiguo está apagado, para que los nodos puedan seguir conectados.",
         "run": "Restaurar",
         "running": "Restaurando la copia de seguridad",
         "sub": "Recupere una copia de seguridad de este panel o de otro.",
@@ -2928,7 +2931,7 @@
       "connection": "Conexión",
       "contact": {
         "auth": {
-          "fix": "Quite este nodo aquí (el botón de la papelera) y luego agréguelo de nuevo con «Agregar nodo» y el enlace de administrador del nodo.",
+          "fix": "Agregue de nuevo este nodo con «Agregar nodo» y el enlace de administrador del nodo. No hace falta quitarlo antes.",
           "title": "El nodo no reconoce este panel",
           "why": "El nodo respondió, pero rechazó la clave de este panel. Ya no tiene este panel como su panel principal: se reinstaló, se restauró desde una copia de seguridad o se vinculó a otro panel principal. Aún puede enviar aquí sus propios informes, por eso puede aparecer En línea."
         },
@@ -3109,6 +3112,7 @@
         "late": "Con retraso",
         "never": "Aún no conectado",
         "offline": "Sin conexión",
+        "relink": "Hay que vincularlo de nuevo",
         "online": "En línea"
       },
       "subtitle": "Otros servidores de Hiddify conectados a este panel. Los usuarios y administradores se comparten con ellos automáticamente.",

@@ -105,6 +105,14 @@ def _target() -> _Target | None:
     return _Target(bases, str(hconfig(ConfigEnum.unique_id)), sync_feed.stored_cursor().to_json())
 
 
+def _link_key() -> tuple[str, ...]:
+    """Whom this node follows now: the parent's address and the ids it lets in. A session opened under another one ends
+    (linked to another panel meanwhile, or let go): the old parent's lists must not be written over the new one's."""
+    from hiddifypanel.models import Child, ChildMode, ConfigEnum, hconfig
+
+    return (str(hconfig(ConfigEnum.parent_panel, 0) or ""), *sorted(c.unique_id for c in Child.query.filter(Child.mode == ChildMode.parent).all()))
+
+
 def _welcomed(welcome: dict[str, Any]) -> None:
     from . import endpoints
 
@@ -289,6 +297,7 @@ class _Client:
     async def _run(self, session: _Session, target: _Target) -> None:
         global _connected, _outbox
 
+        link_key = await in_app(self.app, _link_key)
         await session.send({"type": "hello", "version": ws_proto.VERSION, "cursor": target.cursor})
         welcome = await asyncio.wait_for(session.recv(), WELCOME_TIMEOUT)
         if welcome["type"] != "welcome":
@@ -299,24 +308,45 @@ class _Client:
         _connected, _outbox = True, outbox
         _status.update(host=session.host, transport=session.link.kind, connected_since=time.time(), last_error="", next_try_in=None)
         sync_status.save_ws(status())
-        talker = asyncio.get_running_loop().create_task(self._talk(session, outbox))
+        loop = asyncio.get_running_loop()
+        reader = loop.create_task(self._listen(session, link_key))
+        talker = loop.create_task(self._talk(session, outbox, link_key))
         try:
-            async for message in session.messages():
-                await self._received(session, message)
+            done, _ = await asyncio.wait({reader, talker}, return_when=asyncio.FIRST_COMPLETED)
+            # The connection's own end (or error) is the reader's; the talker ends alone when the node follows another parent.
+            if reader not in done and talker.exception() is not None:
+                await reader
+            elif reader in done:
+                reader.result()
         finally:
             _connected, _outbox = False, None
             self.disconnected_since = time.monotonic()
             sync_status.save_ws(status())
             talker.cancel()
+            reader.cancel()
             if session.pending.any():  # batches written before the connection ended still need it
                 await in_app(self.app, _after_batches, session.pending.users, session.pending.outbounds, session.pending.admins)
 
-    async def _talk(self, session: _Session, outbox: asyncio.Queue[dict[str, Any]]) -> None:
+    async def _same_parent(self, session: _Session, link_key: tuple[str, ...]) -> bool:
+        if await in_app(self.app, _link_key) == link_key:
+            return True
+        logger.info(f"node-ws: this node does not follow {session.host} as before: ending the connection")
+        return False
+
+    async def _listen(self, session: _Session, link_key: tuple[str, ...]) -> None:
+        async for message in session.messages():
+            if not await self._same_parent(session, link_key):
+                return
+            await self._received(session, message)
+
+    async def _talk(self, session: _Session, outbox: asyncio.Queue[dict[str, Any]], link_key: tuple[str, ...]) -> None:
         """What this node says on its own: requests (``request_inventory``) and a heartbeat the parent waits for."""
         while True:
             try:
                 message = await asyncio.wait_for(outbox.get(), ws_proto.HEARTBEAT)
             except TimeoutError:
+                if not await self._same_parent(session, link_key):
+                    return
                 message = {"type": "ping"}
             await session.send(message)
 

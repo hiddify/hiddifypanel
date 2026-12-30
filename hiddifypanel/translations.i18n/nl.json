@@ -935,7 +935,6 @@
         "users": "gebruikers"
       },
       "restore": {
-        "advanced": "Geavanceerd",
         "change": "Een andere kiezen",
         "confirmMessage": "Deze onderdelen van het paneel worden vervangen: {parts}. Maak eerst een back-up als u ze mogelijk terug wilt.",
         "confirmTitle": "Deze back-up herstellen?",
@@ -957,18 +956,22 @@
           "usersHint": "Gebruikers, hun verbruik en limieten, en de beheerders"
         },
         "pathChanges": "Deze back-up komt van een ander paneel: na het herstellen verandert de beheerlink. De nieuwe links worden getoond zodra het klaar is.",
-        "replaceOwner": "GUID van de eigenaar van de back-up behouden",
-        "replaceOwnerHint": "De eigenaar van dit paneel neemt de GUID van de eigenaar van de back-up over, zodat de oude beheerlinks blijven werken. Werkt zonder gebruikers te herstellen. Uw huidige beheerlink verandert.",
-        "keepPanelId": "Paneel-ID van de back-up behouden",
-        "keepPanelIdHint": "Voor het verhuizen van een paneel samen met de nodes: de nodes uit de back-up blijven met dit paneel werken. Standaard uit.",
-        "keepPanelIdTitle": "Paneel-ID van de back-up behouden?",
+        "askTitle": "Vóór het terugzetten",
+        "askContinue": "Doorgaan",
+        "ownerTitle": "Is het paneel van de back-up van u?",
+        "ownerYes": "Ja, het is van mij",
+        "ownerYesHint": "U blijft superbeheerder met uw oude account, met uw agenten en gebruikers onder u. Het wachtwoord is dat uit de back-up; bij een oudere back-up zonder wachtwoorden blijft dat van dit paneel. De beheerlink die u nu gebruikt werkt niet meer en oude passkeys komen niet terug.",
+        "ownerYesLink": "Uw oude beheerlink werkt weer op de domeinen die naar deze server wijzen.",
+        "ownerNo": "Nee, het is van iemand anders",
+        "ownerNoHint": "U blijft superbeheerder met uw huidige account en wachtwoord. De eigenaar van het paneel van de back-up wordt een van uw agenten, met zijn eigen agenten en gebruikers onder hem.",
+        "keepPanelIdTitle": "Is het oude paneel voorgoed uit?",
         "keepPanelIdIntro": "Elk paneel heeft een ID. De nodes kennen hun paneel daaraan en nemen alleen opdrachten aan van een paneel met die ID.",
-        "keepPanelIdOff": "Uit (in de meeste gevallen aanbevolen): dit paneel houdt zijn eigen ID. De nodes in de back-up accepteren het dan niet, dus voeg na het herstel elke node opnieuw toe via de pagina Nodes en verwijder de oude. Zijn uw nodes ook naar nieuwe servers verhuisd, dan zijn het sowieso nieuwe nodes: laat dit dan uit.",
-        "keepPanelIdOn": "Aan: dit paneel neemt de ID van het paneel uit de back-up over. De oude nodes blijven met dit paneel werken zonder ze opnieuw toe te voegen, als ze nog draaien en het domein van dit paneel nu naar deze server wijst.",
-        "keepPanelIdWarn": "Zet dit alleen aan als het oude paneel definitief uit staat. Twee panelen met dezelfde ID sturen dezelfde nodes aan, en de nodes halen hun gebruikers en verbruik door elkaar.",
-        "keepPanelIdConfirm": "Aanzetten",
-        "keepPanelIdCancel": "Uit laten",
-        "otherServerNodes": "Deze back-up komt van een andere server. De nodes komen terug als wachtend: dit paneel wacht niet op ze totdat ze verbinding maken. Zijn uw nodes ook naar nieuwe servers verhuisd, voeg ze dan na het herstel toe via de pagina Nodes en verwijder de oude.",
+        "keepPanelIdOff": "Dit paneel houdt zijn eigen ID en na het terugzetten voegt u elke node opnieuw toe op de pagina Nodes.",
+        "keepPanelIdOn": "Dit paneel neemt de ID van het paneel uit de back-up over. De oude nodes blijven met dit paneel werken zonder ze opnieuw toe te voegen, als ze nog draaien en het domein van dit paneel nu naar deze server wijst.",
+        "keepPanelIdWarn": "Twee panelen met dezelfde ID sturen dezelfde nodes aan, en de nodes halen hun gebruikers en verbruik door elkaar.",
+        "keepPanelIdConfirm": "Ja, nodes verbonden houden",
+        "keepPanelIdCancel": "Nee, het draait nog",
+        "otherServerNodes": "De nodes in deze back-up kennen hun paneel onder een ander ID. Bij het terugzetten wordt gevraagd of het oude paneel uit is, zodat de nodes verbonden kunnen blijven.",
         "run": "Herstellen",
         "running": "De back-up wordt hersteld",
         "sub": "Haal een back-up terug van dit paneel of van een ander.",
@@ -2928,7 +2931,7 @@
       "connection": "Verbinding",
       "contact": {
         "auth": {
-          "fix": "Verwijder deze node hier (de prullenbakknop) en voeg hem opnieuw toe met \"Node toevoegen\" en de beheerlink van de node.",
+          "fix": "Voeg deze node opnieuw toe met \"Node toevoegen\" en de beheerlink van de node. U hoeft hem niet eerst te verwijderen.",
           "title": "De node herkent dit paneel niet",
           "why": "De node antwoordde, maar weigerde de sleutel van dit paneel. Hij heeft dit paneel niet meer als hoofdpaneel: hij is opnieuw geïnstalleerd, hersteld vanuit een back-up of gekoppeld aan een ander hoofdpaneel. Hij kan nog wel zijn eigen rapporten hierheen sturen, daarom kan hij Online tonen."
         },
@@ -3109,6 +3112,7 @@
         "late": "Te laat",
         "never": "Nog niet verbonden",
         "offline": "Offline",
+        "relink": "Opnieuw koppelen nodig",
         "online": "Online"
       },
       "subtitle": "Andere Hiddify-servers die met dit paneel zijn verbonden. Gebruikers en beheerders worden automatisch met hen gedeeld.",

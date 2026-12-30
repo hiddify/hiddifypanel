@@ -210,6 +210,14 @@ def stored_cursor() -> Cursor:
     return cursor if parent is not None and cursor.parent == parent.unique_id else Cursor()
 
 
+def cursor_parent() -> str:
+    """The unique id of the parent whose changes this node took last ("" when it took none yet)."""
+    try:
+        return Cursor.from_json(json.loads(hconfig(ConfigEnum.parent_sync_cursor) or "{}")).parent
+    except ValueError:
+        return ""
+
+
 def reset_cursor() -> None:
     set_hconfig(ConfigEnum.parent_sync_cursor, "")
 

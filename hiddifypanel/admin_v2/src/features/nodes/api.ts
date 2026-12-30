@@ -3,6 +3,8 @@ import { liveStream } from '@/core/live/live'
 import type { NodeSyncStatus } from '@/features/node-home/api'
 
 export type NodeStatus = 'online' | 'late' | 'offline' | 'never'
+/** On the page also `relink`: the node reports here, but refuses this panel's key (it follows another panel ID). */
+export type ShownNodeStatus = NodeStatus | 'relink'
 
 export interface NodeDetails {
   /** Last usage report the node sent (null before the first one). */

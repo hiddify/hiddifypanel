@@ -935,7 +935,6 @@
         "users": "ulanyjylar"
       },
       "restore": {
-        "advanced": "Giňişleýin",
         "change": "Başgasyny saýla",
         "confirmMessage": "Paneliň şu bölekleri çalşylýar: {parts}. Yzyna gerek bolup biljek bolsa, ilki ätiýaçlyk nusga ediň.",
         "confirmTitle": "Bu ätiýaçlyk nusga dikeldilsinmi?",
@@ -957,18 +956,22 @@
           "usersHint": "Ulanyjylar, olaryň ulanyşy we çäkleri, we adminler"
         },
         "pathChanges": "Bu ätiýaçlyk nusga başga panelden: dikeldeniňizden soň admin salgysy üýtgeýär. Täze salgylar tamamlanda görkezilýär.",
-        "replaceOwner": "Ätiýaçlyk nusganyň eýesiniň GUID-ini sakla",
-        "replaceOwnerHint": "Bu paneliň eýesi ätiýaçlyk nusganyň eýesiniň GUID-ini alýar, şonuň üçin köne admin salgylary işlemegini dowam etdirýär. Ulanyjylary dikeltmän işleýär. Häzirki admin salgyňyz üýtgeýär.",
-        "keepPanelId": "Ätiýaçlyk nusganyň panel ID-sini saklamak",
-        "keepPanelIdHint": "Paneli düwünleri bilen bilelikde göçürmek üçin: ätiýaçlyk nusgadaky düwünler bu panel bilen işlemegini dowam etdirýär. Başda öçük.",
-        "keepPanelIdTitle": "Ätiýaçlyk nusganyň panel ID-si saklansynmy?",
+        "askTitle": "Dikeltmezden öň",
+        "askContinue": "Dowam et",
+        "ownerTitle": "Ätiýaçlyk nusganyň paneliniň eýesi sizmi?",
+        "ownerYes": "Hawa, eýesi men",
+        "ownerYesHint": "Köne hasabyňyz bilen baş admin bolup galarsyňyz, agentleriňiz we ulanyjylaryňyz siziň astyňyzda. Parol nusgadaky paroldyr; parolsyz köne nusgada bu paneliň paroly galýar. Häzirki admin salgysy işlemez we köne passkey-ler gaýdyp gelmez.",
+        "ownerYesLink": "Köne admin salgyňyz bu serwere görkezýän domenlerde ýene işleýär.",
+        "ownerNo": "Ýok, başga biriniň paneli",
+        "ownerNoHint": "Häzirki hasap we parol bilen baş admin bolup galarsyňyz. Nusganyň paneliniň eýesi agentleriňiziň biri bolar, öz agentleri we ulanyjylary onuň astynda galar.",
+        "keepPanelIdTitle": "Köne panel hemişelik öçürildimi?",
         "keepPanelIdIntro": "Her panelde ID bar. Düwünleri öz panelini şol ID bilen tanaýar we buýruklary diňe şol ID-li panelden kabul edýär.",
-        "keepPanelIdOff": "Öçük (köp ýagdaýda maslahat berilýär): bu panel öz ID-sini saklaýar. Ätiýaçlyk nusgadaky düwünler ony kabul etmeýär, şonuň üçin dikeltmekden soň her düwüni «Düwünler» sahypasyndan täzeden goşuň we köneleri pozuň. Düwünleriňiz täze serwerlere hem göçen bolsa, olar şeýle-de täze düwünlerdir: muny öçük goýuň.",
-        "keepPanelIdOn": "Açyk: bu panel ätiýaçlyk nusgadaky panelin ID-sini alýar. Köne düwünler henizem işleýän bolsa we bu panelin domeni indi şu serwere seredýän bolsa, olary täzeden goşmazdan bu panel bilen işlemegini dowam etdirýär.",
-        "keepPanelIdWarn": "Muny diňe köne panel ebedilik öçürilen bolsa açyň. Bir ID-li iki panel şol bir düwünleri dolandyrýar we düwünler ulanyjylary bilen ulanyşyny garyşdyrýar.",
-        "keepPanelIdConfirm": "Aç",
-        "keepPanelIdCancel": "Öçük goý",
-        "otherServerNodes": "Bu ätiýaçlyk nusga başga serwerden. Onuň düwünleri «garaşylýar» ýagdaýynda dikelýär: bu panel olar birigýänçä garaşmaýar. Düwünleriňiz täze serwerlere hem göçen bolsa, dikeltmekden soň olary «Düwünler» sahypasyndan goşuň we köneleri pozuň.",
+        "keepPanelIdOff": "Bu panel öz ID-sini saklaýar we dikeldilenden soň her düwüni Düwünler sahypasyndan täzeden goşarsyňyz.",
+        "keepPanelIdOn": "Bu panel ätiýaçlyk nusgadaky panelin ID-sini alýar. Köne düwünler henizem işleýän bolsa we bu panelin domeni indi şu serwere seredýän bolsa, olary täzeden goşmazdan bu panel bilen işlemegini dowam etdirýär.",
+        "keepPanelIdWarn": "Bir ID-li iki panel şol bir düwünleri dolandyrýar we düwünler ulanyjylary bilen ulanyşyny garyşdyrýar.",
+        "keepPanelIdConfirm": "Hawa, düwünler birikdirilen galsyn",
+        "keepPanelIdCancel": "Ýok, ol henizem işleýär",
+        "otherServerNodes": "Bu nusgadaky düwünler panelini başga ID bilen tanaýar. Dikeltmegi başlanyňyzda, düwünler birikdirilen galar ýaly köne paneliň öçürilendigi soralýar.",
         "run": "Dikelt",
         "running": "Ätiýaçlyk nusga dikeldilýär",
         "sub": "Şu panelden ýa-da başga panelden ätiýaçlyk nusgany yzyna getiriň.",
@@ -2928,7 +2931,7 @@
       "connection": "Birikme",
       "contact": {
         "auth": {
-          "fix": "Bu düwüni şu ýerde aýyryň (zibil düwmesi), soň ony \"Düwün goş\" we düwüniň admin salgysy bilen täzeden goşuň.",
+          "fix": "Bu düwüni \"Düwün goş\" we düwüniň admin salgysy bilen täzeden goşuň. Ilki aýyrmak gerek däl.",
           "title": "Düwün bu paneli tanamaýar",
           "why": "Düwün jogap berdi, ýöne bu paneliň açaryny ret etdi. Onuň indi bu paneli esasy paneli hökmünde ýok: ol täzeden guruldy, ätiýaçlyk nusgadan dikeldildi ýa-da başga esasy panele baglandy. Ol henizem öz hasabatlaryny şu ýere iberip biler, şonuň üçin Onlaýn görkezip biler."
         },
@@ -3109,6 +3112,7 @@
         "late": "Gijä galdy",
         "never": "Entek birikdirilmedi",
         "offline": "Oflaýn",
+        "relink": "Täzeden birikdirmeli",
         "online": "Onlaýn"
       },
       "subtitle": "Bu panele birikdirilen beýleki Hiddify serwerleri. Ulanyjylar we adminler olar bilen awtomatiki paýlaşylýar.",

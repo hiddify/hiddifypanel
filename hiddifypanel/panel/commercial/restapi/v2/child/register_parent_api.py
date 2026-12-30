@@ -7,7 +7,6 @@ from loguru import logger
 from hiddifypanel import current_app as app
 from hiddifypanel import hutils
 from hiddifypanel.auth import login_required
-from hiddifypanel.database import db
 from hiddifypanel.hutils.node import async_job, endpoints, steplog
 from hiddifypanel.models import Child, ChildMode, ConfigEnum, Role, hconfig, set_hconfig
 
@@ -40,7 +39,6 @@ class RegisterWithParentApi(MethodView):
         switching = was_parent or (hutils.node.is_child() and old_parent.rstrip("/") != new_parent)
         if switching:
             logger.warning(f"[register {reg or '-'} node] this panel was {'a parent' if was_parent else 'a node of ' + steplog.host_of(old_parent)}: the owner moves it to {parent_host}")
-        old_parent_ids = {c.id for c in Child.query.filter(Child.mode == ChildMode.parent).all()}
 
         if data.parent_hosts:  # the parent's other domains: used when the one in parent_panel is down
             endpoints.remember_parent_hosts(endpoints.PanelHost(h.domain, h.mode) for h in data.parent_hosts)
@@ -55,25 +53,22 @@ class RegisterWithParentApi(MethodView):
             # Told in a form the parent shows: which side failed, doing what, and why.
             abort(400, f"{_('child.register-failed')}: {failure.text()}", detail={"where": "node", "kind": failure.kind, "step": failure.step, "reason": failure.reason, "parent_host": failure.parent_host})
 
-        with steplog.step(reg, "node", "leave the old relations", was_parent=was_parent, old_parents=len(old_parent_ids)):
-            if switching:
-                self._leave_old_relations(was_parent, old_parent_ids)
+        # (the earlier parents are forgotten by the registration itself, by their id: the same panel may have a new address)
+        if was_parent:
+            with steplog.step(reg, "node", "let this panel's own nodes go"):
+                self._let_nodes_go()
         logger.info(f"[register {reg or '-'} node] panel is now a node of {parent_host}")
         return {"status": 200, "msg": "ok"}
 
     @staticmethod
-    def _leave_old_relations(was_parent: bool, old_parent_ids: set[int]) -> None:
-        """The new parent has taken this panel: the old parent can no longer reach it, and its own nodes are let go
-        (a node of a node is not a thing; each one is told to forget this panel and becomes standalone)."""
-        if was_parent:
-            for node in Child.query.filter(Child.mode == ChildMode.remote).all():
-                try:
-                    hutils.node.parent.remove_node(node)
-                except Exception:  # noqa: BLE001  one unreachable node must not stop the move
-                    logger.exception(f"Could not let node {node.id} go")
-        if old_parent_ids:
-            Child.query.filter(Child.id.in_(old_parent_ids)).delete(synchronize_session=False)
-            db.session.commit()
+    def _let_nodes_go() -> None:
+        """The new parent has taken this panel: its own nodes are let go (a node of a node is not a thing; each one is
+        told to forget this panel and becomes standalone)."""
+        for node in Child.query.filter(Child.mode == ChildMode.remote).all():
+            try:
+                hutils.node.parent.remove_node(node)
+            except Exception:  # noqa: BLE001  one unreachable node must not stop the move
+                logger.exception(f"Could not let node {node.id} go")
 
 
 class RegisterWithParentJobApi(MethodView):

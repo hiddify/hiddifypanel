@@ -935,7 +935,6 @@
         "users": "Benutzer"
       },
       "restore": {
-        "advanced": "Erweitert",
         "change": "Anderes wählen",
         "confirmMessage": "Diese Teile des Panels werden ersetzt: {parts}. Erstellen Sie zuerst ein Backup, falls Sie sie eventuell zurückhaben möchten.",
         "confirmTitle": "Dieses Backup wiederherstellen?",
@@ -957,18 +956,22 @@
           "usersHint": "Benutzer, ihre Nutzung und Limits sowie die Admins"
         },
         "pathChanges": "Dieses Backup stammt von einem anderen Panel: Nach der Wiederherstellung ändert sich der Admin-Link. Die neuen Links werden nach Abschluss angezeigt.",
-        "replaceOwner": "GUID des Backup-Besitzers beibehalten",
-        "replaceOwnerHint": "Der Besitzer dieses Panels übernimmt die GUID des Besitzers des Backups, damit die alten Admin-Links weiter funktionieren. Funktioniert auch ohne Wiederherstellung der Benutzer. Ihr aktueller Admin-Link ändert sich.",
-        "keepPanelId": "Panel-ID des Backups beibehalten",
-        "keepPanelIdHint": "Zum Umziehen eines Panels samt Nodes: Die Nodes des Backups arbeiten weiter mit diesem Panel. Standardmäßig aus.",
-        "keepPanelIdTitle": "Panel-ID des Backups beibehalten?",
+        "askTitle": "Vor der Wiederherstellung",
+        "askContinue": "Weiter",
+        "ownerTitle": "Gehört Ihnen das Panel aus dem Backup?",
+        "ownerYes": "Ja, es ist meins",
+        "ownerYesHint": "Sie bleiben Super-Admin mit Ihrem alten Konto, Ihre Agenten und Benutzer sind unter Ihnen. Das Passwort ist das aus dem Backup; bei einem älteren Backup ohne Passwörter bleibt das Passwort dieses Panels. Ihr jetziger Admin-Link funktioniert nicht mehr, und alte Passkeys kommen nicht zurück.",
+        "ownerYesLink": "Ihr alter Admin-Link funktioniert wieder auf den Domains, die auf diesen Server zeigen.",
+        "ownerNo": "Nein, es gehört jemand anderem",
+        "ownerNoHint": "Sie bleiben Super-Admin mit Ihrem jetzigen Konto und Passwort. Der Besitzer des Panels aus dem Backup wird einer Ihrer Agenten, seine eigenen Agenten und Benutzer bleiben unter ihm.",
+        "keepPanelIdTitle": "Ist das alte Panel endgültig abgeschaltet?",
         "keepPanelIdIntro": "Jedes Panel hat eine ID. Seine Nodes erkennen ihr Panel daran und nehmen Befehle nur von einem Panel mit dieser ID an.",
-        "keepPanelIdOff": "Aus (in den meisten Fällen empfohlen): Dieses Panel behält seine eigene ID. Die Nodes im Backup akzeptieren es nicht. Fügen Sie daher nach der Wiederherstellung jeden Node auf der Seite „Nodes“ neu hinzu und entfernen Sie die alten. Wenn Ihre Nodes ebenfalls auf neue Server umgezogen sind, sind es ohnehin neue Nodes: Lassen Sie die Option aus.",
-        "keepPanelIdOn": "An: Dieses Panel übernimmt die ID des Backup-Panels. Die alten Nodes arbeiten weiter damit, ohne erneut hinzugefügt zu werden, sofern sie noch laufen und die Domain dieses Panels jetzt auf diesen Server zeigt.",
-        "keepPanelIdWarn": "Schalten Sie die Option nur ein, wenn das alte Panel dauerhaft abgeschaltet ist. Zwei Panels mit derselben ID steuern dieselben Nodes, und die Nodes vermischen ihre Benutzer und ihren Verbrauch.",
-        "keepPanelIdConfirm": "Einschalten",
-        "keepPanelIdCancel": "Aus lassen",
-        "otherServerNodes": "Dieses Backup stammt von einem anderen Server. Seine Nodes kommen als wartend zurück: Dieses Panel wartet nicht auf sie, bis sie sich verbinden. Wenn Ihre Nodes ebenfalls auf neue Server umgezogen sind, fügen Sie sie nach der Wiederherstellung auf der Seite „Nodes“ hinzu und entfernen Sie die alten.",
+        "keepPanelIdOff": "Dieses Panel behält seine eigene ID, und nach der Wiederherstellung fügen Sie jeden Node auf der Seite „Nodes“ erneut hinzu.",
+        "keepPanelIdOn": "Dieses Panel übernimmt die ID des Backup-Panels. Die alten Nodes arbeiten weiter damit, ohne erneut hinzugefügt zu werden, sofern sie noch laufen und die Domain dieses Panels jetzt auf diesen Server zeigt.",
+        "keepPanelIdWarn": "Zwei Panels mit derselben ID steuern dieselben Nodes, und die Nodes vermischen ihre Benutzer und ihren Verbrauch.",
+        "keepPanelIdConfirm": "Ja, Nodes verbunden lassen",
+        "keepPanelIdCancel": "Nein, es läuft noch",
+        "otherServerNodes": "Die Nodes in diesem Backup kennen ihr Panel unter einer anderen ID. Beim Wiederherstellen werden Sie gefragt, ob das alte Panel abgeschaltet ist, damit die Nodes verbunden bleiben können.",
         "run": "Wiederherstellen",
         "running": "Backup wird wiederhergestellt",
         "sub": "Spielen Sie ein Backup dieses oder eines anderen Panels wieder ein.",
@@ -2928,7 +2931,7 @@
       "connection": "Verbindung",
       "contact": {
         "auth": {
-          "fix": "Entfernen Sie diesen Node hier (Papierkorb-Schaltfläche) und fügen Sie ihn dann mit „Node hinzufügen“ und dem Admin-Link des Nodes erneut hinzu.",
+          "fix": "Fügen Sie diesen Node mit „Node hinzufügen“ und dem Admin-Link des Nodes erneut hinzu. Sie müssen ihn vorher nicht entfernen.",
           "title": "Der Node erkennt dieses Panel nicht",
           "why": "Der Node hat geantwortet, aber den Schlüssel dieses Panels abgelehnt. Er hat dieses Panel nicht mehr als Hauptpanel: Er wurde neu installiert, aus einem Backup wiederhergestellt oder mit einem anderen Hauptpanel verknüpft. Er kann seine eigenen Berichte weiterhin hierher senden, weshalb er als Online angezeigt werden kann."
         },
@@ -3109,6 +3112,7 @@
         "late": "Verspätet",
         "never": "Noch nicht verbunden",
         "offline": "Offline",
+        "relink": "Muss neu verbunden werden",
         "online": "Online"
       },
       "subtitle": "Andere Hiddify-Server, die mit diesem Panel verbunden sind. Benutzer und Admins werden automatisch mit ihnen geteilt.",

@@ -935,7 +935,6 @@
         "users": "utenti"
       },
       "restore": {
-        "advanced": "Avanzate",
         "change": "Scegline un altro",
         "confirmMessage": "Queste parti del pannello vengono sostituite: {parts}. Fare prima un backup se potrebbe servire recuperarle.",
         "confirmTitle": "Ripristinare questo backup?",
@@ -957,18 +956,22 @@
           "usersHint": "Utenti, il loro consumo e i limiti, e gli amministratori"
         },
         "pathChanges": "Questo backup proviene da un altro pannello: dopo il ripristino il link di amministrazione cambia. I nuovi link vengono mostrati al termine.",
-        "replaceOwner": "Mantieni il GUID del proprietario del backup",
-        "replaceOwnerHint": "Il proprietario di questo pannello assume il GUID del proprietario del backup, così i vecchi link di amministrazione continuano a funzionare. Funziona anche senza ripristinare gli utenti. Il tuo link di amministrazione attuale cambia.",
-        "keepPanelId": "Mantieni l'ID del pannello del backup",
-        "keepPanelIdHint": "Per spostare un pannello insieme ai suoi nodi: i nodi del backup continuano a funzionare con questo pannello. Disattivato per impostazione predefinita.",
-        "keepPanelIdTitle": "Mantenere l'ID del pannello del backup?",
+        "askTitle": "Prima del ripristino",
+        "askContinue": "Continua",
+        "ownerTitle": "Il pannello del backup è suo?",
+        "ownerYes": "Sì, è mio",
+        "ownerYesHint": "Resta super amministratore con il vecchio account, con i suoi agenti e utenti sotto di lei. La password è quella del backup; con un vecchio backup senza password resta quella di questo pannello. Il link di amministrazione attuale smette di funzionare e le vecchie passkey non tornano.",
+        "ownerYesLink": "Il vecchio link di amministrazione torna a funzionare sui domini che puntano a questo server.",
+        "ownerNo": "No, è di qualcun altro",
+        "ownerNoHint": "Resta super amministratore con l'account e la password attuali. Il proprietario del pannello del backup diventa uno dei suoi agenti, con i propri agenti e utenti sotto di lui.",
+        "keepPanelIdTitle": "Il vecchio pannello è spento definitivamente?",
         "keepPanelIdIntro": "Ogni pannello ha un ID. I suoi nodi lo riconoscono da quell'ID e accettano ordini solo da un pannello con quell'ID.",
-        "keepPanelIdOff": "Disattivato (consigliato nella maggior parte dei casi): questo pannello mantiene il proprio ID. I nodi del backup non lo accettano, quindi dopo il ripristino aggiungi di nuovo ogni nodo dalla pagina Nodi e rimuovi quelli vecchi. Se anche i tuoi nodi sono passati a nuovi server, sono comunque nodi nuovi: lascia questa opzione disattivata.",
-        "keepPanelIdOn": "Attivato: questo pannello prende l'ID del pannello del backup. I vecchi nodi, se sono ancora in funzione e il dominio di questo pannello ora punta a questo server, continuano a funzionare con esso senza doverli aggiungere di nuovo.",
-        "keepPanelIdWarn": "Attivalo solo se il vecchio pannello è spento per sempre. Due pannelli con lo stesso ID controllano entrambi gli stessi nodi, e i nodi mescolano utenti e consumi.",
-        "keepPanelIdConfirm": "Attiva",
-        "keepPanelIdCancel": "Lascia disattivato",
-        "otherServerNodes": "Questo backup proviene da un altro server. I suoi nodi tornano come in attesa: questo pannello non li aspetta finché non si connettono. Se anche i tuoi nodi sono passati a nuovi server, aggiungili dalla pagina Nodi dopo il ripristino e rimuovi quelli vecchi.",
+        "keepPanelIdOff": "Questo pannello mantiene il proprio ID e, dopo il ripristino, si aggiunge di nuovo ogni nodo dalla pagina Nodi.",
+        "keepPanelIdOn": "Questo pannello prende l'ID del pannello del backup. I vecchi nodi, se sono ancora in funzione e il dominio di questo pannello ora punta a questo server, continuano a funzionare con esso senza doverli aggiungere di nuovo.",
+        "keepPanelIdWarn": "Due pannelli con lo stesso ID controllano entrambi gli stessi nodi, e i nodi mescolano utenti e consumi.",
+        "keepPanelIdConfirm": "Sì, mantenere i nodi connessi",
+        "keepPanelIdCancel": "No, è ancora in funzione",
+        "otherServerNodes": "I nodi di questo backup conoscono il loro pannello con un altro ID. All'avvio del ripristino viene chiesto se il vecchio pannello è spento, così i nodi possono restare connessi.",
         "run": "Ripristina",
         "running": "Ripristino del backup",
         "sub": "Recupera un backup di questo pannello o di un altro.",
@@ -2928,7 +2931,7 @@
       "connection": "Connessione",
       "contact": {
         "auth": {
-          "fix": "Rimuovere questo nodo qui (pulsante cestino), poi aggiungerlo di nuovo con «Aggiungi nodo» e il link di amministrazione del nodo.",
+          "fix": "Aggiungere di nuovo questo nodo con «Aggiungi nodo» e il link di amministrazione del nodo. Non serve rimuoverlo prima.",
           "title": "Il nodo non riconosce questo pannello",
           "why": "Il nodo ha risposto, ma ha rifiutato la chiave di questo pannello. Non ha più questo pannello come pannello principale: è stato reinstallato, ripristinato da un backup o collegato a un altro pannello principale. Può ancora inviare qui i propri rapporti, ed è per questo che può risultare Online."
         },
@@ -3109,6 +3112,7 @@
         "late": "In ritardo",
         "never": "Non ancora connesso",
         "offline": "Offline",
+        "relink": "Da ricollegare",
         "online": "Online"
       },
       "subtitle": "Altri server Hiddify collegati a questo pannello. Utenti e amministratori vengono condivisi con loro automaticamente.",
