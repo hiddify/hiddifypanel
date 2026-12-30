@@ -273,13 +273,13 @@
     "admin link": "管理员链接",
     "admin": {
         "Actions:apply_configs": "应用配置",
-        "action_done_sucess": "✅ 行动成功完成。您现在可以离开此页面",
+        "action_done_sucess": "✅ 操作已成功完成，您现在可以离开此页面。",
         "actions": {
             "apply_configs": "应用配置",
             "reinstall": "重新安装",
             "reset": "重启系统",
             "status": "状态",
-            "title": "行动",
+            "title": "操作",
             "update": "更新",
             "viewlogs": "查看日志"
         },
@@ -2729,7 +2729,10 @@
             "search": "搜索协议…",
             "subtitle": "为整个面板开启或关闭协议、传输和 TLS 技巧。",
             "summaryHint": "点击卡片切换，然后保存。",
-            "title": "协议"
+            "title": "协议",
+            "notSaved": "未保存：{labels}。请刷新页面后重试。",
+            "proxiesOffChip": "其所有代理均已关闭",
+            "proxiesOffHint": "使用它的每个代理都已在「代理」页面关闭，因此用户从它那里拿不到配置。请在「代理」页面开启某个代理。"
         },
         "proxy": {
             "addClient": "添加客户端",
@@ -2996,7 +2999,12 @@
             "sectionClients": "客户端配置",
             "builtinBadge": "内置",
             "customBadge": "自定义",
-            "routingFooter": "客户端如何连接此代理：通过面板的网关，或直接连接其端口。"
+            "routingFooter": "客户端如何连接此代理：通过面板的网关，或直接连接其端口。",
+            "starterFrom": "来自内置代理「{name}」的模板和设置。",
+            "starterMismatch": "服务端和客户端模板属于 {combo}，而不是 {picked}：用户会拿到 {combo} 的配置。仍要保存吗？",
+            "starterNear": "没有内置代理与此组合完全一致：模板来自「{name}」，连同它的传输方式、TLS、服务端核心和模式。",
+            "starterNone": "没有内置代理使用这个组合：请自行编写服务端和客户端模板。",
+            "starterReplace": "要把服务端和客户端模板替换为内置代理「{name}」的模板吗？您对它们所做的修改将丢失。"
         },
         "pwa": {
             "gotIt": "知道了",
@@ -3655,7 +3663,8 @@
                 "gb": "要增加的流量",
                 "hint": "流量和天数会叠加在每位用户已有的数值之上。",
                 "note": "流量或天数无限的用户保持无限。将其中一项保留为 0 则仅增加另一项。",
-                "title": "为 {n} 个用户添加限制 | 为 {n} 个用户添加限制"
+                "title": "为 {n} 个用户添加限制 | 为 {n} 个用户添加限制",
+                "maxTraffic": "最多 {max}"
             },
             "added": "已添加 {name}",
             "afterFirstShort": "首次使用后 {n} 天",
@@ -3840,7 +3849,10 @@
                 "waitingText": "{n} 天从首次连接时开始。",
                 "waitingUnlimited": "从首次连接时开始，且永不过期。",
                 "who": "谁",
-                "outboundReadOnly": "您可以查看首选出站，但只有具备权限的管理员才能更改。"
+                "outboundReadOnly": "您可以查看首选出站，但只有具备权限的管理员才能更改。",
+                "daysRequired": "请选择套餐时长",
+                "limitRequired": "请选择流量上限",
+                "maxTraffic": "最多 {max}；不限额请选 ∞"
             },
             "groupByOwner": "按管理员分组",
             "groupCount": "{n} 个用户 | {n} 个用户",
@@ -5209,7 +5221,7 @@
     "auto": "自动",
     "auto_cdn_ip": "☑️ 自动 CDN IP 选择器",
     "bot": {
-        "admin_welcome": "欢迎使用管理机器人。选择你的行动",
+        "admin_welcome": "🎉🎉🎉 欢迎使用管理机器人。请选择要执行的操作",
         "welcome": "👋 <b>欢迎使用 Hiddify！</b>\n\n请在面板中打开您的账户页面并点击 Telegram 按钮，或者直接把您的订阅链接或 UUID 发给我。",
         "language": "🌐 语言",
         "language_title": "语言",
@@ -5817,19 +5829,19 @@
         "up_pick": "请选择要更新的服务器。",
         "up_online": "在线",
         "up_offline": "离线",
-        "up_cannot_offline": "该服务器目前没有响应,无法更新。请先检查它。",
-        "up_confirm": "确定要更新此服务器的面板吗?",
+        "up_cannot_offline": "该服务器目前没有响应，无法更新。请先检查它。",
+        "up_confirm": "确定要更新此服务器的面板吗？",
         "up_takes": "这需要几分钟。",
-        "up_restarts": "更新期间面板会重启,用户可能会短暂断线。",
-        "up_yes": "✅ 是,更新",
-        "up_not_started": "现在无法开始更新(该服务器上可能正在运行其他操作)。",
+        "up_restarts": "更新期间面板会重启，用户可能会短暂断线。",
+        "up_yes": "✅ 是，更新",
+        "up_not_started": "现在无法开始更新（该服务器上可能正在运行其他操作）。",
         "up_started": "更新已开始",
         "up_running": "正在更新 {name}…",
-        "up_wait": "请稍候:这需要几分钟。更新结束后,此消息会变化。",
+        "up_wait": "请稍候，这需要几分钟。更新结束后此消息会变化。",
         "up_elapsed": "已用时 {n} 分钟",
         "up_done": "{name} 已成功更新。",
-        "up_failed": "{name} 的更新未完成就停止了:请在 Apply 页面查看其日志。",
-        "up_unknown": "{name} 的更新耗时过长:请在 Apply 页面查看其日志。",
+        "up_failed": "{name} 的更新未完成就停止了，请在「Apply」页面查看日志。",
+        "up_unknown": "{name} 的更新耗时过长，请在「Apply」页面查看日志。",
         "bk_file_hint": "下载位置（链接仅可使用一次，有效期 15 分钟）：",
         "up_starting": "正在开始更新…",
         "bl_no_key": "这部手机上没有你的锁密钥。请再次从面板打开你的管理员链接，重新设置锁。",
@@ -5855,7 +5867,7 @@
         "error": "Cloudflare 错误"
     },
     "config": {
-        "Domain_already_used": "域存在于域部分。使用另一个域",
+        "Domain_already_used": "该域名已存在于「域名」列表中，请换一个域名。",
         "Invalid_The_pattern_is_number-number": "⚠️配置无效！模式是数字-数字",
         "Invalid_brand_link": "无效的链接。它应该采用以下格式：（https 或 http://example.com）",
         "Invalid_domain": "错误！无效域名。域名格式为 www.google.com",
