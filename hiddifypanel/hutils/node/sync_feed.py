@@ -15,11 +15,14 @@ from __future__ import annotations
 import datetime
 import hashlib
 import json
+import random
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from loguru import logger
 from sqlalchemy import and_, or_
+from sqlalchemy.exc import OperationalError
 
 from hiddifypanel.database import db
 from hiddifypanel.models import AdminUser, Child, ChildMode, ConfigEnum, User, hconfig, set_hconfig
@@ -272,7 +275,34 @@ def _uuid(row: Row, key: str = "uuid") -> str | None:
     return str(value) if value else None
 
 
+#: The database gave up this transaction for another one (the usage update writes the same users): MariaDB / MySQL say to
+#: try again. A deadlock (1213) is told at once; a lock wait timeout (1205) only after its 50 seconds, so it gets one more
+#: try, not three: the parent drops a node that does not confirm a batch within 5 minutes.
+_TRIES = {1213: 4, 1205: 2}
+
+
+def _error_code(error: OperationalError) -> int | None:
+    args = getattr(error.orig, "args", ())
+    return args[0] if args else None
+
+
 def apply_batch(batch: ChangesMessage) -> Applied:
+    """``_write_batch``, again when the database picked it to end a deadlock (else the node's connection ended with it, and
+    everything since the last confirmed batch came again)."""
+    tried = 0
+    while True:
+        try:
+            return _write_batch(batch)
+        except OperationalError as e:
+            tried += 1
+            code = _error_code(e)
+            if code is None or tried >= _TRIES.get(code, 1):
+                raise
+            logger.info(f"node-ws: the database was busy with the same rows ({code}): writing the batch again")
+            time.sleep(random.uniform(0.1, 0.5))
+
+
+def _write_batch(batch: ChangesMessage) -> Applied:
     """Write a ``changes`` message of the parent (checked with ``ws_proto.parse_changes``) and its cursor, in one commit."""
     from hiddifypanel.models.external_model.outbound import OutboundModel
     from hiddifypanel.proxy_v3 import outbounds as ob
