@@ -88,8 +88,9 @@ class SyncApi(MethodView):
             # Only domains are synced; proxies/hconfigs sent by older nodes are ignored.
 
             logger.info("Commit changes to database")
-            child.mark_node_to_parent()
-            db.session.commit()
+            # Commits first: the time is written over a connection of its own, and a new domain of the node keeps the
+            # node's row locked here until the commit (the request waited 50 s for itself, and the node gave up)
+            child.mark_node_to_parent(commit=True)
             cache.invalidate_all_cached_functions()
         except Exception as err:
             db.session.rollback()
