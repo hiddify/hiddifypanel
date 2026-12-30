@@ -11,6 +11,7 @@ import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import { telegramInfo } from '@/core/panelShell'
 import { telegramPromptDue, TELEGRAM_PROMPT_KEY as KEY } from '@/shared/composables/useSpotlights'
+import { openTelegram } from '@/shared/utils/telegram'
 
 const { t } = useI18n()
 const visible = ref(false)
@@ -32,7 +33,8 @@ function close() {
 function connect() {
   remember()
   visible.value = false
-  if (telegramInfo.value) window.location.href = telegramInfo.value.connect_url
+  // The app first (tg://), the t.me page when no app takes it: tg:// alone did nothing without the app
+  if (telegramInfo.value) openTelegram(telegramInfo.value.web_url)
 }
 
 onMounted(() => {

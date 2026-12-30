@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { menuIconColor } from './menu-icons'
+import { openTelegram, tgUrl } from '@/shared/utils/telegram'
 import { useDangerConfirm } from '@/shared/composables/useDangerConfirm'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
@@ -63,6 +64,13 @@ function iconStyle(icon: unknown) {
   return c ? { '--mi': c } : undefined
 }
 
+/** Closes the phone / overlay menu after an entry was used. */
+function closeMenu() {
+  layoutState.overlayMenuActive = false
+  layoutState.mobileMenuActive = false
+  layoutState.menuHoverActive = false
+}
+
 function itemClick(event: Event, item: Record<string, unknown>) {
   if (item.disabled) {
     event.preventDefault()
@@ -76,9 +84,14 @@ function itemClick(event: Event, item: Record<string, unknown>) {
       html: String(item.dialog_html ?? ''),
       wallets: Array.isArray(item.dialog_wallets) ? (item.dialog_wallets as DonationWallet[]) : [],
     }
-    layoutState.overlayMenuActive = false
-    layoutState.mobileMenuActive = false
-    layoutState.menuHoverActive = false
+    closeMenu()
+    return
+  }
+  if (typeof item.url === 'string' && tgUrl(item.url)) {
+    // Telegram links (the bot): the app first, the t.me page when no app takes it
+    event.preventDefault()
+    openTelegram(item.url)
+    closeMenu()
     return
   }
   if (item.method === 'post' && item.url) {
@@ -108,9 +121,7 @@ function itemClick(event: Event, item: Record<string, unknown>) {
     layoutState.activePath = isActive.value && layoutState.activePath === key ? null : key
     layoutState.menuHoverActive = true
   } else {
-    layoutState.overlayMenuActive = false
-    layoutState.mobileMenuActive = false
-    layoutState.menuHoverActive = false
+    closeMenu()
   }
 }
 
