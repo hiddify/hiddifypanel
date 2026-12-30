@@ -10,6 +10,7 @@ import ssl
 import threading
 import time
 import urllib.request
+from collections.abc import Iterable
 from typing import Literal
 from urllib.parse import urlparse
 
@@ -17,6 +18,7 @@ import dns.resolver
 import psutil
 import requests
 from dns.rdtypes.svcbbase import ECHParam
+from loguru import logger
 
 from hiddifypanel.cache import STATIC, cache, redis_client
 from hiddifypanel.hutils.network import maxmind
@@ -25,75 +27,72 @@ from hiddifypanel.models import *
 from .fake_sites import FAKE_SITES
 
 
-def get_domain_ip_old(domain: str, retry: int = 3, version: Literal[4, 6] | None = None) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
-    res = None
-    if not version:
-        try:
-            res = socket.gethostbyname(domain)
-        except BaseException:
-            pass
-
-    if not res and version != 6:
-        try:
-            res = socket.getaddrinfo(domain, None, socket.AF_INET)[0][4][0]
-        except BaseException:
-            pass
-
-    if not res and version != 4:
-        try:
-            res = f"{socket.getaddrinfo(domain, None, socket.AF_INET6)[0][4][0]}"
-
-        except BaseException:
-            pass
-
-    if retry > 0:
-        return get_domain_ip_old(domain, retry=retry - 1, version=version)
-
-    if not res:
-        return None
-    return ipaddress.ip_address(res)
+#: The longest wait for the addresses of one name (seconds). The system's resolver alone takes 20 s and more for a domain
+#: whose name servers are gone, and building the configs or a subscription waits for it.
+DOMAIN_IPS_SECONDS = 8
+#: Names asked at once by ``warm_domain_ips``
+_WARM_AT_ONCE = 32
 
 
-def get_domain_ip(domain: str, retry: int = 3, version: Literal[4, 6] | None = None) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
-    ips = get_domain_ips_cached(domain)
-    ips = [ip for ip in ips if version == None or (version == 4 and isinstance(ip, ipaddress.IPv4Address)) or (version == 6 and isinstance(ip, ipaddress.IPv6Address))]
-    if ips:
-        return random.sample(ips, 1)[0]
-    return get_domain_ip_old(domain, 0)
+def get_domain_ip(domain: str, version: Literal[4, 6] | None = None) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
+    # None known: asked now, the record may have been added since the cached answer
+    ips = [ip for ip in get_domain_ips_cached(domain) or get_domain_ips(domain, 3) if version is None or ip.version == version]
+    return random.choice(ips) if ips else None
 
 
 @cache.cache(300, modes=STATIC)
-def get_domain_ips_cached(domain: str, retry: int = 3) -> set[ipaddress.IPv4Address | ipaddress.IPv6Address]:
-    try:
-        return set(ipaddress.ip_address(domain))
-    except:  # if not ip
-        return get_domain_ips(domain, retry)
+def get_domain_ips_cached(domain: str) -> set[ipaddress.IPv4Address | ipaddress.IPv6Address]:
+    return get_domain_ips(domain)
 
 
-def get_domain_ips(domain: str, retry: int = 3) -> set[ipaddress.IPv4Address | ipaddress.IPv6Address]:
-    res = set()
-    if retry < 0:
-        return res
+def get_domain_ips(domain: str, timeout: float = DOMAIN_IPS_SECONDS) -> set[ipaddress.IPv4Address | ipaddress.IPv6Address]:
+    """The addresses of ``domain`` by the system's resolver (/etc/hosts too), as many as it finds within ``timeout`` seconds."""
     try:
-        _, _, ips = socket.gethostbyname_ex(domain)
-        for ip in ips:
-            res.add(ipaddress.ip_address(ip))
-    except Exception:
+        return {ipaddress.ip_address(domain)}
+    except ValueError:
         pass
+    deadline = time.monotonic() + timeout
+    found: dict[socket.AddressFamily, set] = {}
 
-    try:
-        for ip in socket.getaddrinfo(domain, None, socket.AF_INET):
-            res.add(ipaddress.ip_address(ip[4][0]))
-    except BaseException:
-        pass
+    def ask(family: socket.AddressFamily) -> None:
+        for _ in range(3):
+            if time.monotonic() >= deadline:
+                return
+            try:
+                found[family] = {ipaddress.ip_address(row[4][0].split("%")[0]) for row in socket.getaddrinfo(domain, None, family, socket.SOCK_STREAM)}
+                return
+            except socket.gaierror as e:
+                if e.errno != socket.EAI_AGAIN:  # an answer: there is no such address
+                    found[family] = set()
+                    return
+                time.sleep(0.2)
+            except (OSError, ValueError):  # ValueError: not a name DNS can have
+                found[family] = set()
+                return
 
-    try:
-        for ip in socket.getaddrinfo(domain, None, socket.AF_INET6):
-            res.add(ipaddress.ip_address(ip[4][0]))
-    except BaseException:
-        pass
+    # A lookup can not be stopped, only left alone: daemon threads, which hold up neither the caller nor the end of a CLI command
+    threads = [threading.Thread(target=ask, args=(family,), name="domain-ips", daemon=True) for family in (socket.AF_INET, socket.AF_INET6)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(max(0.0, deadline - time.monotonic()))
+    answers = dict(found)
+    ips = set().union(*answers.values())
+    if not ips and len(answers) < len(threads):
+        logger.warning(f"DNS gives no answer for {domain}: went on without its addresses")
+    return ips
 
-    return res or get_domain_ips(domain, retry=retry - 1)
+
+def warm_domain_ips(domains: Iterable[str]) -> None:
+    """Ask for all the names at once, for the ``get_domain_ips_cached`` calls that follow: one after another, several
+    domains that do not answer added up."""
+    names = list(dict.fromkeys(name for name in domains if name))
+    for start in range(0, len(names), _WARM_AT_ONCE):
+        threads = [threading.Thread(target=get_domain_ips_cached, args=(name,), name="domain-ips-warm", daemon=True) for name in names[start : start + _WARM_AT_ONCE]]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(DOMAIN_IPS_SECONDS + 2)
 
 
 def kernel_ipv6_available() -> bool:
@@ -647,7 +646,7 @@ def get_tls_peer_pins(host: str, server_name: str, port: int = 443) -> tuple[str
 
     connect_host = str(host or "").strip().strip("[]")
     sni = str(server_name or "").strip()
-    if not connect_host or not sni or "*" in connect_host:
+    if not connect_host or not sni or "*" in connect_host or not get_domain_ips_cached(connect_host):  # the connection looks the name up without a time limit
         return ("", "")
     try:
         context = ssl.create_default_context()

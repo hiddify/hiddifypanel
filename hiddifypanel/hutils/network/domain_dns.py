@@ -31,18 +31,21 @@ IP = ipaddress.IPv4Address | ipaddress.IPv6Address
 SERVER_SECONDS = 5
 QUERY_SECONDS = 7
 #: One name, with every resolver asked
-LOOKUP_SECONDS = 12
+LOOKUP_SECONDS = 15
 CACHE_SECONDS = 60
 #: For all the domains together: what is not known by then is "unknown"
 TOTAL_SECONDS = 20
 #: Another request is already asking: wait this long for its answers (they are cached), then say "unknown"
 BUSY_SECONDS = 5
-#: A failure the DNS server reports (SERVFAIL) may be an outage of minutes: it counts once a second lookup, at least this
-#: long after the first (so not the cached answer), fails too. A first failure is remembered for a day.
+#: A failure (SERVFAIL, or no answer from any DNS server) may be an outage of minutes: it counts once a second lookup, at
+#: least this long after the first (so not the cached answer), fails too. A first failure is remembered for a day.
 CONFIRM_SECONDS = CACHE_SECONDS
 FAILURE_MEMORY_SECONDS = 24 * 3600
-#: Asked when the DNS server reports a failure for a domain: is it that domain, or is DNS down on this server?
+#: Asked when a domain fails: is it that domain, or is DNS down on this server?
 CONTROL_ZONE = "cloudflare.com"
+#: Asked when the server's own DNS gives no answer: some (Hetzner's) stay silent about a domain whose name servers are gone,
+#: these say that it fails
+_PUBLIC = ("1.1.1.1", "8.8.8.8", "2606:4700:4700::1111")
 _STUB = "127.0.0.53"
 _STUB_UPSTREAMS = "/run/systemd/resolve/resolv.conf"
 
@@ -57,16 +60,21 @@ class DnsAnswer:
 
 
 def _resolvers() -> list[dns.resolver.Resolver]:
-    """The servers DNS goes to; systemd-resolved's stub last, since it answers from /etc/hosts too."""
-    out = []
+    """The servers DNS goes to, the public ones after the server's own; systemd-resolved's stub last, since it answers from
+    /etc/hosts too."""
+    public = dns.resolver.Resolver(configure=False)
+    public.nameservers = list(_PUBLIC)
+    out = [public]
     try:
         system = dns.resolver.Resolver()
         if _STUB in map(str, system.nameservers):
             try:
-                out.append(dns.resolver.Resolver(_STUB_UPSTREAMS))
+                out.insert(0, dns.resolver.Resolver(_STUB_UPSTREAMS))
             except (OSError, dns.exception.DNSException):
                 pass
-        out.append(system)
+            out.append(system)
+        else:
+            out.insert(0, system)
     except (OSError, dns.exception.DNSException) as e:
         logger.warning(f"no DNS server to check the domains with: {e}")
     return out
@@ -160,14 +168,15 @@ def check_host(host: str, server_ips: Iterable[IP], *, must_be_here: bool) -> di
     unknown = {"kind": "unknown", "ips": []}
     server_ips = set(server_ips)
     try:
-        ips, complete, failed = {ipaddress.ip_address(host)}, True, False
+        ips, complete = {ipaddress.ip_address(host)}, True
     except ValueError:
         answer = lookup(host)
-        ips, complete, failed = {ipaddress.ip_address(ip) for ip in answer.ips}, answer.complete, answer.failed
-        if not failed and (complete or ips):
+        ips, complete = {ipaddress.ip_address(ip) for ip in answer.ips}, answer.complete
+        if complete or ips:
             _forget_failure(host)
     if not ips:
-        gone = complete or (failed and _dns_works() and _failed_before(host))
+        # No answer at all counts like a failure: the names of a working domain are answered, and others are right now
+        gone = complete or (_dns_works() and _failed_before(host))
         return {"kind": "no_dns", "ips": []} if gone else unknown
     if not must_be_here or ips & server_ips:
         return None

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ipaddress
 import time
+from collections.abc import Iterable
 from typing import TypedDict
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -336,6 +337,23 @@ def expand_sni_domain_servers(domain: DomainIPVar) -> list[DomainIPVar]:
             update["ips"] = IPVar.from_strings(ip)
         expanded.append(domain.model_copy(update=update))
     return expanded
+
+
+def _dns_name(domain_db: Domain) -> str:
+    """The name whose addresses ``get_ips`` asks DNS for ("" for none; not the one a clean IP list may have)."""
+    if sd := domain_db.usable_server_domain():
+        return str(sd.domain or "")
+    if (domain_db.cdn_ip or "").strip() or domain_db.fake_mode != FakeMode.valid or not domain_db.mode.name_is_real():
+        return ""
+    name = str(domain_db.domain or "")
+    return "" if "*" in name else name
+
+
+def from_domains(rows: Iterable[Domain]) -> list[DomainIPVar]:
+    """``DomainIPVar.from_domain`` of each row, with DNS asked for all of them at once."""
+    rows = list(rows)
+    hutils.network.warm_domain_ips(_dns_name(d) for row in rows for d in (row, row.download_domain) if d is not None)
+    return [DomainIPVar.from_domain(row) for row in rows]
 
 
 def get_ips(domain_db: Domain) -> IPVar:

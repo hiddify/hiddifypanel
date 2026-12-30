@@ -120,7 +120,7 @@ def _resolve(name: str) -> set[str]:
     from hiddifypanel.hutils.network import get_domain_ips
 
     try:
-        return {str(ip) for ip in get_domain_ips(name, retry=1)}
+        return {str(ip) for ip in get_domain_ips(name)}
     except Exception:
         return set()
 

@@ -10,7 +10,7 @@ from hiddifypanel.models.user import User
 from hiddifypanel.proxy_v3.context_vars.builder.utils import make_jinja_context
 from hiddifypanel.proxy_v3.context_vars.cert import CertVar, select_shared_certificate
 from hiddifypanel.proxy_v3.context_vars.ctx_server import ServerContextProxyVar, ServerContextVar
-from hiddifypanel.proxy_v3.context_vars.domain import DomainIPVar
+from hiddifypanel.proxy_v3.context_vars.domain import DomainIPVar, from_domains
 from hiddifypanel.proxy_v3.context_vars.hconfig import HConfigVar
 from hiddifypanel.proxy_v3.context_vars.proxy import ProxyVar, ServerBuilderProxyVar
 from hiddifypanel.proxy_v3.context_vars.server_platform_var import ServerPlatformVar, get_server_platform_var
@@ -132,7 +132,7 @@ def filter_server_proxy(proxy: ProxyVar) -> bool:
 
 @cache.cache(600)
 def get_server_domains(child_id: int = 0) -> list[DomainIPVar]:
-    return [DomainIPVar.from_domain(domain) for domain in Domain.query.filter(Domain.child_id == child_id).order_by(*Domain.ordering()).all()]
+    return from_domains(Domain.query.filter(Domain.child_id == child_id).order_by(*Domain.ordering()).all())
 
 
 @cache.cache(600)
@@ -167,7 +167,7 @@ def _domains_for_custom_proxy(proxy: CustomProxy, child_id: int) -> list[DomainI
         if proxy.slug == REALITY_TERMINATION_SLUG or not row.custom_proxy_ids or proxy_id in row.custom_proxy_ids
     ]
     matched = _domains_for_proxy_row(proxy, domain_rows, reality_enable=bool(get_server_hconfigs_child(child_id).reality_enable))
-    return [DomainIPVar.from_domain(domain) for domain in matched]
+    return from_domains(matched)
 
 
 def _filter_domains(

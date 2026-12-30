@@ -86,8 +86,9 @@ def test_kinds(zone, found, must_be_here, kind):
     assert (result and result["kind"]) == kind
 
 
-def test_a_failing_domain_is_marked_at_the_second_failure(zone, clock):
-    zone["a.example"] = answer(complete=False, failed=True)  # its name servers are gone, or have an outage
+@pytest.mark.parametrize("failed", [True, False])  # False: no DNS server says anything about it
+def test_a_failing_domain_is_marked_at_the_second_failure(zone, clock, failed):
+    zone["a.example"] = answer(complete=False, failed=failed)  # its name servers are gone, or have an outage
 
     def kind():
         return check_host("a.example", SERVER, must_be_here=True)["kind"]
@@ -109,11 +110,31 @@ def test_a_good_answer_between_two_failures_starts_over(zone, clock):
     assert kinds == ["unknown", None, "unknown"]
 
 
-def test_dns_down_on_the_server_marks_nothing(zone, clock):
-    zone.update({"a.example": answer(complete=False, failed=True), "dns_works": False})
+@pytest.mark.parametrize("failed", [True, False])
+def test_dns_down_on_the_server_marks_nothing(zone, clock, failed):
+    zone.update({"a.example": answer(complete=False, failed=failed), "dns_works": False})
     for _ in range(3):
         assert check_host("a.example", SERVER, must_be_here=True)["kind"] == "unknown"
         clock.at += 3600
+
+
+def test_the_public_servers_are_asked_when_the_servers_own_say_nothing(monkeypatch):
+    asked = []
+
+    def ask(resolver, _name, _deadline):
+        asked.append(resolver.nameservers[0])
+        return answer(complete=False, failed=resolver.nameservers[0] == domain_dns._PUBLIC[0])
+
+    monkeypatch.setattr(domain_dns, "_ask", ask)
+    assert domain_dns.lookup.__wrapped__("a.example") == answer(complete=False, failed=True)
+    assert asked[-1] == domain_dns._PUBLIC[0] and len(asked) == 2
+
+
+def test_the_public_servers_are_not_asked_when_the_servers_own_answer(monkeypatch):
+    asked = []
+    monkeypatch.setattr(domain_dns, "_ask", lambda resolver, *_: asked.append(resolver.nameservers) or answer(V4))
+    assert domain_dns.lookup.__wrapped__("a.example") == answer(V4)
+    assert len(asked) == 1 and asked[0] != list(domain_dns._PUBLIC)
 
 
 def test_whether_dns_works_is_asked_with_a_name_no_cache_has(monkeypatch):
