@@ -362,14 +362,15 @@ class _Client:
         if kind == "changes":
             batch = ws_proto.parse_changes(message)
             applied = await in_app(self.app, sync_feed.apply_batch, batch)
+            # Before the answer: it is written, and what it needs must be done even when the connection ended meanwhile
+            session.pending.users |= applied.users_changed
+            session.pending.outbounds |= applied.outbounds_changed
+            session.pending.admins |= applied.admins > 0
             await session.send({"type": "ack", "cursor": batch["cursor"]})
             session.rows += applied.users + applied.admins
             _status["rows"] += applied.users + applied.admins
             _status["last_batch_at"] = time.time()
             await in_app(self.app, _note_batch, batch, applied)
-            session.pending.users |= applied.users_changed
-            session.pending.outbounds |= applied.outbounds_changed
-            session.pending.admins |= applied.admins > 0
             if not batch["more"]:
                 logger.info(f"node-ws: up to date with the parent ({session.rows} rows)")
                 await self._flush_pending(session)
