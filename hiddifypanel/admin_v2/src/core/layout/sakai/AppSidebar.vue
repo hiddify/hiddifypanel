@@ -7,6 +7,7 @@ import { useLayout } from './composables/layout'
 const { layoutState, isDesktop, hasOpenOverlay } = useLayout()
 const route = useRoute()
 const sidebarRef = ref<HTMLElement | null>(null)
+const scrollRef = ref<HTMLElement | null>(null)
 let outsideClickListener: ((event: MouseEvent) => void) | null = null
 
 watch(
@@ -25,7 +26,7 @@ watch(
  * middle then (and when the phone's menu opens); after a move from within a page, only when it is out of view.
  */
 function revealActive(center: boolean, tries = 30) {
-  const box = sidebarRef.value
+  const box = scrollRef.value
   const items = box?.querySelectorAll<HTMLElement>('a.active-route')
   // The menu can fill in a moment after the page (the admin's own pages): wait for the entry a few frames.
   if (!box || !items?.length) {
@@ -84,6 +85,8 @@ onBeforeUnmount(unbindOutsideClickListener)
 
 <template>
   <div ref="sidebarRef" class="layout-sidebar">
-    <AppMenu />
+    <div ref="scrollRef" class="layout-sidebar-scroll">
+      <AppMenu />
+    </div>
   </div>
 </template>

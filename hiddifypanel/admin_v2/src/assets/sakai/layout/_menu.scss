@@ -10,7 +10,7 @@
         height: calc(100dvh - 8rem - var(--safe-top));
     }
     z-index: 999;
-    overflow-y: auto;
+    overflow: hidden;
     user-select: none;
     top: calc(6rem + var(--safe-top));
     inset-inline-start: 2rem;
@@ -19,7 +19,17 @@
         inset-inline-start var(--layout-section-transition-duration);
     background-color: var(--surface-overlay);
     border-radius: var(--content-border-radius);
-    padding: 0.5rem 1.5rem;
+    padding-block: 0.5rem;
+    padding-inline: 0 0.5rem;
+}
+
+// The menu scrolls in here, not in the rounded box itself: browsers do not cut a box's own scrollbar at its rounded
+// corners, so the bar's ends stuck out of them. The box's 0.5rem (above, below and at the bar's side) keeps the bar
+// clear of a corner of up to 1.7rem.
+.layout-sidebar-scroll {
+    height: 100%;
+    overflow-y: auto;
+    padding-inline: 1.5rem 1rem;
 }
 
 .layout-menu {
