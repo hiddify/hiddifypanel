@@ -78,6 +78,8 @@ def summarize(data: dict) -> dict[str, Any]:
         "other_server": other_server,
         # Its nodes know their panel by another id than this panel's: they refuse this one unless it takes that id.
         "panel_id_differs": bool(nodes) and _panel_id_differs(data),
+        # Its owner is another account than this panel's: the page asks whether they are the same person.
+        "owner_differs": _owner_differs(data),
     }
 
 
@@ -106,6 +108,13 @@ def _keep_panel_id_problem(data: dict) -> str:
     if own := [c.name for c in others if c.unique_id not in known]:
         return f"These nodes of this panel are not in the backup and would no longer accept it: {', '.join(own)}. Remove them first and add them again after the restore, or choose that the old panel is still running."
     return ""
+
+
+def _owner_differs(data: dict) -> bool:
+    """Whether this panel's owner may take the account of the backup's owner (replace_owner_admin). Not when that account is
+    here already: this panel's owner itself, or an agent since an earlier restore."""
+    owner = hiddify.backup_owner_uuid(data.get("admin_users") or [])
+    return bool(owner) and AdminUser.query_with_deleted().filter(AdminUser.uuid == owner).first() is None
 
 
 def _panel_id_differs(data: dict) -> bool:

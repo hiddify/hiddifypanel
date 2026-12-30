@@ -293,6 +293,13 @@ def get_ids_without_parent(input_dict):
     ]
 
 
+def backup_owner_uuid(admin_rows: list) -> str:
+    """The owner of the backup's panel: its super admin without an admin above it ("" when the backup has no admins)."""
+    rows = {str(r["uuid"]): r for r in admin_rows or [] if isinstance(r, dict) and r.get("uuid")}
+    top = get_ids_without_parent(rows)
+    return next((u for u in top if str(getattr(rows[u].get("mode"), "value", rows[u].get("mode"))) == "super_admin"), top[0] if top else "")
+
+
 def _parents_first(admins: list[dict]) -> list[dict]:
     """The admins with every parent before its sub-admins. A restore looks the parent up by uuid as it writes each admin:
     one listed after its sub-admin (moved under a newer admin) was not there yet, and the sub-admin went under the owner."""
@@ -486,8 +493,7 @@ def set_db_from_json(
 
     admin_rows = json_data.get("admin_users") or []
     uuids_without_parent = get_ids_without_parent({u["uuid"]: u for u in admin_rows})
-    if replace_owner_admin and len(uuids_without_parent):
-        new_owner_uuid = uuids_without_parent[0]
+    if replace_owner_admin and (new_owner_uuid := backup_owner_uuid(admin_rows)):
         old_owner = AdminUser.query.filter(AdminUser.id == 1).first()
         old_uuid_admin = AdminUser.query_with_deleted().filter(AdminUser.uuid == new_owner_uuid).first()  # a deleted admin keeps its uuid
         if old_owner and not old_uuid_admin:

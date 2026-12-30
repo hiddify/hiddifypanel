@@ -22,6 +22,8 @@ export interface BackupSummary extends PanelCounts {
   other_server?: boolean
   /** Its nodes know their panel by another id: they refuse this panel unless it takes that id (keep_panel_id). */
   panel_id_differs?: boolean
+  /** Its owner has another account than this panel's owner, who may take it over (replace_owner_admin). */
+  owner_differs?: boolean
 }
 
 export interface BackupFile {
