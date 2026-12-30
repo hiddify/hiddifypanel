@@ -1985,6 +1985,7 @@
                 "check": "Verificar",
                 "checking": "Verificando DNS…",
                 "continueBackground": "Fechar (continua em segundo plano)",
+                "dnsGone": "Não está mais neste servidor",
                 "dnsHint": "No seu DNS, adicione o registro abaixo para este domínio (o valor é o endereço deste servidor).",
                 "dnsTitle": "Aponte-o para este servidor",
                 "finish": "Concluído",

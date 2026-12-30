@@ -68,8 +68,8 @@ phone.addEventListener('change', onPhone)
 onBeforeUnmount(() => phone.removeEventListener('change', onPhone))
 
 // --- the answer, kept in this browser until the panel would look it up again ---------------------------------
-// v5: the answer has each domain's mode and TLS mode (an older kept answer would show them all alike)
-const STORE = 'hm.ipinfo.v5.'
+// v6: without the addresses the server no longer has
+const STORE = 'hm.ipinfo.v6.'
 // answers kept under an older key are never read again: drop them instead of leaving them in localStorage for good
 try {
   for (const key of Object.keys(localStorage)) if (key.startsWith('hm.ipinfo.') && !key.startsWith(STORE)) localStorage.removeItem(key)
@@ -106,7 +106,10 @@ async function load(id: number) {
   try {
     const data = await nodesApi.ipInfo(id)
     if (props.node?.id !== id) return
+    // The same IP stays open: the fresh answer may have others before it
+    const open = current.value?.ip
     info.value = data
+    selected.value = Math.max(0, data.ips.findIndex((ip) => ip.ip === open))
     if (data.ips.length) store(id, data)
   } catch (err) {
     // With a kept answer on screen, a failed refresh is not worth an error
@@ -1284,9 +1287,12 @@ html.app-dark .ips__company {
   padding: 0.15rem;
   border-radius: 0.65rem;
   background: color-mix(in srgb, var(--p-text-color) 7%, transparent);
+  /* a server with many addresses: more rows */
+  flex-wrap: wrap;
 }
 .ips__segment {
-  flex: 1;
+  flex: 1 0 auto;
+  white-space: nowrap;
   padding: 0.35rem 0.5rem;
   border: 0;
   border-radius: 0.5rem;

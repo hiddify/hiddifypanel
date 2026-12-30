@@ -279,35 +279,26 @@ class NodeOsApi(MethodView):
         return node_os(_remote_or_404(node_id))
 
 
-def _node_ips(node_id: int) -> list[str]:
-    """The public addresses of this server (0) or a node: the ones the panel keeps for it, and what its host is."""
-    from hiddifypanel.models import ServerIp
+#: Addresses of each version on the IP sheet: each one is looked up in several open sources.
+MAX_NODE_IPS = 8
 
-    found: list[str] = []
-    for row in ServerIp.query.filter(ServerIp.child_id == node_id, ServerIp.enabled.is_(True)).all():
-        found.append(row.address)
-    if node_id == 0:
-        found += [str(ip) for ip in hutils.network.get_ips_lazy()]
-    else:
+
+def _node_ips(node_id: int) -> list[str]:
+    """The public addresses of this server (0) or a node, IPv4 first (see ``server_addresses``). What a node has now is
+    what its host is."""
+    from hiddifypanel.hutils.network.server_ip_sync import server_addresses
+
+    live = None
+    if node_id != 0:
         base = (_remote_or_404(node_id).node_base_url or "").strip()
         host = base.split("://", 1)[-1].split("/", 1)[0]
         name = host[1:].split("]", 1)[0] if host.startswith("[") else host.split(":", 1)[0] if host.count(":") == 1 else host
         try:
-            found += [info[4][0] for info in socket.getaddrinfo(name, None)] if name else []
-        except OSError:
-            pass
-    out: list[str] = []
-    for value in found:
-        try:
-            ip = ipaddress.ip_address(str(value).strip())
-        except ValueError:
-            continue
-        if ip.is_global and str(ip) not in out:
-            out.append(str(ip))
-    # IPv4 first, at most two of each
-    v4 = [ip for ip in out if ":" not in ip][:2]
-    v6 = [ip for ip in out if ":" in ip][:2]
-    return v4 + v6
+            live = [ipaddress.ip_address(info[4][0]) for info in socket.getaddrinfo(name, None)] if name else []
+        except (OSError, ValueError):
+            live = []
+    ips = [a.ip for a in server_addresses(node_id, live)]
+    return [str(ip) for version in (4, 6) for ip in [ip for ip in ips if ip.version == version][:MAX_NODE_IPS]]
 
 
 class NodeIpInfoApi(MethodView):

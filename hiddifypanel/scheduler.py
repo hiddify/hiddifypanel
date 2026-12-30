@@ -121,6 +121,18 @@ def init_app(app):
         name="config health after start",
     )
 
+    from hiddifypanel.hutils.network import server_ip_sync
+
+    # The server's addresses: new ones stored, the ones it no longer has removed (soon after a start, then every 5 minutes).
+    scheduler.add_job(
+        run_in_app_context,
+        args=(run_once, "once-server-ips", 240, server_ip_sync.sync_all),
+        trigger=IntervalTrigger(minutes=5),
+        next_run_time=datetime.now() + timedelta(seconds=30),
+        id="server_ips_sync",
+        name="server IPs sync",
+    )
+
     from hiddifypanel.hutils import short_link
 
     # Short links: HAProxy's in-memory map follows redis (expired ones out; live ones back after an HAProxy restart).

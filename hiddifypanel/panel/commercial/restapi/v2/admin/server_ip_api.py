@@ -91,7 +91,10 @@ class ServerIpApi(MethodView):
             abort(404, "Server IP not found")
         payload = data.model_dump(exclude_unset=True)
         if "address" in payload:
-            row.address = str(payload["address"]).strip()
+            address = str(payload["address"]).strip()
+            if address != row.address:
+                row.is_auto = False  # the admin's own address now: not removed when it is not found on the server
+            row.address = address
         if "version" in payload:
             row.version = int(payload["version"])
         if "enabled" in payload:
