@@ -267,9 +267,10 @@ def init_app(app):
             ServerIpsApi,
         )
 
-        from .telegram_bot_api import TelegramBotApi, TelegramBotIconsApi, TelegramBotTestApi, TelegramBotWebhookApi
+        from .telegram_bot_api import TelegramBotApi, TelegramBotIconsApi, TelegramBotPhotoApi, TelegramBotTestApi, TelegramBotWebhookApi
 
         bp.add_url_rule("/telegram-bot/", view_func=TelegramBotApi)
+        bp.add_url_rule("/telegram-bot/photo/", view_func=TelegramBotPhotoApi)
         bp.add_url_rule("/telegram-bot/test/", view_func=TelegramBotTestApi)
         bp.add_url_rule("/telegram-bot/webhook/", view_func=TelegramBotWebhookApi)
         bp.add_url_rule("/telegram-bot/icons/", view_func=TelegramBotIconsApi)
