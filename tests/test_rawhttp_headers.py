@@ -1,8 +1,13 @@
+import json
 import unittest
+from pathlib import Path
+
+from jinja2 import Environment, FileSystemLoader
 
 from hiddifypanel.proxy_v3.config_builder.jinja_render import _jinja_choose_random
 from hiddifypanel.proxy_v3.config_builder.rawhttp import CUT_RANGE, safe_headers
 
+TEMPLATES = Path(__file__).parents[1] / "hiddifypanel/proxy_v3/proxy_templates"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36"
 PATH = "/Vc6Z6d4VtSuYFW4i3EKzc"
 
@@ -13,7 +18,7 @@ def browser(host):
         "Accept-Encoding": ["gzip, deflate, br, zstd"], "Connection": ["keep-alive"], "Cache-Control": ["no-cache"],
         "Pragma": ["no-cache"], "Referer": [f"https://{host}/"],
         "sec-ch-ua": ['"Not=A?Brand";v="99", "Google Chrome";v="151", "Chromium";v="151"'], "sec-ch-ua-mobile": ["?0"],
-        "sec-ch-ua-platform": ["Android", "macOS", "Windows"], "Sec-Fetch-Dest": ["empty"], "Sec-Fetch-Mode": ["cors"],
+        "sec-ch-ua-platform": ['"Android"', '"macOS"', '"Windows"'], "Sec-Fetch-Dest": ["empty"], "Sec-Fetch-Mode": ["cors"],
         "Sec-Fetch-Site": ["same-origin"],
     }
 
@@ -59,6 +64,18 @@ class RawHttpHeadersTests(unittest.TestCase):
     def test_choose_random_takes_a_list(self):
         self.assertIn(_jinja_choose_random(["Android", "macOS", "Windows"]), {"Android", "macOS", "Windows"})
         self.assertIn(_jinja_choose_random("a, b"), {"a", "b"})
+
+    def test_platform_is_quoted_like_chrome(self):
+        # a structured-header string: Chrome sends sec-ch-ua-platform: "Windows", with the quotes
+        env = Environment(loader=FileSystemLoader(TEMPLATES))
+        env.filters["choose_random"] = _jinja_choose_random
+        ctx = {"ctx": {"hconfig": {"default_useragent_string": UA}}, "proxy": {"domain": {"host": "a.io"}}}
+        for core in ("hiddify-core", "xray"):
+            with self.subTest(core=core):
+                headers = json.loads("{" + env.get_template(f"{core}/client/default_headers.j2").render(ctx) + "}")
+                platform = headers["sec-ch-ua-platform"]
+                for value in platform if isinstance(platform, list) else [platform]:
+                    self.assertIn(value, {'"Android"', '"macOS"', '"Windows"'})
 
 
 if __name__ == "__main__":
