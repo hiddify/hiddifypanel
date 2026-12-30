@@ -10,7 +10,7 @@ import ssl
 import threading
 import time
 import urllib.request
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Literal
 from urllib.parse import urlparse
 
@@ -30,25 +30,52 @@ from .fake_sites import FAKE_SITES
 #: The longest wait for the addresses of one name (seconds). The system's resolver alone takes 20 s and more for a domain
 #: whose name servers are gone, and building the configs or a subscription waits for it.
 DOMAIN_IPS_SECONDS = 8
-#: Names asked at once by ``warm_domain_ips``
+_DOMAIN_IPS_KEPT = 300
+#: An answer that is not whole (DNS did not answer for IPv4, IPv6 or both) is asked for again sooner
+_DOMAIN_IPS_KEPT_PARTIAL = 60
+#: Names asked at once by ``warm_up``
 _WARM_AT_ONCE = 32
 
-
-def get_domain_ip(domain: str, version: Literal[4, 6] | None = None) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
-    # None known: asked now, the record may have been added since the cached answer
-    ips = [ip for ip in get_domain_ips_cached(domain) or get_domain_ips(domain, 3) if version is None or ip.version == version]
-    return random.choice(ips) if ips else None
+type IPs = set[ipaddress.IPv4Address | ipaddress.IPv6Address]
 
 
-@cache.cache(300, modes=STATIC)
-def get_domain_ips_cached(domain: str) -> set[ipaddress.IPv4Address | ipaddress.IPv6Address]:
-    return get_domain_ips(domain)
+def get_domain_ip(domain: str, *, prefer_ipv4: bool = False) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
+    ips, cached = _known_domain_ips(domain)
+    if not ips and cached:  # asked again: the record may have been added since
+        ips = get_domain_ips(domain, 3)
+    ipv4 = [ip for ip in ips if ip.version == 4] if prefer_ipv4 else []
+    return random.choice(ipv4 or list(ips)) if ips else None
 
 
-def get_domain_ips(domain: str, timeout: float = DOMAIN_IPS_SECONDS) -> set[ipaddress.IPv4Address | ipaddress.IPv6Address]:
-    """The addresses of ``domain`` by the system's resolver (/etc/hosts too), as many as it finds within ``timeout`` seconds."""
+def get_domain_ips_cached(domain: str) -> IPs:
+    return _known_domain_ips(domain)[0]
+
+
+def _known_domain_ips(domain: str) -> tuple[IPs, bool]:
+    """The addresses of ``domain``, and whether they are from the cache."""
+    key = f"domain-ips:{domain}"
     try:
-        return {ipaddress.ip_address(domain)}
+        if kept := redis_client.get(key):
+            return {ipaddress.ip_address(ip) for ip in json.loads(kept)}, True
+    except Exception:
+        pass
+    ips, whole = _ask_domain_ips(domain, DOMAIN_IPS_SECONDS)
+    try:
+        redis_client.set(key, json.dumps([str(ip) for ip in ips]), ex=_DOMAIN_IPS_KEPT if whole else _DOMAIN_IPS_KEPT_PARTIAL)
+    except Exception:
+        pass
+    return ips, False
+
+
+def get_domain_ips(domain: str, timeout: float = DOMAIN_IPS_SECONDS) -> IPs:
+    """The addresses of ``domain`` by the system's resolver (/etc/hosts too), as many as it finds within ``timeout`` seconds."""
+    return _ask_domain_ips(domain, timeout)[0]
+
+
+def _ask_domain_ips(domain: str, timeout: float) -> tuple[IPs, bool]:
+    """``get_domain_ips``, and whether DNS answered for both IPv4 and IPv6."""
+    try:
+        return {ipaddress.ip_address(domain)}, True
     except ValueError:
         pass
     deadline = time.monotonic() + timeout
@@ -78,21 +105,30 @@ def get_domain_ips(domain: str, timeout: float = DOMAIN_IPS_SECONDS) -> set[ipad
         thread.join(max(0.0, deadline - time.monotonic()))
     answers = dict(found)
     ips = set().union(*answers.values())
-    if not ips and len(answers) < len(threads):
-        logger.warning(f"DNS gives no answer for {domain}: went on without its addresses")
-    return ips
+    whole = len(answers) == len(threads)
+    if not whole:
+        logger.warning(f"DNS gives no {'whole ' if ips else ''}answer for {domain}: went on with {', '.join(sorted(map(str, ips))) or 'no address'}")
+    return ips, whole
 
 
-def warm_domain_ips(domains: Iterable[str]) -> None:
-    """Ask for all the names at once, for the ``get_domain_ips_cached`` calls that follow: one after another, several
-    domains that do not answer added up."""
-    names = list(dict.fromkeys(name for name in domains if name))
-    for start in range(0, len(names), _WARM_AT_ONCE):
-        threads = [threading.Thread(target=get_domain_ips_cached, args=(name,), name="domain-ips-warm", daemon=True) for name in names[start : start + _WARM_AT_ONCE]]
+def warm_up(cached: Callable[[str], object], names: Iterable[str], timeout: float) -> None:
+    """Call ``cached`` for all the names at once, for the calls that follow: one after another, several domains that do not
+    answer added up."""
+    todo = list(dict.fromkeys(name for name in names if name))
+
+    def call(name: str) -> None:
+        try:
+            cached(name)
+        except Exception as e:  # the call that follows shows it
+            logger.debug(f"{getattr(cached, '__name__', cached)}({name}) failed: {e}")
+
+    for start in range(0, len(todo), _WARM_AT_ONCE):
+        threads = [threading.Thread(target=call, args=(name,), name="warm-up", daemon=True) for name in todo[start : start + _WARM_AT_ONCE]]
         for thread in threads:
             thread.start()
+        deadline = time.monotonic() + timeout
         for thread in threads:
-            thread.join(DOMAIN_IPS_SECONDS + 2)
+            thread.join(max(0.0, deadline - time.monotonic()))
 
 
 def kernel_ipv6_available() -> bool:
@@ -646,7 +682,7 @@ def get_tls_peer_pins(host: str, server_name: str, port: int = 443) -> tuple[str
 
     connect_host = str(host or "").strip().strip("[]")
     sni = str(server_name or "").strip()
-    if not connect_host or not sni or "*" in connect_host or not get_domain_ips_cached(connect_host):  # the connection looks the name up without a time limit
+    if not connect_host or not sni or "*" in connect_host:
         return ("", "")
     try:
         context = ssl.create_default_context()

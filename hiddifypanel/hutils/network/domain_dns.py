@@ -13,7 +13,7 @@ import ipaddress
 import secrets
 import threading
 import time
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import dataclass
 
@@ -110,15 +110,17 @@ def lookup(host: str) -> DnsAnswer:
     except (dns.exception.DNSException, UnicodeError):
         return DnsAnswer()
     seen: frozenset[str] = frozenset()
-    answer = DnsAnswer()
+    answer, failed = DnsAnswer(), False
     deadline = time.monotonic() + LOOKUP_SECONDS
     for resolver in _resolvers():
         resolver.timeout = SERVER_SECONDS
         answer = _ask(resolver, name, deadline)
-        if answer.complete or answer.failed:
+        failed |= answer.failed
+        # A failure of the server's own DNS may be its own: the public ones have the last word
+        if answer.complete or (failed and resolver.nameservers == list(_PUBLIC)):
             break
         seen |= answer.ips  # half an answer: the next server's failure does not undo it
-    return DnsAnswer(answer.ips | seen, answer.complete, answer.failed)
+    return DnsAnswer(answer.ips | seen, answer.complete, failed and not answer.complete)
 
 
 def lookup_now(*hosts: str) -> list[list[IP]]:
@@ -162,9 +164,10 @@ def _forget_failure(host: str) -> None:
         pass
 
 
-def check_host(host: str, server_ips: Iterable[IP], *, must_be_here: bool) -> dict | None:
+def check_host(host: str, server_ips: Iterable[IP], *, must_be_here: bool, dns_works: Callable[[], bool] | None = None) -> dict | None:
     """What is wrong with ``host``: ``no_dns`` (it has no address), ``elsewhere`` (``must_be_here`` and none of its
-    addresses is one of ``server_ips``), ``unknown`` (that can not be told now), or None (it is fine)."""
+    addresses is one of ``server_ips``), ``unknown`` (that can not be told now), or None (it is fine). ``dns_works``: the
+    answer of ``_dns_works`` when it was asked already."""
     unknown = {"kind": "unknown", "ips": []}
     server_ips = set(server_ips)
     try:
@@ -176,7 +179,7 @@ def check_host(host: str, server_ips: Iterable[IP], *, must_be_here: bool) -> di
             _forget_failure(host)
     if not ips:
         # No answer at all counts like a failure: the names of a working domain are answered, and others are right now
-        gone = complete or (_dns_works() and _failed_before(host))
+        gone = complete or ((dns_works or _dns_works)() and _failed_before(host))
         return {"kind": "no_dns", "ips": []} if gone else unknown
     if not must_be_here or ips & server_ips:
         return None
@@ -203,15 +206,16 @@ def check_hosts(hosts: dict[int, tuple[str, bool]], server_ips: Iterable[IP]) ->
 
     def check(item: tuple[str, bool]) -> dict | None:
         try:
-            return check_host(item[0], server_ips, must_be_here=item[1])
+            return check_host(item[0], server_ips, must_be_here=item[1], dns_works=works.result)
         except Exception as e:
             logger.warning(f"DNS check of a domain failed: {e}")
             return unknown
 
     if not _checking.acquire(timeout=BUSY_SECONDS):
         return dict.fromkeys(hosts, unknown)
-    pool = ThreadPoolExecutor(max_workers=min(32, len(hosts)), thread_name_prefix="domain-dns")
+    pool = ThreadPoolExecutor(max_workers=min(32, len(hosts)) + 1, thread_name_prefix="domain-dns")
     try:
+        works = pool.submit(_dns_works)  # next to the domains, not after them: both can take as long as TOTAL_SECONDS allows
         jobs = {key: pool.submit(check, item) for key, item in hosts.items()}
         wait(jobs.values(), timeout=TOTAL_SECONDS)
         results = {key: job.result() if job.done() else unknown for key, job in jobs.items()}

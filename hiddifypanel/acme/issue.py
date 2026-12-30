@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import datetime
 import ipaddress
-import socket
 import time
 from dataclasses import dataclass, field
 
@@ -67,16 +66,15 @@ def check_dns(host: str) -> str | None:
     """A warning when the name does not point to this server (issuing is still tried: a CDN or NAT may be in between)."""
     if ip_of(host):
         return None
-    try:
-        from hiddifypanel.hutils.network import get_ips_lazy
+    from hiddifypanel.hutils.network import get_domain_ips, get_ips_lazy
 
+    try:
         mine = {str(ip) for ip in get_ips_lazy()}
     except Exception:
         mine = set()
-    try:
-        resolved = {info[4][0] for info in socket.getaddrinfo(host, None)}
-    except OSError as e:
-        return f"{host} does not resolve ({e})"
+    resolved = {str(ip) for ip in get_domain_ips(host)}
+    if not resolved:
+        return f"{host} does not resolve"
     if mine and not resolved & mine:
         return f"{host} resolves to {', '.join(sorted(resolved))}, not to this server ({', '.join(sorted(mine))})"
     return None

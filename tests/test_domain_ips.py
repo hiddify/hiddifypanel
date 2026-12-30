@@ -85,39 +85,94 @@ def test_a_text_that_is_no_name(dns):
     assert net.get_domain_ips("bad") == set()
 
 
-def test_get_domain_ip_by_version(monkeypatch):
-    monkeypatch.setattr(net, "get_domain_ips_cached", lambda _d: ips(V4))
-    assert net.get_domain_ip("a.example") == net.get_domain_ip("a.example", version=4) == ipaddress.ip_address(V4)
-    assert net.get_domain_ip("a.example", version=6) is None
+class FakeRedis(dict):
+    def set(self, key, value, ex=None):
+        self[key] = value
+        self.kept = ex
 
 
-def test_get_domain_ip_asks_again_when_none_is_known(monkeypatch):
-    monkeypatch.setattr(net, "get_domain_ips_cached", lambda _d: set())
-    monkeypatch.setattr(net, "get_domain_ips", lambda _d, _timeout: ips(V4))  # the record was added a moment ago
+@pytest.fixture
+def redis(monkeypatch):
+    fake = FakeRedis()
+    monkeypatch.setattr(net, "redis_client", fake)
+    return fake
+
+
+def test_an_answer_is_kept(dns, redis):
+    dns.names["a.example"] = [V4, V6]
+    assert net.get_domain_ips_cached("a.example") == net.get_domain_ips_cached("a.example") == ips(V4, V6)
+    assert len(dns.asked) == 2 and redis.kept == 300
+
+
+def test_no_or_half_an_answer_is_kept_for_a_shorter_time(dns, redis):
+    dns.names["fails.example"] = socket.gaierror(socket.EAI_AGAIN, "SERVFAIL")
+    assert net.get_domain_ips_cached("fails.example") == net.get_domain_ips_cached("fails.example") == set()
+    assert len(dns.asked) == 6 and redis.kept == 60
+
+
+def test_the_addresses_are_found_without_redis(dns, monkeypatch):
+    def down(*_a, **_k):
+        raise ConnectionError
+
+    monkeypatch.setattr(net, "redis_client", SimpleNamespace(get=down, set=down))
+    dns.names["a.example"] = [V4]
+    assert net.get_domain_ips_cached("a.example") == ips(V4)
+
+
+def test_get_domain_ip(dns, redis):
+    dns.names.update({"both.example": [V4, V6], "six.example": [V6], "new.example": []})
+    assert {net.get_domain_ip("both.example", prefer_ipv4=True) for _ in range(9)} == ips(V4)
+    assert net.get_domain_ip("six.example", prefer_ipv4=True) == ipaddress.ip_address(V6)
+    assert net.get_domain_ip("new.example") is None
+    assert [h for h, _ in dns.asked].count("new.example") == 2  # not asked again at once
+    dns.names["new.example"] = [V4]  # the record is added: seen although "none" is still kept
     assert net.get_domain_ip("new.example") == ipaddress.ip_address(V4)
 
 
-def test_all_the_domains_are_asked_at_once(monkeypatch):
-    together = threading.Barrier(5, timeout=5)
-    monkeypatch.setattr(net, "get_domain_ips_cached", lambda _name: together.wait())
-    net.warm_domain_ips([*(f"{i}.example" for i in range(5)), "0.example", ""])
-    assert not together.broken
+def test_all_the_names_are_asked_at_once():
+    together, seen = threading.Barrier(5, timeout=5), []
+
+    def ask(name):
+        seen.append(name)
+        together.wait()
+
+    net.warm_up(ask, [*(f"{i}.example" for i in range(5)), "0.example", ""], 5)
+    assert not together.broken and len(seen) == 5
 
 
-def row(domain, mode=DomainType.direct, fake_mode=FakeMode.valid, cdn_ip="", server=None, download=None):
-    return SimpleNamespace(domain=domain, mode=mode, fake_mode=fake_mode, cdn_ip=cdn_ip, usable_server_domain=lambda: server, download_domain=download)
+def test_warming_up_ends_in_time_and_never_raises():
+    over = threading.Event()
+    start = time.monotonic()
+    net.warm_up(lambda name: over.wait(5) if name == "slow" else 1 / 0, ["slow", "breaks"], 0.2)
+    assert time.monotonic() - start < 1
+    over.set()
+
+
+def row(domain, mode=DomainType.direct, fake_mode=FakeMode.valid, cdn_ip="", server=None, download=None, ech=False):
+    return SimpleNamespace(domain=domain, mode=mode, fake_mode=fake_mode, cdn_ip=cdn_ip, usable_server_domain=lambda: server, download_domain=download, ech=ech)
 
 
 def test_only_the_names_the_configs_need_are_asked(monkeypatch):
-    asked = []
-    monkeypatch.setattr(ctx_domain.hutils.network, "warm_domain_ips", asked.extend)
+    asked = {}
+    monkeypatch.setattr(ctx_domain.hutils.network, "warm_up", lambda cached, names, _timeout: asked.update({cached.__name__: [n for n in names if n]}))
     monkeypatch.setattr(ctx_domain.DomainIPVar, "from_domain", classmethod(lambda _cls, r: r.domain))
     rows = [
         row("direct.example", download=row("down.example", DomainType.cdn)),
-        row("cdn.example", DomainType.cdn, cdn_ip=V4),
+        row("cdn.example", DomainType.cdn, cdn_ip=V4, ech=True),
         row("fake.example", fake_mode=FakeMode.fake),
         row("*.wild.example"),
         row("relay.example", DomainType.relay, server=row("server.example")),
     ]
     assert ctx_domain.from_domains(iter(rows)) == [r.domain for r in rows]
-    assert [name for name in asked if name] == ["direct.example", "down.example", "server.example"]
+    assert list(asked.values()) == [["direct.example", "down.example", "server.example"], ["cdn.example"]]
+
+
+@pytest.mark.parametrize(("found", "connected"), [([V6, V4], V4), ([], None)])
+def test_the_edge_certificate_is_read_by_address(monkeypatch, found, connected):
+    asked = []
+    monkeypatch.setattr(ctx_domain.CertVar, "for_domain", classmethod(lambda cls, _d: cls.empty()))
+    monkeypatch.setattr(ctx_domain.hutils.network, "get_domain_ips_cached", lambda _h: ips(*found))
+    monkeypatch.setattr(ctx_domain.hutils.network, "get_tls_peer_pins", lambda host, sni: asked.append((host, sni)) or ("pin", "spki"))
+    cert = ctx_domain._client_cert_for_domain(row("cdn.example", DomainType.cdn), hostname="cdn.example", sni="front.example", connect_host="cdn.example")
+    assert asked == ([(connected, "front.example")] if connected else [])
+    assert cert.pinnedPeerCertSha256 == (["pin"] if connected else [])

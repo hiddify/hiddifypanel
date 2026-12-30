@@ -118,23 +118,45 @@ def test_dns_down_on_the_server_marks_nothing(zone, clock, failed):
         clock.at += 3600
 
 
-def test_the_public_servers_are_asked_when_the_servers_own_say_nothing(monkeypatch):
+SILENT, FAILS = answer(complete=False), answer(complete=False, failed=True)
+
+
+@pytest.mark.parametrize(
+    ("own", "public", "stub", "found", "asked"),
+    [
+        (answer(V4), None, None, answer(V4), ["own"]),  # an answer: nobody else is asked
+        (SILENT, FAILS, None, FAILS, ["own", "public"]),  # Hetzner's DNS says nothing about a dead domain
+        (FAILS, FAILS, None, FAILS, ["own", "public"]),
+        (FAILS, answer(V4), None, answer(V4), ["own", "public"]),  # the server's own DNS is wrong: the domain works
+        (FAILS, SILENT, None, FAILS, ["own", "public"]),
+        (SILENT, SILENT, answer(V4), answer(V4), ["own", "public", "stub"]),
+        (SILENT, SILENT, SILENT, SILENT, ["own", "public", "stub"]),
+    ],
+)
+def test_which_dns_servers_are_asked(monkeypatch, own, public, stub, found, asked):
+    answers, seen = {"own": own, "public": public, "stub": stub}, []
+    resolvers = [SimpleNamespace(name=n, nameservers=list(domain_dns._PUBLIC) if n == "public" else [n]) for n in answers]
+    monkeypatch.setattr(domain_dns, "_resolvers", lambda: resolvers)
+    monkeypatch.setattr(domain_dns, "_ask", lambda resolver, *_: seen.append(resolver.name) or answers[resolver.name])
+    assert domain_dns.lookup.__wrapped__("a.example") == found
+    assert seen == asked
+
+
+def test_the_public_servers_come_after_the_servers_own():
+    servers = [r.nameservers for r in domain_dns._resolvers()]
+    assert servers[-1] == list(domain_dns._PUBLIC) or servers[-1] == [domain_dns._STUB]
+    assert servers.count(list(domain_dns._PUBLIC)) >= 1
+
+
+def test_whether_dns_works_is_asked_once_for_all_the_domains(zone, monkeypatch, clock):
     asked = []
-
-    def ask(resolver, _name, _deadline):
-        asked.append(resolver.nameservers[0])
-        return answer(complete=False, failed=resolver.nameservers[0] == domain_dns._PUBLIC[0])
-
-    monkeypatch.setattr(domain_dns, "_ask", ask)
-    assert domain_dns.lookup.__wrapped__("a.example") == answer(complete=False, failed=True)
-    assert asked[-1] == domain_dns._PUBLIC[0] and len(asked) == 2
-
-
-def test_the_public_servers_are_not_asked_when_the_servers_own_answer(monkeypatch):
-    asked = []
-    monkeypatch.setattr(domain_dns, "_ask", lambda resolver, *_: asked.append(resolver.nameservers) or answer(V4))
-    assert domain_dns.lookup.__wrapped__("a.example") == answer(V4)
-    assert len(asked) == 1 and asked[0] != list(domain_dns._PUBLIC)
+    monkeypatch.setattr(domain_dns, "_dns_works", lambda: asked.append(1) or True)
+    zone.update({f"{i}.example": SILENT for i in range(5)})
+    hosts = {i: (f"{i}.example", True) for i in range(5)}
+    assert {f["kind"] for f in check_hosts(hosts, SERVER).values()} == {"unknown"}
+    clock.at += domain_dns.CONFIRM_SECONDS + 1
+    assert {f["kind"] for f in check_hosts(hosts, SERVER).values()} == {"no_dns"}
+    assert len(asked) == 2
 
 
 def test_whether_dns_works_is_asked_with_a_name_no_cache_has(monkeypatch):
@@ -190,7 +212,7 @@ def test_a_server_without_ipv6_still_sees_a_move(zone):
 def test_half_an_answer_is_kept_when_the_next_server_fails(monkeypatch):
     raw = domain_dns.lookup.__wrapped__
     answers = [answer(V4, complete=False), answer(complete=False, failed=True)]
-    monkeypatch.setattr(domain_dns, "_resolvers", lambda: [SimpleNamespace(), SimpleNamespace()])
+    monkeypatch.setattr(domain_dns, "_resolvers", lambda: [SimpleNamespace(nameservers=[]), SimpleNamespace(nameservers=[])])
     monkeypatch.setattr(domain_dns, "_ask", lambda *_: answers.pop(0))
     monkeypatch.setattr(domain_dns, "lookup", raw)
     assert check_host("a.example", [ipaddress.ip_address(OTHER)], must_be_here=True)["kind"] == "unknown"
@@ -228,6 +250,8 @@ def test_nxdomain_for_aaaa_does_not_undo_the_a_record():
 
 def test_a_lookup_ends_in_time_with_every_resolver_silent(monkeypatch):
     class Silent:
+        nameservers = ()
+
         def resolve(self, *_a, lifetime, **_k):
             time.sleep(lifetime)
             raise dns.resolver.LifetimeTimeout(timeout=lifetime, errors=[])
@@ -242,6 +266,7 @@ def test_a_lookup_ends_in_time_with_every_resolver_silent(monkeypatch):
 
 def test_the_time_limits_fit_the_page():
     assert domain_dns.LOOKUP_SECONDS < 30  # DomainIpsDialog.vue
+    assert domain_dns.LOOKUP_SECONDS < domain_dns.TOTAL_SECONDS  # else a dead domain is never told from a slow one
     assert domain_dns.BUSY_SECONDS + domain_dns.TOTAL_SECONDS < 45  # api.ts
 
 

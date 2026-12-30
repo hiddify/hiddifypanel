@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import ipaddress
-import socket
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -74,7 +73,7 @@ def _host_ip(host: str) -> str:
         return str(ipaddress.ip_address(name))
     except ValueError:
         pass
-    ip = hutils.network.get_domain_ip(name, version=4) or hutils.network.get_domain_ip(name)
+    ip = hutils.network.get_domain_ip(name, prefer_ipv4=True)
     return str(ip) if ip else ""
 
 
@@ -293,10 +292,7 @@ def _node_ips(node_id: int) -> list[str]:
         base = (_remote_or_404(node_id).node_base_url or "").strip()
         host = base.split("://", 1)[-1].split("/", 1)[0]
         name = host[1:].split("]", 1)[0] if host.startswith("[") else host.split(":", 1)[0] if host.count(":") == 1 else host
-        try:
-            live = [ipaddress.ip_address(info[4][0]) for info in socket.getaddrinfo(name, None)] if name else []
-        except (OSError, ValueError):
-            live = []
+        live = list(hutils.network.get_domain_ips(name)) if name else []
     ips = [a.ip for a in server_addresses(node_id, live)]
     return [str(ip) for version in (4, 6) for ip in [ip for ip in ips if ip.version == version][:MAX_NODE_IPS]]
 
@@ -368,7 +364,7 @@ def _ping_target(child: Child) -> tuple[str, int]:
     try:
         return str(ipaddress.ip_address(host)), port
     except ValueError:
-        ip = hutils.network.get_domain_ip(host, version=4) or hutils.network.get_domain_ip(host) if host else None
+        ip = hutils.network.get_domain_ip(host, prefer_ipv4=True) if host else None
         return (str(ip) if ip else ""), port
 
 
