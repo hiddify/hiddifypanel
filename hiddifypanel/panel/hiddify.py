@@ -294,10 +294,12 @@ def get_ids_without_parent(input_dict):
 
 
 def backup_owner_uuid(admin_rows: list) -> str:
-    """The owner of the backup's panel: its super admin without an admin above it ("" when the backup has no admins)."""
+    """The owner of the backup's panel: its super admin without an admin above it ("" when the backup has no admins, or
+    the owner's UUID is not one: a damaged file must not give this panel's owner an account it can not open)."""
     rows = {str(r["uuid"]): r for r in admin_rows or [] if isinstance(r, dict) and r.get("uuid")}
     top = get_ids_without_parent(rows)
-    return next((u for u in top if str(getattr(rows[u].get("mode"), "value", rows[u].get("mode"))) == "super_admin"), top[0] if top else "")
+    owner = next((u for u in top if str(getattr(rows[u].get("mode"), "value", rows[u].get("mode"))) == "super_admin"), top[0] if top else "").strip().lower()
+    return owner if hutils.auth.is_uuid_valid(owner) else ""
 
 
 def _parents_first(admins: list[dict]) -> list[dict]:
@@ -496,7 +498,9 @@ def set_db_from_json(
     if replace_owner_admin and (new_owner_uuid := backup_owner_uuid(admin_rows)):
         old_owner = AdminUser.query.filter(AdminUser.id == 1).first()
         old_uuid_admin = AdminUser.query_with_deleted().filter(AdminUser.uuid == new_owner_uuid).first()  # a deleted admin keeps its uuid
-        if old_owner and not old_uuid_admin:
+        if old_owner and old_uuid_admin and old_uuid_admin.id != old_owner.id:
+            old_owner.absorb(old_uuid_admin)  # an agent since an earlier restore (or deleted): the same person
+        elif old_owner:
             old_owner.uuid = new_owner_uuid
             db.session.flush()
 
@@ -508,7 +512,8 @@ def set_db_from_json(
         for u in admin_rows:
             if override_root_admin and u["uuid"] in uuids_without_parent:
                 u["uuid"] = owner_uuid
-            if u.get("parent_admin_uuid") in uuids_without_parent:
+            # The backup's top admins hang under this panel's owner; the ones under them stay there, with their users
+            if u.get("parent_admin_uuid") in uuids_without_parent and (override_root_admin or u["uuid"] in uuids_without_parent):
                 u["parent_admin_uuid"] = owner_uuid
         # fix_admin_hierarchy: an admin whose parent is not found is hung under the owner, by AdminUser.upsert and below.
         # (It used to move the backup's second admin under the owner too, whoever its parent was.)
@@ -586,6 +591,13 @@ def set_db_from_json(
         )
 
     db.session.flush()
+    if set_admins and admin_rows:
+        # The owner is the one super admin. The reinstall that follows would do it too, but until then (or when it fails)
+        # the owner of the backup's panel had this one with its old link.
+        from hiddifypanel.panel.init_db import one_super_admin
+
+        one_super_admin()
+
     owner = AdminUser.get_super_admin()
     ids_without_parent = [i for i in get_ids_without_parent({u.id: u.to_dict() for u in AdminUser.query.all()}) if i != owner.id]
     for u in AdminUser.query.all():

@@ -140,15 +140,5 @@ def test_the_owner_of_a_backup_is_its_super_admin():
     assert backup_owner_uuid(ADMINS) == OWNER
     assert backup_owner_uuid([{"uuid": OWNER}]) == OWNER  # an old backup, without modes
     assert backup_owner_uuid([]) == ""
-
-
-@pytest.mark.parametrize(("here", "asked"), [([], True), ([OWNER], False)])
-def test_who_the_owner_is_is_asked_only_when_its_account_is_not_here(node, here, asked):
-    from hiddifypanel.models import AdminMode, AdminUser
-    from hiddifypanel.panel.commercial.restapi.v2.admin import backup_api
-
-    db.session.add(AdminUser(id=1, uuid=NODE_OWNER, name="me", mode=AdminMode.super_admin))
-    db.session.add_all([AdminUser(uuid=u, name="old", mode=AdminMode.agent) for u in here])
-    db.session.commit()
-    assert backup_api._owner_differs({"admin_users": ADMINS}) is asked
-    assert backup_api._owner_differs({"admin_users": []}) is False
+    assert backup_owner_uuid([{"uuid": OWNER.upper(), "mode": "super_admin"}]) == OWNER
+    assert backup_owner_uuid([{"uuid": "not-a-uuid", "mode": "super_admin"}]) == ""

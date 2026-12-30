@@ -912,6 +912,28 @@ class AdminUser(BaseAccount):
             super().removed_by_sync()
             self.hand_over_to(AdminUser.get_super_admin())
 
+    def absorb(self, other: AdminUser) -> None:
+        """``other`` is this same person's second account here (the owner of a restored panel, kept as an agent before):
+        everything of it comes to this one with its UUID, and an empty deleted account is left. Not committed."""
+        import uuid as uuidlib
+
+        from .message import Conversation
+
+        other_uuid = other.uuid
+        other.hand_over_to(self)
+        DailyUsage.query.filter(DailyUsage.admin_id == other.id).update({"admin_id": self.id}, synchronize_session=False)
+        mine = {t for (t,) in db.session.query(Conversation.telegram_id).filter(Conversation.admin_id == self.id)}
+        for conversation in Conversation.query.filter(Conversation.admin_id == other.id).all():
+            if conversation.telegram_id not in mine:
+                conversation.admin_id = self.id
+        other.soft_delete(commit=False)
+        other.alias, other.telegram_id, other.spent_traffic = None, None, 0
+        other.parent_admin_id = self.id
+        other.uuid = str(uuidlib.uuid4())
+        db.session.flush()  # the UUID is unique: free it first
+        self.uuid = other_uuid
+        db.session.flush()
+
     def hand_over_to(self, heir: AdminUser) -> None:
         """This admin's own users and sub-admins go to ``heir`` (a deleted admin would hide them from every list)."""
         from .user import User

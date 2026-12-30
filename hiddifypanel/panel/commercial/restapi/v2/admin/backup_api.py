@@ -111,10 +111,11 @@ def _keep_panel_id_problem(data: dict) -> str:
 
 
 def _owner_differs(data: dict) -> bool:
-    """Whether this panel's owner may take the account of the backup's owner (replace_owner_admin). Not when that account is
-    here already: this panel's owner itself, or an agent since an earlier restore."""
+    """Whether the backup's owner has another account than this panel's (account 1), which may take it over
+    (replace_owner_admin). Also when that account is an agent here since an earlier restore: the two become one."""
     owner = hiddify.backup_owner_uuid(data.get("admin_users") or [])
-    return bool(owner) and AdminUser.query_with_deleted().filter(AdminUser.uuid == owner).first() is None
+    mine = AdminUser.query.filter(AdminUser.id == 1).first()
+    return bool(owner) and mine is not None and str(mine.uuid) != owner
 
 
 def _panel_id_differs(data: dict) -> bool:

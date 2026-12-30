@@ -51,10 +51,10 @@ const asksOwner = computed(() => !!summary.value?.owner_differs && options.value
 const answers = ref<{ panel: boolean | null; owner: boolean | null }>({ panel: null, owner: null })
 const questions = computed(() => [
   ...(asksOwner.value
-    ? [{ key: 'owner' as const, title: 'ownerTitle', intro: '', warn: '', choices: [{ value: true, label: 'ownerYes', hint: 'ownerYesHint' }, { value: false, label: 'ownerNo', hint: 'ownerNoHint' }] }]
+    ? [{ key: 'owner' as const, title: 'ownerTitle', intro: '', warn: '', choices: [{ value: true, label: 'ownerYes', hint: 'ownerYesHint', more: options.value.settings ? 'ownerYesLink' : '' }, { value: false, label: 'ownerNo', hint: 'ownerNoHint', more: '' }] }]
     : []),
   ...(asksPanelId.value
-    ? [{ key: 'panel' as const, title: 'keepPanelIdTitle', intro: 'keepPanelIdIntro', warn: 'keepPanelIdWarn', choices: [{ value: true, label: 'keepPanelIdConfirm', hint: 'keepPanelIdOn' }, { value: false, label: 'keepPanelIdCancel', hint: 'keepPanelIdOff' }] }]
+    ? [{ key: 'panel' as const, title: 'keepPanelIdTitle', intro: 'keepPanelIdIntro', warn: 'keepPanelIdWarn', choices: [{ value: true, label: 'keepPanelIdConfirm', hint: 'keepPanelIdOn', more: '' }, { value: false, label: 'keepPanelIdCancel', hint: 'keepPanelIdOff', more: '' }] }]
     : []),
 ])
 const allAnswered = computed(() => questions.value.every((q) => answers.value[q.key] !== null))
@@ -206,6 +206,12 @@ function confirmRun() {
   })
 }
 
+/** The backup is restored: what the card says about it (and its questions) is no longer so. */
+function closeRun() {
+  runOpen.value = false
+  clear()
+}
+
 async function run() {
   if (!source.value) return
   busy.value = true
@@ -329,14 +335,15 @@ async function run() {
 
     <Dialog v-model:visible="askOpen" modal :draggable="false" :header="t('backup.restore.askTitle')" :style="{ width: 'min(36rem, calc(100vw - 1.5rem))' }" @after-hide="onAskHidden">
       <div class="rc__ask">
-        <fieldset v-for="q in questions" :key="q.key" class="rc__q">
+        <fieldset v-for="q in questions" :key="q.key" class="rc__q" :aria-describedby="q.intro ? `rc-${q.key}-intro` : undefined">
           <legend>{{ t(`backup.restore.${q.title}`) }}</legend>
-          <p v-if="q.intro">{{ t(`backup.restore.${q.intro}`) }}</p>
+          <p v-if="q.intro" :id="`rc-${q.key}-intro`">{{ t(`backup.restore.${q.intro}`) }}</p>
           <label v-for="c in q.choices" :key="c.label" class="rc__choice" :class="{ 'rc__choice--on': answers[q.key] === c.value }">
             <RadioButton v-model="answers[q.key]" :name="`rc-${q.key}`" :value="c.value" />
             <span>
               <b>{{ t(`backup.restore.${c.label}`) }}</b>
               <small>{{ t(`backup.restore.${c.hint}`) }}</small>
+              <small v-if="c.more">{{ t(`backup.restore.${c.more}`) }}</small>
             </span>
           </label>
           <Message v-if="q.warn && answers[q.key]" severity="warn" :closable="false" size="small">{{ t(`backup.restore.${q.warn}`) }}</Message>
@@ -349,7 +356,7 @@ async function run() {
     </Dialog>
 
     <Dialog v-model:visible="runOpen" modal :draggable="false" :closable="false" :header="t('backup.restore.running')" :style="{ width: 'min(46rem, calc(100vw - 1.5rem))' }" :breakpoints="{ '640px': '100vw' }">
-      <RunPanel v-if="started" :key="started.started" :action="started.action" :file="started.log" :started="started.started" :sources="started" @close="runOpen = false" />
+      <RunPanel v-if="started" :key="started.started" :action="started.action" :file="started.log" :started="started.started" :sources="started" @close="closeRun" />
     </Dialog>
   </section>
 </template>
