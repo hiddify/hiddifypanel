@@ -74,7 +74,7 @@
         "description": "✳️ 我们需要你的帮助来开发这个项目\n    <br>\n    如果你是开发者或者编程人员请联系我们 <a href='mailto:info@hiddify.com'>info@hiddify.com</a>\n    <br><br>\n    \n    ℹ️ 同样我们需要财政帮以便我们长远的发展和服务器费用 (we are Non-Profit).\n    <br>\n    <h5>Payment Methods :</h5>\n    <div class='donation-wallets'></div>\n    \n    <br>\n    \n    我们也需要以下帮助:\n    <ul>\n    <li>👥 向其他人分享我们的软件</li>\n   <li>📝Python开发者</li>\n    <li>📝Swift 开发者</li>\n    <li>📝Flutter 开发者</li>\n    <li>📝Go 开发者</li>\n    <li>🖥内容提供者</li>\n    </ul>\n    请联系我们 <a href='mailto:info@hiddify.com'>info@hiddify.com</a> if you can help us.",
         "title": "捐款"
     },
-    "Download App": "下载应用程序",
+    "Download App": "<i class='fa-solid fa-download'></i> 下载 App",
     "Download Domain": "📈 下载域名",
     "Edit": "编辑",
     "Edit Proxy Names": "✏️ 修改代理",
@@ -118,7 +118,7 @@
     "Invalid REALITY hostnames": "无效的 REALITY 主机名",
     "Invalid admin link": "管理员链接无效",
     "Iran": "🇮🇷伊朗",
-    "It seems that you are using default domain (%(domain)s) which is not recommended.": "看来您正在使用默认域（％（domain）s），这是不推荐的。请从域部分更改或删除它。",
+    "It seems that you are using default domain (%(domain)s) which is not recommended.": "看来您正在使用默认域名（%(domain)s），这不推荐。请到「域名」页修改或删除它。",
     "It will override the root admin to the current user": "它会将备份文件的所有者管理员覆盖为当前管理员。",
     "Join our Hiddify Telegram channel to get the latest updates on Hiddify.": "加入我们的 Hiddify Telegram 频道，获取 Hiddify 的最新动态。",
     "Last Online": "最后一次连接",
@@ -6063,7 +6063,7 @@
             "label": "DNSTT 解析器"
         },
         "domain_fronting": {
-            "description": "它用于在 SNI 中模拟另一个网站而不是您的网站。因此，GFW 无法过滤您的域名\n<a href='https://hiddify.com/manager/domain-worker-cdn-and-tunneling/Guide-for-domain-fronting/ %D8%A7%D8%B2-%D8%AF%D8%A7%D9%85%DB%8C%D9%86-%D9%81%D8%B1%D8%A7%D9%86%D8%AA %DB%8C%D9%86%DA%AF'>指南</a>。 ⚠️CloudFlare 不支持域前置。",
+            "description": "它用于在 SNI 中冒充另一个网站来代替您的网站，因此 GFW 无法按域名过滤您。\n<a href='https://hiddify.com/manager/domain-worker-cdn-and-tunneling/Guide-for-domain-fronting/'>指南</a>。 ⚠️CloudFlare 不支持域前置。",
             "label": "🔒 启用 TLS 域前置"
         },
         "domain_fronting_domain": {
@@ -6130,7 +6130,7 @@
             "label": "☑️ 允许 HTTP 连接"
         },
         "httpupgrade_enable": {
-            "description": "HTTPUpgrade 在直接使用连接之前完成 HTTP 1.1 升级请求和响应。它与 WebSocket 类似，它创建了一个方向通道，可以通过许多反向代理和 CDN 转发，而无需处理围绕 WebSocket 协议本身的所有问题。<br />\n⚠️<strong>不适用于基于 Xray 的客户端。仅支持 HiddifyNext、Singbox 和 V2fly 客户端。</strong> <a href=\"https://hiddify.com/manager/basic-concepts-and-troubleshooting/Basic-Concepts/#http-upgrade\" target=\"_blank\"><strong>（阅读更多）</strong></a>",
+            "description": "HTTPUpgrade 在直接使用连接之前先完成一次 HTTP 1.1 升级请求和响应。它和 WebSocket 类似，会创建一条单向通道，可以被许多反向代理和 CDN 转发，而不必处理 WebSocket 协议本身的各种问题。<br />\n⚠️ <strong>不适用于基于 Xray 的客户端，仅支持 <a href=\"https://app.hiddify.com\" target=\"_blank\">Hiddify</a>、Singbox 和 V2fly 客户端。</strong>&nbsp;<a href=\"https://hiddify.com/manager/basic-concepts-and-troubleshooting/Basic-Concepts/#http-upgrade\" target=\"_blank\"><strong>（阅读更多）</strong></a>",
             "label": "🆙 HTTPUpgrade 方法"
         },
         "hysteria": {
@@ -6292,7 +6292,7 @@
             "label": "⬆️ MUX Brutal 上传 (mbps)"
         },
         "mux_enable": {
-            "description": "Mux 需要兼容的客户端。Hiddify Next 和 Singbox 中的 Mux 与 XRay 不兼容。 <a href=\"https://hiddify.com/manager/basic-concepts-and-troubleshooting/How-MUX-works-and-its-usage/\" target=\"_blank\">（阅读更多）</a>",
+            "description": "Mux 需要兼容的客户端。<a href=\"https://app.hiddify.com\" target=\"_blank\">Hiddify</a> 和 Singbox 中的 Mux 与 XRay 不兼容。&nbsp;<a href=\"https://hiddify.com/manager/basic-concepts-and-troubleshooting/How-MUX-works-and-its-usage/\" target=\"_blank\">（阅读更多）</a>",
             "label": "Ⓜ️ MUX（⚠️ 与某些客户端不兼容）"
         },
         "mux_max_connections": {
@@ -6691,11 +6691,11 @@
             "label": "ℹ️ Telegram 网页代理路径"
         },
         "telegram_bot_token": {
-            "description": "添加 Telegram 机器人功能。您需要使用@BotFather创建一个机器人并在此字段中输入API代码",
+            "description": "用于启用 Telegram 机器人功能。您需要先用 <a href=\"https://t.me/BotFather\" target=\"_blank\">@BotFather</a> 创建一个机器人，并把 API 代码填进这个字段",
             "label": "🔐 Telegram 机器人代币"
         },
         "telegram_enable": {
-            "description": "Telegram MTProto 用于将 Telegram Proxy 封装为 tls 流量",
+            "description": "把 Telegram MTProxy 伪装成 TLS 发往 Telegram 的假域名（tg://proxy 链接，由 telemt 提供）<br>⚠️ <span style=\"color:#d32f2f;\"><strong>需要 Direct 或 Relay 域名</strong></span>",
             "label": "✔️ 启用 Telegram MTProto"
         },
         "telegram_fakedomain": {
@@ -6862,7 +6862,7 @@
             "label": "🐉 WireGuard"
         },
         "wireguard_enable": {
-            "description": "WireGuard 是基于 UDP 的协议。（⚠️ 它在<a href=\"https://github.com/hiddify/hiddify-next\" target=\"_blank\">Hiddify Next</a>中运行）",
+            "description": "WireGuard 是基于 UDP 的协议。（⚠️ 它可在 <a href=\"https://app.hiddify.com/\" target=\"_blank\">Hiddify</a> 中使用）",
             "label": "启用 WireGuard"
         },
         "wireguard_ipv4": {
@@ -6902,7 +6902,7 @@
             "label": "🈁 XHTTP with different upload/download"
         },
         "xhttp_enable": {
-            "description": "该协议通过单独的渠道发送和接收信息 ",
+            "description": "该协议通过单独的渠道发送和接收信息。<br />\n⚠️ <strong>不支持基于 SingBox 的客户端，仅支持 <a href=\"https://app.hiddify.com\" target=\"_blank\">Hiddify</a> App 和基于 XRay 的客户端。</strong>",
             "label": "🈁 Split HTTP"
         },
         "xtls_enable": {
@@ -6945,7 +6945,7 @@
             "sni_l7_mutex": "同一个域名不能同时选择 SNI 网关和 L7 网关",
             "sni_single_only": "一个域名只能选择一个 SNI 网关"
         },
-        "description": "请仔细、正确地填写此字段。否则，代理将会遇到问题。请访问<a href='https://hiddify.com/manager/installation-and-setup/Guide-for-setting-up-the-domain-and-finalizing-the-installation/>帮助</a>了解如何创建子域。",
+        "description": "请仔细、正确地填写此字段，否则代理会出问题。请访问<a href='https://hiddify.com/manager/installation-and-setup/Guide-for-setting-up-the-domain-and-finalizing-the-installation/'>帮助</a>了解如何创建子域名。",
         "domain": "领域",
         "domain_fronting": {
             "description": "它用于在 SNI 中模拟另一个网站而不是您的网站。因此，GFW 无法过滤您的域名\n<a href='https://hiddify.com/manager/domain-worker-cdn-and-tunneling/Guide-for-domain-fronting/'>指南</a>。 ⚠️CloudFlare 不支持域前置。",
