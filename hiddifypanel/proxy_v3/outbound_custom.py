@@ -79,13 +79,20 @@ def custom_tag(row: Outbound) -> str:
 # --------------------------------------------------------------------------- structure
 
 
-def parse(mode: OutboundMode | str, text: str | None) -> CustomConfig:
-    """Parse and check the structure. Raises CustomOutboundError."""
+def parse(mode: OutboundMode | str, text: str | dict[str, Any] | None) -> CustomConfig:
+    """Parse and check the structure (``text``: the JSON, or the object an API client sent). Raises CustomOutboundError."""
     mode = OutboundMode(str(mode))
     if mode not in SHAPE:
         raise CustomOutboundError(f"{mode} outbounds have no JSON")
     key, kind = SHAPE[mode]
     what = "endpoint" if mode == OutboundMode.core_endpoint else "outbound"
+    if isinstance(text, dict):
+        try:
+            text = json.dumps(text, ensure_ascii=False)
+        except (ValueError, RecursionError) as e:
+            raise CustomOutboundError("The JSON is nested too deep") from e
+    elif text is not None and not isinstance(text, str):
+        raise CustomOutboundError(f"The JSON must be one {what} object")
     text = (text or "").strip()
     if not text:
         raise CustomOutboundError("The JSON is empty")
@@ -95,6 +102,8 @@ def parse(mode: OutboundMode | str, text: str | None) -> CustomConfig:
         data = json.loads(text)
     except json.JSONDecodeError as e:
         raise CustomOutboundError(f"Not valid JSON: {e.msg} (line {e.lineno}, column {e.colno})") from e
+    except (ValueError, RecursionError) as e:  # a number of thousands of digits, thousands of nested lists
+        raise CustomOutboundError("Not valid JSON: a number is too long or it is nested too deep") from e
     if not isinstance(data, dict):
         raise CustomOutboundError(f"The JSON must be one {what} object like {{\"{kind}\": ...}}")
     # A pasted {"outbounds": [ {...} ]} with one object inside is fine; more than one is not.
@@ -177,7 +186,7 @@ def run_core_check(cfg: CustomConfig) -> None:
             logger.warning(f"Could not run {exe} to check a custom outbound: {e}")
 
 
-def validate(mode: OutboundMode | str, text: str | None, *, run_core: bool = True) -> CustomConfig:
+def validate(mode: OutboundMode | str, text: str | dict[str, Any] | None, *, run_core: bool = True) -> CustomConfig:
     """Everything a custom outbound must pass before it is stored. Raises CustomOutboundError."""
     cfg = parse(mode, text)
     if run_core:
