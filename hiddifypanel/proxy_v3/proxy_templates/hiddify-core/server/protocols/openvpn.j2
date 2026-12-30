@@ -14,6 +14,8 @@
   {"username": "{{ user.uuid }}", "password": "{{ user.uuid }}"},
   {% endfor %}
 ],
+{# without it the second device of a user disconnects the first, and the two take turns #}
+"duplicate_cn": true,
 "tls": {
   "certificate": {{ (ctx.hconfig.openvpn_certificate or '').strip().splitlines() | tojson }},
   "key": {{ (ctx.hconfig.openvpn_private_key or '').strip().splitlines() | tojson }},
