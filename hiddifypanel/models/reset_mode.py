@@ -35,6 +35,15 @@ def should_reset(mode: UserMode | None, start_date: datetime.date | None, last_r
     return ((datetime.date.today() - start_date).days % package_mode_dic.get(mode, 10000)) == 0
 
 
+def last_period_end(mode: UserMode | None, start_date: datetime.date | None) -> datetime.date | None:
+    """The day the last whole period of ``mode`` ended, up to today (None: no periods, or the first one still runs)."""
+    period = package_mode_dic.get(mode) if mode else None
+    if not period or not start_date:
+        return None
+    ended = (datetime.date.today() - start_date).days // period
+    return start_date + datetime.timedelta(days=ended * period) if ended >= 1 else None
+
+
 def days_to_reset(mode: UserMode | None, start_date: datetime.date | None) -> int:
     """Days until the next reset (the whole period when it has not started)."""
     period = package_mode_dic.get(mode, 10000)

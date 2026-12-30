@@ -71,7 +71,9 @@ class RegisterApi(MethodView):
                 # The quota counts and the super admin's gifts (spent traffic, gift_*, a user's quota_free_*) are this panel's too.
                 admin_exclude = {"default_outbound_slug", "usage_mode", "current_usage_GB", "start_date", "last_reset_time", "mode", "capabilities", "can_add_admin", "spent_traffic", "gift_users", "gift_active_users", "gift_traffic", "gift_unlimited_traffic", "unlimited_share_traffic"}
                 AdminUser.bulk_register([a.model_dump(exclude=admin_exclude) for a in panel_data.admin_users], commit=False)
-                User.bulk_register([u.model_dump(exclude=USER_EXCLUDE) for u in panel_data.users], commit=False)
+                # When a user this panel has was last reset is this panel's to say (an older node sends all its users)
+                here = {row[0] for row in db.session.query(User.uuid).all()} if panel_data.users else set()
+                User.bulk_register([u.model_dump(exclude=USER_EXCLUDE | {"last_reset_time"} if str(u.uuid) in here else USER_EXCLUDE) for u in panel_data.users], commit=False)
                 Domain.bulk_register(panel_data.domains, remove=True, commit=False, force_child_unique_id=child.unique_id)
                 db.session.commit()
         except Exception as err:  # noqa: BLE001

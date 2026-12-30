@@ -4,7 +4,7 @@ import os
 import re
 import subprocess
 import threading
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from loguru import logger
 
@@ -433,6 +433,19 @@ def _backup_db_version(json_data: dict) -> int:
     return min(versions) if versions else 0
 
 
+def _backup_last_usage_check(json_data: dict) -> date | None:
+    """The day the backup's main panel last looked for ended traffic periods (None: the backup does not say)."""
+    own = {get_backup_child_unique_id(json_data), Child.current().unique_id, "self", "default", "", None}
+    for row in json_data.get("hconfigs") or []:
+        if isinstance(row, dict) and str(getattr(row.get("key"), "name", row.get("key"))) == ConfigEnum.last_priodic_usage_check.name and row.get("child_unique_id") in own:
+            try:
+                at = int(row.get("value") or 0)
+            except (TypeError, ValueError):
+                return None
+            return datetime.fromtimestamp(at).date() if at > 0 else None
+    return None
+
+
 def set_db_from_json(
     json_data,
     override_child_unique_id=True,
@@ -603,6 +616,13 @@ def set_db_from_json(
     for u in AdminUser.query.all():
         if u.id in ids_without_parent:
             u.parent_admin_id = owner.id
+
+    if set_users and (last_check := _backup_last_usage_check(json_data)):
+        from hiddifypanel.panel.usage import reset_periods_ended_since
+
+        db.session.flush()
+        count = reset_periods_ended_since(last_check, [str(u.get("uuid") or "").strip().lower() for u in json_data.get("users") or [] if isinstance(u, dict) and not u.get("deleted")])
+        logger.info(f"restore: {count} traffic periods ended since the backup's last check: reset")
 
     db.session.commit()
 

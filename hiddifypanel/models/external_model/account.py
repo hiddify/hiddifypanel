@@ -87,7 +87,7 @@ class UserModel(AccountModel):
     last_online: datetime.datetime | None = None
     last_modified_time: datetime.datetime | None = None
     last_reset_time: datetime.datetime | datetime.date | None = None
-    """Output only (input is ignored, as before)."""
+    """Read only by a restore and a node sync (User.upsert); input of an API call is ignored."""
     is_active: bool | None = None
     """Output only."""
     preferred_outbound_slug: str | None = None

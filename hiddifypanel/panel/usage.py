@@ -162,6 +162,33 @@ def _reset_priodic_usage() -> bool:
     return apply_changes
 
 
+def reset_periods_ended_since(last_check: datetime.date, user_uuids: list[str]) -> int:
+    """After a restore (not committed here): the traffic of the users and admins whose week or month ended after
+    ``last_check``, the last day the backup's panel looked for ended periods, starts again from 0. The daily check finds
+    a period only on the very day it ends (``should_reset``), and between the backup and the restore nobody looked."""
+    from hiddifypanel.models.admin import quota_system_work
+    from hiddifypanel.models.reset_mode import last_period_end
+
+    def ended(mode: UserMode | None, start: datetime.date | None, last_reset: datetime.date | None) -> bool:
+        end = last_period_end(mode, start)
+        return end is not None and end > last_check and (last_reset is None or last_reset < end)
+
+    today = datetime.date.today()
+    count = 0
+    with quota_system_work():  # as the periodic resets: nobody's gift
+        for i in range(0, len(user_uuids), 500):
+            for user in User.query.filter(User.uuid.in_(user_uuids[i : i + 500]), User.mode != UserMode.no_reset, User.start_date.isnot(None)).all():
+                in_package = user.start_date + datetime.timedelta(days=user.package_days or 0) >= today
+                if in_package and ended(user.mode, user.start_date, user.last_reset_time):
+                    user.reset_usage(commit=False)
+                    count += 1
+        due = [a for a in AdminUser.query.filter(AdminUser.usage_mode != UserMode.no_reset, AdminUser.start_date.isnot(None)).all() if ended(a.usage_mode, a.start_date, a.last_reset_time)]
+        for admin in sorted(due, key=lambda a: -len(a.limited_ancestors())):  # the deepest first (see _reset_priodic_usage)
+            admin.reset_usage()
+            count += 1
+    return count
+
+
 def add_users_usage_new(usages: list[UsageData], child_id: int, batch_id: str | None = None) -> dict[str, Any]:
     """Apply a node's usage deltas under the global usage lock. ``batch_id``: the node's id of this report; a report whose
     id was already applied is not added again (``AppliedUsageBatch``)."""
