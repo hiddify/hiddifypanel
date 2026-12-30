@@ -44,12 +44,27 @@ const columns = computed(() => {
   const slot = WIDTH / Math.max(1, n)
   return points.value.map((p, i) => ({ x: i * slot + slot * 0.18, w: slot * 0.64, y: p.y, h: Math.max(1, props.height - p.y) }))
 })
+/** The point under the pointer (``ratio`` of the width): a line's points go from edge to edge, each column has an equal
+ *  slot (see ``columns``) */
+function indexAt(ratio: number): number {
+  const last = props.values.length - 1
+  const index = props.kind === 'column' ? Math.floor(ratio * (last + 1)) : Math.round(ratio * last)
+  return Math.min(last, Math.max(0, index))
+}
 
 const area = computed(() => {
   if (points.value.length < 2) return ''
   const first = points.value[0]!
   const last = points.value[points.value.length - 1]!
   return `${line.value} L${last.x.toFixed(2)},${props.height} L${first.x.toFixed(2)},${props.height} Z`
+})
+
+/** The one strong column: the hovered one, whose value the tip shows; else the last (also when a shorter period came and
+ *  the hovered one is gone) */
+const strongColumn = computed(() => {
+  const last = columns.value.length - 1
+  const index = hover.value?.index ?? last
+  return index > last ? last : index
 })
 
 /** The hovered day and its value, apart: the day quiet, the value bold in the line's colour */
@@ -84,8 +99,7 @@ function onMove(event: PointerEvent) {
   if (props.values.length === 0) return
   const rect = (event.currentTarget as SVGElement).getBoundingClientRect()
   const ratio = rect.width ? (event.clientX - rect.left) / rect.width : 0
-  const index = Math.min(props.values.length - 1, Math.max(0, Math.round(ratio * (props.values.length - 1))))
-  hover.value = { index, clientX: event.clientX, clientY: event.clientY }
+  hover.value = { index: indexAt(ratio), clientX: event.clientX, clientY: event.clientY }
 }
 
 function onLeave(event: PointerEvent) {
@@ -111,7 +125,7 @@ onBeforeUnmount(hideNow)
       </defs>
       <Transition name="spark" mode="out-in">
         <g v-if="kind === 'column'" key="column" class="sparkline__shape">
-          <rect v-for="(c, i) in columns" :key="i" :x="c.x" :y="c.y" :width="c.w" :height="c.h" rx="0.8" fill="currentColor" :fill-opacity="i === columns.length - 1 ? 1 : 0.55" />
+          <rect v-for="(c, i) in columns" :key="i" :x="c.x" :y="c.y" :width="c.w" :height="c.h" rx="0.8" fill="currentColor" class="sparkline__column" :class="{ 'sparkline__column--strong': i === strongColumn }" />
         </g>
         <g v-else-if="kind === 'dots'" key="dots" class="sparkline__shape">
           <path :d="dots" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" vector-effect="non-scaling-stroke" />
@@ -145,6 +159,18 @@ onBeforeUnmount(hideNow)
 .sparkline__shape {
   transform-box: view-box;
   transform-origin: 50% 100%;
+}
+.sparkline__column {
+  fill-opacity: 0.55;
+  transition: fill-opacity 0.15s ease;
+}
+.sparkline__column--strong {
+  fill-opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sparkline__column {
+    transition: none;
+  }
 }
 .spark-enter-active {
   transition:
