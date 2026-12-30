@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ipaddress
+import time
 from typing import TypedDict
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -260,7 +261,25 @@ def is_ip_address(value: str | None) -> bool:
         return False
 
 
+#: The label of a host is asked for once per proxy of a subscription (hundreds of times), and the DNS answer behind it is
+#: in Redis: each worker keeps the label for a moment instead of asking again.
+_LABEL_TTL = 30.0
+_labels: dict[str, tuple[float, str]] = {}
+
+
 def ip_version_label(host: str) -> str:
+    now = time.monotonic()
+    kept = _labels.get(host)
+    if kept is not None and now < kept[0]:
+        return kept[1]
+    if len(_labels) > 5000:
+        _labels.clear()
+    label = _ip_version_label(host)
+    _labels[host] = (now + _LABEL_TTL, label)
+    return label
+
+
+def _ip_version_label(host: str) -> str:
     ips = hutils.network.get_domain_ips_cached(host)
     has_ipv4 = any(isinstance(ip, ipaddress.IPv4Address) for ip in ips)
     has_ipv6 = any(isinstance(ip, ipaddress.IPv6Address) for ip in ips)

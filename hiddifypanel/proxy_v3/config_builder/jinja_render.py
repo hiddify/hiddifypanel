@@ -5,8 +5,11 @@ import json
 import os
 import random
 import re
+import threading
 import time
+from collections import OrderedDict
 from datetime import datetime, timedelta
+from types import CodeType
 from typing import Any
 from urllib.parse import quote, urlencode
 
@@ -229,6 +232,83 @@ def _jinja_gettext(ctx: dict[str, Any], message: str, **kwargs: Any) -> str:
     return text
 
 
+@pass_context
+def _choose_random_filter(ctx: Any, value: Any) -> str:
+    """``choose_random`` for the templates. With the context, Jinja does not work it out while compiling: a constant list
+    would give the one value picked then to every user, for as long as the compiled template is kept."""
+    del ctx
+    return _jinja_choose_random(value)
+
+
+class _CompiledTexts:
+    """The compiled code of the template texts that come again, for every environment of this worker: they all have the
+    filters of ``jinja_env`` (the code finds the filters and globals themselves in the environment it runs in).
+
+    Not every text is a template that comes again: the finished proxies of one user are put into the client's shell and
+    compiled with it (up to hundreds of KB, another text for every user and mostly every time). Kept, those filled the
+    worker's memory until it was restarted, every few minutes on a busy panel. So a text is kept from its second time on,
+    a long one never, and all of them have a limit in size: the ones not used for the longest go first, which are those of
+    single users (the templates are used hundreds of times for each subscription)."""
+
+    TEXT_MAX = 32 * 1024
+    #: Characters of all the texts kept: ~130 KB for the panel's own templates, and as much code again per character or more
+    TOTAL_MAX = 2 * 1024 * 1024
+    SEEN_MAX = 20_000
+
+    def __init__(self) -> None:
+        self.codes: OrderedDict[tuple[str, str | None, str | None], CodeType] = OrderedDict()
+        self.size = 0
+        self._seen: set[int] = set()  # hashes of texts compiled once
+        self._lock = threading.Lock()
+
+    def get(self, key: tuple[str, str | None, str | None]) -> CodeType | None:
+        with self._lock:
+            code = self.codes.get(key)
+            if code is not None:
+                self.codes.move_to_end(key)
+            return code
+
+    def add(self, key: tuple[str, str | None, str | None], code: CodeType) -> None:
+        with self._lock:
+            seen = hash(key)
+            if seen not in self._seen:
+                if len(self._seen) >= self.SEEN_MAX:
+                    self._seen.clear()
+                self._seen.add(seen)
+                return
+            if key in self.codes:
+                return
+            self.codes[key] = code
+            self.size += len(key[0])
+            while self.size > self.TOTAL_MAX:
+                old, _ = self.codes.popitem(last=False)
+                self.size -= len(old[0])
+
+    def clear(self) -> None:
+        with self._lock:
+            self.codes.clear()
+            self._seen.clear()
+            self.size = 0
+
+
+_compiled = _CompiledTexts()
+
+
+class _TemplateEnvironment(Environment):
+    """Compiles each template text once. A subscription renders the same ~100 texts once per proxy and domain, and
+    ``from_string`` compiles its text every time: that was almost half of the time of a subscription."""
+
+    def compile(self, source: Any, name: str | None = None, filename: str | None = None, raw: bool = False, defer_init: bool = False) -> Any:
+        if not isinstance(source, str) or raw or defer_init or len(source) > _CompiledTexts.TEXT_MAX:
+            return super().compile(source, name, filename, raw, defer_init)
+        key = (source, name, filename)
+        code = _compiled.get(key)
+        if code is None:
+            code = super().compile(source, name, filename)
+            _compiled.add(key, code)
+        return code
+
+
 _template_map_cache: dict[int, tuple[float, dict[str, str]]] = {}
 _jinja_env_cache: dict[int, tuple[float, Environment]] = {}
 _JINJA_CACHE_TTL = 60.0
@@ -259,7 +339,7 @@ def jinja_env(child_id: int = 0) -> Environment:
     cached = _jinja_env_cache.get(child_id)
     if cached and now - cached[0] < _JINJA_CACHE_TTL:
         return cached[1]
-    env = Environment(
+    env = _TemplateEnvironment(
         loader=DictLoader(_cached_template_map(child_id)),
         keep_trailing_newline=True,
         extensions=[],
@@ -288,7 +368,7 @@ def jinja_env(child_id: int = 0) -> Environment:
 
     env.filters["trim_no_line"] = _jinja_trim_no_line
     env.filters["compactjson"] = _jinja_compact_json
-    env.filters["choose_random"] = _jinja_choose_random
+    env.filters["choose_random"] = _choose_random_filter
     env.filters["ljust"] = ljust
 
     from slugify import slugify as _slugify

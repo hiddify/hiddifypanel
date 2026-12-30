@@ -265,10 +265,11 @@ def _proxies_list(child_id: int) -> list[dict[str, Any]]:
 def _compatible_proxies(child_id: int) -> dict[str, list[int]]:
     """Which custom proxies fit each kind of domain (only the edit dialog needs it)."""
     enabled = CustomProxy.query.filter(CustomProxy.enable == True, CustomProxy.child_id == child_id).all()
+    enabled = [proxy for proxy in enabled if proxy.enable]  # once: list_domain_proxy_options takes them as they are
     compatible = {}
     for mode in DomainType:
         for fake in FakeMode:
-            ids = [o["id"] for o in list_domain_proxy_options(child_id=child_id, mode=mode, fake_mode=fake, proxies=enabled) if ip_based_allowed(mode, fake) or o["group"] != "ip_based"]
+            ids = [o["id"] for o in list_domain_proxy_options(child_id=child_id, mode=mode, fake_mode=fake, enabled_proxies=enabled) if ip_based_allowed(mode, fake) or o["group"] != "ip_based"]
             compatible[f"{mode.value}:{fake.value}"] = ids
     return compatible
 
