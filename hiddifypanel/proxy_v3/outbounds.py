@@ -36,6 +36,7 @@ from hiddifypanel.models.outbound import (
     OutboundMode,
 )
 from hiddifypanel.proxy_v3 import outbound_custom as custom_config
+from hiddifypanel.proxy_v3 import xray_geodata
 
 DEFAULTS_FILE = Path(__file__).resolve().parent / "proxy_templates" / "outbounds" / "defaults.yaml"
 
@@ -141,7 +142,7 @@ def invalid_entries(field: str, values: list[str]) -> list[str]:
     if field == "sites":
         return [v for v in values if not _DOMAIN_RE.match(v)]
     if field == "geosites":
-        return [v for v in values if not _GEOSITE_RE.match(v)]
+        return [v for v in values if not _GEOSITE_RE.match(v) or xray_geodata.is_unknown(v)]
     return [v for v in values if not _RULE_SET_URL_RE.match(v)]
 
 
@@ -1184,6 +1185,11 @@ def build_outbounds_var(child_id: int = 0, hconfig: Any = None) -> OutboundsVar:
         if row is default:
             # Everything else goes to the default anyway: its own lists add nothing.
             sites, geosites, rule_sets = [], [], []
+        # Stored before the check, restored from a backup, or gone from this server's dat: one would stop xray.
+        unknown = [g for g in geosites if xray_geodata.is_unknown(g)]
+        if unknown:
+            logger.warning(f"The outbound '{row.name}' names entries xray does not have, left out: {', '.join(unknown)}")
+            geosites = [g for g in geosites if g not in unknown]
         # xray: geosite:… entries go in the domain rule, geoip:… in the ip rule.
         geoips = [g for g in dict.fromkeys(geosites) if g.startswith("geoip:")]
         geosites = [g for g in dict.fromkeys(geosites) if not g.startswith("geoip:")]
