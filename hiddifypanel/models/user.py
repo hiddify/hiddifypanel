@@ -58,7 +58,7 @@ class User(BaseAccount):
     monthly: Mapped[bool | None] = mapped_column(default=False)  # removed
     start_date: Mapped[datetime.date | None] = mapped_column(Date)
     current_usage: Mapped[int] = mapped_column(BigInteger, default=0)
-    last_reset_time: Mapped[datetime.date | None] = mapped_column(Date, default=datetime.date.today())
+    last_reset_time: Mapped[datetime.date | None] = mapped_column(Date, default=datetime.date.today)
     added_by: Mapped[int | None] = mapped_column(ForeignKey("admin_user.id"), default=1)
     max_ips: Mapped[int] = mapped_column(default=100)
     #: What of this user counts against nobody's quota: the bytes of its limit the super admin gave (it has no limits)
@@ -358,6 +358,11 @@ class User(BaseAccount):
             for mark in ("quota_free_traffic", "quota_free_user", "quota_free_active"):
                 if getattr(row, mark) is not None:
                     setattr(dbuser, mark, getattr(row, mark))
+            # Left out, every restored user counted as reset today: one whose period ends today (reset_mode.should_reset)
+            # missed that reset, and a monthly user had to wait another month for its traffic
+            if row.last_reset_time is not None:
+                last = row.last_reset_time
+                dbuser.last_reset_time = last.date() if isinstance(last, datetime.datetime) else last
 
         if row.last_online is not None:
             dbuser.last_online = row.last_online

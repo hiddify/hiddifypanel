@@ -59,7 +59,7 @@ class UserDailyUsage(db.Model):  # type: ignore
 
 class DailyUsage(db.Model):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    date: Mapped[datetime.date | None] = mapped_column(Date, default=datetime.date.today(), index=True)
+    date: Mapped[datetime.date | None] = mapped_column(Date, default=datetime.date.today, index=True)
     usage: Mapped[int] = mapped_column(BigInteger, default=0)
     online: Mapped[int] = mapped_column(default=0)
     admin_id: Mapped[int] = mapped_column(ForeignKey("admin_user.id"), default=0)
