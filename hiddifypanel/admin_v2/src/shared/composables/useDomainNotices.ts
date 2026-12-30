@@ -15,6 +15,8 @@ export interface DomainProblem {
   /** In DNS: where it points now, and since when it is so (unix time) */
   ips?: string[]
   since?: number
+  /** This server's addresses: where a direct domain should point */
+  own_ips?: string[]
 }
 export interface DomainSaveWarning {
   at: number

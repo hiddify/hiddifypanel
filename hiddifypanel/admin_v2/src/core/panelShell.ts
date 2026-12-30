@@ -80,7 +80,7 @@ export interface PanelNotice {
   /** An ``update`` notice's versions */
   version?: { latest: string; current: string }
   /** A domain gone from DNS (or pointing elsewhere), or one that works again: a card of its own */
-  domain?: { name: string; icon: string; problem: string; hint: string; ips: string[] }
+  domain?: { name: string; icon: string; state: string; when: string; why: string; now: string[]; should: string[]; steps: string[]; after: string }
 }
 
 /** `panel_mode` hconfig: `standalone` | `parent` | `child`. */

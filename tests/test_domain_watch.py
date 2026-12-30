@@ -11,7 +11,7 @@ import pytest
 from hiddifypanel.hutils.network import domain_dns
 from hiddifypanel.models import DomainType, FakeMode
 from hiddifypanel.panel import domain_watch
-from hiddifypanel.panel.commercial.telegrambot import domain_alerts, outage, servers, ui
+from hiddifypanel.panel.commercial.telegrambot import domain_alerts, domain_card, outage, rich, servers, topics
 from hiddifypanel.panel.commercial.telegrambot.texts import _ROOT, LANGUAGES, T
 
 V4, OTHER = "192.0.2.1", "198.51.100.1"
@@ -54,6 +54,10 @@ def world(monkeypatch):
     monkeypatch.setattr(domain_alerts, "tg_time", lambda _at, _fmt, text: text)
     monkeypatch.setattr("hiddifypanel.panel.commercial.telegrambot.ops.app_url", lambda _page: w.url)
     monkeypatch.setattr("hiddifypanel.panel.commercial.telegrambot.icons.enabled", lambda: False)
+    # A card (with its picture) while ``cards`` is a list, else Telegram takes no rich messages: the text alone
+    w.cards = None
+    monkeypatch.setattr(topics, "deliver", lambda _chat, _key, _lang, send: send({"message_thread_id": 5}))
+    monkeypatch.setattr(rich, "send_card", lambda _chat, text, markup, png, *, thread: None if w.cards is None else w.cards.append((text, markup, png, thread)) or {"message_id": 1})
     monkeypatch.setattr(outage, "_send", lambda _chat, text, markup, _lang: w.reachable and not w.sent.append((text, markup)))
 
     def tick(seconds=180):
@@ -308,18 +312,54 @@ def test_many_domains_are_one_message(world):
     world.dns = {i: GONE for i in range(12)}
     world.tick()
     world.tick()
-    assert len(world.sent) == 1 and "d5.example" in world.sent[0][0] and "➕" in world.sent[0][0]
+    assert len(world.sent) == 1 and "d4.example" in world.sent[0][0] and "d5.example" not in world.sent[0][0] and "➕ 7" in world.sent[0][0]
+
+
+def test_a_few_domains_are_a_message_each(world):
+    world.dns = {1: ELSEWHERE, 2: GONE}
+    world.tick()
+    world.tick()
+    assert ["a.example" in text for text, _ in world.sent] == [True, False] and "cdn.example" in world.sent[1][0]
+
+
+def test_a_card_has_its_picture_and_is_sent_once(world):
+    world.cards, world.dns = [], {1: GONE}
+    world.tick()
+    world.tick()
+    world.dns = {}
+    world.tick()
+    assert world.sent == [] and len(world.cards) == 2
+    (text, markup, png, thread), (back, _, green, _) = world.cards
+    assert "a.example" in text and "a.example" in back and thread == 5 and markup["inline_keyboard"][0][0]["web_app"]["url"] == world.url
+    assert png == domain_card.render("a.example", "no_dns") and green == domain_card.render("a.example", "back") and png != green
+
+
+@pytest.mark.parametrize("name", ["a.example", "x" * 63 + "." + "y" * 63 + ".example", "دامنه.example", "*.a.example", ""])
+@pytest.mark.parametrize("kind", ["no_dns", "elsewhere", "back"])
+def test_every_picture_can_be_drawn(name, kind):
+    png = domain_card.render.__wrapped__(name, kind)
+    assert png.startswith(b"\x89PNG") and len(png) < 300_000
+
+
+def test_a_picture_that_can_not_be_drawn_does_not_stop_the_message(world, monkeypatch):
+    monkeypatch.setattr(domain_card, "_name", lambda *_a: 1 / 0)
+    domain_card.render.cache_clear()
+    world.cards, world.dns = [], {1: GONE}
+    world.tick()
+    world.tick()
+    domain_card.render.cache_clear()
+    assert world.cards == [] and len(world.sent) == 1
 
 
 @pytest.mark.parametrize("lang", LANGUAGES)
 def test_every_language_has_the_texts_and_they_fit(lang):
     keys = [k for k in T if k.value.startswith("da_")]
     own = json.loads((_ROOT / f"{lang}.json").read_text(encoding="utf-8"))  # not the English ones it falls back to
-    assert len(keys) == 12 and all(own["bot"].get(k.value) for k in keys) and own["adminV2"]["domains"]["notice"]["open"] and own["adminV2"]["domains"]["notice"]["back"]
-    long = "a-rather-long-name-of-a-domain.shop.example"
-    for kind, addresses in (("no_dns", []), ("elsewhere", ["2001:db8:1111:2222:3333:4444:5555:6666"] * 4)):
-        problem = {"domain": long, "kind": kind, "ips": addresses, "since": 0.0, "about": "", "direct": True}
-        text = domain_alerts.problem_text([(problem, tuple(addresses))] * 40, lang)
-        assert long in text and "➕" in text and len(text) <= 4096 and text.count("<blockquote>") == text.count("</blockquote>")
+    bell = ("open", "back", "why", "why_no_dns", "why_elsewhere", "effect", "fix", "now", "should", "no_dns_1", "no_dns_2", "no_dns_3", "elsewhere_1", "elsewhere_2", "after", "back_hint")
+    assert len(keys) == 19 and all(own["bot"].get(k.value) for k in keys) and all(own["adminV2"]["domains"]["notice"].get(k) for k in bell)
+    long, address = "a-rather-long-name-of-a-domain.shop.example", "2001:db8:1111:2222:3333:4444:5555:6666"
+    problems = [({"domain": long, "kind": kind, "ips": ips, "since": 0.0, "about": "", "direct": True}, (address,) * 4) for kind, ips in (("no_dns", []), ("elsewhere", [address] * 4)) for _ in range(40)]
+    text = domain_alerts.problem_text(problems, lang)
+    assert long in text and text.count("➕ 35") == 2 and len(text) <= 4096 and text.count("<blockquote>") == text.count("</blockquote>") == 2
     text = domain_alerts.back_text([{"domain": long, "since": 0.0}] * 90, lang)
-    assert ui.RULE in text and "➕" in text and len(text) <= 4096
+    assert "➕ 80" in text and len(text) <= 4096

@@ -96,23 +96,44 @@ watch(
               </RouterLink>
             </div>
           </template>
-          <template v-else-if="notice.domain">
-            <span class="notifications__globe" aria-hidden="true"><i class="pi pi-globe" /><i :class="['pi', notice.domain.icon, 'notifications__globe-mark']" /></span>
-            <div class="notifications__body">
-              <span v-if="freshKeys.has(noticeKey(notice))" class="notifications__new" :class="{ 'notifications__new--update': notice.severity === 'success' }">{{ t('notifications.new') }}</span>
-              <p class="notifications__domain" dir="ltr">{{ notice.domain.name }}</p>
-              <span class="notifications__problem">{{ notice.domain.problem }}</span>
-              <p v-if="notice.domain.hint" class="notifications__detail">{{ notice.domain.hint }}</p>
-              <p v-if="notice.domain.ips.length" class="notifications__ips" :aria-label="t('domains.ips.title')">
-                <i class="pi pi-map-marker" aria-hidden="true" />
-                <span v-for="ip in notice.domain.ips" :key="ip" dir="ltr">{{ ip }}</span>
-              </p>
-              <RouterLink v-if="notice.severity === 'error'" :to="{ name: 'domains' }" class="notifications__cta notifications__cta--domain" @click="panel?.hide()">
-                {{ t('domains.notice.open') }}
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              </RouterLink>
+          <div v-else-if="notice.domain" class="dn">
+            <div class="dn__top">
+              <span class="dn__icon" aria-hidden="true"><i class="pi pi-globe" /><b><i :class="['pi', notice.domain.icon]" /></b></span>
+              <div class="dn__head">
+                <p class="dn__name" dir="ltr">{{ notice.domain.name }}</p>
+                <p class="dn__meta">
+                  <span class="dn__state">{{ notice.domain.state }}</span>
+                  <span>{{ notice.domain.when }}</span>
+                  <span v-if="freshKeys.has(noticeKey(notice))" class="dn__new">{{ t('notifications.new') }}</span>
+                </p>
+              </div>
             </div>
-          </template>
+            <dl v-if="notice.domain.now.length || notice.domain.should.length" class="dn__ips">
+              <div v-if="notice.domain.now.length">
+                <dt><i class="pi pi-map-marker" />{{ t('domains.notice.now') }}</dt>
+                <dd class="dn__bad" dir="ltr"><span v-for="ip in notice.domain.now" :key="ip">{{ ip }}</span></dd>
+              </div>
+              <div v-if="notice.domain.should.length">
+                <dt><i class="pi pi-bullseye" />{{ t('domains.notice.should') }}</dt>
+                <dd class="dn__good" dir="ltr"><span v-for="ip in notice.domain.should" :key="ip">{{ ip }}</span></dd>
+              </div>
+            </dl>
+            <template v-if="notice.domain.why">
+              <p class="dn__title"><i class="pi pi-question-circle" />{{ t('domains.notice.why') }}</p>
+              <p class="dn__text">{{ notice.domain.why }}</p>
+            </template>
+            <template v-if="notice.domain.steps.length">
+              <p class="dn__title"><i class="pi pi-wrench" />{{ t('domains.notice.fix') }}</p>
+              <ol class="dn__steps">
+                <li v-for="step in notice.domain.steps" :key="step">{{ step }}</li>
+              </ol>
+            </template>
+            <p class="dn__after"><i :class="['pi', notice.severity === 'success' ? 'pi-check-circle' : 'pi-bell']" />{{ notice.domain.after }}</p>
+            <RouterLink v-if="notice.severity === 'error'" :to="{ name: 'domains' }" class="dn__cta" @click="panel?.hide()">
+              {{ t('domains.notice.open') }}
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </RouterLink>
+          </div>
           <template v-else>
             <i :class="['pi', ICON[notice.severity], 'notifications__icon']" aria-hidden="true" />
             <div class="notifications__body">
@@ -200,7 +221,7 @@ watch(
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  max-height: min(60vh, 26rem);
+  max-height: min(70vh, 34rem);
   margin: 0;
   padding: 0;
   overflow-y: auto;
@@ -370,75 +391,221 @@ html.app-dark .notifications__cta,
 html.app-dark .notifications__arrow {
   color: #4ade80;
 }
-/* a domain gone from DNS (red), or working again (green): which one first, then what is wrong with it */
+/* a domain gone from DNS (red), or working again (green): which one, where it points, why, and what to do now */
 .notifications__item--domain {
-  border: 1px solid color-mix(in srgb, var(--notice) 28%, var(--p-content-border-color));
-  background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--notice) 16%, transparent), transparent 62%), color-mix(in srgb, var(--notice) 5%, var(--p-content-background));
+  position: relative;
+  display: block;
+  padding: 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--notice) 24%, var(--p-content-border-color));
+  border-radius: 16px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--notice) 8%, var(--p-content-background)), var(--p-content-background) 9rem);
 }
-html[dir='rtl'] .notifications__item--domain {
-  background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--notice) 16%, transparent), transparent 62%), color-mix(in srgb, var(--notice) 5%, var(--p-content-background));
+.notifications__item--domain .notifications__close {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-end: 0.5rem;
 }
-.notifications__globe {
+.dn {
+  font-size: 0.82rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.dn p {
+  margin: 0;
+}
+.dn__top {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-inline-end: 1.6rem;
+}
+.dn__icon {
   position: relative;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: 2.1rem;
-  height: 2.1rem;
-  border-radius: 10px;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 14px;
   color: #fff;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--notice) 75%, #fff), color-mix(in srgb, var(--notice) 88%, #000));
-  box-shadow: 0 4px 10px -3px color-mix(in srgb, var(--notice) 55%, transparent);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--notice) 70%, #fff), var(--notice));
+  box-shadow: 0 7px 14px -6px var(--notice);
 }
-.notifications__globe-mark {
+.dn__icon > i {
+  font-size: 1.4rem;
+}
+.dn__icon b {
   position: absolute;
-  inset-block-end: -0.25rem;
-  inset-inline-end: -0.25rem;
-  padding: 0.15rem;
+  inset-block-end: -0.3rem;
+  inset-inline-end: -0.3rem;
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid var(--p-content-background);
   border-radius: 50%;
-  font-size: 0.62rem;
-  color: var(--notice);
-  background: var(--p-content-background);
+  background: var(--notice);
 }
-.notifications__domain {
-  margin: 0;
+.dn__icon b i {
+  font-size: 0.55rem;
+  font-weight: 700;
+}
+.dn__head {
+  min-width: 0;
+}
+.dn__name {
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 0.9rem;
-  font-weight: 650;
-  text-align: start;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.35;
 }
-html[dir='rtl'] .notifications__domain {
+html[dir='rtl'] .dn__name {
   text-align: end;
 }
-.notifications__problem {
-  display: inline-block;
-  margin-top: 0.25rem;
-  padding: 0.05rem 0.55rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 650;
-  color: var(--notice);
-  background: color-mix(in srgb, var(--notice) 14%, transparent);
-}
-.notifications__ips {
+.dn__meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.3rem;
-  margin: 0.4rem 0 0;
+  gap: 0.2rem 0.45rem;
+  padding-top: 0.2rem;
+  font-size: 0.72rem;
+  color: var(--p-text-muted-color);
+}
+.dn__state,
+.dn__new {
+  padding: 0 0.55rem;
+  border-radius: 999px;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--notice) 88%, #000);
+  background: color-mix(in srgb, var(--notice) 14%, transparent);
+}
+.dn__new {
+  color: #fff;
+  background: var(--notice);
+}
+html.app-dark .dn__state {
+  color: color-mix(in srgb, var(--notice) 70%, #fff);
+}
+.dn__ips {
+  margin: 0.7rem 0 0;
+  border-radius: 12px;
+  background: var(--p-content-hover-background, rgb(127 127 127 / 8%));
+}
+.dn__ips > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.35rem 0.7rem;
+}
+.dn__ips > div + div {
+  border-top: 1px solid var(--p-content-border-color);
+}
+.dn__ips dt {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--p-text-muted-color);
+}
+.dn__ips dd {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin: 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+html[dir='rtl'] .dn__ips dd {
+  align-items: flex-start;
+}
+.dn__bad {
+  color: #dc2626;
+}
+.dn__good {
+  color: #16a34a;
+}
+html.app-dark .dn__bad {
+  color: #f87171;
+}
+html.app-dark .dn__good {
+  color: #4ade80;
+}
+.dn .dn__title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+  font-weight: 700;
+}
+.dn__title i {
+  color: var(--notice);
+}
+.dn__text,
+.dn__steps {
+  color: var(--p-text-muted-color);
+}
+.dn__steps {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.dn__steps li {
+  display: flex;
+  gap: 0.55rem;
+  counter-increment: step;
+}
+.dn__steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--notice);
+  background: color-mix(in srgb, var(--notice) 13%, transparent);
+}
+.dn .dn__after {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.7rem;
   font-size: 0.75rem;
   color: var(--p-text-muted-color);
 }
-.notifications__ips span {
-  padding: 0.05rem 0.45rem;
-  border-radius: 6px;
-  font-family: var(--font-mono, ui-monospace, monospace);
-  background: var(--p-content-hover-background, rgb(127 127 127 / 12%));
+.dn__after i {
+  margin-top: 0.2rem;
 }
-.notifications__cta--domain,
-html.app-dark .notifications__cta--domain {
-  margin-top: 0.45rem;
-  color: var(--notice);
+.dn__cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  margin-top: 0.7rem;
+  padding: 0.45rem;
+  border-radius: 11px;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--notice) 88%, #000);
+  text-decoration: none;
+  background: color-mix(in srgb, var(--notice) 12%, transparent);
+}
+.dn__cta:hover {
+  background: color-mix(in srgb, var(--notice) 20%, transparent);
+}
+.dn__cta svg {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+html[dir='rtl'] .dn__cta svg {
+  transform: scaleX(-1);
+}
+html.app-dark .dn__cta {
+  color: color-mix(in srgb, var(--notice) 70%, #fff);
 }
 @keyframes notifications-blink {
   50% {
