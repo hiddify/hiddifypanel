@@ -340,14 +340,23 @@ def expand_sni_domain_servers(domain: DomainIPVar) -> list[DomainIPVar]:
     return expanded
 
 
-def _dns_name(domain_db: Domain) -> str:
-    """The name whose addresses ``get_ips`` asks DNS for ("" for none; not the one a clean IP list may have)."""
+def _dns_names(domain_db: Domain) -> list[str]:
+    """The names whose addresses ``get_ips`` may ask DNS for."""
     if sd := domain_db.usable_server_domain():
-        return str(sd.domain or "")
-    if (domain_db.cdn_ip or "").strip() or domain_db.fake_mode != FakeMode.valid or not domain_db.mode.name_is_real():
-        return ""
+        return [str(sd.domain or "")]
+    clean = split_pattern.split((domain_db.cdn_ip or "").strip())
+    names = [part for part in clean if "." in part and not is_ip_address(part)]  # the rest: addresses and operators' codes
+    if names or any(is_ip_address(part) for part in clean):
+        return names
     name = str(domain_db.domain or "")
-    return "" if "*" in name else name
+    return [name] if domain_db.fake_mode == FakeMode.valid and domain_db.mode.name_is_real() and "*" not in name else []
+
+
+def _ech_names(domain_db: Domain) -> list[str]:
+    """The names ``_resolve_domain_ech`` may ask for."""
+    if not domain_db.ech or not domain_db.mode.is_cdn():
+        return []
+    return [wildcard_probe(str(domain_db.domain or "")), *split_pattern.split((domain_db.servernames or "").strip())]
 
 
 def from_domains(rows: Iterable[Domain]) -> list[DomainIPVar]:
@@ -355,8 +364,8 @@ def from_domains(rows: Iterable[Domain]) -> list[DomainIPVar]:
     rows = list(rows)
     asked = [d for row in rows for d in (row, row.download_domain) if d is not None]
     net = hutils.network
-    net.warm_up(net.get_domain_ips_cached, [_dns_name(d) for d in asked], net.DOMAIN_IPS_SECONDS + 2)
-    net.warm_up(net.get_domain_ech_info, [wildcard_probe(str(d.domain or "")) for d in asked if d.ech and d.mode.is_cdn()], 20)
+    net.warm_up(net.get_domain_ips_cached, [name for d in asked for name in _dns_names(d)], net.DOMAIN_IPS_SECONDS + 2)
+    net.warm_up(net.get_domain_ech_info, [name for d in asked for name in _ech_names(d)], 20)
     return [DomainIPVar.from_domain(row) for row in rows]
 
 
@@ -401,6 +410,18 @@ def _is_fronting(sni: str, name: str) -> bool:
     return True
 
 
+def _edge_pins(host: str, sni: str) -> tuple[str, str]:
+    """``get_tls_peer_pins`` by address (a connection by name looks it up without a time limit): an IPv4 and an IPv6 one,
+    since the server may have only one of them, then another IPv4 one."""
+    ips = [] if "*" in host else sorted(hutils.network.get_domain_ips_cached(host.strip("[]")), key=lambda ip: (ip.version, ip))
+    ipv4, ipv6 = [ip for ip in ips if ip.version == 4], [ip for ip in ips if ip.version == 6]
+    for ip in [*ipv4[:1], *ipv6[:1], *ipv4[1:2]]:
+        pin, spki = hutils.network.get_tls_peer_pins(str(ip), sni)
+        if pin:
+            return pin, spki
+    return "", ""
+
+
 def _client_cert_for_domain(domain_db: Domain, *, hostname: str, sni: str, connect_host: str) -> CertVar:
     """Client TLS material: origin cert, except CDN/worker which must not pin origin.
 
@@ -414,9 +435,7 @@ def _client_cert_for_domain(domain_db: Domain, *, hostname: str, sni: str, conne
 
     if not _is_fronting(sni, hostname):
         return origin.model_copy(update={"pinnedPeerCertSha256": [], "public_key_sha256": ""})
-    # By address: the connection would look the name up without a time limit
-    ips = set() if "*" in connect_host else hutils.network.get_domain_ips_cached(connect_host.strip("[]"))
-    pin, spki = hutils.network.get_tls_peer_pins(str(min(ips, key=lambda ip: (ip.version, ip))), sni) if ips else ("", "")
+    pin, spki = _edge_pins(connect_host, sni)
     if not pin:
         return origin.model_copy(update={"pinnedPeerCertSha256": [], "public_key_sha256": ""})
     return origin.model_copy(update={"pinnedPeerCertSha256": [pin], "public_key_sha256": spki or ""})

@@ -73,8 +73,13 @@ def _host_ip(host: str) -> str:
         return str(ipaddress.ip_address(name))
     except ValueError:
         pass
-    ip = hutils.network.get_domain_ip(name, prefer_ipv4=True)
-    return str(ip) if ip else ""
+    return _name_ip(name)
+
+
+def _name_ip(name: str) -> str:
+    """An address of ``name``, IPv4 first, "" for none. As last known: the ping asks every second."""
+    ips = hutils.network.get_domain_ips_cached(name)
+    return str(min(ips, key=lambda ip: (ip.version, ip))) if ips else ""
 
 
 def node_country(host: str) -> str:
@@ -364,8 +369,7 @@ def _ping_target(child: Child) -> tuple[str, int]:
     try:
         return str(ipaddress.ip_address(host)), port
     except ValueError:
-        ip = hutils.network.get_domain_ip(host, prefer_ipv4=True) if host else None
-        return (str(ip) if ip else ""), port
+        return (_name_ip(host) if host else ""), port
 
 
 def ping_once(ip: str, port: int) -> dict:

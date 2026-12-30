@@ -38,9 +38,11 @@ TOTAL_SECONDS = 20
 #: Another request is already asking: wait this long for its answers (they are cached), then say "unknown"
 BUSY_SECONDS = 5
 #: A failure (SERVFAIL, or no answer from any DNS server) may be an outage of minutes: it counts once a second lookup, at
-#: least this long after the first (so not the cached answer), fails too. A first failure is remembered for a day.
+#: least this long after the first (so not the cached answer), fails too. From then on it is remembered for a day.
 CONFIRM_SECONDS = CACHE_SECONDS
 FAILURE_MEMORY_SECONDS = 24 * 3600
+#: The second one has to come this soon: two outages that have nothing to do with each other do not mark a domain
+FIRST_FAILURE_SECONDS = 15 * 60
 #: Asked when a domain fails: is it that domain, or is DNS down on this server?
 CONTROL_ZONE = "cloudflare.com"
 #: Asked when the server's own DNS gives no answer: some (Hetzner's) stay silent about a domain whose name servers are gone,
@@ -151,8 +153,11 @@ def _failed_before(host: str) -> bool:
     """Remember that ``host`` failed now; whether an earlier lookup of it failed too, with no good answer in between."""
     key = f"domain-dns-failed:{host}"
     try:
-        redis_client.set(key, time.time(), nx=True, ex=FAILURE_MEMORY_SECONDS)
-        return time.time() - float(redis_client.get(key) or time.time()) >= CONFIRM_SECONDS
+        redis_client.set(key, time.time(), nx=True, ex=FIRST_FAILURE_SECONDS)
+        confirmed = time.time() - float(redis_client.get(key) or time.time()) >= CONFIRM_SECONDS
+        if confirmed:
+            redis_client.expire(key, FAILURE_MEMORY_SECONDS)
+        return confirmed
     except Exception:
         return False
 

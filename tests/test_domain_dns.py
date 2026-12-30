@@ -27,6 +27,9 @@ def answer(*ips: str, complete: bool = True, failed: bool = False) -> DnsAnswer:
     return DnsAnswer(frozenset(ips), complete, failed)
 
 
+SILENT, FAILS = answer(complete=False), answer(complete=False, failed=True)
+
+
 class FakeRedis:
     def __init__(self):
         self.data = {}
@@ -34,12 +37,16 @@ class FakeRedis:
     def set(self, key, value, nx=False, ex=None):
         if not (nx and key in self.data):
             self.data[key] = value
+            self.kept = ex
 
     def get(self, key):
         return self.data.get(key)
 
     def delete(self, key):
         self.data.pop(key, None)
+
+    def expire(self, key, seconds):
+        self.kept = seconds
 
 
 @pytest.fixture(autouse=True)
@@ -100,6 +107,15 @@ def test_a_failing_domain_is_marked_at_the_second_failure(zone, clock, failed):
     assert kind() == "no_dns"
 
 
+def test_only_two_failures_close_together_count(zone, clock, redis):
+    zone["a.example"] = SILENT
+    check_host("a.example", SERVER, must_be_here=True)
+    assert redis.kept == domain_dns.FIRST_FAILURE_SECONDS  # forgotten then: a failure of tomorrow is a first one again
+    clock.at += domain_dns.CONFIRM_SECONDS + 1
+    assert check_host("a.example", SERVER, must_be_here=True)["kind"] == "no_dns"
+    assert redis.kept == domain_dns.FAILURE_MEMORY_SECONDS
+
+
 def test_a_good_answer_between_two_failures_starts_over(zone, clock):
     failing, good = answer(complete=False, failed=True), answer(V4)
     kinds = []
@@ -116,9 +132,6 @@ def test_dns_down_on_the_server_marks_nothing(zone, clock, failed):
     for _ in range(3):
         assert check_host("a.example", SERVER, must_be_here=True)["kind"] == "unknown"
         clock.at += 3600
-
-
-SILENT, FAILS = answer(complete=False), answer(complete=False, failed=True)
 
 
 @pytest.mark.parametrize(
@@ -142,10 +155,14 @@ def test_which_dns_servers_are_asked(monkeypatch, own, public, stub, found, aske
     assert seen == asked
 
 
-def test_the_public_servers_come_after_the_servers_own():
+@pytest.mark.parametrize(("system", "order"), [("192.0.2.53", ["192.0.2.53", "public"]), ("127.0.0.53", ["upstream", "public", "127.0.0.53"])])
+def test_the_order_of_the_dns_servers(monkeypatch, system, order):
+    def resolver(path=None, configure=True):
+        return SimpleNamespace(nameservers=["upstream" if path else system] if configure else [])
+
+    monkeypatch.setattr(domain_dns.dns.resolver, "Resolver", resolver)
     servers = [r.nameservers for r in domain_dns._resolvers()]
-    assert servers[-1] == list(domain_dns._PUBLIC) or servers[-1] == [domain_dns._STUB]
-    assert servers.count(list(domain_dns._PUBLIC)) >= 1
+    assert ["public" if s == list(domain_dns._PUBLIC) else s[0] for s in servers] == order
 
 
 def test_whether_dns_works_is_asked_once_for_all_the_domains(zone, monkeypatch, clock):

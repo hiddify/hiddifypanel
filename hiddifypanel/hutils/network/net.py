@@ -39,12 +39,15 @@ _WARM_AT_ONCE = 32
 type IPs = set[ipaddress.IPv4Address | ipaddress.IPv6Address]
 
 
-def get_domain_ip(domain: str, *, prefer_ipv4: bool = False) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
+#: What the resolver says when a name has no such address; any other error is no answer (DNS down, no memory, too many open files)
+_NO_ADDRESS = {getattr(socket, name) for name in ("EAI_NONAME", "EAI_NODATA", "EAI_ADDRFAMILY") if hasattr(socket, name)}
+
+
+def get_domain_ip(domain: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
     ips, cached = _known_domain_ips(domain)
     if not ips and cached:  # asked again: the record may have been added since
-        ips = get_domain_ips(domain, 3)
-    ipv4 = [ip for ip in ips if ip.version == 4] if prefer_ipv4 else []
-    return random.choice(ipv4 or list(ips)) if ips else None
+        ips = get_domain_ips(domain)
+    return random.choice(list(ips)) if ips else None
 
 
 def get_domain_ips_cached(domain: str) -> IPs:
@@ -53,23 +56,23 @@ def get_domain_ips_cached(domain: str) -> IPs:
 
 def _known_domain_ips(domain: str) -> tuple[IPs, bool]:
     """The addresses of ``domain``, and whether they are from the cache."""
-    key = f"domain-ips:{domain}"
     try:
-        if kept := redis_client.get(key):
+        if kept := redis_client.get(f"domain-ips:{domain}"):
             return {ipaddress.ip_address(ip) for ip in json.loads(kept)}, True
     except Exception:
         pass
-    ips, whole = _ask_domain_ips(domain, DOMAIN_IPS_SECONDS)
-    try:
-        redis_client.set(key, json.dumps([str(ip) for ip in ips]), ex=_DOMAIN_IPS_KEPT if whole else _DOMAIN_IPS_KEPT_PARTIAL)
-    except Exception:
-        pass
-    return ips, False
+    return get_domain_ips(domain), False
 
 
 def get_domain_ips(domain: str, timeout: float = DOMAIN_IPS_SECONDS) -> IPs:
-    """The addresses of ``domain`` by the system's resolver (/etc/hosts too), as many as it finds within ``timeout`` seconds."""
-    return _ask_domain_ips(domain, timeout)[0]
+    """The addresses of ``domain`` by the system's resolver (/etc/hosts too), as many as it finds within ``timeout`` seconds.
+    Asked now; the answer is kept for ``get_domain_ips_cached``."""
+    ips, whole = _ask_domain_ips(domain, timeout)
+    try:  # half an answer does not replace one that is kept
+        redis_client.set(f"domain-ips:{domain}", json.dumps([str(ip) for ip in ips]), ex=_DOMAIN_IPS_KEPT if whole else _DOMAIN_IPS_KEPT_PARTIAL, nx=not whole)
+    except Exception:
+        pass
+    return ips
 
 
 def _ask_domain_ips(domain: str, timeout: float) -> tuple[IPs, bool]:
@@ -89,26 +92,37 @@ def _ask_domain_ips(domain: str, timeout: float) -> tuple[IPs, bool]:
                 found[family] = {ipaddress.ip_address(row[4][0].split("%")[0]) for row in socket.getaddrinfo(domain, None, family, socket.SOCK_STREAM)}
                 return
             except socket.gaierror as e:
-                if e.errno != socket.EAI_AGAIN:  # an answer: there is no such address
+                if e.errno in _NO_ADDRESS:
                     found[family] = set()
                     return
-                time.sleep(0.2)
-            except (OSError, ValueError):  # ValueError: not a name DNS can have
+            except ValueError:  # not a name DNS can have
                 found[family] = set()
                 return
+            except OSError:
+                pass
+            time.sleep(0.2)
 
     # A lookup can not be stopped, only left alone: daemon threads, which hold up neither the caller nor the end of a CLI command
     threads = [threading.Thread(target=ask, args=(family,), name="domain-ips", daemon=True) for family in (socket.AF_INET, socket.AF_INET6)]
-    for thread in threads:
-        thread.start()
-    for thread in threads:
-        thread.join(max(0.0, deadline - time.monotonic()))
+    _run_until(threads, deadline)
     answers = dict(found)
     ips = set().union(*answers.values())
     whole = len(answers) == len(threads)
     if not whole:
         logger.warning(f"DNS gives no {'whole ' if ips else ''}answer for {domain}: went on with {', '.join(sorted(map(str, ips))) or 'no address'}")
     return ips, whole
+
+
+def _run_until(threads: list[threading.Thread], deadline: float) -> None:
+    started = []
+    for thread in threads:
+        try:
+            thread.start()
+        except RuntimeError:  # no thread to spare: as if it had not answered
+            break
+        started.append(thread)
+    for thread in started:
+        thread.join(max(0.0, deadline - time.monotonic()))
 
 
 def warm_up(cached: Callable[[str], object], names: Iterable[str], timeout: float) -> None:
@@ -124,11 +138,7 @@ def warm_up(cached: Callable[[str], object], names: Iterable[str], timeout: floa
 
     for start in range(0, len(todo), _WARM_AT_ONCE):
         threads = [threading.Thread(target=call, args=(name,), name="warm-up", daemon=True) for name in todo[start : start + _WARM_AT_ONCE]]
-        for thread in threads:
-            thread.start()
-        deadline = time.monotonic() + timeout
-        for thread in threads:
-            thread.join(max(0.0, deadline - time.monotonic()))
+        _run_until(threads, time.monotonic() + timeout)
 
 
 def kernel_ipv6_available() -> bool:
