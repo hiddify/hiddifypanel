@@ -287,18 +287,27 @@ const state = ref<DomainsState | null>(null)
 // The notifications follow the list (a certificate obtained or failed, a domain removed)
 watch(state, () => void loadDomainProblems())
 
-/** Domains that do not work in DNS any more, by id: asked after the list, which does not wait for DNS */
-const dnsFound = ref<(DomainDnsProblem & { key: string })[]>([])
+/** Domains that do not work in DNS any more, by id. The list comes with what the server knows from its last check, so they are
+ *  marked at once; DNS is asked again after it (seconds), which the list does not wait for. */
+const dnsProblems = computed(() => new Map((state.value?.domains ?? []).flatMap((d) => (d.dns ? [[d.id, d.dns] as const] : []))))
 /** What a domain's DNS answer is about: once this changes, the last answer is not about it any more */
 const dnsKey = (d: DomainRow) => [d.id, d.domain, d.mode, d.fake_mode, d.cdn_ip, d.server_domain_id].join(' ')
 const dnsKeys = computed(() => new Map((state.value?.domains ?? []).map((d) => [d.id, dnsKey(d)])))
-const dnsProblems = computed(() => new Map(dnsFound.value.filter((p) => dnsKeys.value.get(p.id) === p.key).map((p) => [p.id, p])))
 const DNS_ICON: Record<DomainDnsProblem['kind'], string> = { no_dns: 'pi pi-ban', elsewhere: 'pi pi-directions-alt' }
 let dnsAsked = 0
 let dnsTimer: number | undefined
 /** Asked again: soon when a domain could not be checked (over the minute the server keeps an answer, and wants between two
  *  failures before it marks), while something is marked (the mark goes once DNS is fixed), and now and then otherwise */
 const DNS_AGAIN_MS = { unsettled: 65_000, marked: 90_000, fine: 5 * 60_000 }
+/** Put the answers on the rows; not on the ones that could not be checked, nor on the ones changed since they were asked about */
+function showDns(found: Map<number, DomainDnsProblem>, unsure: Set<number>, asked: Map<number, string>) {
+  if (!state.value) return
+  const domains = state.value.domains.map((d) => {
+    const dns = found.get(d.id) ?? (unsure.has(d.id) ? d.dns : null)
+    return asked.get(d.id) !== dnsKey(d) || JSON.stringify(dns) === JSON.stringify(d.dns) ? d : { ...d, dns }
+  })
+  if (domains.some((d, i) => d !== state.value!.domains[i])) state.value = { ...state.value, domains }
+}
 async function loadDnsProblems() {
   const asked = ++dnsAsked
   const keys = dnsKeys.value
@@ -307,8 +316,7 @@ async function loadDnsProblems() {
   try {
     const { problems, unknown } = await domainsApi.dnsProblems()
     if (asked !== dnsAsked) return
-    const unsure = new Set(unknown)
-    dnsFound.value = [...dnsFound.value.filter((p) => unsure.has(p.id)), ...problems.map((p) => ({ ...p, key: keys.get(p.id) ?? '' }))]
+    showDns(new Map(problems.map(({ id, ...p }) => [id, p])), new Set(unknown), keys)
     unsettled = unknown.length > 0
   } catch {
     if (asked !== dnsAsked) return // the marks stay as they were
@@ -774,12 +782,12 @@ function confirmDelete(d: DomainRow) {
 }
 
 // Certificates requested elsewhere finish in the background: the list is pushed again when a certificate job moves on.
-// (Not on every domain change: this page's own saves answer with the new list, and the list request itself may write.)
+// So do the DNS marks when the server's own check finds something. (Not on every domain change: this page's own saves answer with the new list, and the list request itself may write.)
 let feed: Subscription | null = null
 onMounted(async () => {
   feed = liveWatch<DomainsState>('domains-page/', {
     intervalMs: 5 * 60_000,
-    tags: ['cert'],
+    tags: ['cert', 'domain-dns'],
     onData: (next) => {
       if (!certVisible.value) state.value = next // as load() does (no warnings again: they came with the save)
     },

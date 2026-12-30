@@ -1850,7 +1850,8 @@
                 "self_signed": "Tem só um certificado autoassinado temporário: os apps avisam ou recusam.",
                 "title": "Domínios · {domain}",
                 "where": "Detalhes: página Domínios.",
-                "not_default": "O certificado é válido, mas um navegador que abre o painel por este IP recebe outro certificado e mostra um aviso. É corrigido na próxima renovação."
+                "not_default": "O certificado é válido, mas um navegador que abre o painel por este IP recebe outro certificado e mostra um aviso. É corrigido na próxima renovação.",
+                "open": "Abrir Domínios"
             },
             "openPanel": "Abrir o painel neste domínio",
             "port": {
@@ -5454,6 +5455,18 @@
         "out_user": "<b>O servidor está com um problema no momento.</b> A equipe já sabe e está resolvendo. Você receberá uma mensagem aqui quando ele voltar.",
         "back_admin": "<b>O servidor voltou</b>: todos os serviços estão funcionando de novo (fora do ar por {minutes} min).",
         "back_user": "<b>O servidor voltou.</b> Você já pode se conectar de novo.",
+        "da_title": "Um domínio parou de funcionar",
+        "da_no_dns": "Sem registro DNS",
+        "da_no_dns_hint": "Este domínio não tem endereço no DNS: pode ter expirado ou seu registro foi removido. Ninguém consegue se conectar por ele.",
+        "da_elsewhere": "Aponta para outro servidor",
+        "da_elsewhere_hint": "Nenhum dos endereços deste domínio é deste servidor, então as conexões por ele não chegam aqui.",
+        "da_points": "Agora aponta para",
+        "da_should": "Deveria apontar para",
+        "da_fix": "O que fazer",
+        "da_fix_no_dns": "Renove o domínio se ele expirou ou adicione o registro DNS novamente. Se não precisa mais dele, exclua-o na página Domínios.",
+        "da_fix_elsewhere": "Altere o registro A / AAAA para o endereço deste servidor. Se o domínio está atrás de uma CDN, defina o modo dele como CDN na página Domínios.",
+        "da_back": "Um domínio voltou a funcionar",
+        "da_since": "Parou de funcionar",
         "sp_how_to_write": "Isto não foi enviado. Para escrever ao suporte, abra 💬 Falar com o suporte e toque em ✍️ Escrever mensagem.",
         "sp_later": "🕓 Ler depois",
         "sp_later_done": "Mantida como não lida no Histórico do suporte",

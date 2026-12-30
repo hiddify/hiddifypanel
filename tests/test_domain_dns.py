@@ -17,6 +17,7 @@ import pytest
 from hiddifypanel.hutils.network import domain_dns
 from hiddifypanel.hutils.network.domain_dns import DnsAnswer, check_host, check_hosts
 from hiddifypanel.models import DomainType, FakeMode
+from hiddifypanel.panel import domain_watch
 from hiddifypanel.panel.commercial.restapi.v2.admin import domains_page_api as page
 
 V4, V6, OTHER, OTHER6 = "192.0.2.1", "2001:db8::1", "198.51.100.1", "2001:db8:1::1"
@@ -310,8 +311,11 @@ def api(monkeypatch):
     state = SimpleNamespace(domains=[], events=[], dns={}, hosts=None)
     monkeypatch.setattr(page, "_domains", lambda _child: state.domains)
     monkeypatch.setattr(page, "_get_domain", lambda i: next(d for d in state.domains if d.id == i))
-    monkeypatch.setattr(page, "_own_addresses", lambda _child, wait=True: state.events.append(f"addresses wait={wait}") or set(SERVER))
+    monkeypatch.setattr(domain_watch, "redis_client", FakeRedis())
+    monkeypatch.setattr(domain_watch, "_domains", lambda _child: [d for d in state.domains if domain_watch.needs_dns(d)])
+    monkeypatch.setattr(domain_watch, "own_addresses", lambda _child, wait=True: state.events.append(f"addresses wait={wait}") or set(SERVER))
     monkeypatch.setattr(page.db.session, "commit", lambda: state.events.append("released"))
+    monkeypatch.setattr("hiddifypanel.live.changes.publish", lambda _tags: None)
 
     def lookup_now(*hosts):
         state.events.append("dns")
@@ -320,7 +324,7 @@ def api(monkeypatch):
     def fake_check(hosts, _mine):
         state.events.append("dns")
         state.hosts = hosts
-        return {1: {"kind": "no_dns", "ips": []}, 2: {"kind": "unknown", "ips": []}}
+        return {i: f for i, f in {1: {"kind": "no_dns", "ips": []}, 2: {"kind": "unknown", "ips": []}}.items() if i in hosts}
 
     monkeypatch.setattr(domain_dns, "lookup_now", lookup_now)
     monkeypatch.setattr(domain_dns, "check_hosts", fake_check)
@@ -333,7 +337,8 @@ def row(id: int, domain: str, mode=DomainType.direct, fake_mode=FakeMode.valid, 
 
 def test_domains_that_could_not_be_checked_are_named(api):
     api.domains = [row(1, "gone.example"), row(2, "slow.example"), row(3, "sni.example", fake_mode=FakeMode.fake), row(4, "relay.example", DomainType.relay, cdn_ip=OTHER)]
-    assert page.domain_dns_problems(0) == {"problems": [{"id": 1, "kind": "no_dns", "ips": []}], "unknown": [2]}
+    result = page.domain_dns_problems(0)
+    assert [(p["id"], p["kind"]) for p in result["problems"]] == [(1, "no_dns")] and result["unknown"] == [2]
     assert list(api.hosts) == [1, 2]
 
 

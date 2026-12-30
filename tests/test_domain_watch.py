@@ -1,0 +1,174 @@
+"""The domains' DNS problems that are kept for the Domains page and told in Telegram (panel/domain_watch.py, telegrambot/domain_alerts.py)."""
+
+from __future__ import annotations
+
+import ipaddress
+import json
+from types import SimpleNamespace
+
+import pytest
+
+from hiddifypanel.hutils.network import domain_dns
+from hiddifypanel.models import DomainType, FakeMode
+from hiddifypanel.panel import domain_watch
+from hiddifypanel.panel.commercial.telegrambot import domain_alerts, outage, servers, ui
+from hiddifypanel.panel.commercial.telegrambot.texts import _ROOT, LANGUAGES, T
+
+V4, OTHER = "192.0.2.1", "198.51.100.1"
+GONE, ELSEWHERE, UNKNOWN = {"kind": "no_dns", "ips": []}, {"kind": "elsewhere", "ips": [OTHER]}, {"kind": "unknown", "ips": []}
+
+
+class FakeRedis(dict):
+    def set(self, key, value, ex=None):
+        self[key] = value
+
+
+def row(id, domain, mode=DomainType.direct, fake_mode=FakeMode.valid, cdn_ip=""):
+    return SimpleNamespace(id=id, domain=domain, mode=mode, fake_mode=fake_mode, cdn_ip=cdn_ip, usable_server_domain=lambda: None)
+
+
+@pytest.fixture
+def world(monkeypatch):
+    """``rows``: the domains; ``dns``: what a check finds by id; ``sent``: Telegram messages; ``reachable``: Telegram works."""
+    w = SimpleNamespace(rows=[row(1, "a.example"), row(2, "cdn.example", DomainType.cdn)], dns={}, now=1_000_000.0, published=[], sent=[], reachable=True, url="https://panel.example/x/?to=domains")
+    redis = FakeRedis()
+    monkeypatch.setattr(domain_watch, "redis_client", redis)
+    monkeypatch.setattr(domain_alerts, "redis_client", redis)
+    monkeypatch.setattr(domain_watch, "_domains", lambda _child: [d for d in w.rows if domain_watch.needs_dns(d)])
+    monkeypatch.setattr(domain_watch, "own_addresses", lambda _child: {ipaddress.ip_address(V4)})
+    monkeypatch.setattr(domain_watch.db.session, "commit", lambda: None)
+    monkeypatch.setattr(domain_watch.time, "time", lambda: w.now)
+    monkeypatch.setattr(domain_dns, "check_hosts", lambda hosts, _mine: {i: w.dns[i] for i in hosts if i in w.dns})
+    monkeypatch.setattr("hiddifypanel.live.changes.publish", w.published.append)
+    monkeypatch.setattr(servers, "_operators", lambda: [SimpleNamespace(telegram_id=7)])
+    monkeypatch.setattr(domain_alerts, "lang_of", lambda *_a, **_k: "en")
+    monkeypatch.setattr(domain_alerts, "tg_time", lambda _at, _fmt, text: text)
+    monkeypatch.setattr("hiddifypanel.panel.commercial.telegrambot.ops.app_url", lambda _page: w.url)
+    monkeypatch.setattr("hiddifypanel.panel.commercial.telegrambot.icons.enabled", lambda: False)
+    monkeypatch.setattr(outage, "_send", lambda _chat, text, markup, _lang: w.reachable and not w.sent.append((text, markup)))
+
+    def tick(seconds=180):
+        w.now += seconds
+        domain_alerts.tell([domain_watch.check(0)])
+
+    w.tick = tick
+    return w
+
+
+def kinds(w):
+    return {i: p["kind"] for i, p in domain_watch.known_problems(0, w.rows).items()}
+
+
+def test_the_page_opens_with_what_the_last_check_found(world):
+    world.dns = {1: ELSEWHERE, 2: GONE}
+    domain_watch.check(0)
+    assert kinds(world) == {1: "elsewhere", 2: "no_dns"}
+    assert world.published == [[domain_watch.TAG]]
+    domain_watch.check(0)
+    assert len(world.published) == 1  # nothing new
+
+
+def test_a_domain_that_can_not_be_checked_now_stays_as_it_was(world):
+    world.dns = {1: GONE}
+    since = domain_watch.check(0).problems[1]["since"]
+    world.now += 180
+    world.dns = {1: UNKNOWN, 2: UNKNOWN}
+    state = domain_watch.check(0)
+    assert state.unknown == [1, 2] and list(state.problems) == [1] and state.problems[1]["since"] == since
+    world.dns = {}
+    domain_watch.check(0)
+    assert kinds(world) == {}
+
+
+@pytest.mark.parametrize("changed", [row(1, "b.example"), row(1, "a.example", DomainType.cdn), row(1, "a.example", fake_mode=FakeMode.reality)])
+def test_a_problem_is_not_shown_on_a_domain_changed_since(world, changed):
+    world.dns = {1: GONE}
+    domain_watch.check(0)
+    world.rows = [changed]
+    assert kinds(world) == {}
+
+
+def test_redis_down_only_loses_the_marks(world, monkeypatch):
+    def down(*_a, **_k):
+        raise ConnectionError
+
+    monkeypatch.setattr(domain_watch, "redis_client", SimpleNamespace(get=down, set=down))
+    world.dns = {1: GONE}
+    assert list(domain_watch.check(0).problems) == [1] and kinds(world) == {}
+
+
+def test_a_problem_is_told_once_and_its_end_too(world):
+    world.dns = {1: ELSEWHERE}
+    world.tick()
+    assert world.sent == []  # may be a hiccup
+    world.tick()
+    world.tick()
+    assert len(world.sent) == 1
+    text, markup = world.sent[0]
+    assert "<code>a.example</code>" in text and OTHER in text and V4 in text
+    assert markup.keyboard[0][0].web_app.url == world.url
+    world.dns = {}
+    world.tick()
+    world.tick()
+    assert len(world.sent) == 2 and "a.example" in world.sent[1][0]
+
+
+def test_a_cdn_domain_is_not_told_to_point_here(world):
+    world.dns = {2: GONE}
+    world.tick()
+    world.tick()
+    assert "cdn.example" in world.sent[0][0] and V4 not in world.sent[0][0]
+
+
+def test_a_domain_that_comes_and_goes_does_not_fill_the_chat(world):
+    for _ in range(4):
+        world.dns = {1: GONE}
+        world.tick()
+        world.tick()
+        world.dns = {}
+        world.tick()
+    assert len(world.sent) == 2  # gone and back, the first time
+
+
+def test_a_deleted_domain_is_not_told_to_work_again(world):
+    world.dns = {1: GONE}
+    world.tick()
+    world.tick()
+    world.rows, world.dns = [], {}
+    world.tick()
+    assert len(world.sent) == 1
+
+
+def test_telegram_not_reachable_is_tried_again(world):
+    world.dns, world.reachable = {1: GONE}, False
+    world.tick()
+    world.tick()
+    world.reachable = True
+    world.tick()
+    assert len(world.sent) == 1
+
+
+def test_the_button_does_not_use_the_broken_domain(world):
+    world.url = "https://a.example/x/?to=domains"
+    world.dns = {1: GONE}
+    world.tick()
+    world.tick()
+    assert world.sent[0][1] is None
+
+
+def test_many_domains_are_one_message(world):
+    world.rows = [row(i, f"d{i}.example") for i in range(12)]
+    world.dns = {i: GONE for i in range(12)}
+    world.tick()
+    world.tick()
+    assert len(world.sent) == 1 and "d7.example" in world.sent[0][0] and "d8.example" not in world.sent[0][0] and len(world.sent[0][0]) < 4096
+
+
+@pytest.mark.parametrize("lang", LANGUAGES)
+def test_every_language_has_the_texts_and_they_fit(lang):
+    keys = [k for k in T if k.value.startswith("da_")]
+    own = json.loads((_ROOT / f"{lang}.json").read_text(encoding="utf-8"))  # not the English ones it falls back to
+    assert len(keys) == 12 and all(own["bot"].get(k.value) for k in keys) and own["adminV2"]["domains"]["notice"]["open"]
+    problem = {"domain": "a.example", "kind": "no_dns", "ips": [], "since": 0.0, "about": "", "direct": True}
+    assert len(domain_alerts.problem_text([(problem, (V4,))] * 12, lang)) < 4096
+    assert ui.RULE in domain_alerts.back_text([{"domain": "a.example", "since": 0.0}], lang)

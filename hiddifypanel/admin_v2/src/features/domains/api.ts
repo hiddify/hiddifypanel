@@ -65,18 +65,21 @@ export interface DomainRow {
   tls: DomainTls
   /** Admin panel through this domain (none for decoy domains). */
   panel_link: string | null
+  /** What was wrong with it in DNS at the server's last check (every few minutes) */
+  dns: DomainDnsProblem | null
 }
 
 /** A domain that does not work in DNS any more: no record (expired), or a direct one pointing to another server. */
 export interface DomainDnsProblem {
-  id: number
   kind: 'no_dns' | 'elsewhere'
   /** Where it points now (elsewhere) */
   ips: string[]
+  /** Unix time it was first seen */
+  since: number
 }
 
 export interface DomainDnsState {
-  problems: DomainDnsProblem[]
+  problems: (DomainDnsProblem & { id: number })[]
   /** Ids of the domains that could not be checked now */
   unknown: number[]
 }

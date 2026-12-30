@@ -2306,7 +2306,8 @@
                 "self_signed": "It has only a temporary self-signed certificate: apps warn or refuse.",
                 "title": "Domains · {domain}",
                 "where": "Details: Domains page.",
-                "not_default": "Its certificate is valid, but a browser opening the panel by this IP gets another certificate and warns. It is fixed at the next renewal."
+                "not_default": "Its certificate is valid, but a browser opening the panel by this IP gets another certificate and warns. It is fixed at the next renewal.",
+                "open": "Open Domains"
             },
             "openPanel": "Open the Panel on This Domain",
             "port": {
@@ -5583,6 +5584,18 @@
         "out_user": "<b>The server has a problem right now.</b> The team knows and is fixing it. You will get a message here when it is back.",
         "back_admin": "<b>The server is back</b>: all services are running again (down for {minutes} min).",
         "back_user": "<b>The server is back.</b> You can connect again.",
+        "da_title": "A domain stopped working",
+        "da_no_dns": "No DNS record",
+        "da_no_dns_hint": "This domain has no address in DNS: it may have expired, or its record was removed. Nobody can connect through it.",
+        "da_elsewhere": "Points to another server",
+        "da_elsewhere_hint": "None of this domain's addresses is this server, so connections through it do not get here.",
+        "da_points": "It points to",
+        "da_should": "It should point to",
+        "da_fix": "What to do",
+        "da_fix_no_dns": "Renew the domain if it expired, or add its DNS record again. If you no longer need it, delete it on the Domains page.",
+        "da_fix_elsewhere": "Change its A / AAAA record to this server's address. If the domain is behind a CDN, set its mode to CDN on the Domains page.",
+        "da_back": "A domain works again",
+        "da_since": "It stopped working",
         "wg_button": "📟 Live Card",
         "wg_title": "Live Usage",
         "wg_left": "left",

@@ -77,7 +77,7 @@ watch(
         <span class="notifications__count">{{ visibleNotices.length }}</span>
       </header>
       <TransitionGroup name="notifications-item" tag="ul" class="notifications__list">
-        <li v-for="notice in visibleNotices" :key="noticeKey(notice)" class="notifications__item" :class="[`notifications__item--${notice.severity}`, { 'notifications__item--new': freshKeys.has(noticeKey(notice)) }]">
+        <li v-for="notice in visibleNotices" :key="noticeKey(notice)" class="notifications__item" :class="[`notifications__item--${notice.severity}`, { 'notifications__item--new': freshKeys.has(noticeKey(notice)), 'notifications__item--domain': notice.domain }]">
           <template v-if="notice.severity === 'update' && notice.version">
             <UpdateGlyph kind="new" size="2.1rem" class="notifications__glyph" />
             <div class="notifications__body">
@@ -92,6 +92,23 @@ watch(
               </p>
               <RouterLink :to="{ name: 'apply' }" class="notifications__cta" @click="panel?.hide()">
                 {{ t('notifications.update.cta') }}
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </RouterLink>
+            </div>
+          </template>
+          <template v-else-if="notice.domain">
+            <span class="notifications__globe" aria-hidden="true"><i class="pi pi-globe" /><i :class="['pi', notice.domain.icon, 'notifications__globe-mark']" /></span>
+            <div class="notifications__body">
+              <span v-if="freshKeys.has(noticeKey(notice))" class="notifications__new">{{ t('notifications.new') }}</span>
+              <p class="notifications__domain" dir="ltr">{{ notice.domain.name }}</p>
+              <span class="notifications__problem">{{ notice.domain.problem }}</span>
+              <p class="notifications__detail">{{ notice.domain.hint }}</p>
+              <p v-if="notice.domain.ips.length" class="notifications__ips" :aria-label="t('domains.ips.title')">
+                <i class="pi pi-map-marker" aria-hidden="true" />
+                <span v-for="ip in notice.domain.ips" :key="ip" dir="ltr">{{ ip }}</span>
+              </p>
+              <RouterLink :to="{ name: 'domains' }" class="notifications__cta notifications__cta--domain" @click="panel?.hide()">
+                {{ t('domains.notice.open') }}
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
               </RouterLink>
             </div>
@@ -352,6 +369,76 @@ html[dir='rtl'] .notifications__cta svg {
 html.app-dark .notifications__cta,
 html.app-dark .notifications__arrow {
   color: #4ade80;
+}
+/* a domain gone from DNS: which one first, then what is wrong with it */
+.notifications__item--domain {
+  border: 1px solid color-mix(in srgb, var(--notice) 28%, var(--p-content-border-color));
+  background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--notice) 16%, transparent), transparent 62%), color-mix(in srgb, var(--notice) 5%, var(--p-content-background));
+}
+html[dir='rtl'] .notifications__item--domain {
+  background: radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--notice) 16%, transparent), transparent 62%), color-mix(in srgb, var(--notice) 5%, var(--p-content-background));
+}
+.notifications__globe {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 10px;
+  color: #fff;
+  background: linear-gradient(160deg, #f87171, #dc2626);
+  box-shadow: 0 4px 10px -3px rgb(220 38 38 / 55%);
+}
+.notifications__globe-mark {
+  position: absolute;
+  inset-block-end: -0.25rem;
+  inset-inline-end: -0.25rem;
+  padding: 0.15rem;
+  border-radius: 50%;
+  font-size: 0.62rem;
+  color: #dc2626;
+  background: var(--p-content-background);
+}
+.notifications__domain {
+  margin: 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.9rem;
+  font-weight: 650;
+  text-align: start;
+}
+html[dir='rtl'] .notifications__domain {
+  text-align: end;
+}
+.notifications__problem {
+  display: inline-block;
+  margin-top: 0.25rem;
+  padding: 0.05rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--notice);
+  background: color-mix(in srgb, var(--notice) 14%, transparent);
+}
+.notifications__ips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0.4rem 0 0;
+  font-size: 0.75rem;
+  color: var(--p-text-muted-color);
+}
+.notifications__ips span {
+  padding: 0.05rem 0.45rem;
+  border-radius: 6px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  background: var(--p-content-hover-background, rgb(127 127 127 / 12%));
+}
+.notifications__cta--domain,
+html.app-dark .notifications__cta--domain {
+  margin-top: 0.45rem;
+  color: var(--notice);
 }
 @keyframes notifications-blink {
   50% {

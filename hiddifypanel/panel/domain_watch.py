@@ -1,0 +1,135 @@
+"""The panel's domains are checked in DNS every few minutes, and what is wrong with them is kept: the Domains page shows a
+domain that is gone as soon as it opens (asking DNS then takes many seconds), the bell and the Telegram bot tell about it.
+
+Which domains and what counts as wrong: ``needs_dns`` and hutils/network/domain_dns.py."""
+
+from __future__ import annotations
+
+import ipaddress
+import json
+import time
+from dataclasses import dataclass, field
+from typing import Literal, TypedDict
+
+from loguru import logger
+
+from hiddifypanel import hutils
+from hiddifypanel.cache import redis_client
+from hiddifypanel.database import db
+from hiddifypanel.hutils.network import domain_dns
+from hiddifypanel.models import Child, Domain, DomainType, FakeMode
+
+_KEY = "domain-watch:{}"  # by child: json {domain id: Problem}
+_KEEP = 24 * 3600  # not for ever: a panel that stopped checking does not go on marking
+#: Published when what is known changes: the open Domains page follows it (as it does "cert")
+TAG = "domain-dns"
+
+
+class Problem(TypedDict):
+    domain: str
+    kind: Literal["no_dns", "elsewhere"]
+    ips: list[str]  # where it points now
+    since: float
+    about: str  # see ``_about``
+    direct: bool
+
+
+@dataclass(frozen=True)
+class State:
+    problems: dict[int, Problem] = field(default_factory=dict)
+    #: ids that could not be checked now (their last known problem stays)
+    unknown: list[int] = field(default_factory=list)
+    #: ``_about`` of every domain there is to check
+    known: frozenset[str] = frozenset()
+    own_ips: tuple[str, ...] = ()
+
+
+def own_addresses(child_id: int, *, wait: bool = True) -> set[ipaddress.IPv4Address | ipaddress.IPv6Address]:
+    """What a domain of this server may point to: the addresses it has now, and the ones added by hand (e.g. a floating
+    IP, which it can not see itself). Not the other found ones: they may be from before the server moved.
+    ``wait``: look the address up from outside when that is due (seconds), instead of taking the last known one."""
+    from hiddifypanel.models.server_ip import ServerIp
+
+    mine = set(hutils.network.get_ips() if wait else hutils.network.get_ips_lazy())
+    for row in ServerIp.query.filter(ServerIp.child_id == child_id, ServerIp.enabled.is_(True), ServerIp.is_auto.is_(False)).all():
+        try:
+            mine.add(ipaddress.ip_address(str(row.address).strip()))
+        except ValueError:
+            continue
+    return mine
+
+
+def needs_dns(d: Domain) -> bool:
+    """Not a name that is only sent as SNI (Fake, Reality, DNS), nor a relay reached by an IP or by its server domain."""
+    if not d.domain or d.fake_mode != FakeMode.valid:
+        return False
+    return d.mode != DomainType.relay or not ((d.cdn_ip or "").strip() or d.usable_server_domain())
+
+
+def _about(d: Domain) -> str:
+    """What the answer is about: once this changes (another name, direct -> CDN), a kept problem is not about the domain any more."""
+    return f"{d.id} {d.domain} {d.mode}"
+
+
+def _domains(child_id: int) -> list[Domain]:
+    return [d for d in Domain.query.filter(Domain.child_id == child_id).all() if needs_dns(d)]
+
+
+def _load(child_id: int) -> dict[int, Problem]:
+    try:
+        return {int(k): v for k, v in json.loads(redis_client.get(_KEY.format(child_id)) or "{}").items()}
+    except Exception as e:
+        logger.debug(f"domain watch: kept problems not read: {e}")
+        return {}
+
+
+def known_problems(child_id: int, domains: list[Domain]) -> dict[int, Problem]:
+    """What was wrong at the last check, by domain id (no DNS is asked). Not for a domain changed since."""
+    kept = _load(child_id)
+    return {d.id: kept[d.id] for d in domains if d.id in kept and kept[d.id]["about"] == _about(d) and needs_dns(d)} if kept else {}
+
+
+def check(child_id: int) -> State:
+    """Ask DNS about the domains of ``child_id`` now (takes seconds) and keep what is wrong."""
+    rows = {d.id: (d.domain, _about(d), d.mode == DomainType.direct) for d in _domains(child_id)}
+    mine = own_addresses(child_id)
+    db.session.commit()  # gives the database connection back: DNS can take many seconds
+    found = domain_dns.check_hosts({i: (domain_dns.wildcard_probe(name), direct) for i, (name, _, direct) in rows.items()}, mine)
+    before, now = _load(child_id), time.time()
+    problems: dict[int, Problem] = {}
+    unknown = []
+    for i, f in found.items():
+        name, about, direct = rows[i]
+        old = before.get(i)
+        old = old if old and old["about"] == about else None
+        if f["kind"] == "unknown":
+            unknown.append(i)
+            if old:
+                problems[i] = old
+            continue
+        since = old["since"] if old and old["kind"] == f["kind"] else now
+        problems[i] = {"domain": name, "kind": f["kind"], "ips": f["ips"], "since": since, "about": about, "direct": direct}
+    try:
+        redis_client.set(_KEY.format(child_id), json.dumps(problems), ex=_KEEP)
+    except Exception as e:
+        logger.warning(f"domain watch: problems not kept: {e}")
+    if problems != before:
+        logger.info(f"domains with a DNS problem: {', '.join(p['domain'] + ' ' + p['kind'] for p in problems.values()) or 'none'}")
+        from hiddifypanel.live import changes
+
+        changes.publish([TAG])
+    return State(problems, unknown, frozenset(about for _, about, _ in rows.values()), tuple(str(ip) for ip in sorted(mine, key=lambda ip: (ip.version, ip))))
+
+
+def run() -> None:
+    """Scheduled every few minutes (in one worker): this server's domains and its virtual children's."""
+    from hiddifypanel.models import ConfigEnum, hconfig
+    from hiddifypanel.models.child import ChildMode
+
+    ids = list(dict.fromkeys([Child.current().id, *(c.id for c in Child.query.filter(Child.mode == ChildMode.virtual).all())]))
+    states = [check(i) for i in ids]
+    # Importing the bot loads telebot: only on panels that have one.
+    if hconfig(ConfigEnum.telegram_bot_token):
+        from hiddifypanel.panel.commercial.telegrambot import domain_alerts
+
+        domain_alerts.tell(states)

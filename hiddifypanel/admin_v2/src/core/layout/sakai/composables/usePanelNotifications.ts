@@ -84,13 +84,26 @@ export function usePanelNotifications() {
   /** The Domains page's problems: certificates that do not work, and the warnings of the last saves. */
   const domainNotices = computed<PanelNotice[]>(() => {
     const head = (name: string) => `<b>${escapeHtml(t('domains.notice.title', { domain: name }))}</b><br>`
-    const out: PanelNotice[] = domainProblems.value.map((p) => ({
+    const inDns = domainProblems.value.filter((p) => p.kind === 'no_dns' || p.kind === 'elsewhere')
+    const out: PanelNotice[] = inDns.map((p) => {
+      const problem = t(`domains.dns.${p.kind}`)
+      const hint = t(`domains.dns.${p.kind}_hint`)
+      return {
+        // when it began in the id: a domain that breaks again is news again
+        id: `domains:${p.id}:${p.kind}:${Math.round(p.since ?? 0)}`,
+        severity: 'error',
+        summary: head(p.domain) + escapeHtml(problem),
+        detail: escapeHtml(hint),
+        domain: { name: p.domain, icon: p.kind === 'no_dns' ? 'pi-ban' : 'pi-directions-alt', problem, hint, ips: (p.ips ?? []).slice(0, 4) },
+      }
+    })
+    for (const p of domainProblems.value.filter((x) => !inDns.includes(x))) out.push({
       // the domain, the kind and the message in the id: a new failure is news again
       id: `domains:${p.id}:${p.kind}:${p.error.slice(0, 40)}`,
       severity: ['failed', 'expired', 'invalid'].includes(p.kind) ? 'error' : 'warn',
       summary: head(p.domain) + escapeHtml(t(`domains.notice.${p.kind}`)),
       detail: [p.error, t('domains.notice.where')].filter(Boolean).map(escapeHtml).join('<br>'),
-    }))
+    })
     for (const w of domainSaveWarnings.value) {
       out.push({ severity: 'warn', summary: `<b>${escapeHtml(t('domains.notice.saved'))}</b><br>${escapeHtml(w.text).replace(/\n/g, '<br>')}` })
     }
@@ -216,7 +229,9 @@ export function usePanelNotifications() {
     quotaTimer = window.setTimeout(refreshQuota, QUOTA_REFRESH_MS)
   }
   function onVisible() {
-    if (document.visibilityState === 'visible') refreshQuota()
+    if (document.visibilityState !== 'visible') return
+    refreshQuota()
+    if (hasCapability('modify_domains')) void loadDomainProblems()
   }
 
   onMounted(() => {
