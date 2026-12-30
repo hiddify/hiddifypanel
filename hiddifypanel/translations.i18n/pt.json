@@ -1861,7 +1861,6 @@
                 "no_dns_3": "Se não precisa mais dele, exclua-o na página Domínios.",
                 "elsewhere_1": "Onde você gerencia o DNS dele, altere o registro A / AAAA para o endereço deste servidor.",
                 "elsewhere_2": "Se o domínio está atrás de uma CDN, defina o modo dele como CDN na página Domínios.",
-                "after": "Você receberá uma mensagem quando ele voltar a funcionar.",
                 "back_hint": "As conexões por este domínio voltaram a funcionar. Não há nada a fazer.",
                 "fix": "O que fazer",
                 "now": "Agora aponta para",

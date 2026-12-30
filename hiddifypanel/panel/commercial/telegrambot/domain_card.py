@@ -52,7 +52,8 @@ class _Canvas:
         radius = size * 0.3 * _S
         glow = Image.new("RGBA", self.img.size, (*shadow[:3], 0))
         ImageDraw.Draw(glow).rounded_rectangle(self.box(x, y + size * 0.09, size * 0.94, size * 0.94), radius, fill=shadow)
-        self.img.paste(glow.filter(ImageFilter.GaussianBlur(size * 0.09 * _S)), (0, 0), glow.filter(ImageFilter.GaussianBlur(size * 0.09 * _S)))
+        glow = glow.filter(ImageFilter.GaussianBlur(size * 0.09 * _S))
+        self.img.paste(glow, (0, 0), glow)
         px = round(size * _S)
         mask = Image.new("L", (px, px))
         ImageDraw.Draw(mask).rounded_rectangle((0, 0, px - 1, px - 1), radius, fill=255)
@@ -137,32 +138,36 @@ def _name(c: _Canvas, text: str, color: Color) -> None:
     c.d.text((W / 2 * _S, _NAME_Y * _S), shown, font=face, fill=color, anchor="mm")
 
 
-@functools.lru_cache(maxsize=16)  # the same picture for every admin
 def render(domain: str, kind: Kind) -> bytes | None:
     """The picture as PNG, None when it can not be drawn (the message then goes without it)."""
     try:
-        look, y, mid = _LOOK[kind == "back"], _ROUTE_Y, W / 2
-        color = look["color"]
-        c = _Canvas(look["top"], look["bottom"])
-        left, right = mid - _STEP, mid + _STEP
-        from_phone, to_server = (left + _NODE / 2 + 18, mid - _MID / 2 - 18), (mid + _MID / 2 + 18, right - _NODE / 2 - 18)
-        c.line([(from_phone[0], y), (from_phone[1], y)], color if kind == "back" else (203, 213, 225), 11)
-        if kind == "back":
-            c.line([(to_server[0], y), (to_server[1], y)], color, 11)
-        else:
-            for i in range(4):  # cut: short dashes
-                x = to_server[0] + i * (to_server[1] - to_server[0] - 14) / 3
-                c.line([(x, y), (x + 14, y)], color, 11)
-        for x, icon in ((left, _phone), (right, _server)):
-            c.tile(x, y, _NODE, _WHITE, (248, 250, 252), (15, 23, 42, 58))
-            icon(c, x, y)
-        c.tile(mid, y, _MID, look["light"], color, (*color, 135))
-        _globe(c, mid, y)
-        _mark(c, kind, mid + _MID / 2 - 12, y + _MID / 2 - 12, color)
-        _name(c, _shown(domain), look["name"])
-        out = io.BytesIO()
-        c.img.resize((W, H), Image.Resampling.LANCZOS).save(out, "PNG", optimize=True)
-        return out.getvalue()
+        return _draw(domain, kind)
     except Exception as e:
         logger.warning(f"tgbot domains: the picture of {domain} was not drawn: {e}")
         return None
+
+
+@functools.lru_cache(maxsize=16)  # the same picture for every admin
+def _draw(domain: str, kind: Kind) -> bytes:
+    look, y, mid = _LOOK[kind == "back"], _ROUTE_Y, W / 2
+    color = look["color"]
+    c = _Canvas(look["top"], look["bottom"])
+    left, right = mid - _STEP, mid + _STEP
+    from_phone, to_server = (left + _NODE / 2 + 18, mid - _MID / 2 - 18), (mid + _MID / 2 + 18, right - _NODE / 2 - 18)
+    c.line([(from_phone[0], y), (from_phone[1], y)], color if kind == "back" else (203, 213, 225), 11)
+    if kind == "back":
+        c.line([(to_server[0], y), (to_server[1], y)], color, 11)
+    else:
+        for i in range(4):  # cut: short dashes
+            x = to_server[0] + i * (to_server[1] - to_server[0] - 14) / 3
+            c.line([(x, y), (x + 14, y)], color, 11)
+    for x, icon in ((left, _phone), (right, _server)):
+        c.tile(x, y, _NODE, _WHITE, (248, 250, 252), (15, 23, 42, 58))
+        icon(c, x, y)
+    c.tile(mid, y, _MID, look["light"], color, (*color, 135))
+    _globe(c, mid, y)
+    _mark(c, kind, mid + _MID / 2 - 12, y + _MID / 2 - 12, color)
+    _name(c, _shown(domain), look["name"])
+    out = io.BytesIO()
+    c.img.resize((W, H), Image.Resampling.LANCZOS).save(out, "PNG", optimize=True)
+    return out.getvalue()

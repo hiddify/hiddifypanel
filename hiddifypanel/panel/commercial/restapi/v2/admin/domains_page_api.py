@@ -609,10 +609,10 @@ def domain_problems(child_id: int) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     domains = _domains(child_id)
     dns, back = domain_watch.known_problems(child_id, domains), domain_watch.works_again(child_id, domains)
+    own = [str(ip) for ip in sorted(domain_watch.own_addresses(child_id, wait=False), key=lambda ip: (ip.version, ip))] if dns else []
     for d in domains:
         if p := dns.get(d.id):
-            own = sorted(domain_watch.own_addresses(child_id, wait=False), key=lambda ip: (ip.version, ip)) if p["direct"] else []
-            out.append({"id": d.id, "domain": d.domain, "status": "", "error": "", **_dns_out(p), "own_ips": [str(ip) for ip in own]})
+            out.append({"id": d.id, "domain": d.domain, "status": "", "error": "", **_dns_out(p), "own_ips": own if p["direct"] else []})
             continue
         if b := back.get(d.id):  # news, not a problem: the bell tells it once
             out.append({"id": d.id, "domain": d.domain, "status": "", "error": "", "kind": "dns_back", "ips": [], "since": b["at"]})

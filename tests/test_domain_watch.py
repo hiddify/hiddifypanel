@@ -7,6 +7,7 @@ import json
 from types import SimpleNamespace
 
 import pytest
+from requests.exceptions import ReadTimeout
 
 from hiddifypanel.hutils.network import domain_dns
 from hiddifypanel.models import DomainType, FakeMode
@@ -25,8 +26,15 @@ class FakeRedis(dict):
         super().__init__()
         self.clock, self.until = clock, {}
 
-    def set(self, key, value, ex=None):
-        self[key], self.until[key] = value, self.clock.now + (ex or 1e12)
+    def set(self, key, value, ex=None, nx=False):
+        if not (nx and self.get(key) is not None):
+            self[key], self.until[key] = value, self.clock.now + (ex or 1e12)
+
+    def expire(self, key, seconds):
+        self.until[key] = self.clock.now + seconds
+
+    def delete(self, key):
+        self.pop(key, None)
 
     def get(self, key, default=None):
         return super().get(key, default) if self.clock.now < self.until.get(key, 0) else default
@@ -162,6 +170,7 @@ def test_the_bell_hears_that_a_domain_works_again(world):
 
     world.dns = {1: GONE, 2: GONE}
     world.tick()
+    world.tick()
     world.dns = {1: UNKNOWN}
     world.tick()
     assert back() == [2]
@@ -218,8 +227,7 @@ def clockwork(world, monkeypatch):
     def run():
         checks.append(round((world.now - start) / 60))
         states = [domain_watch.check(0)]
-        domain_alerts.tell(states)
-        return states
+        return states, domain_alerts.tell(states)
 
     monkeypatch.setattr(domain_watch, "run", run)
 
@@ -245,6 +253,37 @@ def test_a_new_problem_is_looked_at_again_soon_then_rarely(world, clockwork):
     assert clockwork.checks[:4] == [0, 30, 33, 36] and len(clockwork.checks) <= 9 and len(world.sent) == 1
 
 
+def test_telegram_is_tried_again_soon(world, clockwork):
+    world.dns = {1: GONE}
+    clockwork.ticks(60)
+    assert len(world.sent) == 1
+    world.dns, world.reachable, before = {}, False, len(clockwork.checks)
+    while len(clockwork.checks) == before:
+        clockwork.ticks(3)
+    assert len(world.sent) == 1
+    world.reachable = True
+    clockwork.ticks(6)
+    assert len(world.sent) == 2
+
+
+def test_a_failing_domain_is_told_next_to_one_that_is_never_answered(world, clockwork, monkeypatch):
+    """With the real rules of domain_dns (a failure counts at the second look), and the real times between the checks."""
+    failing = {"cdn.example"}
+    monkeypatch.setattr(domain_dns, "redis_client", world.redis)
+    monkeypatch.setattr(domain_dns.time, "time", lambda: world.now)
+    monkeypatch.setattr(domain_dns, "lookup", lambda host: domain_dns.DnsAnswer(failed=True) if host in failing else domain_dns.DnsAnswer(frozenset({"2001:db8::9" if host == "a.example" else V4}), complete=True))
+    monkeypatch.setattr(domain_dns, "check_hosts", lambda hosts, mine: {i: f for i, (h, here) in hosts.items() if (f := domain_dns.check_host(h, mine, must_be_here=here, dns_works=lambda: True))})
+    failing.clear()
+    monkeypatch.setattr(domain_watch, "own_addresses", lambda _child: {ipaddress.ip_address(V4)})  # no IPv6: a.example can not be judged
+    world.rows = [row(1, "a.example"), row(2, "cdn.example", DomainType.cdn)]
+    clockwork.ticks(120)
+    assert world.sent == []
+    failing.add("cdn.example")
+    clockwork.ticks(60)
+    assert len(world.sent) == 1 and "cdn.example" in world.sent[0][0]
+    assert domain_dns.FIRST_FAILURE_SECONDS > domain_watch.EVERY
+
+
 def test_a_domain_that_is_never_answered_is_not_asked_about_all_the_time(world, clockwork):
     world.dns = {1: UNKNOWN}
     clockwork.ticks(180)
@@ -262,6 +301,37 @@ def test_a_problem_the_page_found_is_told_without_the_half_an_hour(world, clockw
     assert len(world.sent) == 1
 
 
+def test_a_check_that_breaks_is_no_news(world):
+    world.dns = {1: GONE}
+    world.tick()
+    world.tick()
+    assert domain_alerts.tell([domain_watch.State(failed=True)])
+    world.tick()
+    assert len(world.sent) == 1  # not told again
+    world.dns = {}
+    world.tick()
+    assert len(world.sent) == 2
+
+
+def test_a_message_without_an_answer_is_not_sent_again_as_text(world, monkeypatch):
+    def no_answer(*_a, **_k):
+        raise ReadTimeout
+
+    monkeypatch.setattr(rich, "send_card", no_answer)
+    world.dns = {1: GONE}
+    for _ in range(4):
+        world.tick()
+    assert world.sent == []
+
+
+def test_a_hiccup_is_no_recovery_for_the_bell(world):
+    world.dns = {1: GONE}
+    world.tick()
+    world.dns = {}
+    world.tick()
+    assert domain_watch.works_again(0, world.rows) == {} and world.sent == []
+
+
 def test_one_child_that_fails_does_not_stop_the_others(monkeypatch):
     done, told = [], []
 
@@ -276,9 +346,9 @@ def test_one_child_that_fails_does_not_stop_the_others(monkeypatch):
     monkeypatch.setattr(domain_watch, "check", check)
     monkeypatch.setattr(domain_watch.db.session, "rollback", lambda: None)
     monkeypatch.setattr("hiddifypanel.models.hconfig", lambda _key: "token")
-    monkeypatch.setattr(domain_alerts, "tell", told.append)
-    domain_watch.run()
-    assert done == [5] and len(told[0]) == 1
+    monkeypatch.setattr(domain_alerts, "tell", lambda states: told.append(states) or True)
+    states, all_told = domain_watch.run()
+    assert done == [5] and [s.failed for s in told[0]] == [True, False] and all_told and states == told[0]
 
 
 def test_a_deleted_domain_is_not_told_to_work_again(world):
@@ -337,17 +407,16 @@ def test_a_card_has_its_picture_and_is_sent_once(world):
 @pytest.mark.parametrize("name", ["a.example", "x" * 63 + "." + "y" * 63 + ".example", "دامنه.example", "*.a.example", ""])
 @pytest.mark.parametrize("kind", ["no_dns", "elsewhere", "back"])
 def test_every_picture_can_be_drawn(name, kind):
-    png = domain_card.render.__wrapped__(name, kind)
+    png = domain_card.render(name, kind)
     assert png.startswith(b"\x89PNG") and len(png) < 300_000
 
 
 def test_a_picture_that_can_not_be_drawn_does_not_stop_the_message(world, monkeypatch):
     monkeypatch.setattr(domain_card, "_name", lambda *_a: 1 / 0)
-    domain_card.render.cache_clear()
+    domain_card._draw.cache_clear()
     world.cards, world.dns = [], {1: GONE}
     world.tick()
     world.tick()
-    domain_card.render.cache_clear()
     assert world.cards == [] and len(world.sent) == 1
 
 
@@ -355,7 +424,7 @@ def test_a_picture_that_can_not_be_drawn_does_not_stop_the_message(world, monkey
 def test_every_language_has_the_texts_and_they_fit(lang):
     keys = [k for k in T if k.value.startswith("da_")]
     own = json.loads((_ROOT / f"{lang}.json").read_text(encoding="utf-8"))  # not the English ones it falls back to
-    bell = ("open", "back", "why", "why_no_dns", "why_elsewhere", "effect", "fix", "now", "should", "no_dns_1", "no_dns_2", "no_dns_3", "elsewhere_1", "elsewhere_2", "after", "back_hint")
+    bell = ("open", "back", "why", "why_no_dns", "why_elsewhere", "effect", "fix", "now", "should", "no_dns_1", "no_dns_2", "no_dns_3", "elsewhere_1", "elsewhere_2", "back_hint")
     assert len(keys) == 19 and all(own["bot"].get(k.value) for k in keys) and all(own["adminV2"]["domains"]["notice"].get(k) for k in bell)
     long, address = "a-rather-long-name-of-a-domain.shop.example", "2001:db8:1111:2222:3333:4444:5555:6666"
     problems = [({"domain": long, "kind": kind, "ips": ips, "since": 0.0, "about": "", "direct": True}, (address,) * 4) for kind, ips in (("no_dns", []), ("elsewhere", [address] * 4)) for _ in range(40)]

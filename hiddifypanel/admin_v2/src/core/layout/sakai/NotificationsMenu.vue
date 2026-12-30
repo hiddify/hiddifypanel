@@ -128,7 +128,7 @@ watch(
                 <li v-for="step in notice.domain.steps" :key="step">{{ step }}</li>
               </ol>
             </template>
-            <p class="dn__after"><i :class="['pi', notice.severity === 'success' ? 'pi-check-circle' : 'pi-bell']" />{{ notice.domain.after }}</p>
+            <p v-if="notice.domain.after" class="dn__after"><i class="pi pi-check-circle" />{{ notice.domain.after }}</p>
             <RouterLink v-if="notice.severity === 'error'" :to="{ name: 'domains' }" class="dn__cta" @click="panel?.hide()">
               {{ t('domains.notice.open') }}
               <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>

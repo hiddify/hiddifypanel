@@ -2315,7 +2315,6 @@
         "no_dns_3": "Artık gerekmiyorsa Alan Adları sayfasından silin.",
         "elsewhere_1": "DNS'ini yönettiğiniz yerde A / AAAA kaydını bu sunucunun adresine değiştirin.",
         "elsewhere_2": "Alan adı bir CDN arkasındaysa, bunun yerine Alan Adları sayfasında modunu CDN yapın.",
-        "after": "Yeniden çalışınca bir mesaj alacaksınız.",
         "back_hint": "Bu alan adı üzerinden bağlantılar yeniden çalışıyor. Yapmanız gereken bir şey yok.",
         "fix": "Ne yapmalı",
         "now": "Şu an işaret ettiği yer",

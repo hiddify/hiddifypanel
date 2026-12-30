@@ -2315,7 +2315,6 @@
         "no_dns_3": "Heb je het niet meer nodig, verwijder het dan op de pagina Domeinen.",
         "elsewhere_1": "Verander waar je de DNS beheert het A / AAAA-record naar het adres van deze server.",
         "elsewhere_2": "Staat het domein achter een CDN, zet de modus dan op de pagina Domeinen op CDN.",
-        "after": "Je krijgt een bericht als het weer werkt.",
         "back_hint": "Verbindingen via dit domein werken weer. Je hoeft niets te doen.",
         "fix": "Wat te doen",
         "now": "Wijst nu naar",

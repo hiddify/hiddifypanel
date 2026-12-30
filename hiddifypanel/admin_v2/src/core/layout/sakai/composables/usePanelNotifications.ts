@@ -121,7 +121,7 @@ export function usePanelNotifications() {
           now: (p.ips ?? []).slice(0, 2),
           should: (p.own_ips ?? []).slice(0, 2),
           steps,
-          after: t('domains.notice.after'),
+          after: '',
         },
       }
     })

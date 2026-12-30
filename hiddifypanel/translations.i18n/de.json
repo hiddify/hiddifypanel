@@ -2315,7 +2315,6 @@
         "no_dns_3": "Wenn du sie nicht mehr brauchst, lösche sie auf der Seite Domains.",
         "elsewhere_1": "Ändere dort, wo du ihr DNS verwaltest, den A / AAAA-Eintrag auf die Adresse dieses Servers.",
         "elsewhere_2": "Liegt die Domain hinter einem CDN, stelle stattdessen ihren Modus auf der Seite Domains auf CDN.",
-        "after": "Du bekommst eine Nachricht, wenn sie wieder funktioniert.",
         "back_hint": "Verbindungen über diese Domain funktionieren wieder. Du musst nichts tun.",
         "fix": "Was tun",
         "now": "Zeigt jetzt auf",

@@ -2315,7 +2315,6 @@
         "no_dns_3": "Endi kerak bo'lmasa, Domenlar sahifasida o'chiring.",
         "elsewhere_1": "DNSni boshqaradigan joyingizda A / AAAA yozuvini shu serverning manziliga o'zgartiring.",
         "elsewhere_2": "Domen CDN orqasida bo'lsa, buning o'rniga Domenlar sahifasida rejimini CDN qiling.",
-        "after": "Yana ishlaganda xabar olasiz.",
         "back_hint": "Shu domen orqali ulanishlar yana ishlayapti. Hech narsa qilish shart emas.",
         "fix": "Nima qilish kerak",
         "now": "Hozir bunga yo'naltirilgan",

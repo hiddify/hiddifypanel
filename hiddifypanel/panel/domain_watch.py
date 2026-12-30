@@ -42,6 +42,7 @@ class Problem(TypedDict):
     since: float  # when it stopped working (another kind of problem later changes nothing)
     about: str  # see ``_about``
     direct: bool
+    confirmed: bool  # still wrong at a later check
 
 
 class Back(TypedDict):
@@ -61,6 +62,8 @@ class State:
     #: ``_about`` of the ones in ``unknown``
     unsure: frozenset[str] = frozenset()
     own_ips: tuple[str, ...] = ()
+    #: The check itself broke (the database): nothing is known about these domains now
+    failed: bool = False
 
 
 def own_addresses(child_id: int, *, wait: bool = True) -> set[ipaddress.IPv4Address | ipaddress.IPv6Address]:
@@ -108,10 +111,14 @@ def works_again(child_id: int, domains: list[Domain]) -> dict[int, Back]:
     return {d.id: kept[d.id] for d in domains if d.id in kept and kept[d.id]["about"] == _about(d) and now - kept[d.id]["at"] < BACK_KEEP and needs_dns(d)} if kept else {}
 
 
+def _news(problems: dict[int, Problem]) -> dict[int, tuple]:
+    return {i: (p["about"], p["kind"], p["ips"]) for i, p in problems.items()}
+
+
 def _keep_back(child_id: int, before: dict[int, Problem], problems: dict[int, Problem], known: set[str]) -> None:
     now = time.time()
     back = {i: b for i, b in _load(child_id, _BACK).items() if i not in problems and b["about"] in known and now - b["at"] < BACK_KEEP}
-    back |= {i: {"domain": p["domain"], "about": p["about"], "since": p["since"], "at": now} for i, p in before.items() if i not in problems and p["about"] in known}
+    back |= {i: {"domain": p["domain"], "about": p["about"], "since": p["since"], "at": now} for i, p in before.items() if i not in problems and p["about"] in known and p.get("confirmed", True)}
     redis_client.set(_BACK.format(child_id), json.dumps(back), ex=BACK_KEEP)
 
 
@@ -140,14 +147,15 @@ def check(child_id: int) -> State:
                 problems[i] = old
             continue
         since = old["since"] if old else now
-        problems[i] = {"domain": name, "kind": f["kind"], "ips": f["ips"], "since": since, "about": about, "direct": direct}
+        problems[i] = {"domain": name, "kind": f["kind"], "ips": f["ips"], "since": since, "about": about, "direct": direct, "confirmed": old is not None}
+    news = _news(problems) != _news(before)
     try:
         redis_client.set(_KEY.format(child_id), json.dumps(problems), ex=_KEEP)
-        if problems != before:
+        if news:
             _keep_back(child_id, before, problems, {about for _, about, _ in rows.values()})
     except Exception as e:
         logger.warning(f"domain watch: problems not kept: {e}")
-    if problems != before:
+    if news:
         logger.info(f"domains with a DNS problem: {', '.join(p['domain'] + ' ' + p['kind'] for p in problems.values()) or 'none'}")
         from hiddifypanel.live import changes
 
@@ -156,35 +164,39 @@ def check(child_id: int) -> State:
     return State(problems, unknown, frozenset(about for _, about, _ in rows.values()), frozenset(rows[i][1] for i in unknown), tuple(str(ip) for ip in sorted(mine, key=lambda ip: (ip.version, ip))))
 
 
-def _plan(at: float, quick: int) -> None:
+def _plan(at: float, quick: int, unsure: list[str] | None = None) -> None:
+    """``unsure``: the domains that could not be checked (None: as they were)."""
     try:
-        redis_client.set(_NEXT, json.dumps({"at": at, "quick": quick}), ex=_KEEP)
+        kept = _planned()[2] if unsure is None else unsure
+        redis_client.set(_NEXT, json.dumps({"at": at, "quick": quick, "unsure": kept}), ex=_KEEP)
     except Exception as e:
         logger.debug(f"domain watch: next check not planned: {e}")
 
 
-def _planned() -> tuple[float, int]:
+def _planned() -> tuple[float, int, list[str]]:
     try:
         plan = json.loads(redis_client.get(_NEXT) or "{}")
-        return float(plan.get("at", 0)), int(plan.get("quick", 0))
+        return float(plan.get("at", 0)), int(plan.get("quick", 0)), list(plan.get("unsure", []))
     except Exception:
-        return 0, 0
+        return 0, 0, []
 
 
 def run_when_due() -> None:
     """Scheduled every few minutes (in one worker), where it mostly only looks at the time."""
     if time.time() < _planned()[0]:
         return
-    states = run()
-    quick = _planned()[1]  # from 0 again when the check found something new
-    now = time.time()
-    new = any(s.unknown or any(now - p["since"] < QUICK * MAX_QUICK for p in s.problems.values()) for s in states)
+    states, all_told = run()
+    _at, quick, unsure_before = _planned()  # quick: from 0 again when the check found something new
+    now, unsure = time.time(), sorted(about for s in states for about in s.unsure)
+    if set(unsure) - set(unsure_before):  # one more without an answer: also while another one never gets any
+        quick = 0
+    new = unsure or not all_told or any(s.failed or any(now - p["since"] < QUICK * MAX_QUICK for p in s.problems.values()) for s in states)
     quick = quick + 1 if new else 0
-    _plan(now + (QUICK - 30 if 0 < quick <= MAX_QUICK else EVERY - 30), quick)  # 30: the scheduler's own ticks are not exact
+    _plan(now + (QUICK - 30 if 0 < quick <= MAX_QUICK else EVERY - 30), quick, unsure)  # 30: the scheduler's own ticks are not exact
 
 
-def run() -> list[State]:
-    """Check this server's domains and its virtual children's now, and tell what is new."""
+def run() -> tuple[list[State], bool]:
+    """Check this server's domains and its virtual children's now, and tell what is new. Whether all of it could be told."""
     from hiddifypanel.models import ConfigEnum, hconfig
     from hiddifypanel.models.child import ChildMode
 
@@ -196,9 +208,10 @@ def run() -> list[State]:
         except Exception as e:  # the other children's go on
             db.session.rollback()
             logger.exception(f"domain watch: domains of child {i} not checked: {e}")
+            states.append(State(failed=True))
     # Importing the bot loads telebot: only on panels that have one.
     if hconfig(ConfigEnum.telegram_bot_token):
         from hiddifypanel.panel.commercial.telegrambot import domain_alerts
 
-        domain_alerts.tell(states)
-    return states
+        return states, domain_alerts.tell(states)
+    return states, True

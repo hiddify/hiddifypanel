@@ -2317,7 +2317,6 @@
                 "no_dns_3": "If you no longer need it, delete it on the Domains page.",
                 "elsewhere_1": "Where you manage its DNS, change the A / AAAA record to this server's address.",
                 "elsewhere_2": "If the domain is behind a CDN, set its mode to CDN on the Domains page instead.",
-                "after": "You will get a message when it works again.",
                 "back_hint": "Connections through this domain work again. There is nothing to do.",
                 "fix": "What to do now",
                 "now": "It points to",

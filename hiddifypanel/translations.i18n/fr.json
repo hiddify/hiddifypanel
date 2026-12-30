@@ -2317,7 +2317,6 @@
                 "no_dns_3": "Si vous n'en avez plus besoin, supprimez-le sur la page Domaines.",
                 "elsewhere_1": "Là où vous gérez son DNS, changez l'enregistrement A / AAAA pour l'adresse de ce serveur.",
                 "elsewhere_2": "Si le domaine est derrière un CDN, réglez plutôt son mode sur CDN dans la page Domaines.",
-                "after": "Vous recevrez un message quand il fonctionnera de nouveau.",
                 "back_hint": "Les connexions par ce domaine fonctionnent de nouveau. Vous n'avez rien à faire.",
                 "fix": "Que faire",
                 "now": "Il pointe actuellement vers",

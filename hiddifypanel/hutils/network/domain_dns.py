@@ -41,8 +41,9 @@ BUSY_SECONDS = 5
 #: least this long after the first (so not the cached answer), fails too. From then on it is remembered for a day.
 CONFIRM_SECONDS = CACHE_SECONDS
 FAILURE_MEMORY_SECONDS = 24 * 3600
-#: The second one has to come this soon: two outages that have nothing to do with each other do not mark a domain
-FIRST_FAILURE_SECONDS = 15 * 60
+#: The second one has to come this soon: two outages that have nothing to do with each other do not mark a domain. Longer
+#: than between two scheduled checks (panel/domain_watch.py EVERY), or a second one could never come in time.
+FIRST_FAILURE_SECONDS = 40 * 60
 #: Asked when a domain fails: is it that domain, or is DNS down on this server?
 CONTROL_ZONE = "cloudflare.com"
 #: Asked when the server's own DNS gives no answer: some (Hetzner's) stay silent about a domain whose name servers are gone,
