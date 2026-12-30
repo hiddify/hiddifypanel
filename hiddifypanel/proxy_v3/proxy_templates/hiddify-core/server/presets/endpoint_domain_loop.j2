@@ -1,0 +1,11 @@
+{# endpoint_other, once for each domain of the proxy: behind the SNI gateway (port 443), which finds it by the domain #}
+{% block endpoints %}
+{% for ctx in ctx.iter_ctx_domains() if ctx.vpn_cert.is_usable %}
+{% set tag %}{%- include 'hiddify-core/server/tag' -%}{% endset %}
+{
+  "tag":"{{tag}}",
+  "listen_port": {{ ctx.proxy.udp_port or ctx.proxy.tcp_port }},
+  {% include '__PROTO_SLUG__' %},
+},
+{% endfor %}
+{% endblock %}

@@ -4,7 +4,9 @@ from collections.abc import Iterator
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .cert import CertVar
+from hiddifypanel.models.custom_proxy import CustomProxyMode
+
+from .cert import CertVar, vpn_certificate
 from .domain import DomainIPVar
 from .hconfig import HConfigVar
 from ..outbounds import OutboundsVar
@@ -53,6 +55,11 @@ class ServerContextVar(BaseModel):
             outbounds=self.outbounds,
         )
 
+    @property
+    def vpn_cert(self) -> CertVar:
+        """The certificate of the SSTP, IKEv2 and MASQUE servers (see cert.vpn_certificate)."""
+        return vpn_certificate(self.shared_cert, rsa_key=bool(self.hconfig.ikev2_enable))
+
 
 class ServerContextProxyVar(ServerContextVar):
     """Typed server-side template context."""
@@ -90,3 +97,10 @@ class ServerContextDomainVar(ServerContextProxyVar):
     @property
     def domain(self) -> DomainIPVar:
         return self.proxy.domain
+
+    @property
+    def vpn_cert(self) -> CertVar:
+        """Behind the SNI gateway: the domain's own certificate."""
+        if self.proxy.mode != CustomProxyMode.domains_sni_gateway:
+            return super().vpn_cert
+        return self.domain.cert.model_copy(update={"server_name": self.domain.sni})

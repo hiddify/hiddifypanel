@@ -8,6 +8,7 @@ from hiddifypanel.cache import CacheMode
 
 _FLAG = "invalidate_function_cache"
 _NODE_TIME_KEYS = frozenset({"last_node_to_parent_time", "last_parent_to_node_time"})
+_CERT_STATUS_KEYS = frozenset({"last_renewal_error", "updated_at"})
 _SERVER_IP_HEALTH_KEYS = frozenset({"health_status", "last_health_check", "last_health_error"})
 
 
@@ -38,6 +39,7 @@ def changed_cache_modes(session: Session) -> set[CacheMode]:
     from hiddifypanel.models.domain import Domain
     from hiddifypanel.models.proxy_base_config import ProxyBaseConfig
     from hiddifypanel.models.server_ip import ServerIp
+    from hiddifypanel.models.tls_store import TlsStore
     from hiddifypanel.models.user import User
 
     def mode_of(obj, *, dirty: bool) -> CacheMode | None:
@@ -51,6 +53,8 @@ def changed_cache_modes(session: Session) -> set[CacheMode]:
             return None if str(getattr(obj.key, "value", obj.key)) in BOOKKEEPING_SETTINGS else CacheMode.settings
         if isinstance(obj, Child):
             return CacheMode.nodes if not dirty or child_has_non_time_changes(obj) else None
+        if isinstance(obj, TlsStore):  # the domains are cached with their certificate
+            return CacheMode.domains if not dirty or _has_non_skipped_column_changes(obj, _CERT_STATUS_KEYS) else None
         if isinstance(obj, ServerIp):
             return CacheMode.server_ips if not dirty or _has_non_skipped_column_changes(obj, _SERVER_IP_HEALTH_KEYS) else None
         if isinstance(obj, User):

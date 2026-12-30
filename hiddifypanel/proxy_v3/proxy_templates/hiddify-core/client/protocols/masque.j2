@@ -1,0 +1,11 @@
+{# the one port the server listens on (UDP first, as its endpoint shell). HTTP/3, falling back to HTTP/1.1 by itself where UDP is blocked #}
+"type": "masque-client",
+"server": "{{ proxy.server }}",
+"server_port": {{ proxy.udp_port or proxy.tcp_port }},
+"path": "/{{ proxy.path }}/{target}/{ipproto}/",
+{% if proxy.mode == "domains_l7_gateway" %}
+"version": 2,
+{% include 'hiddify-core/client/tls/tls_http' %}
+{% else %}
+{% include 'hiddify-core/client/tls/vpn_tls' %}
+{% endif %}

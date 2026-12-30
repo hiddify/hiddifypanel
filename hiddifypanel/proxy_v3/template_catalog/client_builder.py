@@ -18,7 +18,7 @@ from .inbound_builder import (
 )
 from .paths import preset_shell_slug
 from .preset_slots import TRANSPORT_DISPLAY_NAME, V2RAY_GATEWAY_PROTOS
-from .proxy_matrix import ProxyCombination
+from .proxy_matrix import VPN_ENDPOINT_PROTOS, VPN_SNI_L3, ProxyCombination
 from .template_defaults import default_sublink_link_template
 
 CLIENT_CORES = ("xray", "singbox", "hiddify-core", "clash", "sublink")
@@ -564,12 +564,27 @@ def _openvpn_client_configs() -> list[dict[str, Any]]:
     ]
 
 
+def _vpn_endpoint_client_configs(proto: str, l3: str) -> list[dict[str, Any]]:
+    """SSTP, IKEv2, MASQUE: a client endpoint for the Hiddify app / sing-box (sing-box reuses hiddify-core's). Only SSTP
+    Standard has a share link: the link has no path."""
+    endpoint = _render_shell(_HIDDIFY_CLIENT_ROOT, "vpn_endpoint", {"__PROTO_SLUG__": f"{_HIDDIFY_CLIENT_ROOT}/client/protocols/{proto}"})
+    link = load_template_slug("sublink/uri/sstp", normalize=False) if proto == "sstp" and l3 == VPN_SNI_L3 else f"{{# {proto} has no share link #}}"
+    return [
+        _builtin_client_core_entry("singbox", _singbox_outbound_stub(USE_HIDDIFY_CORE_PLACEHOLDER)),
+        _builtin_client_core_entry("hiddify-core", endpoint),
+        _builtin_client_core_entry("sublink", link),
+        _builtin_client_core_entry("xray", "[]"),
+        _builtin_client_core_entry("clash", "[]"),
+    ]
+
+
 def build_all_client_configs(combo: ProxyCombination, server_core: str) -> list[dict[str, Any]]:
     """The client cores of a builtin preset: xray, singbox, hiddify-core, sublink, clash; WireGuard and OpenVPN also get
     their own file (.conf, .ovpn)."""
-    if combo.proto == "openvpn":
+    if combo.proto in VPN_ENDPOINT_PROTOS:
         order = {name: idx for idx, name in enumerate(CLIENT_CORES)}
-        return sorted(_openvpn_client_configs(), key=lambda c: order.get(c["core"], 99))
+        vpn_configs = _openvpn_client_configs() if combo.proto == "openvpn" else _vpn_endpoint_client_configs(combo.proto, str(combo.l3))
+        return sorted(vpn_configs, key=lambda c: order.get(c["core"], 99))
     configs: list[dict[str, Any]] = []
 
     if supports_xray_preset(combo):

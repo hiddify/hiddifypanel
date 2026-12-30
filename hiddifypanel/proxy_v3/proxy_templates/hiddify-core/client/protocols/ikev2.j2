@@ -1,0 +1,13 @@
+{# straight to the NAT traversal port (the second one; see the server's template): one port, and ESP always inside UDP #}
+"type": "ikev2-client",
+"server": "{{ proxy.server }}",
+"server_port": {{ proxy.udp_ports[1] if proxy.udp_ports|length > 1 else proxy.udp_port }},
+"transport": "udp_encapsulation",
+{% if proxy.tcp_ports %}
+"tcp_fallback": true,
+"tcp_fallback_port": {{ proxy.tcp_ports[0] }},
+{% endif %}
+"remote_id": "{{ ctx.shared_cert.server_name }}",
+{% if not ctx.shared_cert.is_trusted %}
+"certificate": {{ ctx.shared_cert.cert_lines | tojson }},
+{% endif %}
