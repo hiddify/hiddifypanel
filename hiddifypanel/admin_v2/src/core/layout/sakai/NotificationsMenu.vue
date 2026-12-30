@@ -99,15 +99,15 @@ watch(
           <template v-else-if="notice.domain">
             <span class="notifications__globe" aria-hidden="true"><i class="pi pi-globe" /><i :class="['pi', notice.domain.icon, 'notifications__globe-mark']" /></span>
             <div class="notifications__body">
-              <span v-if="freshKeys.has(noticeKey(notice))" class="notifications__new">{{ t('notifications.new') }}</span>
+              <span v-if="freshKeys.has(noticeKey(notice))" class="notifications__new" :class="{ 'notifications__new--update': notice.severity === 'success' }">{{ t('notifications.new') }}</span>
               <p class="notifications__domain" dir="ltr">{{ notice.domain.name }}</p>
               <span class="notifications__problem">{{ notice.domain.problem }}</span>
-              <p class="notifications__detail">{{ notice.domain.hint }}</p>
+              <p v-if="notice.domain.hint" class="notifications__detail">{{ notice.domain.hint }}</p>
               <p v-if="notice.domain.ips.length" class="notifications__ips" :aria-label="t('domains.ips.title')">
                 <i class="pi pi-map-marker" aria-hidden="true" />
                 <span v-for="ip in notice.domain.ips" :key="ip" dir="ltr">{{ ip }}</span>
               </p>
-              <RouterLink :to="{ name: 'domains' }" class="notifications__cta notifications__cta--domain" @click="panel?.hide()">
+              <RouterLink v-if="notice.severity === 'error'" :to="{ name: 'domains' }" class="notifications__cta notifications__cta--domain" @click="panel?.hide()">
                 {{ t('domains.notice.open') }}
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
               </RouterLink>
@@ -370,7 +370,7 @@ html.app-dark .notifications__cta,
 html.app-dark .notifications__arrow {
   color: #4ade80;
 }
-/* a domain gone from DNS: which one first, then what is wrong with it */
+/* a domain gone from DNS (red), or working again (green): which one first, then what is wrong with it */
 .notifications__item--domain {
   border: 1px solid color-mix(in srgb, var(--notice) 28%, var(--p-content-border-color));
   background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--notice) 16%, transparent), transparent 62%), color-mix(in srgb, var(--notice) 5%, var(--p-content-background));
@@ -387,8 +387,8 @@ html[dir='rtl'] .notifications__item--domain {
   height: 2.1rem;
   border-radius: 10px;
   color: #fff;
-  background: linear-gradient(160deg, #f87171, #dc2626);
-  box-shadow: 0 4px 10px -3px rgb(220 38 38 / 55%);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--notice) 75%, #fff), color-mix(in srgb, var(--notice) 88%, #000));
+  box-shadow: 0 4px 10px -3px color-mix(in srgb, var(--notice) 55%, transparent);
 }
 .notifications__globe-mark {
   position: absolute;
@@ -397,7 +397,7 @@ html[dir='rtl'] .notifications__item--domain {
   padding: 0.15rem;
   border-radius: 50%;
   font-size: 0.62rem;
-  color: #dc2626;
+  color: var(--notice);
   background: var(--p-content-background);
 }
 .notifications__domain {

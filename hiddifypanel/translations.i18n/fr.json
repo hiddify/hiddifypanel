@@ -2307,6 +2307,7 @@
                 "title": "Domaines · {domain}",
                 "where": "Détails : page Domaines.",
                 "not_default": "Son certificat est valide, mais un navigateur qui ouvre le panneau par cette IP reçoit un autre certificat et affiche un avertissement. Corrigé au prochain renouvellement.",
+                "back": "Un domaine fonctionne de nouveau",
                 "open": "Ouvrir Domaines"
             },
             "openPanel": "Ouvrir le panneau sur ce domaine",

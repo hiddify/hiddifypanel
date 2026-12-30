@@ -2305,6 +2305,7 @@
         "saved": "Domenlar · ogohlantirish bilan saqlandi",
         "self_signed": "Unda faqat vaqtinchalik oʻzi imzolagan sertifikat bor: ilovalar ogohlantiradi yoki rad etadi.",
         "title": "Domenlar · {domain}",
+        "back": "Domen yana ishlayapti",
         "open": "Domenlarni ochish",
         "where": "Tafsilotlar: Domenlar sahifasi.",
         "not_default": "Sertifikati yaroqli, lekin panelni ushbu IP orqali ochgan brauzer boshqa sertifikat oladi va ogohlantiradi. Keyingi yangilashda tuzatiladi."

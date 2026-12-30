@@ -2305,6 +2305,7 @@
         "saved": "Domini · salvato con un avviso",
         "self_signed": "Ha solo un certificato autofirmato temporaneo: le app avvisano o rifiutano.",
         "title": "Domini · {domain}",
+        "back": "Un dominio funziona di nuovo",
         "open": "Apri Domini",
         "where": "Dettagli: pagina Domini.",
         "not_default": "Il suo certificato è valido, ma un browser che apre il pannello tramite questo IP riceve un altro certificato e mostra un avviso. Si risolve al prossimo rinnovo."

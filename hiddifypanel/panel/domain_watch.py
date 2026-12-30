@@ -9,7 +9,7 @@ import ipaddress
 import json
 import time
 from dataclasses import dataclass, field
-from typing import Literal, TypedDict
+from typing import Any, Literal, TypedDict
 
 from loguru import logger
 
@@ -20,6 +20,9 @@ from hiddifypanel.hutils.network import domain_dns
 from hiddifypanel.models import Child, Domain, DomainType, FakeMode
 
 _KEY = "domain-watch:{}"  # by child: json {domain id: Problem}
+_BACK = "domain-watch:back:{}"  # by child: json {domain id: Back}
+#: The bell tells that a domain works again for this long
+BACK_KEEP = 3 * 24 * 3600
 _KEEP = 24 * 3600  # not for ever: a panel that stopped checking does not go on marking
 _NEXT = "domain-watch:next"  # json {"at": when to check again, "quick": quick checks in a row}
 #: Domains break rarely: with nothing new, DNS is asked this often. (Opening the Domains page asks too.)
@@ -36,9 +39,16 @@ class Problem(TypedDict):
     domain: str
     kind: Literal["no_dns", "elsewhere"]
     ips: list[str]  # where it points now
-    since: float
+    since: float  # when it stopped working (another kind of problem later changes nothing)
     about: str  # see ``_about``
     direct: bool
+
+
+class Back(TypedDict):
+    domain: str
+    about: str
+    since: float  # when it had stopped
+    at: float  # when it was seen to work again
 
 
 @dataclass(frozen=True)
@@ -84,12 +94,25 @@ def _domains(child_id: int) -> list[Domain]:
     return [d for d in Domain.query.filter(Domain.child_id == child_id).all() if needs_dns(d)]
 
 
-def _load(child_id: int) -> dict[int, Problem]:
+def _load(child_id: int, key: str = _KEY) -> dict[int, Any]:
     try:
-        return {int(k): v for k, v in json.loads(redis_client.get(_KEY.format(child_id)) or "{}").items()}
+        return {int(k): v for k, v in json.loads(redis_client.get(key.format(child_id)) or "{}").items()}
     except Exception as e:
         logger.debug(f"domain watch: kept problems not read: {e}")
         return {}
+
+
+def works_again(child_id: int, domains: list[Domain]) -> dict[int, Back]:
+    """The domains that had a problem and work again since a short while, by id."""
+    kept, now = _load(child_id, _BACK), time.time()
+    return {d.id: kept[d.id] for d in domains if d.id in kept and kept[d.id]["about"] == _about(d) and now - kept[d.id]["at"] < BACK_KEEP and needs_dns(d)} if kept else {}
+
+
+def _keep_back(child_id: int, before: dict[int, Problem], problems: dict[int, Problem], known: set[str]) -> None:
+    now = time.time()
+    back = {i: b for i, b in _load(child_id, _BACK).items() if i not in problems and b["about"] in known and now - b["at"] < BACK_KEEP}
+    back |= {i: {"domain": p["domain"], "about": p["about"], "since": p["since"], "at": now} for i, p in before.items() if i not in problems and p["about"] in known}
+    redis_client.set(_BACK.format(child_id), json.dumps(back), ex=BACK_KEEP)
 
 
 def known_problems(child_id: int, domains: list[Domain]) -> dict[int, Problem]:
@@ -116,10 +139,12 @@ def check(child_id: int) -> State:
             if old:
                 problems[i] = old
             continue
-        since = old["since"] if old and old["kind"] == f["kind"] else now
+        since = old["since"] if old else now
         problems[i] = {"domain": name, "kind": f["kind"], "ips": f["ips"], "since": since, "about": about, "direct": direct}
     try:
         redis_client.set(_KEY.format(child_id), json.dumps(problems), ex=_KEEP)
+        if problems != before:
+            _keep_back(child_id, before, problems, {about for _, about, _ in rows.values()})
     except Exception as e:
         logger.warning(f"domain watch: problems not kept: {e}")
     if problems != before:

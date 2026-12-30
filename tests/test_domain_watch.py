@@ -129,27 +129,51 @@ def test_a_cdn_domain_is_not_told_to_point_here(world):
     assert "cdn.example" in world.sent[0][0] and V4 not in world.sent[0][0]
 
 
-def test_a_domain_that_comes_and_goes_does_not_fill_the_chat(world):
-    for _ in range(4):
+def test_each_breakdown_is_told_once_and_each_end_once(world):
+    for n in range(1, 4):
         world.dns = {1: GONE}
-        world.tick()
-        world.tick()
+        for _ in range(5):
+            world.tick()
+        assert len(world.sent) == 2 * n - 1
         world.dns = {}
-        world.tick()
-    assert len(world.sent) == 2  # gone and back, the first time
+        for _ in range(5):
+            world.tick()
+        assert len(world.sent) == 2 * n
 
 
-def test_a_domain_that_breaks_again_is_told_when_it_stays_broken(world):
-    for dns in ({1: GONE}, {1: GONE}, {}, {1: GONE}, {1: GONE}):
-        world.dns = dns
-        world.tick()
-    assert len(world.sent) == 2
-    world.tick(domain_alerts.AGAIN_AFTER)
+def test_another_kind_of_problem_meanwhile_is_not_told_again(world):
+    world.dns = {1: GONE}
     world.tick()
-    assert len(world.sent) == 3 and "a.example" in world.sent[2][0]
-    world.dns = {}
     world.tick()
-    assert len(world.sent) == 4
+    since = domain_watch.known_problems(0, world.rows)[1]["since"]
+    world.dns = {1: ELSEWHERE}
+    world.tick()
+    world.tick()
+    assert len(world.sent) == 1 and domain_watch.known_problems(0, world.rows)[1]["since"] == since
+
+
+def test_the_bell_hears_that_a_domain_works_again(world):
+    def back():
+        return list(domain_watch.works_again(0, world.rows))
+
+    world.dns = {1: GONE, 2: GONE}
+    world.tick()
+    world.dns = {1: UNKNOWN}
+    world.tick()
+    assert back() == [2]
+    world.dns = {2: GONE}
+    world.tick()
+    assert back() == [1]  # 2 is broken again
+    world.now += domain_watch.BACK_KEEP
+    assert back() == []
+
+
+def test_a_changed_domain_does_not_work_again(world):
+    world.dns = {1: GONE}
+    world.tick()
+    world.rows, world.dns = [row(1, "b.example")], {}
+    world.tick()
+    assert domain_watch.works_again(0, world.rows) == {}
 
 
 def test_a_check_that_got_no_answer_is_no_news(world):
@@ -291,7 +315,7 @@ def test_many_domains_are_one_message(world):
 def test_every_language_has_the_texts_and_they_fit(lang):
     keys = [k for k in T if k.value.startswith("da_")]
     own = json.loads((_ROOT / f"{lang}.json").read_text(encoding="utf-8"))  # not the English ones it falls back to
-    assert len(keys) == 12 and all(own["bot"].get(k.value) for k in keys) and own["adminV2"]["domains"]["notice"]["open"]
+    assert len(keys) == 12 and all(own["bot"].get(k.value) for k in keys) and own["adminV2"]["domains"]["notice"]["open"] and own["adminV2"]["domains"]["notice"]["back"]
     long = "a-rather-long-name-of-a-domain.shop.example"
     for kind, addresses in (("no_dns", []), ("elsewhere", ["2001:db8:1111:2222:3333:4444:5555:6666"] * 4)):
         problem = {"domain": long, "kind": kind, "ips": addresses, "since": 0.0, "about": "", "direct": True}

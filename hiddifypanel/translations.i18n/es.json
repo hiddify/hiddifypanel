@@ -2305,6 +2305,7 @@
         "saved": "Dominios · guardado con una advertencia",
         "self_signed": "Solo tiene un certificado autofirmado temporal: las aplicaciones advierten o se niegan a conectarse.",
         "title": "Dominios · {domain}",
+        "back": "Un dominio vuelve a funcionar",
         "open": "Abrir Dominios",
         "where": "Detalles: página Dominios.",
         "not_default": "Su certificado es válido, pero un navegador que abre el panel con esta IP recibe otro certificado y muestra una advertencia. Se corrige en la próxima renovación."

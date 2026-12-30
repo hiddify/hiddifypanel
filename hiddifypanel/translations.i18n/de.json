@@ -2305,6 +2305,7 @@
         "saved": "Domains · mit Warnung gespeichert",
         "self_signed": "Sie hat nur ein vorübergehendes selbstsigniertes Zertifikat: Apps warnen oder verweigern die Verbindung.",
         "title": "Domains · {domain}",
+        "back": "Eine Domain funktioniert wieder",
         "open": "Domains öffnen",
         "where": "Details: Seite Domains.",
         "not_default": "Sein Zertifikat ist gültig, aber ein Browser, der das Panel über diese IP öffnet, erhält ein anderes Zertifikat und warnt. Wird bei der nächsten Erneuerung behoben."

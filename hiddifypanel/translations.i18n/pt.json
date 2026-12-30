@@ -1851,6 +1851,7 @@
                 "title": "Domínios · {domain}",
                 "where": "Detalhes: página Domínios.",
                 "not_default": "O certificado é válido, mas um navegador que abre o painel por este IP recebe outro certificado e mostra um aviso. É corrigido na próxima renovação.",
+                "back": "Um domínio voltou a funcionar",
                 "open": "Abrir Domínios"
             },
             "openPanel": "Abrir o painel neste domínio",

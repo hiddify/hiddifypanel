@@ -608,11 +608,13 @@ def domain_problems(child_id: int) -> list[dict[str, Any]]:
     And a domain that does not work in DNS any more: only that, its certificate fails because of it."""
     out: list[dict[str, Any]] = []
     domains = _domains(child_id)
-    dns = domain_watch.known_problems(child_id, domains)
+    dns, back = domain_watch.known_problems(child_id, domains), domain_watch.works_again(child_id, domains)
     for d in domains:
         if p := dns.get(d.id):
             out.append({"id": d.id, "domain": d.domain, "status": "", "error": "", **_dns_out(p)})
             continue
+        if b := back.get(d.id):  # news, not a problem: the bell tells it once
+            out.append({"id": d.id, "domain": d.domain, "status": "", "error": "", "kind": "dns_back", "ips": [], "since": b["at"]})
         if not d.need_valid_ssl or not d.domain:
             continue
         tls = _tls_out(d)

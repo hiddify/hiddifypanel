@@ -2305,6 +2305,7 @@
         "saved": "Domeinen · opgeslagen met een waarschuwing",
         "self_signed": "Het heeft alleen een tijdelijk zelfondertekend certificaat: apps waarschuwen of weigeren.",
         "title": "Domeinen · {domain}",
+        "back": "Een domein werkt weer",
         "open": "Domeinen openen",
         "where": "Details: pagina Domeinen.",
         "not_default": "Het certificaat is geldig, maar een browser die het paneel via dit IP opent, krijgt een ander certificaat en waarschuwt. Wordt bij de volgende verlenging opgelost."

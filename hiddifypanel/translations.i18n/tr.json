@@ -2305,6 +2305,7 @@
         "saved": "Alan adları · uyarıyla kaydedildi",
         "self_signed": "Yalnızca geçici, kendinden imzalı bir sertifikası var: uygulamalar uyarır veya reddeder.",
         "title": "Alan adları · {domain}",
+        "back": "Bir alan adı yeniden çalışıyor",
         "open": "Alan Adlarını aç",
         "where": "Ayrıntılar: Alan Adları sayfası.",
         "not_default": "Sertifikası geçerli, ancak paneli bu IP ile açan bir tarayıcı başka bir sertifika alıyor ve uyarı veriyor. Bir sonraki yenilemede düzelir."

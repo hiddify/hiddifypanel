@@ -2307,6 +2307,7 @@
                 "title": "Domains · {domain}",
                 "where": "Details: Domains page.",
                 "not_default": "Its certificate is valid, but a browser opening the panel by this IP gets another certificate and warns. It is fixed at the next renewal.",
+                "back": "A domain works again",
                 "open": "Open Domains"
             },
             "openPanel": "Open the Panel on This Domain",

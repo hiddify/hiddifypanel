@@ -19,13 +19,10 @@ from .ui import RULE, app_btn, h, keyboard, lang_of, tg_time
 
 #: Told only once it was still wrong at a later check: a hiccup is not news.
 SETTLED = 120
-#: One domain with one problem at most this often (one that comes and goes does not fill the chat).
-AGAIN_AFTER = 6 * 3600
 #: Telegram takes 4096 characters
 MAX_TEXT = 3900
 
-_TOLD = "tgbot:domains:told"  # json {about: {"domain", "kind", "since"}}
-_SAID = "tgbot:domains:said:{}:{}"
+_TOLD = "tgbot:domains:told"  # json {about: {"domain", "since"}}
 _KEEP = 30 * 24 * 3600
 
 _KIND = {"no_dns": (T.da_no_dns, T.da_no_dns_hint, T.da_fix_no_dns), "elsewhere": (T.da_elsewhere, T.da_elsewhere_hint, T.da_fix_elsewhere)}
@@ -104,17 +101,12 @@ def tell(states: list[State]) -> None:
     known: frozenset[str] = frozenset().union(*(s.known for s in states))
     unsure: frozenset[str] = frozenset().union(*(s.unsure for s in states))  # could not be checked now: no news about them
 
-    # One kept back by ``AGAIN_AFTER`` is not in ``told``, so it is told once that time is over, if it is still wrong then
-    due = [
-        (p, own)
-        for about, (p, own) in problems.items()
-        if about not in unsure and now - p["since"] >= SETTLED and told.get(about, {}).get("kind") != p["kind"] and not redis_client.get(_SAID.format(p["kind"], about))
-    ]
+    # Once from the time it stops working until it works again, also when the kind of problem changes meanwhile
+    due = [(p, own) for about, (p, own) in problems.items() if about not in unsure and about not in told and now - p["since"] >= SETTLED]
     # Not sent to anybody (Telegram is not reachable now): the next check tries again, for both messages
     if due and _send_all(lambda lang: problem_text(due, lang), _page_url({p["domain"] for p, _ in problems.values()})):
         for p, _ in due:
-            redis_client.set(_SAID.format(p["kind"], p["about"]), 1, ex=AGAIN_AFTER)
-            told[p["about"]] = {"domain": p["domain"], "kind": p["kind"], "since": p["since"]}
+            told[p["about"]] = {"domain": p["domain"], "since": p["since"]}
         logger.info(f"tgbot domains: told problems of {[p['domain'] for p, _ in due]}")
 
     told = {about: r for about, r in told.items() if about in known}  # the deleted and the changed ones are forgotten

@@ -84,13 +84,22 @@ export function usePanelNotifications() {
   /** The Domains page's problems: certificates that do not work, and the warnings of the last saves. */
   const domainNotices = computed<PanelNotice[]>(() => {
     const head = (name: string) => `<b>${escapeHtml(t('domains.notice.title', { domain: name }))}</b><br>`
-    const inDns = domainProblems.value.filter((p) => p.kind === 'no_dns' || p.kind === 'elsewhere')
+    const inDns = domainProblems.value.filter((p) => ['no_dns', 'elsewhere', 'dns_back'].includes(p.kind))
     const out: PanelNotice[] = inDns.map((p) => {
+      if (p.kind === 'dns_back') {
+        const text = t('domains.notice.back')
+        return {
+          id: `domains:${p.id}:back:${Math.round(p.since ?? 0)}`,
+          severity: 'success',
+          summary: head(p.domain) + escapeHtml(text),
+          domain: { name: p.domain, icon: 'pi-check', problem: text, hint: '', ips: [] },
+        }
+      }
       const problem = t(`domains.dns.${p.kind}`)
       const hint = t(`domains.dns.${p.kind}_hint`)
       return {
-        // when it began in the id: a domain that breaks again is news again
-        id: `domains:${p.id}:${p.kind}:${Math.round(p.since ?? 0)}`,
+        // when it began in the id: once per breakdown, and a domain that breaks again is news again
+        id: `domains:${p.id}:dns:${Math.round(p.since ?? 0)}`,
         severity: 'error',
         summary: head(p.domain) + escapeHtml(problem),
         detail: escapeHtml(hint),
