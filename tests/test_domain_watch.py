@@ -182,6 +182,58 @@ def test_works_again_is_tried_again_too(world):
     assert len(world.sent) == 2
 
 
+@pytest.fixture
+def clockwork(world, monkeypatch):
+    """The scheduler's ticks (every 3 minutes); ``checks``: at which minutes DNS was asked."""
+    checks, start = [], world.now
+
+    def run():
+        checks.append(round((world.now - start) / 60))
+        states = [domain_watch.check(0)]
+        domain_alerts.tell(states)
+        return states
+
+    monkeypatch.setattr(domain_watch, "run", run)
+
+    def ticks(minutes):
+        for _ in range(minutes // 3):
+            domain_watch.run_when_due()
+            world.now += 180
+
+    return SimpleNamespace(checks=checks, ticks=ticks)
+
+
+def test_working_domains_are_asked_about_every_half_an_hour(clockwork):
+    clockwork.ticks(120)
+    assert clockwork.checks == [0, 30, 60, 90]
+
+
+def test_a_new_problem_is_looked_at_again_soon_then_rarely(world, clockwork):
+    clockwork.ticks(30)
+    world.dns = {1: UNKNOWN}
+    clockwork.ticks(3)
+    world.dns = {1: GONE}
+    clockwork.ticks(117)
+    assert clockwork.checks[:4] == [0, 30, 33, 36] and len(clockwork.checks) <= 9 and len(world.sent) == 1
+
+
+def test_a_domain_that_is_never_answered_is_not_asked_about_all_the_time(world, clockwork):
+    world.dns = {1: UNKNOWN}
+    clockwork.ticks(180)
+    assert len(clockwork.checks) <= 9
+    world.dns = {1: UNKNOWN, 2: GONE}
+    clockwork.ticks(39)
+    assert "cdn.example" in world.sent[0][0]  # a new problem of another domain is still made sure of soon
+
+
+def test_a_problem_the_page_found_is_told_without_the_half_an_hour(world, clockwork):
+    clockwork.ticks(6)
+    world.dns = {1: GONE}
+    domain_watch.check(0)  # the page
+    clockwork.ticks(9)
+    assert len(world.sent) == 1
+
+
 def test_one_child_that_fails_does_not_stop_the_others(monkeypatch):
     done, told = [], []
 

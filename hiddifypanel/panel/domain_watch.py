@@ -1,4 +1,4 @@
-"""The panel's domains are checked in DNS every few minutes, and what is wrong with them is kept: the Domains page shows a
+"""The panel's domains are checked in DNS every half an hour (sooner to make sure of a new problem), and what is wrong with them is kept: the Domains page shows a
 domain that is gone as soon as it opens (asking DNS then takes many seconds), the bell and the Telegram bot tell about it.
 
 Which domains and what counts as wrong: ``needs_dns`` and hutils/network/domain_dns.py."""
@@ -21,6 +21,13 @@ from hiddifypanel.models import Child, Domain, DomainType, FakeMode
 
 _KEY = "domain-watch:{}"  # by child: json {domain id: Problem}
 _KEEP = 24 * 3600  # not for ever: a panel that stopped checking does not go on marking
+_NEXT = "domain-watch:next"  # json {"at": when to check again, "quick": quick checks in a row}
+#: Domains break rarely: with nothing new, DNS is asked this often. (Opening the Domains page asks too.)
+EVERY = 30 * 60
+#: ... and this soon after a new problem or a check without an answer: only a second look tells it from a hiccup
+QUICK = 3 * 60
+#: Then it has settled, one way or the other
+MAX_QUICK = 3
 #: Published when what is known changes: the open Domains page follows it (as it does "cert")
 TAG = "domain-dns"
 
@@ -120,11 +127,39 @@ def check(child_id: int) -> State:
         from hiddifypanel.live import changes
 
         changes.publish([TAG])
+        _plan(0, 0)  # found by the page: the scheduled check, which tells about it, does not wait for its half an hour
     return State(problems, unknown, frozenset(about for _, about, _ in rows.values()), frozenset(rows[i][1] for i in unknown), tuple(str(ip) for ip in sorted(mine, key=lambda ip: (ip.version, ip))))
 
 
-def run() -> None:
-    """Scheduled every few minutes (in one worker): this server's domains and its virtual children's."""
+def _plan(at: float, quick: int) -> None:
+    try:
+        redis_client.set(_NEXT, json.dumps({"at": at, "quick": quick}), ex=_KEEP)
+    except Exception as e:
+        logger.debug(f"domain watch: next check not planned: {e}")
+
+
+def _planned() -> tuple[float, int]:
+    try:
+        plan = json.loads(redis_client.get(_NEXT) or "{}")
+        return float(plan.get("at", 0)), int(plan.get("quick", 0))
+    except Exception:
+        return 0, 0
+
+
+def run_when_due() -> None:
+    """Scheduled every few minutes (in one worker), where it mostly only looks at the time."""
+    if time.time() < _planned()[0]:
+        return
+    states = run()
+    quick = _planned()[1]  # from 0 again when the check found something new
+    now = time.time()
+    new = any(s.unknown or any(now - p["since"] < QUICK * MAX_QUICK for p in s.problems.values()) for s in states)
+    quick = quick + 1 if new else 0
+    _plan(now + (QUICK - 30 if 0 < quick <= MAX_QUICK else EVERY - 30), quick)  # 30: the scheduler's own ticks are not exact
+
+
+def run() -> list[State]:
+    """Check this server's domains and its virtual children's now, and tell what is new."""
     from hiddifypanel.models import ConfigEnum, hconfig
     from hiddifypanel.models.child import ChildMode
 
@@ -141,3 +176,4 @@ def run() -> None:
         from hiddifypanel.panel.commercial.telegrambot import domain_alerts
 
         domain_alerts.tell(states)
+    return states

@@ -136,9 +136,10 @@ def init_app(app):
     from hiddifypanel.panel import domain_watch
 
     # The domains in DNS: gone ones and ones that point elsewhere are kept for the Domains page and told (bell, Telegram).
+    # DNS is asked every half an hour, every 3 minutes only to make sure of a new problem (domain_watch.run_when_due).
     scheduler.add_job(
         run_in_app_context,
-        args=(run_once, "once-domain-watch", 150, domain_watch.run),
+        args=(run_once, "once-domain-watch", 150, domain_watch.run_when_due),
         trigger=IntervalTrigger(minutes=3),
         next_run_time=datetime.now() + timedelta(seconds=45),
         id="domain_watch",
