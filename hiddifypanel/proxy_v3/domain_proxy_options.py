@@ -53,18 +53,21 @@ def list_domain_proxy_options(
     child_id: int,
     mode: DomainType,
     fake_mode: FakeMode,
-    proxies: list[CustomProxy] | None = None,
+    enabled_proxies: list[CustomProxy] | None = None,
 ) -> list[dict]:
-    """``proxies`` lets a caller that lists many (mode, fake_mode) pairs load the child's proxies once."""
+    """``enabled_proxies`` lets a caller that lists many (mode, fake_mode) pairs load the child's proxies once: the ones that are on
+    (``proxy.enable`` reads several settings from Redis, so it is asked once per proxy, not again for every pair)."""
     buckets = set(proxy_buckets_for_domain(mode, fake_mode))
     rows: list[CustomProxy] = []
+    proxies = enabled_proxies
     if proxies is None:
         proxies = CustomProxy.query.filter(
             CustomProxy.enable == True,
             CustomProxy.child_id == child_id,
         ).all()
+        proxies = [proxy for proxy in proxies if proxy.enable]
     for proxy in proxies:
-        if not proxy.enable or proxy.slug == REALITY_TERMINATION_SLUG:
+        if proxy.slug == REALITY_TERMINATION_SLUG:
             continue
         if fake_mode == FakeMode.reality:
             if proxy.mode != CustomProxyMode.domains_l7_gateway or not domain_modes_use_reality(proxy.domain_modes):
