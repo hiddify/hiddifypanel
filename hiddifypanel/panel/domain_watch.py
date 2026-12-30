@@ -41,6 +41,8 @@ class State:
     unknown: list[int] = field(default_factory=list)
     #: ``_about`` of every domain there is to check
     known: frozenset[str] = frozenset()
+    #: ``_about`` of the ones in ``unknown``
+    unsure: frozenset[str] = frozenset()
     own_ips: tuple[str, ...] = ()
 
 
@@ -118,7 +120,7 @@ def check(child_id: int) -> State:
         from hiddifypanel.live import changes
 
         changes.publish([TAG])
-    return State(problems, unknown, frozenset(about for _, about, _ in rows.values()), tuple(str(ip) for ip in sorted(mine, key=lambda ip: (ip.version, ip))))
+    return State(problems, unknown, frozenset(about for _, about, _ in rows.values()), frozenset(rows[i][1] for i in unknown), tuple(str(ip) for ip in sorted(mine, key=lambda ip: (ip.version, ip))))
 
 
 def run() -> None:
@@ -127,7 +129,13 @@ def run() -> None:
     from hiddifypanel.models.child import ChildMode
 
     ids = list(dict.fromkeys([Child.current().id, *(c.id for c in Child.query.filter(Child.mode == ChildMode.virtual).all())]))
-    states = [check(i) for i in ids]
+    states = []
+    for i in ids:
+        try:
+            states.append(check(i))
+        except Exception as e:  # the other children's go on
+            db.session.rollback()
+            logger.exception(f"domain watch: domains of child {i} not checked: {e}")
     # Importing the bot loads telebot: only on panels that have one.
     if hconfig(ConfigEnum.telegram_bot_token):
         from hiddifypanel.panel.commercial.telegrambot import domain_alerts

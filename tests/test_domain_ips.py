@@ -18,10 +18,9 @@ V4, V6 = "192.0.2.1", "2001:db8::1"
 
 
 class FakeRedis(dict):
-    def set(self, key, value, ex=None, nx=False):
-        if not (nx and key in self):
-            self[key] = value
-            self.kept = ex
+    def set(self, key, value, ex=None):
+        self[key] = value
+        self.kept = ex
 
 
 @pytest.fixture(autouse=True)
@@ -140,6 +139,15 @@ def test_half_an_answer_does_not_replace_a_whole_one(dns, redis):
     assert net.get_domain_ips_cached("a.example") == ips(V4) and redis.kept == 300
 
 
+def test_half_an_answer_replaces_no_address(dns, redis, monkeypatch):
+    dns.names.update({"new.example": [], "half.example": [V4], "silent": "silent"})
+    assert net.get_domain_ips("new.example") == set() and redis.kept == 60  # the record may be added any moment
+    real = net.socket.getaddrinfo
+    monkeypatch.setattr(net.socket, "getaddrinfo", lambda host, port, family, *a: real("silent" if family == socket.AF_INET6 else "half.example", port, family, *a))
+    net.get_domain_ips("new.example", 0.3)
+    assert net.get_domain_ips_cached("new.example") == ips(V4)
+
+
 def test_all_the_names_are_asked_at_once():
     together, seen = threading.Barrier(5, timeout=5), []
 
@@ -172,6 +180,7 @@ def test_only_the_names_the_configs_need_are_asked(monkeypatch):
         row("cdn.example", DomainType.cdn, cdn_ip=f"{V4} MCI", ech=True, servernames="front.example"),
         row("clean.example", DomainType.cdn, cdn_ip=f"edge.example MCI {V4}"),
         row("codes.example", DomainType.cdn, cdn_ip="MCI"),
+        row("range.example", DomainType.cdn, cdn_ip="198.51.100.0/24"),
         row("fake.example", fake_mode=FakeMode.fake),
         row("*.wild.example"),
         row("relay.example", DomainType.relay, server=row("server.example")),

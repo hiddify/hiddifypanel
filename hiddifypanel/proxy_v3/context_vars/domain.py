@@ -345,8 +345,8 @@ def _dns_names(domain_db: Domain) -> list[str]:
     if sd := domain_db.usable_server_domain():
         return [str(sd.domain or "")]
     clean = split_pattern.split((domain_db.cdn_ip or "").strip())
-    names = [part for part in clean if "." in part and not is_ip_address(part)]  # the rest: addresses and operators' codes
-    if names or any(is_ip_address(part) for part in clean):
+    names = [part for part in clean if "." in part and "/" not in part and not is_ip_address(part)]  # the rest: addresses, ranges and operators' codes
+    if names or any("/" in part or is_ip_address(part) for part in clean):
         return names
     name = str(domain_db.domain or "")
     return [name] if domain_db.fake_mode == FakeMode.valid and domain_db.mode.name_is_real() and "*" not in name else []
@@ -410,12 +410,19 @@ def _is_fronting(sni: str, name: str) -> bool:
     return True
 
 
+#: No further address of a CDN is tried after this long (the configs wait for it)
+EDGE_SECONDS = 4
+
+
 def _edge_pins(host: str, sni: str) -> tuple[str, str]:
     """``get_tls_peer_pins`` by address (a connection by name looks it up without a time limit): an IPv4 and an IPv6 one,
     since the server may have only one of them, then another IPv4 one."""
     ips = [] if "*" in host else sorted(hutils.network.get_domain_ips_cached(host.strip("[]")), key=lambda ip: (ip.version, ip))
     ipv4, ipv6 = [ip for ip in ips if ip.version == 4], [ip for ip in ips if ip.version == 6]
+    start = time.monotonic()
     for ip in [*ipv4[:1], *ipv6[:1], *ipv4[1:2]]:
+        if time.monotonic() - start > EDGE_SECONDS:
+            break
         pin, spki = hutils.network.get_tls_peer_pins(str(ip), sni)
         if pin:
             return pin, spki

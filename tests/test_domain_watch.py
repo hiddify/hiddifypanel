@@ -19,8 +19,17 @@ GONE, ELSEWHERE, UNKNOWN = {"kind": "no_dns", "ips": []}, {"kind": "elsewhere", 
 
 
 class FakeRedis(dict):
+    """With expiry, by the ``now`` of the test."""
+
+    def __init__(self, clock):
+        super().__init__()
+        self.clock, self.until = clock, {}
+
     def set(self, key, value, ex=None):
-        self[key] = value
+        self[key], self.until[key] = value, self.clock.now + (ex or 1e12)
+
+    def get(self, key, default=None):
+        return super().get(key, default) if self.clock.now < self.until.get(key, 0) else default
 
 
 def row(id, domain, mode=DomainType.direct, fake_mode=FakeMode.valid, cdn_ip=""):
@@ -31,7 +40,7 @@ def row(id, domain, mode=DomainType.direct, fake_mode=FakeMode.valid, cdn_ip="")
 def world(monkeypatch):
     """``rows``: the domains; ``dns``: what a check finds by id; ``sent``: Telegram messages; ``reachable``: Telegram works."""
     w = SimpleNamespace(rows=[row(1, "a.example"), row(2, "cdn.example", DomainType.cdn)], dns={}, now=1_000_000.0, published=[], sent=[], reachable=True, url="https://panel.example/x/?to=domains")
-    redis = FakeRedis()
+    w.redis = redis = FakeRedis(w)
     monkeypatch.setattr(domain_watch, "redis_client", redis)
     monkeypatch.setattr(domain_alerts, "redis_client", redis)
     monkeypatch.setattr(domain_watch, "_domains", lambda _child: [d for d in w.rows if domain_watch.needs_dns(d)])
@@ -130,6 +139,68 @@ def test_a_domain_that_comes_and_goes_does_not_fill_the_chat(world):
     assert len(world.sent) == 2  # gone and back, the first time
 
 
+def test_a_domain_that_breaks_again_is_told_when_it_stays_broken(world):
+    for dns in ({1: GONE}, {1: GONE}, {}, {1: GONE}, {1: GONE}):
+        world.dns = dns
+        world.tick()
+    assert len(world.sent) == 2
+    world.tick(domain_alerts.AGAIN_AFTER)
+    world.tick()
+    assert len(world.sent) == 3 and "a.example" in world.sent[2][0]
+    world.dns = {}
+    world.tick()
+    assert len(world.sent) == 4
+
+
+def test_a_check_that_got_no_answer_is_no_news(world):
+    world.dns = {1: GONE}
+    world.tick()
+    world.dns = {1: UNKNOWN}
+    world.tick()
+    assert world.sent == []  # not confirmed: DNS did not answer
+    world.dns = {1: GONE}
+    world.tick()
+    assert len(world.sent) == 1
+    world.redis.pop(domain_watch._KEY.format(0))
+    world.dns = {1: UNKNOWN}
+    world.tick()
+    assert len(world.sent) == 1  # not "works again"
+    world.dns = {}
+    world.tick()
+    assert len(world.sent) == 2
+
+
+def test_works_again_is_tried_again_too(world):
+    world.dns = {1: GONE}
+    world.tick()
+    world.tick()
+    world.dns, world.reachable = {}, False
+    world.tick()
+    world.reachable = True
+    world.tick()
+    world.tick()
+    assert len(world.sent) == 2
+
+
+def test_one_child_that_fails_does_not_stop_the_others(monkeypatch):
+    done, told = [], []
+
+    def check(i):
+        if i == 0:
+            raise RuntimeError
+        done.append(i)
+        return domain_watch.State()
+
+    query = SimpleNamespace(filter=lambda *_a: SimpleNamespace(all=lambda: [SimpleNamespace(id=5)]))
+    monkeypatch.setattr(domain_watch, "Child", SimpleNamespace(current=lambda: SimpleNamespace(id=0), query=query, mode=None))
+    monkeypatch.setattr(domain_watch, "check", check)
+    monkeypatch.setattr(domain_watch.db.session, "rollback", lambda: None)
+    monkeypatch.setattr("hiddifypanel.models.hconfig", lambda _key: "token")
+    monkeypatch.setattr(domain_alerts, "tell", told.append)
+    domain_watch.run()
+    assert done == [5] and len(told[0]) == 1
+
+
 def test_a_deleted_domain_is_not_told_to_work_again(world):
     world.dns = {1: GONE}
     world.tick()
@@ -161,7 +232,7 @@ def test_many_domains_are_one_message(world):
     world.dns = {i: GONE for i in range(12)}
     world.tick()
     world.tick()
-    assert len(world.sent) == 1 and "d7.example" in world.sent[0][0] and "d8.example" not in world.sent[0][0] and len(world.sent[0][0]) < 4096
+    assert len(world.sent) == 1 and "d5.example" in world.sent[0][0] and "➕" in world.sent[0][0]
 
 
 @pytest.mark.parametrize("lang", LANGUAGES)
@@ -169,6 +240,10 @@ def test_every_language_has_the_texts_and_they_fit(lang):
     keys = [k for k in T if k.value.startswith("da_")]
     own = json.loads((_ROOT / f"{lang}.json").read_text(encoding="utf-8"))  # not the English ones it falls back to
     assert len(keys) == 12 and all(own["bot"].get(k.value) for k in keys) and own["adminV2"]["domains"]["notice"]["open"]
-    problem = {"domain": "a.example", "kind": "no_dns", "ips": [], "since": 0.0, "about": "", "direct": True}
-    assert len(domain_alerts.problem_text([(problem, (V4,))] * 12, lang)) < 4096
-    assert ui.RULE in domain_alerts.back_text([{"domain": "a.example", "since": 0.0}], lang)
+    long = "a-rather-long-name-of-a-domain.shop.example"
+    for kind, addresses in (("no_dns", []), ("elsewhere", ["2001:db8:1111:2222:3333:4444:5555:6666"] * 4)):
+        problem = {"domain": long, "kind": kind, "ips": addresses, "since": 0.0, "about": "", "direct": True}
+        text = domain_alerts.problem_text([(problem, tuple(addresses))] * 40, lang)
+        assert long in text and "➕" in text and len(text) <= 4096 and text.count("<blockquote>") == text.count("</blockquote>")
+    text = domain_alerts.back_text([{"domain": long, "since": 0.0}] * 90, lang)
+    assert ui.RULE in text and "➕" in text and len(text) <= 4096

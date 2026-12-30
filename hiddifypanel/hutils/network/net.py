@@ -31,8 +31,8 @@ from .fake_sites import FAKE_SITES
 #: whose name servers are gone, and building the configs or a subscription waits for it.
 DOMAIN_IPS_SECONDS = 8
 _DOMAIN_IPS_KEPT = 300
-#: An answer that is not whole (DNS did not answer for IPv4, IPv6 or both) is asked for again sooner
-_DOMAIN_IPS_KEPT_PARTIAL = 60
+#: No address, or an answer that is not whole (DNS did not answer for IPv4, IPv6 or both), is asked for again sooner
+_DOMAIN_IPS_KEPT_SHORT = 60
 #: Names asked at once by ``warm_up``
 _WARM_AT_ONCE = 32
 
@@ -68,8 +68,10 @@ def get_domain_ips(domain: str, timeout: float = DOMAIN_IPS_SECONDS) -> IPs:
     """The addresses of ``domain`` by the system's resolver (/etc/hosts too), as many as it finds within ``timeout`` seconds.
     Asked now; the answer is kept for ``get_domain_ips_cached``."""
     ips, whole = _ask_domain_ips(domain, timeout)
-    try:  # half an answer does not replace one that is kept
-        redis_client.set(f"domain-ips:{domain}", json.dumps([str(ip) for ip in ips]), ex=_DOMAIN_IPS_KEPT if whole else _DOMAIN_IPS_KEPT_PARTIAL, nx=not whole)
+    key = f"domain-ips:{domain}"
+    try:
+        if whole or not json.loads(redis_client.get(key) or "[]"):  # half an answer does not replace addresses that are kept
+            redis_client.set(key, json.dumps([str(ip) for ip in ips]), ex=_DOMAIN_IPS_KEPT if whole and ips else _DOMAIN_IPS_KEPT_SHORT)
     except Exception:
         pass
     return ips
