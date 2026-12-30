@@ -17,7 +17,11 @@ class StrConfigLengthTests(unittest.TestCase):
 
     def test_existing_databases_are_altered_once(self):
         self.assertGreaterEqual(init_db.latest_db_version(), 200)
-        with mock.patch.object(init_db, "db", mock.Mock(engine=mock.Mock(dialect=mysql.dialect()))), mock.patch.object(init_db, "db_execute") as db_execute:
+        with (
+            mock.patch.object(init_db, "db", mock.Mock(engine=mock.Mock(dialect=mysql.dialect()))),
+            mock.patch.object(init_db, "db_execute") as db_execute,
+            mock.patch.object(init_db, "sync_builtin_presets"),  # the same step renames the built-in proxies: not tested here
+        ):
             init_db._v200(1)  # a virtual child shares the table: nothing to do
             db_execute.assert_not_called()
             init_db._v200(0)
