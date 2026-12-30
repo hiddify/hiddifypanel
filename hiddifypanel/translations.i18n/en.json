@@ -2254,6 +2254,12 @@
             },
             "howto": "Order matters: drag the ☰ handle to sort. Configs list domains in this order, and the first one is used for panel links.",
             "howtoFiltered": "Clear the search and filters to change the order.",
+            "dns": {
+                "elsewhere": "Points to another server",
+                "elsewhere_hint": "None of this domain's addresses is this server, so connections through it do not get here.",
+                "no_dns": "No DNS record",
+                "no_dns_hint": "This domain has no address in DNS: it may have expired, or its record was removed. Nobody can connect through it."
+            },
             "ips": {
                 "elsewhere": "another server / CDN",
                 "none": "No DNS record found for this domain.",

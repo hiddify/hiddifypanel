@@ -2254,6 +2254,12 @@
       },
       "howto": "Sıra vacibdir: sıralamaq üçün ☰ tutacağını sürüşdürün. Konfiqurasiyalar domenləri bu sıra ilə göstərir və birincisi panel keçidləri üçün istifadə olunur.",
       "howtoFiltered": "Sıranı dəyişmək üçün axtarışı və filtrləri təmizləyin.",
+      "dns": {
+          "elsewhere": "Başqa serverə yönəlib",
+          "elsewhere_hint": "Bu domenin ünvanlarından heç biri bu serverə aid deyil, ona görə onun vasitəsilə qoşulmalar bura çatmır.",
+          "no_dns": "DNS qeydi yoxdur",
+          "no_dns_hint": "Bu domenin DNS-də ünvanı yoxdur: müddəti bitmiş və ya qeydi silinmiş ola bilər. Heç kim onun vasitəsilə qoşula bilməz."
+      },
       "ips": {
         "elsewhere": "başqa server / CDN",
         "none": "Bu domen üçün DNS qeydi tapılmadı.",

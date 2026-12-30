@@ -2254,6 +2254,12 @@
       },
       "howto": "De volgorde is belangrijk: sleep de ☰-greep om te sorteren. Configuraties tonen domeinen in deze volgorde, en het eerste wordt gebruikt voor paneellinks.",
       "howtoFiltered": "Wis de zoekopdracht en filters om de volgorde te wijzigen.",
+      "dns": {
+          "elsewhere": "Wijst naar een andere server",
+          "elsewhere_hint": "Geen van de adressen van dit domein is van deze server, dus verbindingen via dit domein komen hier niet aan.",
+          "no_dns": "Geen DNS-record",
+          "no_dns_hint": "Dit domein heeft geen adres in DNS: het is misschien verlopen of het record is verwijderd. Niemand kan er verbinding mee maken."
+      },
       "ips": {
         "elsewhere": "andere server / CDN",
         "none": "Geen DNS-record gevonden voor dit domein.",

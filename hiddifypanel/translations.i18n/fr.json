@@ -2254,6 +2254,12 @@
             },
             "howto": "L'ordre compte : faites glisser la poignée ☰ pour trier. Les configurations listent les domaines dans cet ordre, et le premier sert aux liens du panneau.",
             "howtoFiltered": "Effacez la recherche et les filtres pour modifier l'ordre.",
+            "dns": {
+                "elsewhere": "Pointe vers un autre serveur",
+                "elsewhere_hint": "Aucune adresse de ce domaine n'est celle de ce serveur : les connexions par ce domaine n'arrivent pas ici.",
+                "no_dns": "Aucun enregistrement DNS",
+                "no_dns_hint": "Ce domaine n'a aucune adresse dans le DNS : il a peut-être expiré, ou son enregistrement a été supprimé. Personne ne peut se connecter par lui."
+            },
             "ips": {
                 "elsewhere": "autre serveur / CDN",
                 "none": "Aucun enregistrement DNS trouvé pour ce domaine.",

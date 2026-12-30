@@ -2254,6 +2254,12 @@
       },
       "howto": "Tertip möhüm: tertipleşdirmek üçin ☰ tutawajyny süýräň. Konfigler domenleri şu tertipde sanaýar, we birinjisi panel salgylary üçin ulanylýar.",
       "howtoFiltered": "Tertibi üýtgetmek üçin gözlegi we süzgüçleri arassalaň.",
+      "dns": {
+          "elsewhere": "Başga serwere görkezýär",
+          "elsewhere_hint": "Bu domeniň salgylarynyň hiç biri bu serwere degişli däl, şonuň üçin onuň üsti bilen birikmeler bu ýere gelip ýetmeýär.",
+          "no_dns": "DNS ýazgysy ýok",
+          "no_dns_hint": "Bu domeniň DNS-de salgysy ýok: möhleti gutaran ýa-da ýazgysy pozulan bolmagy mümkin. Onuň üsti bilen hiç kim birigip bilmez."
+      },
       "ips": {
         "elsewhere": "başga serwer / CDN",
         "none": "Bu domen üçin DNS ýazgysy tapylmady.",

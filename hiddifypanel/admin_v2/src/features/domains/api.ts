@@ -67,6 +67,20 @@ export interface DomainRow {
   panel_link: string | null
 }
 
+/** A domain that does not work in DNS any more: no record (expired), or a direct one pointing to another server. */
+export interface DomainDnsProblem {
+  id: number
+  kind: 'no_dns' | 'elsewhere'
+  /** Where it points now (elsewhere) */
+  ips: string[]
+}
+
+export interface DomainDnsState {
+  problems: DomainDnsProblem[]
+  /** Ids of the domains that could not be checked now */
+  unknown: number[]
+}
+
 export interface DomainProxy {
   id: number
   name: string
@@ -339,6 +353,11 @@ export const domainsApi = {
   async list(): Promise<DomainsState> {
     const { data } = await getHttp().get<DomainsState>('domains-page/')
     return data
+  },
+  async dnsProblems(): Promise<DomainDnsState> {
+    // The server asks DNS for every domain: give it time.
+    const { data } = await getHttp().get<DomainDnsState>('domains-page/dns/', { timeout: 45_000, noRetry: true })
+    return { problems: data.problems ?? [], unknown: data.unknown ?? [] }
   },
   async options(): Promise<DomainsOptions> {
     const { data } = await getHttp().get<DomainsOptions>('domains-page/options/')

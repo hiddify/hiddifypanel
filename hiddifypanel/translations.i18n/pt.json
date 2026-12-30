@@ -1798,6 +1798,12 @@
             },
             "howto": "A ordem importa: arraste a alça ☰ para ordenar. As configs listam os domínios nesta ordem, e o primeiro é usado para os links do painel.",
             "howtoFiltered": "Limpe a pesquisa e os filtros para alterar a ordem.",
+            "dns": {
+                "elsewhere": "Aponta para outro servidor",
+                "elsewhere_hint": "Nenhum dos endereços deste domínio é deste servidor, então as conexões por ele não chegam aqui.",
+                "no_dns": "Sem registro DNS",
+                "no_dns_hint": "Este domínio não tem endereço no DNS: pode ter expirado ou seu registro foi removido. Ninguém consegue se conectar por ele."
+            },
             "ips": {
                 "elsewhere": "outro servidor / CDN",
                 "none": "Nenhum registro DNS encontrado para este domínio.",
