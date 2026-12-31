@@ -1,8 +1,8 @@
 """JSON5 parsing that is fast for the JSON5 our templates produce, and turning JSON5 into plain JSON for storage.
 
-The json5 package is pure Python (~1000x slower than orjson / the stdlib json): parsing the rendered server configs with
+The json5 package is pure Python (~1000x slower than the stdlib json): parsing the rendered server configs with
 it took most of dump-server-configs (~45 s on a server with 230 users). Rendered configs are plain JSON plus ``//`` /
-``/* */`` comments (e.g. a commented-out ``"flow"`` per user) and trailing commas, so: try orjson, then again with those
+``/* */`` comments (e.g. a commented-out ``"flow"`` per user) and trailing commas, so: try json, then again with those
 stripped, and fall back to json5 only for other JSON5 (unquoted keys, single quotes, hex numbers, ...).
 
 Stored JSON (users' / domains' extra params) is saved as plain JSON (``normalize``), so reading it never needs json5.
@@ -10,11 +10,12 @@ Stored JSON (users' / domains' extra params) is saved as plain JSON (``normalize
 
 from __future__ import annotations
 
+import json
+import math
 import re
 from typing import Any
 
 import json5
-import orjson
 
 # A double-quoted string (kept as is), or what is dropped: a comment, then (second pass) a trailing comma before } or ].
 # Strings are matched first so "https://..." and "a,]" inside values are never touched.
@@ -36,20 +37,30 @@ def _strip_comments_and_trailing_commas(text: str) -> str:
 
 def loads(text: str | bytes) -> Any:
     try:
-        return orjson.loads(text)
-    except orjson.JSONDecodeError:
+        return json.loads(text)
+    except json.JSONDecodeError:
         pass
     if isinstance(text, bytes):
         text = text.decode("utf-8")
     try:
-        return orjson.loads(_strip_comments_and_trailing_commas(text))
-    except orjson.JSONDecodeError:
+        return json.loads(_strip_comments_and_trailing_commas(text))
+    except json.JSONDecodeError:
         return json5.loads(text)
 
 
+def _non_finite_to_none(value: Any) -> Any:
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    if isinstance(value, dict):
+        return {key: _non_finite_to_none(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_non_finite_to_none(item) for item in value]
+    return value
+
+
 def dumps(value: Any) -> str:
-    """Compact JSON (non-ASCII kept as is)."""
-    return orjson.dumps(value).decode("utf-8")
+    """Compact JSON (non-ASCII kept as is). JSON5's NaN / Infinity have no JSON form: written as null."""
+    return json.dumps(_non_finite_to_none(value), ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 
 def loads_object(text: str | None) -> dict[str, Any]:
