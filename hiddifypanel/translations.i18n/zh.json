@@ -74,7 +74,7 @@
         "description": "✳️ 我们需要你的帮助来开发这个项目\n    <br>\n    如果你是开发者或者编程人员请联系我们 <a href='mailto:info@hiddify.com'>info@hiddify.com</a>\n    <br><br>\n    \n    ℹ️ 同样我们需要财政帮以便我们长远的发展和服务器费用 (we are Non-Profit).\n    <br>\n    <h5>Payment Methods :</h5>\n    <div class='donation-wallets'></div>\n    \n    <br>\n    \n    我们也需要以下帮助:\n    <ul>\n    <li>👥 向其他人分享我们的软件</li>\n   <li>📝Python开发者</li>\n    <li>📝Swift 开发者</li>\n    <li>📝Flutter 开发者</li>\n    <li>📝Go 开发者</li>\n    <li>🖥内容提供者</li>\n    </ul>\n    请联系我们 <a href='mailto:info@hiddify.com'>info@hiddify.com</a> if you can help us.",
         "title": "捐款"
     },
-    "Download App": "下载应用程序",
+    "Download App": "<i class='fa-solid fa-download'></i> 下载 App",
     "Download Domain": "📈 下载域名",
     "Edit": "编辑",
     "Edit Proxy Names": "✏️ 修改代理",
@@ -118,7 +118,7 @@
     "Invalid REALITY hostnames": "无效的 REALITY 主机名",
     "Invalid admin link": "管理员链接无效",
     "Iran": "🇮🇷伊朗",
-    "It seems that you are using default domain (%(domain)s) which is not recommended.": "看来您正在使用默认域（％（domain）s），这是不推荐的。请从域部分更改或删除它。",
+    "It seems that you are using default domain (%(domain)s) which is not recommended.": "看来您正在使用默认域名（%(domain)s），这不推荐。请到“域名”页面修改或删除它。",
     "It will override the root admin to the current user": "它会将备份文件的所有者管理员覆盖为当前管理员。",
     "Join our Hiddify Telegram channel to get the latest updates on Hiddify.": "加入我们的 Hiddify Telegram 频道，获取 Hiddify 的最新动态。",
     "Last Online": "最后一次连接",
@@ -273,13 +273,13 @@
     "admin link": "管理员链接",
     "admin": {
         "Actions:apply_configs": "应用配置",
-        "action_done_sucess": "✅ 行动成功完成。您现在可以离开此页面",
+        "action_done_sucess": "✅ 操作已成功完成，您现在可以离开此页面。",
         "actions": {
             "apply_configs": "应用配置",
             "reinstall": "重新安装",
             "reset": "重启系统",
             "status": "状态",
-            "title": "行动",
+            "title": "操作",
             "update": "更新",
             "viewlogs": "查看日志"
         },
@@ -2729,7 +2729,10 @@
             "search": "搜索协议…",
             "subtitle": "为整个面板开启或关闭协议、传输和 TLS 技巧。",
             "summaryHint": "点击卡片切换，然后保存。",
-            "title": "协议"
+            "title": "协议",
+            "notSaved": "未保存：{labels}。请刷新页面后重试。",
+            "proxiesOffChip": "其所有代理均已关闭",
+            "proxiesOffHint": "使用它的每个代理都已在“代理”页面关闭，因此用户从它那里拿不到配置。请在“代理”页面开启某个代理。"
         },
         "proxy": {
             "addClient": "添加客户端",
@@ -2996,7 +2999,12 @@
             "sectionClients": "客户端配置",
             "builtinBadge": "内置",
             "customBadge": "自定义",
-            "routingFooter": "客户端如何连接此代理：通过面板的网关，或直接连接其端口。"
+            "routingFooter": "客户端如何连接此代理：通过面板的网关，或直接连接其端口。",
+            "starterFrom": "来自内置代理“{name}”的模板和设置。",
+            "starterMismatch": "服务端和客户端模板属于 {combo}，而不是 {picked}：用户会拿到 {combo} 的配置。仍要保存吗？",
+            "starterNear": "没有内置代理与此组合完全一致：模板来自“{name}”，连同它的传输方式、TLS、服务端核心和模式。",
+            "starterNone": "没有内置代理使用这个组合：请自行编写服务端和客户端模板。",
+            "starterReplace": "要把服务端和客户端模板替换为内置代理“{name}”的模板吗？您对它们所做的修改将丢失。"
         },
         "pwa": {
             "gotIt": "知道了",
@@ -3655,7 +3663,8 @@
                 "gb": "要增加的流量",
                 "hint": "流量和天数会叠加在每位用户已有的数值之上。",
                 "note": "流量或天数无限的用户保持无限。将其中一项保留为 0 则仅增加另一项。",
-                "title": "为 {n} 个用户添加限制 | 为 {n} 个用户添加限制"
+                "title": "为 {n} 个用户添加限制 | 为 {n} 个用户添加限制",
+                "maxTraffic": "最多 {max}"
             },
             "added": "已添加 {name}",
             "afterFirstShort": "首次使用后 {n} 天",
@@ -3840,7 +3849,10 @@
                 "waitingText": "{n} 天从首次连接时开始。",
                 "waitingUnlimited": "从首次连接时开始，且永不过期。",
                 "who": "谁",
-                "outboundReadOnly": "您可以查看首选出站，但只有具备权限的管理员才能更改。"
+                "outboundReadOnly": "您可以查看首选出站，但只有具备权限的管理员才能更改。",
+                "daysRequired": "请选择套餐时长",
+                "limitRequired": "请选择流量上限",
+                "maxTraffic": "最多 {max}；不限额请选 ∞"
             },
             "groupByOwner": "按管理员分组",
             "groupCount": "{n} 个用户 | {n} 个用户",
@@ -5209,7 +5221,7 @@
     "auto": "自动",
     "auto_cdn_ip": "☑️ 自动 CDN IP 选择器",
     "bot": {
-        "admin_welcome": "欢迎使用管理机器人。选择你的行动",
+        "admin_welcome": "🎉🎉🎉 欢迎使用管理机器人。请选择要执行的操作",
         "welcome": "👋 <b>欢迎使用 Hiddify！</b>\n\n请在面板中打开您的账户页面并点击 Telegram 按钮，或者直接把您的订阅链接或 UUID 发给我。",
         "language": "🌐 语言",
         "language_title": "语言",
@@ -5817,19 +5829,19 @@
         "up_pick": "请选择要更新的服务器。",
         "up_online": "在线",
         "up_offline": "离线",
-        "up_cannot_offline": "该服务器目前没有响应,无法更新。请先检查它。",
-        "up_confirm": "确定要更新此服务器的面板吗?",
+        "up_cannot_offline": "该服务器目前没有响应，无法更新。请先检查它。",
+        "up_confirm": "确定要更新此服务器的面板吗？",
         "up_takes": "这需要几分钟。",
-        "up_restarts": "更新期间面板会重启,用户可能会短暂断线。",
-        "up_yes": "✅ 是,更新",
-        "up_not_started": "现在无法开始更新(该服务器上可能正在运行其他操作)。",
+        "up_restarts": "更新期间面板会重启，用户可能会短暂断线。",
+        "up_yes": "✅ 是，更新",
+        "up_not_started": "现在无法开始更新（该服务器上可能正在运行其他操作）。",
         "up_started": "更新已开始",
         "up_running": "正在更新 {name}…",
-        "up_wait": "请稍候:这需要几分钟。更新结束后,此消息会变化。",
+        "up_wait": "请稍候，这需要几分钟。更新结束后此消息会变化。",
         "up_elapsed": "已用时 {n} 分钟",
         "up_done": "{name} 已成功更新。",
-        "up_failed": "{name} 的更新未完成就停止了:请在 Apply 页面查看其日志。",
-        "up_unknown": "{name} 的更新耗时过长:请在 Apply 页面查看其日志。",
+        "up_failed": "{name} 的更新未完成就停止了，请在“操作”页面查看日志。",
+        "up_unknown": "{name} 的更新耗时过长，请在“操作”页面查看日志。",
         "bk_file_hint": "下载位置（链接仅可使用一次，有效期 15 分钟）：",
         "up_starting": "正在开始更新…",
         "bl_no_key": "这部手机上没有你的锁密钥。请再次从面板打开你的管理员链接，重新设置锁。",
@@ -5855,7 +5867,7 @@
         "error": "Cloudflare 错误"
     },
     "config": {
-        "Domain_already_used": "域存在于域部分。使用另一个域",
+        "Domain_already_used": "该域名已存在于“域名”列表中，请换一个域名。",
         "Invalid_The_pattern_is_number-number": "⚠️配置无效！模式是数字-数字",
         "Invalid_brand_link": "无效的链接。它应该采用以下格式：（https 或 http://example.com）",
         "Invalid_domain": "错误！无效域名。域名格式为 www.google.com",
@@ -6063,7 +6075,7 @@
             "label": "DNSTT 解析器"
         },
         "domain_fronting": {
-            "description": "它用于在 SNI 中模拟另一个网站而不是您的网站。因此，GFW 无法过滤您的域名\n<a href='https://hiddify.com/manager/domain-worker-cdn-and-tunneling/Guide-for-domain-fronting/ %D8%A7%D8%B2-%D8%AF%D8%A7%D9%85%DB%8C%D9%86-%D9%81%D8%B1%D8%A7%D9%86%D8%AA %DB%8C%D9%86%DA%AF'>指南</a>。 ⚠️CloudFlare 不支持域前置。",
+            "description": "它用于在 SNI 中冒充另一个网站来代替您的网站，因此 GFW 无法按域名过滤您。\n<a href='https://hiddify.com/manager/domain-worker-cdn-and-tunneling/Guide-for-domain-fronting/'>指南</a>。 ⚠️CloudFlare 不支持域前置。",
             "label": "🔒 启用 TLS 域前置"
         },
         "domain_fronting_domain": {
@@ -6130,7 +6142,7 @@
             "label": "☑️ 允许 HTTP 连接"
         },
         "httpupgrade_enable": {
-            "description": "HTTPUpgrade 在直接使用连接之前完成 HTTP 1.1 升级请求和响应。它与 WebSocket 类似，它创建了一个方向通道，可以通过许多反向代理和 CDN 转发，而无需处理围绕 WebSocket 协议本身的所有问题。<br />\n⚠️<strong>不适用于基于 Xray 的客户端。仅支持 HiddifyNext、Singbox 和 V2fly 客户端。</strong> <a href=\"https://hiddify.com/manager/basic-concepts-and-troubleshooting/Basic-Concepts/#http-upgrade\" target=\"_blank\"><strong>（阅读更多）</strong></a>",
+            "description": "HTTPUpgrade 在直接使用连接之前先完成一次 HTTP 1.1 升级请求和响应。它和 WebSocket 类似，会创建一条双向通道，可以被许多反向代理和 CDN 转发，而不必处理 WebSocket 协议本身的各种问题。<br />\n⚠️ <strong>不适用于基于 Xray 的客户端，仅支持 <a href=\"https://app.hiddify.com\" target=\"_blank\">Hiddify</a>、Singbox 和 V2fly 客户端。</strong>&nbsp;<a href=\"https://hiddify.com/manager/basic-concepts-and-troubleshooting/Basic-Concepts/#http-upgrade\" target=\"_blank\"><strong>（阅读更多）</strong></a>",
             "label": "🆙 HTTPUpgrade 方法"
         },
         "hysteria": {
@@ -6292,7 +6304,7 @@
             "label": "⬆️ MUX Brutal 上传 (mbps)"
         },
         "mux_enable": {
-            "description": "Mux 需要兼容的客户端。Hiddify Next 和 Singbox 中的 Mux 与 XRay 不兼容。 <a href=\"https://hiddify.com/manager/basic-concepts-and-troubleshooting/How-MUX-works-and-its-usage/\" target=\"_blank\">（阅读更多）</a>",
+            "description": "Mux 需要兼容的客户端。<a href=\"https://app.hiddify.com\" target=\"_blank\">Hiddify</a> 和 Singbox 中的 Mux 与 XRay 不兼容。&nbsp;<a href=\"https://hiddify.com/manager/basic-concepts-and-troubleshooting/How-MUX-works-and-its-usage/\" target=\"_blank\">（阅读更多）</a>",
             "label": "Ⓜ️ MUX（⚠️ 与某些客户端不兼容）"
         },
         "mux_max_connections": {
@@ -6691,11 +6703,11 @@
             "label": "ℹ️ Telegram 网页代理路径"
         },
         "telegram_bot_token": {
-            "description": "添加 Telegram 机器人功能。您需要使用@BotFather创建一个机器人并在此字段中输入API代码",
+            "description": "用于启用 Telegram 机器人功能。您需要先用 <a href=\"https://t.me/BotFather\" target=\"_blank\">@BotFather</a> 创建一个机器人，并把 API 代码填进这个字段",
             "label": "🔐 Telegram 机器人代币"
         },
         "telegram_enable": {
-            "description": "Telegram MTProto 用于将 Telegram Proxy 封装为 tls 流量",
+            "description": "把 Telegram MTProxy 伪装成 TLS 发往 Telegram 的假域名（tg://proxy 链接，由 telemt 提供）<br>⚠️ <span style=\"color:#d32f2f;\"><strong>需要直连或中继域名</strong></span>",
             "label": "✔️ 启用 Telegram MTProto"
         },
         "telegram_fakedomain": {
@@ -6862,7 +6874,7 @@
             "label": "🐉 WireGuard"
         },
         "wireguard_enable": {
-            "description": "WireGuard 是基于 UDP 的协议。（⚠️ 它在<a href=\"https://github.com/hiddify/hiddify-next\" target=\"_blank\">Hiddify Next</a>中运行）",
+            "description": "WireGuard 是基于 UDP 的协议。（⚠️ 它可在 <a href=\"https://app.hiddify.com/\" target=\"_blank\">Hiddify</a> 中使用）",
             "label": "启用 WireGuard"
         },
         "wireguard_ipv4": {
@@ -6902,7 +6914,7 @@
             "label": "🈁 XHTTP with different upload/download"
         },
         "xhttp_enable": {
-            "description": "该协议通过单独的渠道发送和接收信息 ",
+            "description": "该协议通过单独的渠道发送和接收信息。<br />\n⚠️ <strong>不支持基于 SingBox 的客户端，仅支持 <a href=\"https://app.hiddify.com\" target=\"_blank\">Hiddify</a> App 和基于 XRay 的客户端。</strong>",
             "label": "🈁 Split HTTP"
         },
         "xtls_enable": {
@@ -6945,7 +6957,7 @@
             "sni_l7_mutex": "同一个域名不能同时选择 SNI 网关和 L7 网关",
             "sni_single_only": "一个域名只能选择一个 SNI 网关"
         },
-        "description": "请仔细、正确地填写此字段。否则，代理将会遇到问题。请访问<a href='https://hiddify.com/manager/installation-and-setup/Guide-for-setting-up-the-domain-and-finalizing-the-installation/>帮助</a>了解如何创建子域。",
+        "description": "请仔细、正确地填写此字段，否则代理会出问题。请访问<a href='https://hiddify.com/manager/installation-and-setup/Guide-for-setting-up-the-domain-and-finalizing-the-installation/'>帮助</a>了解如何创建子域名。",
         "domain": "领域",
         "domain_fronting": {
             "description": "它用于在 SNI 中模拟另一个网站而不是您的网站。因此，GFW 无法过滤您的域名\n<a href='https://hiddify.com/manager/domain-worker-cdn-and-tunneling/Guide-for-domain-fronting/'>指南</a>。 ⚠️CloudFlare 不支持域前置。",
