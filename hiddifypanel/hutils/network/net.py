@@ -60,7 +60,8 @@ def get_domain_ips_lazy(domain: str) -> IPs:
     """The addresses of ``domain`` without waiting for DNS: the last known answer (also when that was none), asked for again in
     the background once it is old. Only a name never asked about is waited for."""
     try:
-        if kept := redis_client.get(f"domain-ips:{domain}") or redis_client.get(f"domain-ips-last:{domain}"):
+        # The last answer first: after a hiccup the other one is "no answer", which would change the configs' names
+        if kept := redis_client.get(f"domain-ips-last:{domain}") or redis_client.get(f"domain-ips:{domain}"):
             if not redis_client.exists(f"domain-ips:{domain}"):
                 _refresh_domain_ips(domain)
             return {ipaddress.ip_address(ip) for ip in json.loads(kept)}

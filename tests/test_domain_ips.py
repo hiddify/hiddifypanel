@@ -60,6 +60,9 @@ def dns(monkeypatch):
     monkeypatch.setattr(net.socket, "getaddrinfo", getaddrinfo)
     yield state
     state.over.set()
+    for thread in threading.enumerate():  # the lookups left alone end while the made-up DNS is still in place
+        if thread.name.startswith("domain-ips"):
+            thread.join(5)
 
 
 def ips(*texts):
@@ -196,9 +199,22 @@ def test_a_domain_that_goes_silent_keeps_its_last_addresses(dns, redis):
     net.get_domain_ips("a.example")
     expire(redis, "a.example")
     dns.names["a.example"] = socket.gaierror(socket.EAI_AGAIN, "SERVFAIL")
+    for _ in range(3):  # the config's name does not change with a hiccup: before, during and after it is asked again
+        assert net.get_domain_ips_lazy("a.example") == ips(V4)
+        wait_for(lambda: "domain-ips:a.example" in redis)
+        assert net.get_domain_ips_lazy("a.example") == ips(V4)
+        expire(redis, "a.example")
+        redis.pop("domain-ips-asking:a.example", None)
+
+
+def test_half_an_answer_does_not_change_the_lazy_one(dns, redis, monkeypatch):
+    dns.names.update({"a.example": [V4, V6], "silent": "silent"})
     net.get_domain_ips("a.example")
     expire(redis, "a.example")
-    assert net.get_domain_ips_lazy("a.example") == ips(V4)  # the config's name does not change with a hiccup
+    real = net.socket.getaddrinfo
+    monkeypatch.setattr(net.socket, "getaddrinfo", lambda host, port, family, *a: real("silent" if family == socket.AF_INET6 else host, port, family, *a))
+    assert net.get_domain_ips("a.example", 0.3) == ips(V4)
+    assert net.get_domain_ips_lazy("a.example") == ips(V4, V6)
 
 
 def test_one_refresh_for_many_calls(dns, redis):

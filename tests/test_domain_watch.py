@@ -27,8 +27,10 @@ class FakeRedis(dict):
         self.clock, self.until = clock, {}
 
     def set(self, key, value, ex=None, nx=False):
-        if not (nx and self.get(key) is not None):
-            self[key], self.until[key] = value, self.clock.now + (ex or 1e12)
+        if nx and self.get(key) is not None:
+            return None
+        self[key], self.until[key] = value, self.clock.now + (ex or 1e12)
+        return True
 
     def expire(self, key, seconds):
         self.until[key] = self.clock.now + seconds
@@ -284,6 +286,37 @@ def test_a_failing_domain_is_told_next_to_one_that_is_never_answered(world, cloc
     assert domain_dns.FIRST_FAILURE_SECONDS > domain_watch.EVERY
 
 
+def test_domains_that_take_turns_or_change_address_do_not_keep_dns_busy(world, clockwork):
+    n = 0
+    while world.now < 1_000_000 + 6 * 3600:
+        n += 1
+        world.dns = {1: {"kind": "elsewhere", "ips": [f"198.51.100.{n % 250}"]}, 2: UNKNOWN} if n % 2 else {1: {"kind": "elsewhere", "ips": [f"198.51.100.{n % 250}"]}}
+        clockwork.ticks(3)
+    assert len(clockwork.checks) <= 12 + 2 * domain_watch.MAX_QUICK and len(world.sent) == 1
+
+
+def test_a_child_that_breaks_is_checked_again_soon(world, monkeypatch):
+    runs = []
+    monkeypatch.setattr(domain_watch, "run", lambda: runs.append(world.now) or ([domain_watch.State(failed=len(runs) == 1)], True))
+    for _ in range(12):
+        domain_watch.run_when_due()
+        world.now += 180
+    assert [round((at - runs[0]) / 60) for at in runs] == [0, 3, 33]
+
+
+def test_only_one_run_at_a_time(world, monkeypatch):
+    runs = []
+
+    def run():
+        runs.append(1)
+        domain_watch.run_when_due()  # the scheduler of another worker, meanwhile
+        return [domain_watch.State()], True
+
+    monkeypatch.setattr(domain_watch, "run", run)
+    domain_watch.run_when_due()
+    assert runs == [1] and world.redis.get(domain_watch._RUNNING) is None
+
+
 def test_a_domain_that_is_never_answered_is_not_asked_about_all_the_time(world, clockwork):
     world.dns = {1: UNKNOWN}
     clockwork.ticks(180)
@@ -351,15 +384,47 @@ def test_an_error_in_one_childs_check_does_not_forget_what_was_told(world, monke
     assert len(world.sent) == 4 and "cdn.example" in world.sent[3][0]
 
 
-def test_a_message_without_an_answer_is_not_sent_again_as_text(world, monkeypatch):
+def test_a_message_without_an_answer(world, monkeypatch):
+    tries, reachable = [], []
+
     def no_answer(*_a, **_k):
+        tries.append(1)
         raise ReadTimeout
 
     monkeypatch.setattr(rich, "send_card", no_answer)
-    world.dns = {1: GONE}
+    monkeypatch.setattr(domain_alerts, "_reachable", lambda: bool(reachable))
+    world.dns, world.reachable = {1: GONE}, False
+    for _ in range(4):  # Telegram is filtered: nothing went out, so it is tried again
+        world.tick()
+    assert len(tries) == 3 and world.sent == []
+    reachable.append(1)  # it works, only that answer was lost: taken as sent, and not sent as text too
+    world.reachable = True
     for _ in range(4):
         world.tick()
-    assert world.sent == []
+    assert len(tries) == 4 and world.sent == []
+
+
+def test_a_kept_dns_answer_confirms_nothing(world):
+    world.dns = {1: GONE}
+    domain_watch.check(0)
+    world.now += 5
+    domain_watch.check(0)  # the page, opened just after: the same answer again
+    world.now += 180
+    world.dns = {}
+    domain_watch.check(0)
+    assert domain_watch.works_again(0, world.rows) == {}
+
+
+def test_a_problem_kept_by_the_version_before_counts_as_confirmed(world):
+    world.dns = {1: GONE}
+    domain_watch.check(0)
+    key = domain_watch._KEY.format(0)
+    kept = json.loads(world.redis[key])
+    del kept["1"]["confirmed"]
+    world.redis[key] = json.dumps(kept)
+    world.dns = {}
+    domain_watch.check(0)
+    assert list(domain_watch.works_again(0, world.rows)) == [1]
 
 
 def test_a_hiccup_is_no_recovery_for_the_bell(world):

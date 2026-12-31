@@ -53,7 +53,9 @@ def _more(n: int) -> list[str]:
 
 
 def _name(domain: str, many: bool) -> str:
-    return f"<code>{h(domain if len(domain) <= 80 or not many else domain[:79] + '…')}</code>"
+    if many and len(domain) > 80:
+        return h(domain[:79] + "…")  # not to be copied by a tap: it is not the whole name
+    return f"<code>{h(domain)}</code>"
 
 
 def _section(kind: str, items: list[Item], lang: str, many: bool) -> str:
@@ -94,15 +96,27 @@ def _page_url(broken: set[str]) -> str | None:
     return url if url and urlsplit(url).hostname not in broken else None
 
 
+def _reachable() -> bool:
+    from . import bot
+
+    try:
+        return bool(bot.get_me())
+    except Exception:
+        return False
+
+
 def _send_card(chat_id: int, text: str, markup, lang: str, png: bytes) -> bool:
     """With its picture on top; False when it did not go (the caller then sends the text alone)."""
     from . import rich, topics
 
     try:
         return topics.deliver(chat_id, "alerts", lang, lambda x: rich.send_card(chat_id, text, markup.to_dict() if markup else None, png, thread=x.get("message_thread_id"))) is not None
-    except ReadTimeout:  # it was sent, only the answer is missing: the text too would tell it twice
-        logger.info(f"tgbot domains: {chat_id}: no answer to the picture's message, taken as sent")
-        return True
+    except ReadTimeout:
+        # Mostly sent, with only the answer missing: the text too would tell it twice. But where Telegram is filtered, the
+        # connection itself ends like this (its TLS handshake), and nothing was sent.
+        sent = _reachable()
+        logger.info(f"tgbot domains: {chat_id}: no answer to the picture's message, taken as {'sent' if sent else 'not sent'}")
+        return sent
     except Exception as e:
         logger.debug(f"tgbot domains: {chat_id}: not sent with its picture: {e}")
         return False

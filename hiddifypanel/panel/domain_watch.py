@@ -24,7 +24,10 @@ _BACK = "domain-watch:back:{}"  # by child: json {domain id: Back}
 #: The bell tells that a domain works again for this long
 BACK_KEEP = 3 * 24 * 3600
 _KEEP = 24 * 3600  # not for ever: a panel that stopped checking does not go on marking
-_NEXT = "domain-watch:next"  # json {"at": when to check again, "quick": quick checks in a row}
+_NEXT = "domain-watch:next"  # json {"at": when to check again, "quick": quick checks in a row, "unsure": {about: when it had no answer}}
+_RUNNING = "domain-watch:running"
+#: A domain that got no answer is not news again for this long: some never get one, some only now and then
+UNSURE_KEPT = 6 * 3600
 #: Domains break rarely: with nothing new, DNS is asked this often. (Opening the Domains page asks too.)
 EVERY = 30 * 60
 #: ... and this soon after a new problem or a check without an answer: only a second look tells it from a hiccup
@@ -147,7 +150,7 @@ def check(child_id: int) -> State:
                 problems[i] = old
             continue
         since = old["since"] if old else now
-        problems[i] = {"domain": name, "kind": f["kind"], "ips": f["ips"], "since": since, "about": about, "direct": direct, "confirmed": old is not None}
+        problems[i] = {"domain": name, "kind": f["kind"], "ips": f["ips"], "since": since, "about": about, "direct": direct, "confirmed": bool(old) and (old.get("confirmed", True) or now - since >= domain_dns.CACHE_SECONDS)}
     news = _news(problems) != _news(before)
     try:
         redis_client.set(_KEY.format(child_id), json.dumps(problems), ex=_KEEP)
@@ -160,11 +163,12 @@ def check(child_id: int) -> State:
         from hiddifypanel.live import changes
 
         changes.publish([TAG])
+    if {(p["about"], p["kind"]) for p in problems.values()} != {(p["about"], p["kind"]) for p in before.values()}:
         _plan(0, 0)  # found by the page: the scheduled check, which tells about it, does not wait for its half an hour
     return State(problems, unknown, frozenset(about for _, about, _ in rows.values()), frozenset(rows[i][1] for i in unknown), tuple(str(ip) for ip in sorted(mine, key=lambda ip: (ip.version, ip))))
 
 
-def _plan(at: float, quick: int, unsure: list[str] | None = None) -> None:
+def _plan(at: float, quick: int, unsure: dict[str, float] | None = None) -> None:
     """``unsure``: the domains that could not be checked (None: as they were)."""
     try:
         kept = _planned()[2] if unsure is None else unsure
@@ -173,26 +177,37 @@ def _plan(at: float, quick: int, unsure: list[str] | None = None) -> None:
         logger.debug(f"domain watch: next check not planned: {e}")
 
 
-def _planned() -> tuple[float, int, list[str]]:
+def _planned() -> tuple[float, int, dict[str, float]]:
     try:
         plan = json.loads(redis_client.get(_NEXT) or "{}")
-        return float(plan.get("at", 0)), int(plan.get("quick", 0)), list(plan.get("unsure", []))
+        return float(plan.get("at", 0)), int(plan.get("quick", 0)), dict(plan.get("unsure") or {})
     except Exception:
-        return 0, 0, []
+        return 0, 0, {}
 
 
 def run_when_due() -> None:
     """Scheduled every few minutes (in one worker), where it mostly only looks at the time."""
     if time.time() < _planned()[0]:
         return
+    # One at a time: with many children, or a slow Telegram, a run can outlast the time between two of the scheduler's
+    if not redis_client.set(_RUNNING, "1", nx=True, ex=600):
+        return
+    try:
+        _run_and_plan()
+    finally:
+        redis_client.delete(_RUNNING)
+
+
+def _run_and_plan() -> None:
     states, all_told = run()
     _at, quick, unsure_before = _planned()  # quick: from 0 again when the check found something new
-    now, unsure = time.time(), sorted(about for s in states for about in s.unsure)
-    if set(unsure) - set(unsure_before):  # one more without an answer: also while another one never gets any
+    now, unsure = time.time(), {about for s in states for about in s.unsure}
+    known_unsure = {about: at for about, at in unsure_before.items() if now - at < UNSURE_KEPT}
+    if unsure - set(known_unsure):  # one more without an answer: also while another one never gets any
         quick = 0
     new = unsure or not all_told or any(s.failed or any(now - p["since"] < QUICK * MAX_QUICK for p in s.problems.values()) for s in states)
     quick = quick + 1 if new else 0
-    _plan(now + (QUICK - 30 if 0 < quick <= MAX_QUICK else EVERY - 30), quick, unsure)  # 30: the scheduler's own ticks are not exact
+    _plan(now + (QUICK - 30 if 0 < quick <= MAX_QUICK else EVERY - 30), quick, known_unsure | dict.fromkeys(unsure, now))  # 30: the scheduler's own ticks are not exact
 
 
 def run() -> tuple[list[State], bool]:
