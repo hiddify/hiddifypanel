@@ -224,7 +224,7 @@ def _check_domain_ips(model: Domain, server_ips) -> None:
     if model.mode in [DomainType.relay]:
         return
     try:
-        dips = hutils.network.get_domain_ips(model.domain)
+        dips = hutils.network.get_domain_ips(model.domain, 15)  # longer than for the configs: slow DNS must not refuse a good domain
     except Exception as e:
         logger.error(f"Error resolving domain {model.domain}: {str(e)}")
         raise DomainRuleError(_("Domain cannot be resolved! Please check DNS settings"))

@@ -6,7 +6,7 @@ from typing import Any
 from hiddifypanel import hutils
 from hiddifypanel.models import ConfigEnum, Domain, DomainType, get_hconfigs, hconfig
 from hiddifypanel.models.custom_proxy import CustomProxy, CustomProxyMode
-from hiddifypanel.proxy_v3.context_vars.domain import DomainIPVar
+from hiddifypanel.proxy_v3.context_vars.domain import DomainIPVar, from_domains
 from hiddifypanel.proxy_v3.domain_proxy_options import REALITY_TERMINATION_SLUG
 
 from .custom_proxy_ports import default_domain_modes_for_mode, ports_dict_for_proxy_row
@@ -115,7 +115,7 @@ def client_domain_vars_for_proxy(child_id: int, proxy_id: int) -> list[DomainIPV
 
         rows = Domain.query.filter(Domain.child_id == child_id).order_by(*Domain.ordering()).all()
         reality_on = bool(hconfig(ConfigEnum.reality_enable, child_id))
-        return [d for d in (DomainIPVar.from_domain(row) for row in rows) if filter_domain_for_proxy(d, proxy, reality_enable=reality_on)]
+        return [d for d in from_domains(rows) if filter_domain_for_proxy(d, proxy, reality_enable=reality_on)]
 
     domain_rows = [
         domain
@@ -128,4 +128,4 @@ def client_domain_vars_for_proxy(child_id: int, proxy_id: int) -> list[DomainIPV
         if proxy.slug == REALITY_TERMINATION_SLUG or not domain.custom_proxy_ids or proxy_id in domain.custom_proxy_ids
     ]
     reality_on = bool(hconfig(ConfigEnum.reality_enable, child_id))
-    return [DomainIPVar.from_domain(domain_db) for domain_db in _domains_for_proxy_row(proxy, domain_rows, reality_enable=reality_on)]
+    return from_domains(_domains_for_proxy_row(proxy, domain_rows, reality_enable=reality_on))

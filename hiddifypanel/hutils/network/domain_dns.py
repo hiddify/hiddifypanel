@@ -13,7 +13,7 @@ import ipaddress
 import secrets
 import threading
 import time
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import dataclass
 
@@ -31,18 +31,24 @@ IP = ipaddress.IPv4Address | ipaddress.IPv6Address
 SERVER_SECONDS = 5
 QUERY_SECONDS = 7
 #: One name, with every resolver asked
-LOOKUP_SECONDS = 12
+LOOKUP_SECONDS = 15
 CACHE_SECONDS = 60
 #: For all the domains together: what is not known by then is "unknown"
 TOTAL_SECONDS = 20
 #: Another request is already asking: wait this long for its answers (they are cached), then say "unknown"
 BUSY_SECONDS = 5
-#: A failure the DNS server reports (SERVFAIL) may be an outage of minutes: it counts once a second lookup, at least this
-#: long after the first (so not the cached answer), fails too. A first failure is remembered for a day.
+#: A failure (SERVFAIL, or no answer from any DNS server) may be an outage of minutes: it counts once a second lookup, at
+#: least this long after the first (so not the cached answer), fails too. From then on it is remembered for a day.
 CONFIRM_SECONDS = CACHE_SECONDS
 FAILURE_MEMORY_SECONDS = 24 * 3600
-#: Asked when the DNS server reports a failure for a domain: is it that domain, or is DNS down on this server?
+#: The second one has to come this soon: two outages that have nothing to do with each other do not mark a domain. Longer
+#: than between two scheduled checks (panel/domain_watch.py EVERY), or a second one could never come in time.
+FIRST_FAILURE_SECONDS = 40 * 60
+#: Asked when a domain fails: is it that domain, or is DNS down on this server?
 CONTROL_ZONE = "cloudflare.com"
+#: Asked when the server's own DNS gives no answer: some (Hetzner's) stay silent about a domain whose name servers are gone,
+#: these say that it fails
+_PUBLIC = ("1.1.1.1", "8.8.8.8", "2606:4700:4700::1111")
 _STUB = "127.0.0.53"
 _STUB_UPSTREAMS = "/run/systemd/resolve/resolv.conf"
 
@@ -57,16 +63,21 @@ class DnsAnswer:
 
 
 def _resolvers() -> list[dns.resolver.Resolver]:
-    """The servers DNS goes to; systemd-resolved's stub last, since it answers from /etc/hosts too."""
-    out = []
+    """The servers DNS goes to, the public ones after the server's own; systemd-resolved's stub last, since it answers from
+    /etc/hosts too."""
+    public = dns.resolver.Resolver(configure=False)
+    public.nameservers = list(_PUBLIC)
+    out = [public]
     try:
         system = dns.resolver.Resolver()
         if _STUB in map(str, system.nameservers):
             try:
-                out.append(dns.resolver.Resolver(_STUB_UPSTREAMS))
+                out.insert(0, dns.resolver.Resolver(_STUB_UPSTREAMS))
             except (OSError, dns.exception.DNSException):
                 pass
-        out.append(system)
+            out.append(system)
+        else:
+            out.insert(0, system)
     except (OSError, dns.exception.DNSException) as e:
         logger.warning(f"no DNS server to check the domains with: {e}")
     return out
@@ -102,15 +113,17 @@ def lookup(host: str) -> DnsAnswer:
     except (dns.exception.DNSException, UnicodeError):
         return DnsAnswer()
     seen: frozenset[str] = frozenset()
-    answer = DnsAnswer()
+    answer, failed = DnsAnswer(), False
     deadline = time.monotonic() + LOOKUP_SECONDS
     for resolver in _resolvers():
         resolver.timeout = SERVER_SECONDS
         answer = _ask(resolver, name, deadline)
-        if answer.complete or answer.failed:
+        failed |= answer.failed
+        # A failure of the server's own DNS may be its own: the public ones have the last word
+        if answer.complete or (failed and resolver.nameservers == list(_PUBLIC)):
             break
         seen |= answer.ips  # half an answer: the next server's failure does not undo it
-    return DnsAnswer(answer.ips | seen, answer.complete, answer.failed)
+    return DnsAnswer(answer.ips | seen, answer.complete, failed and not answer.complete)
 
 
 def lookup_now(*hosts: str) -> list[list[IP]]:
@@ -141,8 +154,11 @@ def _failed_before(host: str) -> bool:
     """Remember that ``host`` failed now; whether an earlier lookup of it failed too, with no good answer in between."""
     key = f"domain-dns-failed:{host}"
     try:
-        redis_client.set(key, time.time(), nx=True, ex=FAILURE_MEMORY_SECONDS)
-        return time.time() - float(redis_client.get(key) or time.time()) >= CONFIRM_SECONDS
+        redis_client.set(key, time.time(), nx=True, ex=FIRST_FAILURE_SECONDS)
+        confirmed = time.time() - float(redis_client.get(key) or time.time()) >= CONFIRM_SECONDS
+        if confirmed:
+            redis_client.expire(key, FAILURE_MEMORY_SECONDS)
+        return confirmed
     except Exception:
         return False
 
@@ -154,20 +170,22 @@ def _forget_failure(host: str) -> None:
         pass
 
 
-def check_host(host: str, server_ips: Iterable[IP], *, must_be_here: bool) -> dict | None:
+def check_host(host: str, server_ips: Iterable[IP], *, must_be_here: bool, dns_works: Callable[[], bool] | None = None) -> dict | None:
     """What is wrong with ``host``: ``no_dns`` (it has no address), ``elsewhere`` (``must_be_here`` and none of its
-    addresses is one of ``server_ips``), ``unknown`` (that can not be told now), or None (it is fine)."""
+    addresses is one of ``server_ips``), ``unknown`` (that can not be told now), or None (it is fine). ``dns_works``: the
+    answer of ``_dns_works`` when it was asked already."""
     unknown = {"kind": "unknown", "ips": []}
     server_ips = set(server_ips)
     try:
-        ips, complete, failed = {ipaddress.ip_address(host)}, True, False
+        ips, complete = {ipaddress.ip_address(host)}, True
     except ValueError:
         answer = lookup(host)
-        ips, complete, failed = {ipaddress.ip_address(ip) for ip in answer.ips}, answer.complete, answer.failed
-        if not failed and (complete or ips):
+        ips, complete = {ipaddress.ip_address(ip) for ip in answer.ips}, answer.complete
+        if complete or ips:
             _forget_failure(host)
     if not ips:
-        gone = complete or (failed and _dns_works() and _failed_before(host))
+        # No answer at all counts like a failure: the names of a working domain are answered, and others are right now
+        gone = complete or ((dns_works or _dns_works)() and _failed_before(host))
         return {"kind": "no_dns", "ips": []} if gone else unknown
     if not must_be_here or ips & server_ips:
         return None
@@ -194,15 +212,16 @@ def check_hosts(hosts: dict[int, tuple[str, bool]], server_ips: Iterable[IP]) ->
 
     def check(item: tuple[str, bool]) -> dict | None:
         try:
-            return check_host(item[0], server_ips, must_be_here=item[1])
+            return check_host(item[0], server_ips, must_be_here=item[1], dns_works=works.result)
         except Exception as e:
             logger.warning(f"DNS check of a domain failed: {e}")
             return unknown
 
     if not _checking.acquire(timeout=BUSY_SECONDS):
         return dict.fromkeys(hosts, unknown)
-    pool = ThreadPoolExecutor(max_workers=min(32, len(hosts)), thread_name_prefix="domain-dns")
+    pool = ThreadPoolExecutor(max_workers=min(32, len(hosts)) + 1, thread_name_prefix="domain-dns")
     try:
+        works = pool.submit(_dns_works)  # next to the domains, not after them: both can take as long as TOTAL_SECONDS allows
         jobs = {key: pool.submit(check, item) for key, item in hosts.items()}
         wait(jobs.values(), timeout=TOTAL_SECONDS)
         results = {key: job.result() if job.done() else unknown for key, job in jobs.items()}

@@ -15,7 +15,7 @@ from hiddifypanel.models.user import User
 from hiddifypanel.proxy_v3.context_vars.builder.utils import normalize_common_proxy_core
 from hiddifypanel.proxy_v3.context_vars.cert import CertVar, select_shared_certificate
 from hiddifypanel.proxy_v3.context_vars.ctx_client import ClientContextVar
-from hiddifypanel.proxy_v3.context_vars.domain import DomainIPVar
+from hiddifypanel.proxy_v3.context_vars.domain import DomainIPVar, from_domains
 from hiddifypanel.proxy_v3.context_vars.hconfig import HConfigVar
 from hiddifypanel.proxy_v3.context_vars.platform import PlatformVar
 from hiddifypanel.proxy_v3.context_vars.proxy import ClientBuilderProxyVar, ProxyVar
@@ -210,7 +210,7 @@ def find_domains_by_name(domain_names: list[str] | None) -> list[Domain]:
 @cache.cache(600)
 def get_domains_by_name(domain_names: list[str] | None, clean_ip_token: str = "") -> list[DomainIPVar]:
     del clean_ip_token  # cache key only (see get_bases)
-    return [DomainIPVar.from_domain(d) for d in _proxy_domain_rows(find_domains_by_name(domain_names))]
+    return from_domains(_proxy_domain_rows(find_domains_by_name(domain_names)))
 
 
 def _proxy_domain_rows(domains: list[Domain]) -> list[Domain]:
@@ -248,4 +248,4 @@ def get_availble_domains(sublink_domain: str | None, child_id: int, clean_ip_tok
         else:
             domains = Domain.query.filter(Domain.mode != DomainType.sub_link_only).order_by(*Domain.ordering()).all()
 
-    return [DomainIPVar.from_domain(d) for d in _proxy_domain_rows(domains)]
+    return from_domains(_proxy_domain_rows(domains))

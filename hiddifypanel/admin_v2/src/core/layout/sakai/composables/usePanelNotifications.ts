@@ -81,16 +81,57 @@ export function usePanelNotifications() {
       }
     }),
   )
+  /** "2 hours ago" in the panel's language */
+  function ago(at?: number): string {
+    if (!at) return ''
+    const minutes = Math.min(0, Math.round((at * 1000 - Date.now()) / 60_000))
+    const rtf = new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' })
+    if (minutes > -60) return rtf.format(minutes, 'minute')
+    return minutes > -48 * 60 ? rtf.format(Math.round(minutes / 60), 'hour') : rtf.format(Math.round(minutes / 1440), 'day')
+  }
   /** The Domains page's problems: certificates that do not work, and the warnings of the last saves. */
   const domainNotices = computed<PanelNotice[]>(() => {
     const head = (name: string) => `<b>${escapeHtml(t('domains.notice.title', { domain: name }))}</b><br>`
-    const out: PanelNotice[] = domainProblems.value.map((p) => ({
+    const inDns = domainProblems.value.filter((p) => ['no_dns', 'elsewhere', 'dns_back'].includes(p.kind))
+    const out: PanelNotice[] = inDns.map((p) => {
+      if (p.kind === 'dns_back') {
+        const text = t('domains.notice.back')
+        return {
+          id: `domains:${p.id}:back:${Math.round(p.since ?? 0)}`,
+          severity: 'success',
+          summary: head(p.domain) + escapeHtml(text),
+          domain: { name: p.domain, icon: 'pi-check', state: text, when: ago(p.since), why: '', now: [], should: [], steps: [], after: t('domains.notice.back_hint') },
+        }
+      }
+      const problem = t(`domains.dns.${p.kind}`)
+      const why = `${t(`domains.notice.why_${p.kind}`)} ${t('domains.notice.effect')}`
+      const steps = (p.kind === 'no_dns' ? [1, 2, 3] : [1, 2]).map((n) => t(`domains.notice.${p.kind}_${n}`))
+      return {
+        // when it began in the id: once per breakdown, and a domain that breaks again is news again
+        id: `domains:${p.id}:dns:${Math.round(p.since ?? 0)}`,
+        severity: 'error',
+        summary: head(p.domain) + escapeHtml(problem),
+        detail: escapeHtml(why),
+        domain: {
+          name: p.domain,
+          icon: p.kind === 'no_dns' ? 'pi-times' : 'pi-directions-alt',
+          state: problem,
+          when: ago(p.since),
+          why,
+          now: (p.ips ?? []).slice(0, 2),
+          should: (p.own_ips ?? []).slice(0, 2),
+          steps,
+          after: '',
+        },
+      }
+    })
+    for (const p of domainProblems.value.filter((x) => !inDns.includes(x))) out.push({
       // the domain, the kind and the message in the id: a new failure is news again
       id: `domains:${p.id}:${p.kind}:${p.error.slice(0, 40)}`,
       severity: ['failed', 'expired', 'invalid'].includes(p.kind) ? 'error' : 'warn',
       summary: head(p.domain) + escapeHtml(t(`domains.notice.${p.kind}`)),
       detail: [p.error, t('domains.notice.where')].filter(Boolean).map(escapeHtml).join('<br>'),
-    }))
+    })
     for (const w of domainSaveWarnings.value) {
       out.push({ severity: 'warn', summary: `<b>${escapeHtml(t('domains.notice.saved'))}</b><br>${escapeHtml(w.text).replace(/\n/g, '<br>')}` })
     }
@@ -216,7 +257,9 @@ export function usePanelNotifications() {
     quotaTimer = window.setTimeout(refreshQuota, QUOTA_REFRESH_MS)
   }
   function onVisible() {
-    if (document.visibilityState === 'visible') refreshQuota()
+    if (document.visibilityState !== 'visible') return
+    refreshQuota()
+    if (hasCapability('modify_domains')) void loadDomainProblems()
   }
 
   onMounted(() => {

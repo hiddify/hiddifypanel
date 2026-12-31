@@ -24,7 +24,7 @@ from .ui import RULE, Cb, Ctx, Screen, Style, app_btn, background, btn, h, keybo
 WATCH_FOR = 30 * 60
 WATCH_EVERY = 10
 #: Panel pages the Mini App may open for an admin (the "to" of its address).
-APP_PAGES = {"scanner": "scanner", "config-tester": "config-tester", "apply": "apply", "nodes": "nodes"}
+APP_PAGES = {"scanner": "scanner", "config-tester": "config-tester", "apply": "apply", "nodes": "nodes", "domains": "domains"}
 MAX_FAILED_SHOWN = 12
 
 

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ipaddress
 import time
+from collections.abc import Iterable
 from typing import TypedDict
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -9,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from hiddifypanel.hutils import domain_label
 from hiddifypanel import hutils
 from hiddifypanel.hutils.network.auto_ip_selector import split_pattern
+from hiddifypanel.hutils.network.domain_dns import wildcard_probe
 from hiddifypanel.hutils.proxy import random_or_none
 from hiddifypanel.models import Domain, DomainType, FakeMode
 from hiddifypanel.models.config import hconfig
@@ -175,7 +177,7 @@ class DomainIPVar(BaseModel):
             need_valid_ssl=bool(domain_db.need_valid_ssl),
             child_id=int(domain_db.child_id or 0),
             ech=bool(domain_db.ech) and domain_db.mode.is_cdn(),
-            echinfo=_resolve_domain_ech(domain_db, sni=sni),
+            echinfo=_resolve_domain_ech(domain_db, sni="" if sni == extracted_data["host"] else sni),
             cert=cert,
             extra_params=extra,
             tls_fragment_mode=str(frag["mode"]),
@@ -280,7 +282,8 @@ def ip_version_label(host: str) -> str:
 
 
 def _ip_version_label(host: str) -> str:
-    ips = hutils.network.get_domain_ips_cached(host)
+    # Asked for one host after another while a subscription is written: it must not wait for DNS here
+    ips = hutils.network.get_domain_ips_lazy(host)
     has_ipv4 = any(isinstance(ip, ipaddress.IPv4Address) for ip in ips)
     has_ipv6 = any(isinstance(ip, ipaddress.IPv6Address) for ip in ips)
     if has_ipv4 and has_ipv6:
@@ -338,6 +341,35 @@ def expand_sni_domain_servers(domain: DomainIPVar) -> list[DomainIPVar]:
     return expanded
 
 
+def _dns_names(domain_db: Domain) -> list[str]:
+    """The names whose addresses ``get_ips`` may ask DNS for."""
+    if sd := domain_db.usable_server_domain():
+        return [str(sd.domain or "")]
+    clean = split_pattern.split((domain_db.cdn_ip or "").strip())
+    names = [part for part in clean if "." in part and "/" not in part and not is_ip_address(part)]  # the rest: addresses, ranges and operators' codes
+    if names or any("/" in part or is_ip_address(part) for part in clean):
+        return names
+    name = str(domain_db.domain or "")
+    return [name] if domain_db.fake_mode == FakeMode.valid and domain_db.mode.name_is_real() and "*" not in name else []
+
+
+def _ech_names(domain_db: Domain) -> list[str]:
+    """The names ``_resolve_domain_ech`` may ask for."""
+    if not domain_db.ech or not domain_db.mode.is_cdn():
+        return []
+    return [wildcard_probe(str(domain_db.domain or "")), *split_pattern.split((domain_db.servernames or "").strip())]
+
+
+def from_domains(rows: Iterable[Domain]) -> list[DomainIPVar]:
+    """``DomainIPVar.from_domain`` of each row, with DNS asked for all of them at once."""
+    rows = list(rows)
+    asked = [d for row in rows for d in (row, row.download_domain) if d is not None]
+    net = hutils.network
+    net.warm_up(net.get_domain_ips_cached, [name for d in asked for name in _dns_names(d)], net.DOMAIN_IPS_SECONDS + 2)
+    net.warm_up(net.get_domain_ech_info, [name for d in asked for name in _ech_names(d)], 20)
+    return [DomainIPVar.from_domain(row) for row in rows]
+
+
 def get_ips(domain_db: Domain) -> IPVar:
     ips = IPVar.empty()
     if sd := domain_db.usable_server_domain():
@@ -379,6 +411,25 @@ def _is_fronting(sni: str, name: str) -> bool:
     return True
 
 
+#: No further address of a CDN is tried after this long (the configs wait for it)
+EDGE_SECONDS = 4
+
+
+def _edge_pins(host: str, sni: str) -> tuple[str, str]:
+    """``get_tls_peer_pins`` by address (a connection by name looks it up without a time limit): an IPv4 and an IPv6 one,
+    since the server may have only one of them, then another IPv4 one."""
+    ips = [] if "*" in host else sorted(hutils.network.get_domain_ips_cached(host.strip("[]")), key=lambda ip: (ip.version, ip))
+    ipv4, ipv6 = [ip for ip in ips if ip.version == 4], [ip for ip in ips if ip.version == 6]
+    start = time.monotonic()
+    for ip in [*ipv4[:1], *ipv6[:1], *ipv4[1:2]]:
+        if time.monotonic() - start > EDGE_SECONDS:
+            break
+        pin, spki = hutils.network.get_tls_peer_pins(str(ip), sni)
+        if pin:
+            return pin, spki
+    return "", ""
+
+
 def _client_cert_for_domain(domain_db: Domain, *, hostname: str, sni: str, connect_host: str) -> CertVar:
     """Client TLS material: origin cert, except CDN/worker which must not pin origin.
 
@@ -392,7 +443,7 @@ def _client_cert_for_domain(domain_db: Domain, *, hostname: str, sni: str, conne
 
     if not _is_fronting(sni, hostname):
         return origin.model_copy(update={"pinnedPeerCertSha256": [], "public_key_sha256": ""})
-    pin, spki = hutils.network.get_tls_peer_pins(connect_host, sni)
+    pin, spki = _edge_pins(connect_host, sni)
     if not pin:
         return origin.model_copy(update={"pinnedPeerCertSha256": [], "public_key_sha256": ""})
     return origin.model_copy(update={"pinnedPeerCertSha256": [pin], "public_key_sha256": spki or ""})
@@ -414,7 +465,7 @@ def _resolve_domain_ech(domain_db: Domain, *, sni: str = "") -> str:
     if not domain_db.ech or not domain_db.mode.is_cdn():
         return ""
 
-    hostname = str(domain_db.domain or "").replace("*", hutils.random.get_random_string(5, 15))
+    hostname = wildcard_probe(str(domain_db.domain or ""))  # the same name each time: its answer is cached
     seen: set[str] = set()
     for candidate in (hostname, sni):
         name = str(candidate or "").strip()

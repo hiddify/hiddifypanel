@@ -2,6 +2,7 @@
 kept (telegrambot/accounts.py: users_page, search_page, summary)."""
 
 import datetime
+import uuid
 import unittest
 from types import SimpleNamespace
 from unittest import mock
@@ -40,6 +41,7 @@ class PagingTests(unittest.TestCase):
         for i in range(30):
             kind = i % 5
             user = User(
+                uuid=str(uuid.uuid5(uuid.NAMESPACE_DNS, f"user {i}")),  # not random: a search for "1005" finds one with it now and then
                 name=f"user {i}" if i != 7 else "50% off_x",
                 comment="vip" if i == 3 else "",
                 telegram_id=1000 + i,

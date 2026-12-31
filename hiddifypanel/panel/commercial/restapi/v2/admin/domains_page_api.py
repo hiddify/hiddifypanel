@@ -32,7 +32,7 @@ from hiddifypanel.hutils.network.server_ip_sync import is_own_ip_row
 from hiddifypanel.models import Child, ConfigEnum, CustomProxy, CustomProxyMode, Domain, DomainType, FakeMode, Role, hconfig, set_hconfig
 from hiddifypanel.models.domain import normalize_domain_name
 from hiddifypanel.models.tls_store import TlsStore
-from hiddifypanel.panel import domain_rules
+from hiddifypanel.panel import domain_rules, domain_watch
 from hiddifypanel.proxy_v3.context_vars.ports import GATEWAY_CLIENT_HTTP_PORT, GATEWAY_CLIENT_TLS_PORT
 from hiddifypanel.proxy_v3.domain_mode_filter import domain_modes_use_reality
 from hiddifypanel.proxy_v3.domain_proxy_options import REALITY_TERMINATION_SLUG, list_domain_proxy_options, proxy_mode_group
@@ -184,7 +184,11 @@ def _panel_link(d: Domain) -> str | None:
         return None
 
 
-def _row_out(d: Domain) -> dict[str, Any]:
+def _dns_out(p: domain_watch.Problem) -> dict[str, Any]:
+    return {"kind": p["kind"], "ips": p["ips"], "since": p["since"]}
+
+
+def _row_out(d: Domain, dns: domain_watch.Problem | None = None) -> dict[str, Any]:
     try:
         extra = json.loads(d.extra_params or "{}")
     except ValueError:
@@ -209,6 +213,8 @@ def _row_out(d: Domain) -> dict[str, Any]:
         "http_port": d.http_port,
         "tls": _tls_out(d),
         "panel_link": _panel_link(d),
+        # What was wrong with it in DNS at the last check (panel/domain_watch.py), None: nothing known
+        "dns": _dns_out(dns) if dns else None,
     }
 
 
@@ -311,8 +317,9 @@ def _follow_domains_page(child_id: int, removed: str = "") -> None:
 
 def _list_out(child_id: int) -> dict[str, Any]:
     domains = _domains(child_id)
+    dns = domain_watch.known_problems(child_id, domains)
     return {
-        "domains": [_row_out(d) for d in domains],
+        "domains": [_row_out(d, dns.get(d.id)) for d in domains],
         "meta": {
             "ech_enabled": bool(hconfig(ConfigEnum.tls_ech_enable)),
             "cloudflare": bool(hconfig(ConfigEnum.cloudflare)),
@@ -597,9 +604,18 @@ class DomainsPageItemApi(_RequireModifyDomains, MethodView):
 
 def domain_problems(child_id: int) -> list[dict[str, Any]]:
     """What the Domains page marks on a row, for the notifications: a domain that needs a real certificate and has none
-    that works (failed, its renewal failed, rate limited, expired, self-signed, missing). Not while one is being asked for."""
+    that works (failed, its renewal failed, rate limited, expired, self-signed, missing). Not while one is being asked for.
+    And a domain that does not work in DNS any more: only that, its certificate fails because of it."""
     out: list[dict[str, Any]] = []
-    for d in _domains(child_id):
+    domains = _domains(child_id)
+    dns, back = domain_watch.known_problems(child_id, domains), domain_watch.works_again(child_id, domains)
+    own = [str(ip) for ip in sorted(domain_watch.own_addresses(child_id, wait=False), key=lambda ip: (ip.version, ip))] if any(p["direct"] for p in dns.values()) else []
+    for d in domains:
+        if p := dns.get(d.id):
+            out.append({"id": d.id, "domain": d.domain, "status": "", "error": "", **_dns_out(p), "own_ips": own if p["direct"] else []})
+            continue
+        if b := back.get(d.id):  # news, not a problem: the bell tells it once
+            out.append({"id": d.id, "domain": d.domain, "status": "", "error": "", "kind": "dns_back", "ips": [], "since": b["at"]})
         if not d.need_valid_ssl or not d.domain:
             continue
         tls = _tls_out(d)
@@ -630,41 +646,11 @@ class DomainsPageProblemsApi(_RequireModifyDomains, MethodView):
         return {"problems": domain_problems(_child_id())}
 
 
-def _own_addresses(child_id: int, *, wait: bool = True) -> set[ipaddress.IPv4Address | ipaddress.IPv6Address]:
-    """What a domain of this server may point to: the addresses it has now, and the ones added by hand (e.g. a floating
-    IP, which it can not see itself). Not the other found ones: they may be from before the server moved.
-    ``wait``: look the address up from outside when that is due (seconds), instead of taking the last known one."""
-    from hiddifypanel.models.server_ip import ServerIp
-
-    mine = set(hutils.network.get_ips() if wait else hutils.network.get_ips_lazy())
-    for row in ServerIp.query.filter(ServerIp.child_id == child_id, ServerIp.enabled.is_(True), ServerIp.is_auto.is_(False)).all():
-        try:
-            mine.add(ipaddress.ip_address(str(row.address).strip()))
-        except ValueError:
-            continue
-    return mine
-
-
-def _needs_dns(d: Domain) -> bool:
-    """Not a name that is only sent as SNI (Fake, Reality, DNS), nor a relay reached by an IP or by its server domain."""
-    if not d.domain or d.fake_mode != FakeMode.valid:
-        return False
-    return d.mode != DomainType.relay or not ((d.cdn_ip or "").strip() or d.usable_server_domain())
-
-
 def domain_dns_problems(child_id: int) -> dict[str, Any]:
     """Domains that do not work in DNS any more (expired, or a direct one that points to another server now), and the
-    ids of the ones that could not be checked now (the page asks again)."""
-    from hiddifypanel.hutils.network import domain_dns
-
-    hosts = {d.id: (domain_dns.wildcard_probe(d.domain), d.mode == DomainType.direct) for d in _domains(child_id) if _needs_dns(d)}
-    mine = _own_addresses(child_id)
-    db.session.commit()  # gives the database connection back: DNS can take many seconds
-    found = domain_dns.check_hosts(hosts, mine)
-    return {
-        "problems": [{"id": key, **f} for key, f in found.items() if f["kind"] != "unknown"],
-        "unknown": [key for key, f in found.items() if f["kind"] == "unknown"],
-    }
+    ids of the ones that could not be checked now (the page asks again). Asked now: the list itself has the last known ones."""
+    state = domain_watch.check(child_id)
+    return {"problems": [{"id": i, **_dns_out(p)} for i, p in state.problems.items()], "unknown": state.unknown}
 
 
 class DomainsPageDnsApi(_RequireModifyDomains, MethodView):
@@ -706,8 +692,8 @@ class DomainsPageIpsApi(_RequireModifyDomains, MethodView):
         if not target:
             return {"domain": d.domain, "target": "", "ips": []}
         domain = d.domain
-        names = [target, domain] if target != domain and _needs_dns(d) else [target]
-        mine = _own_addresses(d.child_id, wait=False)
+        names = [target, domain] if target != domain and domain_watch.needs_dns(d) else [target]
+        mine = domain_watch.own_addresses(d.child_id, wait=False)
         db.session.commit()  # gives the database connection back: DNS can take many seconds
         # The same lookup as the page's DNS marks (a domain whose name servers are gone took the system's one a minute)
         found = [

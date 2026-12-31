@@ -165,8 +165,8 @@ def _card(text: str, markup: dict[str, Any] | None) -> str | None:
     return json.dumps(rich, ensure_ascii=False)
 
 
-def send_card(chat_id: int, text: str, markup: dict[str, Any] | None, png: bytes, *, effect: str | None = None) -> dict[str, Any] | None:
-    """A card (a QR photo, its text and buttons) as one rich message; None when it cannot be rich (then the caller
+def send_card(chat_id: int, text: str, markup: dict[str, Any] | None, png: bytes, *, effect: str | None = None, thread: int | None = None) -> dict[str, Any] | None:
+    """A card (a photo, its text and buttons) as one rich message, in the topic ``thread`` if there is one; None when it cannot be rich (then the caller
     sends the classic photo). Raises what Telegram answers otherwise."""
     import io
 
@@ -180,12 +180,14 @@ def send_card(chat_id: int, text: str, markup: dict[str, Any] | None, png: bytes
     params: dict[str, Any] = {"chat_id": chat_id, "rich_message": card}
     if effect:
         params["message_effect_id"] = effect
+    if thread:
+        params["message_thread_id"] = thread
     try:
         sent = apihelper._make_request(bot.token, "sendRichMessage", "post", params, {_CARD: ("qr.png", io.BytesIO(png))})
         return sent if isinstance(sent, dict) and "message_id" in sent else None  # anything else: the classic photo
     except apihelper.ApiTelegramException as e:
         if effect and "effect" in str(e).lower():  # no confetti here: the card all the same
-            return send_card(chat_id, text, markup, png)
+            return send_card(chat_id, text, markup, png, thread=thread)
         if _refuses_rich(e):
             _turn_off(e)
         else:

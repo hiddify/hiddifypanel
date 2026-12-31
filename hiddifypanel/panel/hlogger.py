@@ -23,7 +23,7 @@ def init_logger(app, cli):
     # configure logger
 
     logger.remove()
-    logger.add(sys.stderr if cli else sys.stdout, format=logger_dynamic_formatter, level=app.config["STDOUT_LOG_LEVEL"], colorize=True, catch=True, enqueue=True, diagnose=True, backtrace=True)
+    logger.add(sys.stderr if cli else sys.stdout, format=logger_dynamic_formatter, level=app.config["STDOUT_LOG_LEVEL"], colorize=True, catch=True, enqueue=True, diagnose=False, backtrace=True)  # diagnose writes the values of variables: passwords
     logger.trace("Logger initiated :)")
 
     with app.app_context():

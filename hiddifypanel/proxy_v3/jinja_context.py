@@ -7,7 +7,7 @@ from hiddifypanel.models import ConfigEnum, Domain, DomainType, get_hconfigs
 from hiddifypanel.models.custom_proxy import CustomProxyMode, normalize_custom_path
 from hiddifypanel.models.user import User
 from hiddifypanel.proxy_v3.context_vars.cert import select_shared_certificate
-from hiddifypanel.proxy_v3.context_vars.domain import DomainIPVar
+from hiddifypanel.proxy_v3.context_vars.domain import DomainIPVar, from_domains
 from hiddifypanel.proxy_v3.context_vars.hconfig import HConfigVar
 from hiddifypanel.proxy_v3.context_vars.ip import IPVar
 from hiddifypanel.proxy_v3.context_vars.platform import PlatformVar
@@ -271,7 +271,7 @@ def build_template_context(
         cache = ProxyRenderCache.load(child_id)
         domain_ids = [int(item.get("domain_id") or item["id"]) for item in cache.domains if item.get("domain_id") or item.get("id")]
         by_id = {row.id: row for row in Domain.query.filter(Domain.id.in_(domain_ids)).all()} if domain_ids else {}
-        domains = [DomainIPVar.from_domain(by_id[did]) for did in domain_ids if did in by_id] or [domain_var]
+        domains = from_domains(by_id[did] for did in domain_ids if did in by_id) or [domain_var]
         proxy_var = _proxy_var(proxy_data, tag=tag, port=port, custom_path=custom_path, cls=ServerBuilderProxyVar, server_config=ConfigVar(core=TemplateCore.xray, version=TemplateVersion()))
         proxy_var.domains = domains
         user_vars = [_user_var(item) for item in users or []] or [user_var]

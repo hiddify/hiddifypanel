@@ -8,10 +8,15 @@ import { getHttp } from '@/core/api/client'
 export interface DomainProblem {
   id: number
   domain: string
-  /** failed | renew_failed | rate_limited | expired | self_signed | missing | invalid | not_default */
+  /** failed | renew_failed | rate_limited | expired | self_signed | missing | invalid | not_default, or in DNS: no_dns | elsewhere | dns_back (it works again) */
   kind: string
   status: string
   error: string
+  /** In DNS: where it points now, and since when it is so (unix time) */
+  ips?: string[]
+  since?: number
+  /** This server's addresses: where a direct domain should point */
+  own_ips?: string[]
 }
 export interface DomainSaveWarning {
   at: number
