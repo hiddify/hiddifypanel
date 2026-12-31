@@ -18,9 +18,18 @@ V4, V6 = "192.0.2.1", "2001:db8::1"
 
 
 class FakeRedis(dict):
-    def set(self, key, value, ex=None):
-        self[key] = value
-        self.kept = ex
+    def __init__(self):
+        super().__init__()
+        self.ttl = {}
+
+    def set(self, key, value, ex=None, nx=False):
+        if nx and key in self:
+            return None
+        self[key], self.ttl[key] = value, ex
+        return True
+
+    def exists(self, key):
+        return key in self
 
 
 @pytest.fixture(autouse=True)
@@ -101,14 +110,14 @@ def test_a_text_that_is_no_name(dns):
 def test_an_answer_is_kept(dns, redis):
     dns.names["a.example"] = [V4, V6]
     assert net.get_domain_ips_cached("a.example") == net.get_domain_ips_cached("a.example") == ips(V4, V6)
-    assert len(dns.asked) == 2 and redis.kept == 300
+    assert len(dns.asked) == 2 and redis.ttl["domain-ips:a.example"] == 300
 
 
 @pytest.mark.parametrize("error", [socket.gaierror(socket.EAI_AGAIN, "SERVFAIL"), socket.gaierror(socket.EAI_MEMORY, "memory"), OSError(24, "too many open files")])
-def test_no_or_half_an_answer_is_kept_for_a_shorter_time(dns, redis, error):
+def test_no_answer_is_kept_as_long_as_an_answer(dns, redis, error):
     dns.names["fails.example"] = error
     assert net.get_domain_ips_cached("fails.example") == net.get_domain_ips_cached("fails.example") == set()
-    assert len(dns.asked) == 6 and redis.kept == 60
+    assert len(dns.asked) == 6 and redis.ttl["domain-ips:fails.example"] == 300
 
 
 def test_the_addresses_are_found_without_redis(dns, monkeypatch):
@@ -136,16 +145,79 @@ def test_half_an_answer_does_not_replace_a_whole_one(dns, redis):
     net.get_domain_ips("a.example")
     dns.names["a.example"] = socket.gaierror(socket.EAI_AGAIN, "SERVFAIL")
     assert net.get_domain_ips("a.example") == set()
-    assert net.get_domain_ips_cached("a.example") == ips(V4) and redis.kept == 300
+    assert net.get_domain_ips_cached("a.example") == ips(V4) and redis.ttl["domain-ips:a.example"] == 300
 
 
 def test_half_an_answer_replaces_no_address(dns, redis, monkeypatch):
     dns.names.update({"new.example": [], "half.example": [V4], "silent": "silent"})
-    assert net.get_domain_ips("new.example") == set() and redis.kept == 60  # the record may be added any moment
+    assert net.get_domain_ips("new.example") == set() and redis.ttl["domain-ips:new.example"] == 60  # the record may be added any moment
     real = net.socket.getaddrinfo
     monkeypatch.setattr(net.socket, "getaddrinfo", lambda host, port, family, *a: real("silent" if family == socket.AF_INET6 else "half.example", port, family, *a))
     net.get_domain_ips("new.example", 0.3)
     assert net.get_domain_ips_cached("new.example") == ips(V4)
+
+
+def expire(redis, name):
+    redis.pop(f"domain-ips:{name}", None)
+
+
+def wait_for(check):
+    deadline = time.monotonic() + 3
+    while not check() and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert check()
+
+
+def test_the_lazy_answer_never_waits_for_a_silent_domain(dns, redis, monkeypatch):
+    monkeypatch.setattr(net, "DOMAIN_IPS_SECONDS", 1)
+    dns.names["dead.example"] = "silent"
+    assert net.get_domain_ips("dead.example", 0.2) == set()  # as when the domain list was built
+    for _ in range(2):  # and each time that answer has got old
+        expire(redis, "dead.example")
+        start = time.monotonic()
+        assert net.get_domain_ips_lazy("dead.example") == set()
+        assert time.monotonic() - start < 0.15
+
+
+def test_the_lazy_answer_is_the_last_known_one_and_is_renewed(dns, redis):
+    dns.names["a.example"] = [V4]
+    assert net.get_domain_ips_lazy("a.example") == ips(V4)  # never asked before: waited for
+    dns.names["a.example"] = [V6]
+    assert net.get_domain_ips_lazy("a.example") == ips(V4)  # still good
+    expire(redis, "a.example")
+    asked = len(dns.asked)
+    assert net.get_domain_ips_lazy("a.example") == ips(V4)
+    wait_for(lambda: "domain-ips:a.example" in redis)
+    assert net.get_domain_ips_lazy("a.example") == ips(V6) and len(dns.asked) == asked + 2
+
+
+def test_a_domain_that_goes_silent_keeps_its_last_addresses(dns, redis):
+    dns.names["a.example"] = [V4]
+    net.get_domain_ips("a.example")
+    expire(redis, "a.example")
+    dns.names["a.example"] = socket.gaierror(socket.EAI_AGAIN, "SERVFAIL")
+    net.get_domain_ips("a.example")
+    expire(redis, "a.example")
+    assert net.get_domain_ips_lazy("a.example") == ips(V4)  # the config's name does not change with a hiccup
+
+
+def test_one_refresh_for_many_calls(dns, redis):
+    dns.names["dead.example"] = "silent"
+    net.get_domain_ips("dead.example", 0.1)
+    expire(redis, "dead.example")
+    asked = len(dns.asked)
+    for _ in range(20):
+        net.get_domain_ips_lazy("dead.example")
+    wait_for(lambda: len(dns.asked) >= asked + 2)
+    assert len(dns.asked) == asked + 2
+
+
+def test_a_config_name_does_not_wait_for_dns(monkeypatch):
+    monkeypatch.setattr(ctx_domain.hutils.network, "get_domain_ips_cached", lambda _h: pytest.fail("waits"))
+    monkeypatch.setattr(ctx_domain.hutils.network, "get_domain_ips_lazy", lambda _h: ips(V4, V6))
+    ctx_domain._labels.clear()
+    assert ctx_domain.ip_version_label("a.example") == "IP4/6"
+    ctx_domain._labels.clear()
 
 
 def test_all_the_names_are_asked_at_once():

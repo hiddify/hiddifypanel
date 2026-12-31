@@ -31,8 +31,10 @@ from .fake_sites import FAKE_SITES
 #: whose name servers are gone, and building the configs or a subscription waits for it.
 DOMAIN_IPS_SECONDS = 8
 _DOMAIN_IPS_KEPT = 300
-#: No address, or an answer that is not whole (DNS did not answer for IPv4, IPv6 or both), is asked for again sooner
-_DOMAIN_IPS_KEPT_SHORT = 60
+#: "There is no address" is asked for again sooner: that takes DNS no time, and the record may just have been added
+_NO_DOMAIN_IPS_KEPT = 60
+#: The last answer, for ``get_domain_ips_lazy``
+_DOMAIN_IPS_LAST_KEPT = 24 * 3600
 #: Names asked at once by ``warm_up``
 _WARM_AT_ONCE = 32
 
@@ -54,6 +56,28 @@ def get_domain_ips_cached(domain: str) -> IPs:
     return _known_domain_ips(domain)[0]
 
 
+def get_domain_ips_lazy(domain: str) -> IPs:
+    """The addresses of ``domain`` without waiting for DNS: the last known answer (also when that was none), asked for again in
+    the background once it is old. Only a name never asked about is waited for."""
+    try:
+        if kept := redis_client.get(f"domain-ips:{domain}") or redis_client.get(f"domain-ips-last:{domain}"):
+            if not redis_client.exists(f"domain-ips:{domain}"):
+                _refresh_domain_ips(domain)
+            return {ipaddress.ip_address(ip) for ip in json.loads(kept)}
+    except Exception as e:
+        logger.debug(f"last addresses of {domain} not read: {e}")
+    return get_domain_ips_cached(domain)
+
+
+def _refresh_domain_ips(domain: str) -> None:
+    """Ask DNS in the background, once for all the workers."""
+    if redis_client.set(f"domain-ips-asking:{domain}", "1", nx=True, ex=DOMAIN_IPS_SECONDS + 5):
+        try:
+            threading.Thread(target=get_domain_ips, args=(domain,), name="domain-ips-refresh", daemon=True).start()
+        except RuntimeError:  # no thread to spare: a later call asks
+            pass
+
+
 def _known_domain_ips(domain: str) -> tuple[IPs, bool]:
     """The addresses of ``domain``, and whether they are from the cache."""
     try:
@@ -70,8 +94,12 @@ def get_domain_ips(domain: str, timeout: float = DOMAIN_IPS_SECONDS) -> IPs:
     ips, whole = _ask_domain_ips(domain, timeout)
     key = f"domain-ips:{domain}"
     try:
+        kept = redis_client.get(key) or redis_client.get(f"domain-ips-last:{domain}")
+        answer = json.dumps([str(ip) for ip in ips])
         if whole or not json.loads(redis_client.get(key) or "[]"):  # half an answer does not replace addresses that are kept
-            redis_client.set(key, json.dumps([str(ip) for ip in ips]), ex=_DOMAIN_IPS_KEPT if whole and ips else _DOMAIN_IPS_KEPT_SHORT)
+            redis_client.set(key, answer, ex=_NO_DOMAIN_IPS_KEPT if whole and not ips else _DOMAIN_IPS_KEPT)
+        if whole or not json.loads(kept or "[]"):
+            redis_client.set(f"domain-ips-last:{domain}", answer, ex=_DOMAIN_IPS_LAST_KEPT)
     except Exception:
         pass
     return ips

@@ -313,6 +313,44 @@ def test_a_check_that_breaks_is_no_news(world):
     assert len(world.sent) == 2
 
 
+def test_an_error_in_one_childs_check_does_not_forget_what_was_told(world, monkeypatch):
+    """The whole way, run() and tell(): one database error, then the domain is still broken, then it works again."""
+    broken = set()
+
+    def domains(child):
+        if child in broken:
+            raise RuntimeError("database")
+        return [d for d in world.rows if d.id == (1 if child == 0 else 2)]
+
+    query = SimpleNamespace(filter=lambda *_a: SimpleNamespace(all=lambda: [SimpleNamespace(id=5)]))
+    monkeypatch.setattr(domain_watch, "Child", SimpleNamespace(current=lambda: SimpleNamespace(id=0), query=query, mode=None))
+    monkeypatch.setattr(domain_watch, "_domains", domains)
+    monkeypatch.setattr(domain_watch.db.session, "rollback", lambda: None)
+    monkeypatch.setattr("hiddifypanel.models.hconfig", lambda _key: "token")
+
+    def run():
+        world.now += 180
+        domain_watch.run()
+
+    world.dns = {1: GONE, 2: GONE}
+    run()
+    run()
+    assert len(world.sent) == 2
+    broken.add(5)
+    run()
+    broken.clear()
+    run()
+    assert len(world.sent) == 2  # not told a second time
+    broken.add(5)
+    world.dns = {}
+    run()
+    assert len(world.sent) == 3 and "a.example" in world.sent[2][0]  # the other child's goes on
+    broken.clear()
+    run()
+    run()
+    assert len(world.sent) == 4 and "cdn.example" in world.sent[3][0]
+
+
 def test_a_message_without_an_answer_is_not_sent_again_as_text(world, monkeypatch):
     def no_answer(*_a, **_k):
         raise ReadTimeout

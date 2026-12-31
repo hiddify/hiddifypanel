@@ -282,7 +282,8 @@ def ip_version_label(host: str) -> str:
 
 
 def _ip_version_label(host: str) -> str:
-    ips = hutils.network.get_domain_ips_cached(host)
+    # Asked for one host after another while a subscription is written: it must not wait for DNS here
+    ips = hutils.network.get_domain_ips_lazy(host)
     has_ipv4 = any(isinstance(ip, ipaddress.IPv4Address) for ip in ips)
     has_ipv6 = any(isinstance(ip, ipaddress.IPv6Address) for ip in ips)
     if has_ipv4 and has_ipv6:
