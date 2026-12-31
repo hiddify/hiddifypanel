@@ -16,9 +16,10 @@
     <!-- Phones and tablets: a small tab at the middle of the screen's edge opens the menu, rides with it as it slides in,
          and closes it again; it can also be dragged, the menu following the finger (useMenuSwipe) -->
     <button
+      ref="menuTab"
       type="button"
       class="menu-tab"
-      :class="{ 'menu-tab--open': layoutState.mobileMenuActive }"
+      :class="{ 'menu-tab--open': layoutState.mobileMenuActive, 'menu-tab--bar-below': barBelow }"
       :aria-label="layoutState.mobileMenuActive ? t('menu.close') : t('menu.open')"
       :aria-expanded="layoutState.mobileMenuActive"
       @click="onTabClick"
@@ -93,6 +94,30 @@ function trackScroll() {
     placeMenu()
   })
 }
+/*
+ * The menu's tab: `50%` follows the browser's bars as they fold away while scrolling, so half the height is measured
+ * instead. The root's clientHeight is the page's height with the bars shown: it changes when the screen does (turned,
+ * split, a resized window), but not with the bars or, unlike innerHeight on iOS, with a zoomed page.
+ */
+const menuTab = ref<HTMLElement | null>(null)
+function placeTab() {
+  if (!phoneLayout.matches) return
+  menuTab.value?.style.setProperty('--menu-tab-y', `${Math.round(document.documentElement.clientHeight / 2)}px`)
+}
+/*
+ * Android: the address bar can be at the top or at the bottom, and the tab is placed from the other edge, which stays
+ * put. A touch tells which: its place on the screen less its place in the page is what is above the page. Only with
+ * the bars shown and the window filling the screen; otherwise the last answer stays.
+ */
+const barBelow = ref(false)
+function findBar(event: TouchEvent) {
+  const touch = event.touches[0]
+  const { innerHeight, outerHeight, screen } = window
+  const barsShown = Math.abs(innerHeight - document.documentElement.clientHeight) <= 1
+  if (!touch || !phoneLayout.matches || !barsShown || Math.abs(outerHeight - screen.height) > 1) return
+  const above = touch.screenY - touch.clientY
+  barBelow.value = screen.height - innerHeight - above > above
+}
 let lockedOverflow: string | null = null
 function lockPage(lock: boolean) {
   const root = document.documentElement
@@ -125,10 +150,17 @@ watch(dragging, (now) => {
 })
 onMounted(() => {
   placeMenu()
+  placeTab()
   window.addEventListener('scroll', trackScroll, { passive: true })
+  window.addEventListener('resize', placeTab)
+  phoneLayout.addEventListener('change', placeTab)
+  window.addEventListener('touchstart', findBar, { passive: true })
 })
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', trackScroll)
+  window.removeEventListener('resize', placeTab)
+  phoneLayout.removeEventListener('change', placeTab)
+  window.removeEventListener('touchstart', findBar)
   cancelAnimationFrame(scrollFrame)
   window.clearTimeout(thawTimer)
   lockPage(false)
@@ -157,14 +189,12 @@ const containerClass = computed(() => ({
 @media (max-width: 991px) {
   .menu-tab {
     position: fixed;
-    top: 50%;
     inset-inline-start: 0;
     z-index: 1000;
     display: grid;
     place-items: center;
     width: 1.4rem;
     height: 3.6rem;
-    margin-top: -1.8rem;
     padding: 0;
     border: 1px solid var(--p-content-border-color);
     border-inline-start: 0;
@@ -179,6 +209,35 @@ const containerClass = computed(() => ({
       inset-inline-start 0.4s cubic-bezier(0.05, 0.74, 0.2, 0.99),
       background-color 0.2s ease,
       width 0.2s ease;
+  }
+  /* --menu-tab-y: half the page's height (placeTab), from the edge that stays put while the browser's bars fold.
+     Android, bar at the top: from the bottom; the strip over the navigation keys folds too, and the inset grows by the
+     same amount. Bar at the bottom (findBar): from the top. */
+  .menu-tab {
+    bottom: calc(var(--menu-tab-y, 50%) + env(safe-area-inset-bottom, 0px));
+    margin-bottom: -1.8rem;
+  }
+  .menu-tab--bar-below {
+    top: var(--menu-tab-y, 50%);
+    bottom: auto;
+    margin-top: -1.8rem;
+    margin-bottom: 0;
+  }
+  /* iOS: from the top */
+  @supports (-webkit-touch-callout: none) {
+    .menu-tab {
+      top: var(--menu-tab-y, 50%);
+      bottom: auto;
+      margin-top: -1.8rem;
+      margin-bottom: 0;
+    }
+    /* Safari's address bar at the top: folding it moves the page up by 16px, and only there the bottom inset goes from 0
+       to 34px (measured on iOS 27) */
+    @media (display-mode: browser) and (orientation: portrait) {
+      .menu-tab {
+        top: calc(var(--menu-tab-y, 50%) + env(safe-area-inset-bottom, 0px) * 16 / 34);
+      }
+    }
   }
   html.theme-glass .menu-tab {
     background: var(--p-surface-0);
