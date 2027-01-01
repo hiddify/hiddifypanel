@@ -44,17 +44,20 @@ def links(owner) -> list[tuple[str, str, str]]:
     """(kind, address, url) of every way into the panel, by the panel's own view of each domain's certificate:
     "secure" (a valid certificate), "cdn" (through a CDN, which brings its own), and last "insecure" (no valid
     certificate: missing, self-signed, expired). Always https: the admin link holds the sign-in key, never sent in
-    cleartext. IPv6 is left out: it does not open from most networks."""
+    cleartext. IPv6 is left out when the server has an IPv4: it does not open from most networks."""
     from hiddifypanel.models import Domain, DomainType
     from hiddifypanel.panel import hiddify
 
+    from hiddifypanel import hutils
+
+    ipv4 = hutils.network.get_ip_str(4)
     secure, cdn, insecure = [], [], []
     for d in Domain.get_domains():
         address = d.domain.strip()
         if not address or "*" in address:
             continue
         try:
-            if ipaddress.ip_address(address.strip("[]")).version == 6:
+            if ipv4 and ipaddress.ip_address(address.strip("[]")).version == 6:
                 continue
         except ValueError:
             pass
@@ -64,12 +67,10 @@ def links(owner) -> list[tuple[str, str, str]]:
             secure.append(("secure", address, hiddify.get_account_panel_link(owner, address)))
         else:  # no certificate a browser trusts: still https (the browser warns); the panel is never offered over http
             insecure.append(("insecure", address, hiddify.get_account_panel_link(owner, address)))
-    # The server's IPv4 too when no domain is it (a way in when the names are blocked), over https: no certificate
-    # names a bare IP, so it is a red one
-    from hiddifypanel import hutils
-
-    ip = hutils.network.get_ip_str(4)
-    if ip and ip not in {a for _k, a, _u in secure + insecure}:
+    # The server's own address (IPv4, or IPv6 without one) too when no domain is it (a way in when the names are blocked),
+    # over https: no certificate names a bare IP, so it is a red one
+    ip = ipv4 or hutils.network.get_ip_str(6)
+    if ip and ip not in {a.strip("[]") for _k, a, _u in secure + insecure}:
         insecure.append(("insecure", ip, hiddify.get_account_panel_link(owner, ip)))
     return secure + cdn + insecure
 
@@ -100,28 +101,28 @@ def _kb(size: int) -> str:
     return f"{size / 1024**2:.1f} MB" if size >= 1024**2 else f"{size / 1024:.0f} KB"
 
 
-def _is_ip(address: str) -> bool:
+def _ip_kind(address: str) -> str:
+    """"IPv4" or "IPv6" for a bare address, "" for a name."""
     try:
-        ipaddress.ip_address(address.strip("[]"))
-        return True
+        return f"IPv{ipaddress.ip_address(address.strip('[]')).version}"
     except ValueError:
-        return False
+        return ""
 
 
 def button_label(kind: str, address: str) -> str:
     """A link's key says how it opens, never the address itself (the message may be forwarded or shown): a valid
     certificate 🔒, through a CDN 🔐 (both green), no valid certificate ⚠️ (red)."""
     if kind == "insecure":
-        return "⚠️ Not Secure IPv4" if _is_ip(address) else "⚠️ Not Secure"
+        return f"⚠️ Not Secure {_ip_kind(address)}".rstrip()
     if kind == "cdn":
         return "🔐 Secure"
-    return "🔒 Secure IPv4" if _is_ip(address) else "🔒 Secure"
+    return f"🔒 Secure {_ip_kind(address)}".rstrip()
 
 
 def markup(lang: str, owner, *, no_ip: bool = False, tail: list | None = None) -> types.InlineKeyboardMarkup:
     rows = []
     for kind, address, url in links(owner)[:20]:
-        if no_ip and _is_ip(address):  # the retry without the IP keys (Telegram may refuse a link to an address)
+        if no_ip and _ip_kind(address):  # the retry without the IP keys (Telegram may refuse a link to an address)
             continue
         rows.append([url_btn(button_label(kind, address), url, style=Style.danger if kind == "insecure" else Style.success)])
     if tail:

@@ -228,7 +228,7 @@ def ensure(*, install: bool, allow_issue: bool, deadline: float | None = None, f
                 logger.info(f"certificates: one certificate for {', '.join(want)} is the default (opening the panel by any of them)")
                 return f"issued one certificate for {', '.join(want)}"
             except acme_issue.IssueError as e:
-                if not e.timed_out:  # out of time is not the CA's fault: no back-off (as renew._issue)
+                if not e.retry_soon:  # not the CA's fault: no back-off (as renew._issue)
                     from hiddifypanel.acme.renew import RATE_LIMIT_WAIT
 
                     state.add_failure(FAILURE_HOST, str(e), (e.retry_after or RATE_LIMIT_WAIT) if e.rate_limited else None)

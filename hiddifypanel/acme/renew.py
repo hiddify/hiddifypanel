@@ -135,7 +135,7 @@ def _issue(domain: Domain, res: DomainResult, deadline: float | None = None) -> 
     try:
         issued = acme_issue.issue(host, deadline, rsa_key=wants_rsa(domain))
     except acme_issue.IssueError as e:
-        if e.timed_out:  # not the CA's fault: no back-off, the next renewal tries again
+        if e.retry_soon:  # not the CA's fault: no back-off, the next renewal tries again
             return _failed(domain, res, str(e))
         fail = state.add_failure(host, str(e), (e.retry_after or RATE_LIMIT_WAIT) if e.rate_limited else None)
         if e.rate_limited:

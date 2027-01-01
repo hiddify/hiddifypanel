@@ -418,8 +418,8 @@ class Domain(db.Model):
 
         if len(domains) == 0 and request:
             domains = [Domain(domain=request.host)]
-        if len(domains) == 0 or always_add_ip:
-            domains += [Domain(domain=hutils.network.get_ip_str(4))]
+        if (len(domains) == 0 or always_add_ip) and (server_ip := hutils.network.get_server_ip_str()):
+            domains += [Domain(domain=server_ip)]
         return domains
 
     @classmethod
