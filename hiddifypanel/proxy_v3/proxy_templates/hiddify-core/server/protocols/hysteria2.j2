@@ -1,11 +1,13 @@
-
+{# The preset "Hysteria2 WebRTC" sets hysteria2_webrtc: the traffic looks like a video call of a browser (STUN, DTLS, SRTP). #}
+{% set webrtc = hysteria2_webrtc|default(false) %}
+{{ skip("Hysteria2 WebRTC needs hiddify-core 6.4.0+, this is " ~ ctx.platform.hiddifycore_version) if webrtc and ctx.platform.hiddifycore_version < "6.4.0" }}
 "type": "hysteria2",
 "up_mbps": {{ ctx.hconfig.hysteria_up_mbps }},
 "down_mbps": {{ ctx.hconfig.hysteria_down_mbps }},
 
-{% if ctx.hconfig.hysteria_obfs_enable %}
+{% if webrtc or ctx.hconfig.hysteria_obfs_enable %}
   "obfs": {
-    "type": "salamander",
+    "type": "{{ "webrtc" if webrtc else "salamander" }}",
     "password": "{{ ctx.hconfig.proxy_path }}"
   },
 {% endif %}

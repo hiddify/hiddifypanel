@@ -97,6 +97,7 @@ export const CATEGORY_NAMES: Record<string, string> = {
   v2ray: 'V2Ray',
   vless: 'VLess',
   vmess: 'VMess',
+  webrtc: 'WebRTC',
   wireguard: 'WireGuard',
   ws: 'WS',
   xhttp: 'XHTTP',

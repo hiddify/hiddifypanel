@@ -1,3 +1,6 @@
+{% set webrtc = hysteria2_webrtc|default(false) %}
+{# One outbound with an obfs the app does not know breaks its whole config #}
+{{ skip("Hysteria2 WebRTC needs the Hiddify app 6.4+") if webrtc and (not ctx.platform.is_hiddify or ctx.platform.hiddify.version < "6.4.0") }}
 "type": "hysteria2",
 "server": "{{ proxy.server }}",
 "server_port": {{ proxy.udp_port }},
@@ -5,9 +8,9 @@
 "password": "{{ ctx.user.uuid }}",
 "up_mbps": {{ ctx.hconfig.hysteria_up_mbps }},
 "down_mbps": {{ ctx.hconfig.hysteria_down_mbps }},
-{% if ctx.hconfig.hysteria_obfs_enable %}
+{% if webrtc or ctx.hconfig.hysteria_obfs_enable %}
   "obfs": {
-    "type": "salamander",
+    "type": "{{ "webrtc" if webrtc else "salamander" }}",
     "password": "{{ ctx.hconfig.proxy_path }}"
   },
 {% endif %}

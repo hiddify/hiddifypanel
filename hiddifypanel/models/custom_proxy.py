@@ -43,6 +43,8 @@ from hiddifypanel.proxy_v3.domain_mode_filter import (
 VPN_SERVERS_CORE_VERSION = "6.2.0"
 #: The first one (and the first Hiddify app) with SSTP on a path of its own, behind HAProxy: SSTP Safe.
 SSTP_PATH_CORE_VERSION = "6.3.0"
+#: The first one (and the first Hiddify app) with the obfuscation ``webrtc`` of Hysteria2.
+HYSTERIA2_WEBRTC_CORE_VERSION = "6.4.0"
 
 
 class JinjaEnum(StrEnum):
@@ -522,17 +524,18 @@ class CustomProxy(db.Model):  # type: ignore
         selected = hconfig(ConfigEnum.common_proxy_core, child_id)
         if common_proxy_core_blocks(self.is_common_proxy, self.server_core, selected):
             blocked.append({"key": ConfigEnum.common_proxy_core.name, "label": str(_(f"config.{ConfigEnum.common_proxy_core.name}.label"))})
-        return blocked or self._vpn_server_blocks()
+        return blocked or self._core_server_blocks()
 
-    def _vpn_server_blocks(self) -> list[dict[str, str]]:
-        """Why this server could not run SSTP, IKEv2 or MASQUE though they are switched on: then neither the server, the
-        users' configs nor the firewall get the proxy."""
-        if self.proto not in (ProxyProto.sstp, ProxyProto.ikev2, ProxyProto.masque):
+    def _core_server_blocks(self) -> list[dict[str, str]]:
+        """Why this server could not run SSTP, IKEv2, MASQUE or Hysteria2 WebRTC though they are switched on: then neither
+        the server, the users' configs nor the firewall get the proxy."""
+        webrtc = self.proto == ProxyProto.hysteria2 and "webrtc" in (self.categories or [])
+        if not webrtc and self.proto not in (ProxyProto.sstp, ProxyProto.ikev2, ProxyProto.masque):
             return []
         from hiddifypanel.proxy_v3.context_vars.server_platform_var import get_server_platform_var
 
         by_path = self.proto == ProxyProto.sstp and self.mode == CustomProxyMode.domains_l7_gateway
-        needed = SSTP_PATH_CORE_VERSION if by_path else VPN_SERVERS_CORE_VERSION
+        needed = HYSTERIA2_WEBRTC_CORE_VERSION if webrtc else SSTP_PATH_CORE_VERSION if by_path else VPN_SERVERS_CORE_VERSION
         if get_server_platform_var().hiddifycore_version < needed:
             return [{"key": "hiddify-core", "label": f"Hiddify Core {needed}+"}]
         if self.proto != ProxyProto.ikev2 or not self.is_builtin:
@@ -1490,7 +1493,7 @@ def used_server_ports(child_id: int, exclude_id: int | None = None) -> dict[int,
         if row.id is None or row.id == exclude_id or row.mode == CustomProxyMode.no_inbound:
             continue
         if row.is_builtin and row.proto == ProxyProto.ikev2 and not row.enable:
-            continue  # its fixed ports are free for others while it is off (see CustomProxy._vpn_server_blocks)
+            continue  # its fixed ports are free for others while it is off (see CustomProxy._core_server_blocks)
         resolved = ports_for_proxy_row(row, server_side=True)
         for port in [*resolved.tcp_ports, *resolved.udp_ports]:
             if port:
