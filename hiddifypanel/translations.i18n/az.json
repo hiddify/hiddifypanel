@@ -2924,13 +2924,17 @@
     "nodes": {
       "add": {
         "connecting": "Node-a qoşulur… bu bir dəqiqəyə qədər çəkə bilər.",
-        "linkHint": "https://node.example.com/…/xxxxxxxx-xxxx-…/admin/ kimi görünür",
+        "destinationPanel": "Bura qayıdın: əsas panel",
+        "guideTitle": "Serveri bu panelə qoşmaq",
+        "linkHint": "Node-un admin keçidini daxil edin, istifadəçi abunəlik keçidini və ya bu panelin keçidini yox.",
         "linkInvalid": "Bu tam admin keçidinə oxşamır. O, https:// ilə başlamalı və admin ID'sini ehtiva etməlidir.",
         "linkLabel": "Node admin keçidi",
         "linkOk": "{host} ünvanındakı node",
+        "linkSecurity": "Admin keçidi məxfidir. Onu yalnız bura yapışdırın, açıq paylaşmayın.",
         "nameLabel": "Ad",
         "namePlaceholder": "məs. Almaniya 1",
         "optional": "istəyə bağlı",
+        "sourcePanel": "Digər serverdə (əlavə ediləcək node)",
         "step1": "Əlavə etmək istədiyiniz serverin admin panelini açın.",
         "step2": "Brauzerin ünvan sətrindən onun tam ünvanını kopyalayın.",
         "step3": "Aşağıya yapışdırın və Qoş düyməsini basın.",

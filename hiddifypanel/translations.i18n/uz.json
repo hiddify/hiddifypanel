@@ -2924,13 +2924,17 @@
     "nodes": {
       "add": {
         "connecting": "Tugunga ulanilmoqda… bu bir daqiqagacha vaqt olishi mumkin.",
-        "linkHint": "Quyidagiga oʻxshaydi: https://node.example.com/…/xxxxxxxx-xxxx-…/admin/",
+        "destinationPanel": "Shu yerga qayting: asosiy panel",
+        "guideTitle": "Serverni shu panelga ulash",
+        "linkHint": "Foydalanuvchi obuna havolasini yoki shu panel havolasini emas, tugunning admin havolasini kiriting.",
         "linkInvalid": "Bu toʻliq admin havolasiga oʻxshamaydi. U https:// bilan boshlanishi va admin ID sini oʻz ichiga olishi kerak.",
         "linkLabel": "Tugunning admin havolasi",
         "linkOk": "{host} dagi tugun",
+        "linkSecurity": "Admin havolasi maxfiy. Uni faqat shu yerga joylang, ommaga tarqatmang.",
         "nameLabel": "Nomi",
         "namePlaceholder": "masalan, Germaniya 1",
         "optional": "ixtiyoriy",
+        "sourcePanel": "Boshqa serverda (qoʻshiladigan tugun)",
         "step1": "Qoʻshmoqchi boʻlgan serveringizning admin panelini oching.",
         "step2": "Uning toʻliq manzilini brauzer manzil satridan nusxalang.",
         "step3": "Uni quyiga joylab, Ulash tugmasini bosing.",

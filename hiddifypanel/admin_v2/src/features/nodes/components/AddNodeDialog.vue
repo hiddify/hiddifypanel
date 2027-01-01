@@ -112,11 +112,22 @@ async function submit() {
       </div>
 
       <form v-else key="form" class="flex flex-col gap-4" @submit.prevent="submit">
-        <ol class="add-node-steps">
-          <li><span>1</span>{{ t('nodes.add.step1') }}</li>
-          <li><span>2</span>{{ t('nodes.add.step2') }}</li>
-          <li><span>3</span>{{ t('nodes.add.step3') }}</li>
-        </ol>
+        <section class="add-node-guide" aria-labelledby="node-guide-title">
+          <h3 id="node-guide-title" class="add-node-guide__title">{{ t('nodes.add.guideTitle') }}</h3>
+          <div class="add-node-guide__panel">
+            <h4 class="add-node-guide__role"><i class="pi pi-server" aria-hidden="true" />{{ t('nodes.add.sourcePanel') }}</h4>
+            <ol class="add-node-steps">
+              <li><span>1</span>{{ t('nodes.add.step1') }}</li>
+              <li><span>2</span>{{ t('nodes.add.step2') }}</li>
+            </ol>
+          </div>
+          <div class="add-node-guide__panel add-node-guide__panel--current">
+            <h4 class="add-node-guide__role"><i class="pi pi-home" aria-hidden="true" />{{ t('nodes.add.destinationPanel') }}</h4>
+            <ol class="add-node-steps" start="3">
+              <li><span>3</span>{{ t('nodes.add.step3') }}</li>
+            </ol>
+          </div>
+        </section>
 
         <div class="flex flex-col gap-2">
           <label for="node-admin-link" class="font-medium">{{ t('nodes.add.linkLabel') }}</label>
@@ -130,11 +141,13 @@ async function submit() {
             placeholder="https://node.example.com/xxxxxxxx/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx/admin/"
             autocomplete="off"
             spellcheck="false"
+            aria-describedby="node-link-hint node-link-security"
             @blur="touched = true"
           />
-          <small v-if="showLinkError" class="add-node-hint add-node-hint--error"><i class="pi pi-exclamation-circle" />{{ t('nodes.add.linkInvalid') }}</small>
-          <small v-else-if="linkValid" class="add-node-hint add-node-hint--ok"><i class="pi pi-check-circle" />{{ t('nodes.add.linkOk', { host: linkHost }) }}</small>
-          <small v-else class="add-node-hint">{{ t('nodes.add.linkHint') }}</small>
+          <small v-if="showLinkError" id="node-link-hint" class="add-node-hint add-node-hint--error"><i class="pi pi-exclamation-circle" />{{ t('nodes.add.linkInvalid') }}</small>
+          <small v-else-if="linkValid" id="node-link-hint" class="add-node-hint add-node-hint--ok"><i class="pi pi-check-circle" />{{ t('nodes.add.linkOk', { host: linkHost }) }}</small>
+          <small v-else id="node-link-hint" class="add-node-hint">{{ t('nodes.add.linkHint') }}</small>
+          <small id="node-link-security" class="add-node-hint"><i class="pi pi-lock" aria-hidden="true" />{{ t('nodes.add.linkSecurity') }}</small>
         </div>
 
         <div class="flex flex-col gap-2">
@@ -242,14 +255,42 @@ async function submit() {
   font-weight: 600;
   color: var(--p-text-color);
 }
+.add-node-guide {
+  display: grid;
+  gap: 0.6rem;
+}
+.add-node-guide__title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.add-node-guide__panel {
+  min-width: 0;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 12px;
+  background: var(--p-content-background);
+}
+.add-node-guide__panel--current {
+  border-color: color-mix(in srgb, var(--p-primary-color) 40%, var(--p-content-border-color));
+  background: color-mix(in srgb, var(--p-primary-color) 7%, var(--p-content-background));
+}
+.add-node-guide__role {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0 0 0.55rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--p-text-color);
+}
+.add-node-guide__role i { color: var(--p-primary-color); }
 .add-node-steps {
   display: grid;
   gap: 0.5rem;
   margin: 0;
-  padding: 0.85rem 1rem;
+  padding: 0;
   list-style: none;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--p-primary-color) 7%, transparent);
 }
 .add-node-steps li {
   display: flex;

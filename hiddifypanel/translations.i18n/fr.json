@@ -2925,13 +2925,17 @@
         "nodes": {
             "add": {
                 "connecting": "Connexion au nœud… cela peut prendre jusqu'à une minute.",
-                "linkHint": "Ressemble à https://node.example.com/…/xxxxxxxx-xxxx-…/admin/",
+                "destinationPanel": "De retour ici : le panneau principal",
+                "guideTitle": "Connecter un serveur à ce panneau",
+                "linkHint": "Utilisez le lien d'administration du nœud, pas un lien d'abonnement d'utilisateur ni le lien de ce panneau.",
                 "linkInvalid": "Cela ne ressemble pas à un lien d'administration complet. Il doit commencer par https:// et contenir l'identifiant de l'administrateur.",
                 "linkLabel": "Lien d'administration du nœud",
                 "linkOk": "Nœud sur {host}",
+                "linkSecurity": "Le lien d'administration est confidentiel. Collez-le uniquement ici et ne le partagez pas publiquement.",
                 "nameLabel": "Nom",
                 "namePlaceholder": "ex. Allemagne 1",
                 "optional": "facultatif",
+                "sourcePanel": "Sur l'autre serveur (le nœud à ajouter)",
                 "step1": "Ouvrez le panneau d'administration du serveur que vous voulez ajouter.",
                 "step2": "Copiez son adresse complète depuis la barre d'adresse du navigateur.",
                 "step3": "Collez-la ci-dessous et appuyez sur Connecter.",

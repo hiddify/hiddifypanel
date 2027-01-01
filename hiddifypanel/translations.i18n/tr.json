@@ -2924,13 +2924,17 @@
     "nodes": {
       "add": {
         "connecting": "Düğüme bağlanılıyor… bu bir dakikaya kadar sürebilir.",
-        "linkHint": "https://node.example.com/…/xxxxxxxx-xxxx-…/admin/ gibi görünür",
+        "destinationPanel": "Tekrar burada: ana panel",
+        "guideTitle": "Bu panele bir sunucu bağlama",
+        "linkHint": "Kullanıcı abonelik bağlantısını veya bu panelin bağlantısını değil, düğümün yönetici bağlantısını girin.",
         "linkInvalid": "Bu tam bir yönetici bağlantısına benzemiyor. https:// ile başlamalı ve yönetici kimliğini içermelidir.",
         "linkLabel": "Düğüm yönetici bağlantısı",
         "linkOk": "{host} üzerindeki düğüm",
+        "linkSecurity": "Yönetici bağlantısı gizlidir. Yalnızca buraya yapıştırın, herkese açık paylaşmayın.",
         "nameLabel": "Ad",
         "namePlaceholder": "örn. Almanya 1",
         "optional": "isteğe bağlı",
+        "sourcePanel": "Diğer sunucuda (eklenecek düğüm)",
         "step1": "Eklemek istediğiniz sunucunun yönetim panelini açın.",
         "step2": "Tam adresini tarayıcının adres çubuğundan kopyalayın.",
         "step3": "Aşağıya yapıştırın ve Bağlan'a basın.",

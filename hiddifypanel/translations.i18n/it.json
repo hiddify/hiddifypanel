@@ -2924,13 +2924,17 @@
     "nodes": {
       "add": {
         "connecting": "Connessione al nodo… può richiedere fino a un minuto.",
-        "linkHint": "Ha un aspetto simile a https://node.example.com/…/xxxxxxxx-xxxx-…/admin/",
+        "destinationPanel": "Di nuovo qui: il pannello principale",
+        "guideTitle": "Collegare un server a questo pannello",
+        "linkHint": "Usare il link di amministrazione del nodo, non il link di abbonamento di un utente né quello di questo pannello.",
         "linkInvalid": "Non sembra un link di amministrazione completo. Deve iniziare con https:// e contenere l'ID dell'amministratore.",
         "linkLabel": "Link di amministrazione del nodo",
         "linkOk": "Nodo su {host}",
+        "linkSecurity": "Il link di amministrazione è riservato. Incollarlo solo qui e non condividerlo pubblicamente.",
         "nameLabel": "Nome",
         "namePlaceholder": "es. Germania 1",
         "optional": "facoltativo",
+        "sourcePanel": "Sull'altro server (il nodo da aggiungere)",
         "step1": "Aprire il pannello di amministrazione del server che si vuole aggiungere.",
         "step2": "Copiare il suo indirizzo completo dalla barra degli indirizzi del browser.",
         "step3": "Incollarlo qui sotto e premere Connetti.",

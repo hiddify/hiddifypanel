@@ -2924,13 +2924,17 @@
     "nodes": {
       "add": {
         "connecting": "Conectando con el nodo… puede tardar hasta un minuto.",
-        "linkHint": "Se parece a https://node.example.com/…/xxxxxxxx-xxxx-…/admin/",
+        "destinationPanel": "De vuelta aquí: el panel principal",
+        "guideTitle": "Conectar un servidor a este panel",
+        "linkHint": "Use el enlace de administrador del nodo, no un enlace de suscripción de usuario ni el enlace de este panel.",
         "linkInvalid": "Esto no parece un enlace de administrador completo. Debe empezar con https:// y contener el ID del administrador.",
         "linkLabel": "Enlace de administrador del nodo",
         "linkOk": "Nodo en {host}",
+        "linkSecurity": "El enlace de administrador es confidencial. Péguelo solo aquí y no lo comparta públicamente.",
         "nameLabel": "Nombre",
         "namePlaceholder": "p. ej. Alemania 1",
         "optional": "opcional",
+        "sourcePanel": "En el otro servidor (el nodo que desea agregar)",
         "step1": "Abra el panel de administración del servidor que desea agregar.",
         "step2": "Copie su dirección completa de la barra de direcciones del navegador.",
         "step3": "Péguela abajo y pulse Conectar.",

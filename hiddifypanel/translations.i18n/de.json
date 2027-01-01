@@ -2924,13 +2924,17 @@
     "nodes": {
       "add": {
         "connecting": "Verbindung zum Node wird hergestellt… Das kann bis zu einer Minute dauern.",
-        "linkHint": "Sieht aus wie https://node.example.com/…/xxxxxxxx-xxxx-…/admin/",
+        "destinationPanel": "Zurück hier: das Haupt-Panel",
+        "guideTitle": "Einen Server mit diesem Panel verbinden",
+        "linkHint": "Verwenden Sie den Admin-Link des Nodes, nicht den Abo-Link eines Benutzers oder den Link dieses Panels.",
         "linkInvalid": "Das sieht nicht wie ein vollständiger Admin-Link aus. Er muss mit https:// beginnen und die Admin-ID enthalten.",
         "linkLabel": "Admin-Link des Nodes",
         "linkOk": "Node bei {host}",
+        "linkSecurity": "Der Admin-Link ist vertraulich. Fügen Sie ihn nur hier ein und geben Sie ihn nicht öffentlich weiter.",
         "nameLabel": "Name",
         "namePlaceholder": "z. B. Deutschland 1",
         "optional": "optional",
+        "sourcePanel": "Auf dem anderen Server (dem neuen Node)",
         "step1": "Öffnen Sie das Admin-Panel des Servers, den Sie hinzufügen möchten.",
         "step2": "Kopieren Sie seine vollständige Adresse aus der Adressleiste des Browsers.",
         "step3": "Fügen Sie sie unten ein und drücken Sie auf „Verbinden“.",

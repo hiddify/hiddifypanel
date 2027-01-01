@@ -2234,13 +2234,17 @@
         "nodes": {
             "add": {
                 "connecting": "Conectando ao nó… isso pode levar até um minuto.",
-                "linkHint": "Parece com https://node.example.com/…/xxxxxxxx-xxxx-…/admin/",
+                "destinationPanel": "De volta aqui: o painel principal",
+                "guideTitle": "Conectar um servidor a este painel",
+                "linkHint": "Use o link de administrador do nó, não o link de assinatura de um usuário nem o link deste painel.",
                 "linkInvalid": "Isto não parece um link de administrador completo. Deve começar com https:// e conter o ID do administrador.",
                 "linkLabel": "Link de administrador do nó",
                 "linkOk": "Nó em {host}",
+                "linkSecurity": "O link de administrador é confidencial. Cole-o somente aqui e não o compartilhe publicamente.",
                 "nameLabel": "Nome",
                 "namePlaceholder": "ex.: Alemanha 1",
                 "optional": "opcional",
+                "sourcePanel": "No outro servidor (o nó a adicionar)",
                 "step1": "Abra o painel de administração do servidor que você quer adicionar.",
                 "step2": "Copie o endereço completo da barra de endereços do navegador.",
                 "step3": "Cole-o abaixo e pressione Conectar.",

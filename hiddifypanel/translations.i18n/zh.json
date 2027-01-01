@@ -2234,13 +2234,17 @@
         "nodes": {
             "add": {
                 "connecting": "正在连接节点…可能需要一分钟。",
-                "linkHint": "形如 https://node.example.com/…/xxxxxxxx-xxxx-…/admin/",
+                "destinationPanel": "回到这里：主面板",
+                "guideTitle": "将服务器连接到此面板",
+                "linkHint": "请使用节点的管理员链接，而不是用户订阅链接或本面板的链接。",
                 "linkInvalid": "这看起来不像完整的管理员链接。它必须以 https:// 开头并包含管理员 ID。",
                 "linkLabel": "节点管理员链接",
                 "linkOk": "位于 {host} 的节点",
+                "linkSecurity": "管理员链接属于机密信息。只粘贴到此处，不要公开分享。",
                 "nameLabel": "名称",
                 "namePlaceholder": "例如 德国 1",
                 "optional": "可选",
+                "sourcePanel": "在另一台服务器上（要添加的节点）",
                 "step1": "打开您要添加的服务器的管理面板。",
                 "step2": "从浏览器地址栏复制其完整地址。",
                 "step3": "粘贴到下方并点击连接。",

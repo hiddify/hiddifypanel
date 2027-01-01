@@ -2924,13 +2924,17 @@
     "nodes": {
       "add": {
         "connecting": "Verbinden met de node… dit kan tot een minuut duren.",
-        "linkHint": "Ziet eruit als https://node.example.com/…/xxxxxxxx-xxxx-…/admin/",
+        "destinationPanel": "Terug hier: het hoofdpaneel",
+        "guideTitle": "Een server met dit paneel verbinden",
+        "linkHint": "Gebruik de beheerlink van de node, niet de abonnementslink van een gebruiker of de link van dit paneel.",
         "linkInvalid": "Dit lijkt niet op een volledige beheerlink. Hij moet beginnen met https:// en de beheerders-ID bevatten.",
         "linkLabel": "Beheerlink van de node",
         "linkOk": "Node op {host}",
+        "linkSecurity": "De beheerlink is vertrouwelijk. Plak hem alleen hier en deel hem niet openbaar.",
         "nameLabel": "Naam",
         "namePlaceholder": "bijv. Duitsland 1",
         "optional": "optioneel",
+        "sourcePanel": "Op de andere server (de toe te voegen node)",
         "step1": "Open het beheerpaneel van de server die u wilt toevoegen.",
         "step2": "Kopieer het volledige adres uit de adresbalk van de browser.",
         "step3": "Plak het hieronder en druk op Verbinden.",

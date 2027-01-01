@@ -2924,13 +2924,17 @@
     "nodes": {
       "add": {
         "connecting": "Düwüne birigýär… bu bir minuda çenli alyp biler.",
-        "linkHint": "https://node.example.com/…/xxxxxxxx-xxxx-…/admin/ ýaly görünýär",
+        "destinationPanel": "Şu ýere gaýdyň: esasy panel",
+        "guideTitle": "Serweri şu panele birikdirmek",
+        "linkHint": "Ulanyjynyň abunalyk salgysyny ýa-da şu paneliň salgysyny däl-de, düwüniň admin salgysyny giriziň.",
         "linkInvalid": "Bu doly admin salgysyna meňzeýär. Ol https:// bilen başlamaly we admin ID-sini öz içine almaly.",
         "linkLabel": "Düwün admin salgysy",
         "linkOk": "{host} düwüni",
+        "linkSecurity": "Admin salgysy gizlindir. Ony diňe şu ýere ýelmäň, köpçülige paýlaşmaň.",
         "nameLabel": "Ady",
         "namePlaceholder": "mysal: Germaniýa 1",
         "optional": "islege görä",
+        "sourcePanel": "Beýleki serwerde (goşuljak düwün)",
         "step1": "Goşmak isleýän serweriňiziň admin panelini açyň.",
         "step2": "Onuň doly salgysyny brauzeriň salgy setirinden göçüriň.",
         "step3": "Ony aşakda ýelmäp Birikdir basyň.",
