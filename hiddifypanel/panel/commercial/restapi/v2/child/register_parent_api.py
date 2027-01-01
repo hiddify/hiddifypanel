@@ -1,4 +1,4 @@
-from apiflask import abort
+from apiflask import HTTPError, abort
 from flask import jsonify, request
 from flask.views import MethodView
 from flask_babel import gettext as _
@@ -7,6 +7,7 @@ from loguru import logger
 from hiddifypanel import current_app as app
 from hiddifypanel import hutils
 from hiddifypanel.auth import login_required
+from hiddifypanel.database import db
 from hiddifypanel.hutils.node import async_job, endpoints, steplog
 from hiddifypanel.models import Child, ChildMode, ConfigEnum, Role, hconfig, set_hconfig
 
@@ -30,7 +31,16 @@ class RegisterWithParentApi(MethodView):
 
     def _run(self, data: RegisterWithParentInputSchema, reg: str, parent_host: str) -> dict[str, str | int]:
         with steplog.step(reg, "node", "registration asked by the parent", parent=parent_host, name=data.name):
-            return self._register(data, reg, parent_host)
+            old_parent = hconfig(ConfigEnum.parent_panel) or ""
+            try:
+                with hutils.node.child.registering():
+                    return self._register(data, reg, parent_host)
+            except HTTPError:  # told by _register, which put the old parent back
+                raise
+            except Exception:
+                db.session.rollback()
+                set_hconfig(ConfigEnum.parent_panel, old_parent)
+                raise
 
     def _register(self, data: RegisterWithParentInputSchema, reg: str, parent_host: str):
         was_parent = hutils.node.is_parent()

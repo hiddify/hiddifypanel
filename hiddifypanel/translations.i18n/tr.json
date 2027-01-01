@@ -3113,7 +3113,7 @@
       "reachable": "Ulaşılabilir",
       "refresh": "Yenile",
       "remove": "Kaldır",
-      "removeMessage": "Düğüm, alan adlarıyla birlikte bu panelden kaldırılır ve düğüm yeniden bağımsız bir panel olur (ana panel bağlantısı temizlenir). Daha sonra bağlamak için yeniden ekleyin.",
+      "removeMessage": "Düğüm, alan adlarıyla birlikte bu panelden kaldırılır ve düğüm yeniden bağımsız bir panel olur (ana panel bağlantısı temizlenir). Daha sonra bağlamak için yeniden ekleyin. Trafik geçmişi de grafiklerden silinir; kullanıcıların kendi kullanımı değişmez.",
       "removeTitle": "{name} kaldırılsın mı?",
       "removed": "{name} kaldırıldı",
       "removedNotUnlinked": "Düğüme ulaşılamadı, bu yüzden hâlâ bu paneli ana paneli olarak tutuyor. Ayarlarından ana panel bağlantısını temizleyin, yoksa eşitlemeye çalışmaya devam eder.",

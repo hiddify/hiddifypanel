@@ -242,7 +242,9 @@ class NodeProblemsApi(MethodView):
                 _problems.update(at=time.monotonic(), rows=[r for r in rows if r])
             finally:
                 _problems_lock.release()
-        return {"problems": _problems["rows"]}
+        # The last result may name a node that was removed since.
+        here = {row.id for row in Child.query.filter(Child.mode == ChildMode.remote).with_entities(Child.id)}
+        return {"problems": [r for r in _problems["rows"] if r["id"] in here]}
 
 
 def node_os(child: Child) -> dict:

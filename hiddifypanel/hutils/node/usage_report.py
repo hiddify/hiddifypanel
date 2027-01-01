@@ -20,6 +20,15 @@ def record_usage_report(child_id: int, users: int, usage_bytes: int) -> None:
         logger.warning(f"Could not record usage report for node {child_id}: {err}")
 
 
+def forget_usage_report(child_id: int) -> None:
+    from hiddifypanel.cache import redis_client
+
+    try:
+        redis_client.delete(_KEY.format(child_id=child_id))
+    except Exception as err:
+        logger.warning(f"Could not forget the usage report of node {child_id}: {err}")
+
+
 def last_usage_report(child_id: int) -> dict | None:
     """``{"time": iso, "users": int, "bytes": int}`` or None before the first report."""
     from hiddifypanel.cache import redis_client

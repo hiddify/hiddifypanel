@@ -1,7 +1,8 @@
 import json
 import re
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
@@ -11,9 +12,9 @@ from loguru import logger
 
 # region private
 from hiddifypanel import g, hutils
-from hiddifypanel.cache import cache
+from hiddifypanel.cache import cache, redis_client
 from hiddifypanel.database import db
-from hiddifypanel.models import AdminUser, Child, ChildMode, ConfigEnum, Domain, UsageBatchItem, UsageData, User, hconfig, set_hconfig
+from hiddifypanel.models import AdminUser, Child, ChildMode, ConfigEnum, Domain, UnsyncedUsage, UsageBatchItem, UsageData, User, hconfig, set_hconfig
 from hiddifypanel.panel import hiddify, usage
 from hiddifypanel.panel.commercial.restapi.v2.admin.schema import UserSchema
 
@@ -34,7 +35,45 @@ from hiddifypanel.panel.commercial.restapi.v2.parent.schema import (
 
 from . import async_job, endpoints, steplog, sync_status
 from .sync_status import SyncKind, SyncSource
+from .shared import without_secret_path
 from .api_client import DOWN_REASON, NodeApiClient, NodeApiErrorSchema
+
+
+def _only_unused_default_user() -> bool:
+    """Whether this panel has only the "default" user its first setup made, as it was made (3000 GB, 3650 days) and used by
+    nobody. It is not brought to the parent: each new node added one more such account there. The parent does not have it,
+    so the sync that follows removes it here too. One the admin changed (and may have given out) goes along."""
+    users = User.query.filter(User.deleted.is_(False)).limit(2).all()
+    if len(users) != 1:
+        return False
+    u = users[0]
+    as_made = u.name == "default" and u.usage_limit_GB == 3000 and u.package_days == 3650 and not u.comment and not u.telegram_id
+    return as_made and not u.current_usage and u.start_date is None
+
+
+_REGISTERING_KEY = "hiddify:node:registering"
+
+
+@contextmanager
+def registering() -> Iterator[None]:
+    """While this panel registers with a parent, nothing else talks to that parent (in any process): its parent address is
+    set already, and a sync or a usage report that came first would delete this panel's own users, which the parent gets
+    only at the end of the registration."""
+    redis_client.set(_REGISTERING_KEY, "1", ex=int(REGISTER_TIMEOUT) + 600)
+    try:
+        yield
+    finally:
+        redis_client.delete(_REGISTERING_KEY)
+        from . import ws_client
+
+        ws_client.wake()
+
+
+def is_registering() -> bool:
+    try:
+        return bool(redis_client.exists(_REGISTERING_KEY))
+    except Exception:  # noqa: BLE001  redis is away: as before the flag existed
+        return False
 
 
 def __get_register_data_for_api(name: str, mode: ChildMode, *, uuids_only: bool = True) -> RegisterInputSchema:
@@ -45,17 +84,18 @@ def __get_register_data_for_api(name: str, mode: ChildMode, *, uuids_only: bool 
         raise ValueError(_("No main domains found, please add at least one domain with valid certificate"))
     # The parent calls the node on this address first: a direct domain, else a relay one, else a CDN one (it knows the others from the domains below).
     base_url, uuid = hutils.flask.extract_parent_info_from_url(hiddify.get_account_panel_link(g.account, endpoints.best_own_host() or main_domains[0].domain))
+    bring_users = not _only_unused_default_user()
     register_data = RegisterInputSchema(
         unique_id=hconfig(ConfigEnum.unique_id),
         name=name,
         mode=mode,
         node_base_url=base_url,
         panel_hosts=[PanelHostSchema(domain=h.domain, mode=h.mode) for h in endpoints.own_hosts()],
-        user_uuids=[str(u.uuid) for u in User.query.filter(User.deleted.is_(False)).with_entities(User.uuid).all()] if uuids_only else None,
+        user_uuids=([str(u.uuid) for u in User.query.filter(User.deleted.is_(False)).with_entities(User.uuid).all()] if bring_users else []) if uuids_only else None,
         ws_sync=True,
         panel_data=RegisterDataSchema(
             admin_users=[admin_user.to_schema() for admin_user in AdminUser.query.all()],
-            users=[] if uuids_only else [user.to_schema() for user in User.query.all()],
+            users=[] if uuids_only or not bring_users else [user.to_schema() for user in User.query.all()],
             domains=[domain.to_schema(for_parent=True) for domain in Domain.query.all()],
             # proxies=[proxy.to_schema() for proxy in Proxy.query.all()],
             # hconfigs=[*[u.to_schema() for u in StrConfig.query.all()], *[u.to_schema() for u in BoolConfig.query.all()]],
@@ -278,7 +318,7 @@ def _send_missing_users(p_url: str, apikey: str, uuids: list[str], parent_host: 
     step = "sending the users the parent did not have"
     with steplog.step(reg, "node", step, users=len(uuids), chunk=USERS_CHUNK, parent=parent_host):
         for i in range(0, len(uuids), USERS_CHUNK):
-            chunk = User.query.filter(User.uuid.in_(uuids[i : i + USERS_CHUNK])).all()
+            chunk = User.query.filter(User.uuid.in_(uuids[i : i + USERS_CHUNK]), User.deleted.is_(False)).all()
             res = client.put("/api/v2/parent/register-users/", RegisterUsersInputSchema(users=[u.to_schema() for u in chunk]), dict)
             if isinstance(res, NodeApiErrorSchema):
                 return _classify_parent_error(res, parent_host, step)
@@ -311,12 +351,32 @@ def _classify_parent_error(res: NodeApiErrorSchema, parent_host: str, step: str 
     return RegisterFailure(step, "parent_rejected", f"HTTP {res.code}: {_parent_error_message(res)}", parent_host)
 
 
+def drop_usage_for_parent() -> None:
+    """The usage kept for the parent's next report is dropped when this panel leaves it (not committed): it is counted in
+    this panel's own users already, and a standalone panel or another parent would add it a second time."""
+    UnsyncedUsage.query.delete()
+    UsageBatchItem.query.delete()
+
+
+def leave_parent() -> None:
+    """Become a standalone panel (not committed): the parent's address, its way in and the usage kept for it go."""
+    from .parent import delete_child_rows
+
+    set_hconfig(ConfigEnum.parent_panel, "", commit=False)
+    for parent in Child.query.filter(Child.mode == ChildMode.parent).all():
+        delete_child_rows(parent)
+    drop_usage_for_parent()
+
+
 def _forget_other_parents(parent_unique_id: str) -> None:
     """A node has one parent. Its row here (mode=parent) is what lets a panel in, so the row of an earlier parent (or of
     the same panel before it was restored on a new server) would let that panel still order this node around."""
     from .parent import delete_child_rows
 
     ids = [c.id for c in Child.query.filter(Child.mode == ChildMode.parent, Child.unique_id != parent_unique_id).all()]
+    if ids:
+        drop_usage_for_parent()
+        db.session.commit()
     for child_id in ids:
         try:  # each on its own: it may have been a node of this panel before, with rows of its own here
             delete_child_rows(Child.by_id(child_id))
@@ -377,6 +437,11 @@ def register_to_parent_detailed(name: str, apikey: str, mode: ChildMode = ChildM
     if not res.parent_unique_id:
         return RegisterFailure("reading the parent's answer", "parent_bad_answer", "the parent did not return its unique id", parent_host)
 
+    if missing_users:  # only the users the parent did not have: not the ones it just sent here. Before its data is saved: a failure leaves this panel as it was
+        failure = _send_missing_users(p_url, apikey, missing_users, parent_host, reg)
+        if failure is not None:
+            logger.error(f"[register {reg or '-'} node] the parent {parent_host} did not take the node's own users: {failure.kind}: {failure.reason}")
+            return failure
     # The parent has already stored this node; a failure here must not surface as a 500
     # (and re-registering must work), so upsert the parent row and report errors.
     active_before = _active_user_uuids()
@@ -399,11 +464,6 @@ def register_to_parent_detailed(name: str, apikey: str, mode: ChildMode = ChildM
         logger.exception(f"[register {reg or '-'} node] saving the parent's data failed")
         return RegisterFailure("saving the data the parent sent", "node_data", f"{type(e).__name__}: {e}", parent_host)
 
-    if missing_users:  # only the users the parent did not have: not the ones it just sent here
-        failure = _send_missing_users(p_url, apikey, missing_users, parent_host, reg)
-        if failure is not None:
-            logger.error(f"[register {reg or '-'} node] the parent {parent_host} did not take the node's own users: {failure.kind}: {failure.reason}")
-            return failure
     # Only now, with everything through: a registration that fails half way leaves the old parent as it was.
     _forget_other_parents(res.parent_unique_id)
     sync_status.record(SyncKind.admins, SyncSource.register, len(res.admin_users), items=res.admin_users)
@@ -473,12 +533,15 @@ def sync_with_parent(pull_users: bool = True) -> bool:
     if not p_url:
         logger.error("Error while syncing with parent: Parent url is empty")
         return False
+    if is_registering():
+        logger.info("Not syncing with the parent now: the registration with it still runs")
+        return False
     payload = __get_sync_data_for_api()
     path = "/api/v2/parent/sync/" if pull_users else "/api/v2/parent/sync/?users=0"
     res = NodeApiClient(p_url).put(path, payload, SyncOutputSchema)
     if isinstance(res, NodeApiErrorSchema):
         logger.error(f"Error while syncing with parent: {res.msg}")
-        sync_status.record(SyncKind.domains, SyncSource.http_sync, ok=False, items=payload.domains, error=str(res.msg))
+        sync_status.record(SyncKind.domains, SyncSource.http_sync, ok=False, items=payload.domains, error=without_secret_path(str(res.msg)))
         return False
     _remember_parent_hosts(res.parent_hosts)
     sync_status.record(SyncKind.domains, SyncSource.http_sync, len(payload.domains), items=payload.domains, direction="sent")
@@ -531,7 +594,7 @@ def sync_users_usage_with_parent(usages: list[UsageData]) -> bool:
     res = _send_to_parent(payload)
     if isinstance(res, NodeApiErrorSchema):
         logger.error(f"Error while syncing users usage with parent: {res.msg}")
-        sync_status.record(SyncKind.usage, SyncSource.usage_report, len(to_send), ok=False, items=to_send, error=str(res.msg))
+        sync_status.record(SyncKind.usage, SyncSource.usage_report, len(to_send), ok=False, items=to_send, error=without_secret_path(str(res.msg)))
         # Counted here too, so the node enforces its users' limits while the parent is away (the parent's answer
         # replaces these numbers). This runs inside update_local_usage's lock: taking it again would do nothing.
         try:

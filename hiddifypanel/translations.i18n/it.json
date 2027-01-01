@@ -3113,7 +3113,7 @@
       "reachable": "Raggiungibile",
       "refresh": "Aggiorna",
       "remove": "Rimuovi",
-      "removeMessage": "Il nodo viene rimosso da questo pannello insieme ai suoi domini e torna a essere un pannello autonomo (il collegamento al pannello principale viene cancellato). Per collegarlo di nuovo in seguito, aggiungerlo di nuovo.",
+      "removeMessage": "Il nodo viene rimosso da questo pannello insieme ai suoi domini e torna a essere un pannello autonomo (il collegamento al pannello principale viene cancellato). Per collegarlo di nuovo in seguito, aggiungerlo di nuovo. Anche la sua cronologia del traffico viene eliminata dai grafici; il consumo degli utenti non cambia.",
       "removeTitle": "Rimuovere {name}?",
       "removed": "{name} rimosso",
       "removedNotUnlinked": "Non è stato possibile raggiungere il nodo, quindi ha ancora questo pannello come principale. Cancellare il collegamento al pannello principale nelle sue impostazioni, altrimenti continuerà a provare a sincronizzarsi.",

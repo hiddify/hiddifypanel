@@ -3113,7 +3113,7 @@
       "reachable": "Ulanish mumkin",
       "refresh": "Yangilash",
       "remove": "Olib tashlash",
-      "removeMessage": "Tugun domenlari bilan birga bu paneldan olib tashlanadi va mustaqil panelga aylanadi (uning asosiy panel havolasi tozalanadi). Keyinroq ulash uchun uni qayta qoʻshing.",
+      "removeMessage": "Tugun domenlari bilan birga bu paneldan olib tashlanadi va mustaqil panelga aylanadi (uning asosiy panel havolasi tozalanadi). Keyinroq ulash uchun uni qayta qoʻshing. Uning trafik tarixi ham grafiklardan oʻchiriladi; foydalanuvchilarning oʻz sarfi oʻzgarmaydi.",
       "removeTitle": "{name} olib tashlansinmi?",
       "removed": "{name} olib tashlandi",
       "removedNotUnlinked": "Tugunga ulanib boʻlmadi, shuning uchun unda hali bu panel asosiy panel sifatida qolgan. Uning sozlamalarida asosiy panel havolasini tozalang, aks holda u sinxronlashga urinaveradi.",

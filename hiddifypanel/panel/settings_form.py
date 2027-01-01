@@ -129,7 +129,12 @@ def save_config_form(form, report_telegram: bool = False) -> SettingsSaveResult:
             changed_configs[ConfigEnum.parent_panel] = parent_baseurl
             parent_apikey = uuid
 
+    if ConfigEnum.parent_panel in changed_configs and not parent_apikey and old_configs.get(ConfigEnum.parent_panel):
+        hutils.node.child.leave_parent()
+
     for k, v in changed_configs.items():
+        if k == ConfigEnum.parent_panel and parent_apikey:
+            continue  # set while registering with it, below
         # html inputs santitizing
         if k in {ConfigEnum.branding_title, ConfigEnum.branding_site, ConfigEnum.branding_support_title, ConfigEnum.branding_support_more}:
             v = bleach_clean(v, tags=ALLOWED_TAGS)
@@ -157,13 +162,17 @@ def save_config_form(form, report_telegram: bool = False) -> SettingsSaveResult:
         # Register while still standalone/parent — flipping to child first makes the
         # parent endpoint reject the request (and self-register would always fail).
         try:
-            sucess, msg = hutils.node.child.register_to_parent(node_name, parent_apikey or hconfig(ConfigEnum.unique_id), mode=ChildMode.remote)
+            with hutils.node.child.registering():
+                if parent_apikey:
+                    set_hconfig(ConfigEnum.parent_panel, changed_configs[ConfigEnum.parent_panel])
+                sucess, msg = hutils.node.child.register_to_parent(node_name, parent_apikey or hconfig(ConfigEnum.unique_id), mode=ChildMode.remote)
         except Exception as e:
             logger.exception("Error while registering to parent")
             sucess, msg = False, str(e)
         if not sucess:
             result.warnings.append(str(_("child.register-failed") + f": {msg}"))
-            set_hconfig(ConfigEnum.parent_panel, "")
+            # As it was: a rename or a new parent that failed must not cut this node from the parent it has
+            set_hconfig(ConfigEnum.parent_panel, old_configs.get(ConfigEnum.parent_panel) or "")
 
     cache.invalidate_all_cached_functions()
     # hutils.proxy.get_proxies.invalidate_all()

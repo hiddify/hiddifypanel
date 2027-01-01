@@ -61,7 +61,7 @@ def is_panel_active(base_url: str, apikey: str | None = None) -> tuple[bool, str
     res = NodeApiClient(base_url, apikey).get("/api/v2/panel/ping/", PongOutputSchema)
     if isinstance(res, NodeApiErrorSchema):
         logger.error(f"Error while checking if panel is active: {res.msg}")
-        return False, res.msg
+        return False, without_secret_path(res.msg)
     if isinstance(res, PongOutputSchema) and "PONG" in str(res.msg):
         logger.debug(f"Panel is active: {res.msg}")
         return True, ""
@@ -70,7 +70,13 @@ def is_panel_active(base_url: str, apikey: str | None = None) -> tuple[bool, str
 
 
 #: A node's address with its secret admin path: the path is cut from what the Nodes page shows.
-_URL_PATH = re.compile(r"(https?://[^/\s'\"]+)/[^\s'\"]*")
+#: urllib3 writes it apart from the host: "HTTPSConnectionPool(host='…', port=443): Max retries exceeded with url: /path/…".
+_URL_PATH = re.compile(r"(https?://[^/\s'\"]+|\burl: )/[^\s'\"]*")
+
+
+def without_secret_path(text: str) -> str:
+    """A technical text to show, without the secret paths of the panel links in it."""
+    return " ".join(_URL_PATH.sub(r"\1/…", text).split())
 
 
 def contact_error(res: NodeApiErrorSchema | str) -> tuple[str, str]:
@@ -81,7 +87,7 @@ def contact_error(res: NodeApiErrorSchema | str) -> tuple[str, str]:
     """
     if isinstance(res, str):
         code = res if res in ("no_url", "auth", "not_found", "timeout", "refused", "dns", "tls", "gateway", "not_panel", "server_error") else "unknown"
-        return code, "" if code != "unknown" else " ".join(_URL_PATH.sub(r"\1/…", res).split())[:400]
+        return code, "" if code != "unknown" else without_secret_path(res)[:400]
     head, _, body = res.msg.partition(" | body=")
     try:
         said = json.loads(body) if body else None
@@ -93,7 +99,7 @@ def contact_error(res: NodeApiErrorSchema | str) -> tuple[str, str]:
         detail = f"HTTP {res.code} {reason}".strip() + (f": {message}" if message and message != reason else "")
     else:
         detail = f"{reason}: {msg}" if reason else msg
-    detail = " ".join(_URL_PATH.sub(r"\1/…", detail).split())[:400]
+    detail = without_secret_path(detail)[:400]
     if res.code in (401, 403):
         # only the node's own JSON answer: a CDN's or firewall's page (a challenge) says nothing about this panel's key
         code = "auth" if isinstance(said, dict) else "not_panel"

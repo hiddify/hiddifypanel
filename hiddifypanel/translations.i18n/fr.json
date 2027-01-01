@@ -3114,7 +3114,7 @@
             "reachable": "Joignable",
             "refresh": "Actualiser",
             "remove": "Supprimer",
-            "removeMessage": "Le nœud est supprimé de ce panneau avec ses domaines, et il redevient un panneau autonome (son lien parent est effacé). Pour le reconnecter plus tard, ajoutez-le à nouveau.",
+            "removeMessage": "Le nœud est supprimé de ce panneau avec ses domaines, et il redevient un panneau autonome (son lien parent est effacé). Pour le reconnecter plus tard, ajoutez-le à nouveau. Son historique de trafic est aussi supprimé des graphiques ; la consommation des utilisateurs ne change pas.",
             "removeTitle": "Supprimer {name} ?",
             "removed": "{name} supprimé",
             "removedNotUnlinked": "Le nœud n'a pas pu être joint, il a donc toujours ce panneau comme parent. Effacez le lien parent dans ses paramètres, sinon il continuera d'essayer de se synchroniser.",

@@ -3113,7 +3113,7 @@
       "reachable": "Bereikbaar",
       "refresh": "Vernieuwen",
       "remove": "Verwijderen",
-      "removeMessage": "De node wordt samen met zijn domeinen van dit paneel verwijderd en de node wordt weer een zelfstandig paneel (zijn koppeling met het bovenliggende paneel wordt gewist). Voeg hem opnieuw toe om later te verbinden.",
+      "removeMessage": "De node wordt samen met zijn domeinen van dit paneel verwijderd en de node wordt weer een zelfstandig paneel (zijn koppeling met het bovenliggende paneel wordt gewist). Voeg hem opnieuw toe om later te verbinden. Ook zijn verkeersgeschiedenis wordt uit de grafieken verwijderd; het verbruik van de gebruikers zelf verandert niet.",
       "removeTitle": "{name} verwijderen?",
       "removed": "{name} verwijderd",
       "removedNotUnlinked": "De node kon niet worden bereikt en heeft dit paneel dus nog als bovenliggend paneel. Wis de koppeling met het bovenliggende paneel in zijn instellingen, anders blijft hij proberen te synchroniseren.",

@@ -96,7 +96,7 @@ def _target() -> _Target | None:
 
     from . import child, endpoints, shared, sync_feed
 
-    if not shared.is_child():
+    if not shared.is_child() or child.is_registering():
         return None
     base = child._parent_base_url()
     if not base:

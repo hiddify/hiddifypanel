@@ -17,6 +17,7 @@ from hiddifypanel.panel.commercial.restapi.v2.parent.schema import PanelHostSche
 
 from . import async_job, endpoints, steplog
 from .api_client import NodeApiClient, NodeApiErrorSchema
+from .usage_report import forget_usage_report
 
 if TYPE_CHECKING:
     from .sync_report import NodeSyncReport
@@ -117,6 +118,9 @@ class NodeRegisterError(Exception):
     """
 
     def __init__(self, code: str, detail: str = "", side: str = "", reg: str = ""):
+        from .shared import without_secret_path
+
+        detail = without_secret_path(detail)
         super().__init__(f"{code}: {detail}" if detail else code)
         self.code = code
         self.detail = detail
@@ -302,22 +306,25 @@ def remove_node(child: Child) -> bool:
         unlinked = not isinstance(res, NodeApiErrorSchema)
         if not unlinked:
             logger.warning(f"Node {child.name} did not confirm leaving this parent: {res.msg}")
+    node_id, unique_id = child.id, child.unique_id
     delete_child_rows(child)
     db.session.commit()
+    endpoints.forget_node_hosts(unique_id)
+    forget_usage_report(node_id)
     cache.invalidate_all_cached_functions()
     return unlinked
 
 
 def delete_child_rows(child: Child) -> None:
     """Delete another panel's row here with everything that refers to it (not committed)."""
-    from hiddifypanel.models import CustomProxy, Domain, ProxyBaseConfig, ProxyTemplate, ServerIp, UserDetail
+    from hiddifypanel.models import AppliedUsageBatch, CustomProxy, Domain, ProxyBaseConfig, ProxyTemplate, ServerIp, UserDetail
 
     # The node's domains (and their links) go with it; deleted one by one for the before_delete hook.
     for domain in Domain.query.filter(Domain.child_id == child.id).all():
         db.session.delete(domain)
 
     # Rows that reference the node without a cascade on the relationship.
-    for model in (CustomProxy, ProxyTemplate, ProxyBaseConfig, ServerIp, UserDetail):
+    for model in (CustomProxy, ProxyTemplate, ProxyBaseConfig, ServerIp, UserDetail, AppliedUsageBatch):
         model.query.filter(model.child_id == child.id).delete(synchronize_session=False)
     db.session.delete(child)
 
