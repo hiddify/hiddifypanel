@@ -1,5 +1,11 @@
+<script lang="ts">
+/** Closes the tip that is open now, on whichever chart: a finger's tip stays for a moment after it lifts, so a tap on
+ *  another chart would show two */
+let closeOpenTip: (() => void) | null = null
+</script>
+
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
 const props = withDefaults(
   defineProps<{
@@ -11,13 +17,17 @@ const props = withDefaults(
     formatter?: (value: number) => string
     /** How the points are drawn: a filled line, a bare line, columns, steps or dots */
     kind?: 'area' | 'line' | 'column' | 'step' | 'dots'
+    /** What the chart shows, for screen readers */
+    name?: string
   }>(),
   { color: 'var(--p-primary-color)', height: 40, filled: true, labels: () => [], formatter: (value: number) => String(value) },
 )
 
 const WIDTH = 100
 const gradientId = `spark-${Math.random().toString(36).slice(2, 9)}`
-const hover = ref<{ index: number; clientX: number; clientY: number } | null>(null)
+/** ``ratio``: how far along the chart's width, not which point: live data moves the points under a still pointer */
+const hover = ref<{ ratio: number; clientX: number; clientY: number; keyboard?: boolean } | null>(null)
+const svg = ref<SVGSVGElement | null>(null)
 
 /** Points normalized into a 100 x height viewBox, oldest sample first. */
 const points = computed(() => {
@@ -59,20 +69,29 @@ const area = computed(() => {
   return `${line.value} L${last.x.toFixed(2)},${props.height} L${first.x.toFixed(2)},${props.height} Z`
 })
 
-/** The one strong column: the hovered one, whose value the tip shows; else the last (also when a shorter period came and
- *  the hovered one is gone) */
-const strongColumn = computed(() => {
-  const last = columns.value.length - 1
-  const index = hover.value?.index ?? last
-  return index > last ? last : index
+/** The chosen point, whose value the tip shows */
+const hoverIndex = computed(() => (hover.value && props.values.length ? indexAt(hover.value.ratio) : null))
+
+/** The one strong column: the chosen one, else the last */
+const strongColumn = computed(() => hoverIndex.value ?? columns.value.length - 1)
+
+/** The chosen day and its value, apart: the day quiet, the value bold in the line's colour */
+const hoverParts = computed(() => {
+  const index = hoverIndex.value
+  return index === null ? null : { label: props.labels[index] ?? '', value: props.formatter(props.values[index]!) }
 })
 
-/** The hovered day and its value, apart: the day quiet, the value bold in the line's colour */
-const hoverParts = computed(() => {
-  if (!hover.value) return null
-  const value = props.values[hover.value.index]
-  if (value === undefined) return null
-  return { label: props.labels[hover.value.index] ?? '', value: props.formatter(value) }
+/** Where the chosen point is on the chart (columns: the strong one shows it). An element over the chart, not in it: a
+ *  circle in the stretched viewBox would be an ellipse. */
+const markerStyle = computed(() => {
+  const point = hoverIndex.value !== null && props.kind !== 'column' ? points.value[hoverIndex.value] : undefined
+  return point ? { left: `${point.x}%`, top: `${point.y}px`, '--spark-color': props.color } : null
+})
+
+/** Every point for screen readers, which can't hover: "Usage: Dec 3 1 GB, Dec 4 2 GB" */
+const description = computed(() => {
+  const list = props.values.map((value, i) => `${props.labels[i] ?? ''} ${props.formatter(value)}`.trim()).join(', ')
+  return props.name ? `${props.name}: ${list}` : list
 })
 
 /** Keeps the tip on screen: it flips to the pointer's left past mid-viewport. */
@@ -86,20 +105,63 @@ const tipStyle = computed(() => {
 
 let hideTimer: ReturnType<typeof setTimeout> | undefined
 
-/** The tip sits fixed on the screen: a scroll would leave it behind, so a scroll closes it */
 function hideNow() {
   clearTimeout(hideTimer)
   hover.value = null
-  document.removeEventListener('scroll', hideNow, { capture: true })
+  document.removeEventListener('scroll', onScroll, { capture: true })
+  if (closeOpenTip === hideNow) closeOpenTip = null
+}
+
+/** The tip sits fixed on the screen: a scroll would leave it behind, so a scroll closes it. Not the keyboard's: reaching
+ *  the chart with Tab may itself scroll the page, so its tip comes along. */
+function onScroll() {
+  if (hover.value?.keyboard && hoverIndex.value !== null) showPoint(hoverIndex.value)
+  else hideNow()
+}
+
+function show(next: NonNullable<typeof hover.value>) {
+  clearTimeout(hideTimer)
+  if (closeOpenTip !== hideNow) closeOpenTip?.()
+  closeOpenTip = hideNow
+  if (!hover.value) document.addEventListener('scroll', onScroll, { capture: true, passive: true })
+  hover.value = next
 }
 
 function onMove(event: PointerEvent) {
-  clearTimeout(hideTimer)
-  if (!hover.value) document.addEventListener('scroll', hideNow, { capture: true, passive: true })
   if (props.values.length === 0) return
   const rect = (event.currentTarget as SVGElement).getBoundingClientRect()
   const ratio = rect.width ? (event.clientX - rect.left) / rect.width : 0
-  hover.value = { index: indexAt(ratio), clientX: event.clientX, clientY: event.clientY }
+  show({ ratio, clientX: event.clientX, clientY: event.clientY })
+}
+
+/** The keyboard: Tab to the chart, then the arrows, Home and End. Not where there is no hover (phones): a tap would
+ *  focus the chart instead of its tile, whose card opens on focus. */
+const focusable = window.matchMedia('(hover: hover)').matches
+
+function showPoint(index: number) {
+  const rect = svg.value?.getBoundingClientRect()
+  const n = props.values.length
+  if (!rect || !n) return
+  const at = Math.min(n - 1, Math.max(0, index))
+  const ratio = props.kind === 'column' ? (at + 0.5) / n : n > 1 ? at / (n - 1) : 0.5
+  show({ ratio, clientX: rect.left + ratio * rect.width, clientY: rect.top + rect.height / 2, keyboard: true })
+}
+
+function onFocus() {
+  if (svg.value?.matches(':focus-visible')) showPoint(props.values.length - 1)
+}
+
+function onKeydown(event: KeyboardEvent) {
+  // the browser's own shortcuts: Alt+Left (Cmd+Left on a Mac) goes back
+  if (event.altKey || event.ctrlKey || event.metaKey) return
+  const last = props.values.length - 1
+  const from = hoverIndex.value ?? last
+  // the oldest point is on the left in every language
+  const to = { ArrowLeft: from - 1, ArrowRight: from + 1, Home: 0, End: last }[event.key]
+  if (to !== undefined) {
+    event.preventDefault()
+    showPoint(to)
+  } else if (event.key === 'Escape') hideNow()
 }
 
 function onLeave(event: PointerEvent) {
@@ -111,12 +173,31 @@ function onLeave(event: PointerEvent) {
   hideTimer = setTimeout(hideNow, 1500)
 }
 
+/** Only with the tabindex: Chrome also focuses an SVG that merely listens for focus */
+const keyboardEvents = focusable ? { focus: onFocus, blur: hideNow, keydown: onKeydown } : {}
+
+// another shape grows in: the marker would wait over an empty chart
+watch(() => props.kind, hideNow)
 onBeforeUnmount(hideNow)
 </script>
 
 <template>
   <div class="sparkline-wrap">
-    <svg class="sparkline" :viewBox="`0 0 ${WIDTH} ${height}`" :style="{ height: `${height}px`, color }" preserveAspectRatio="none" role="img" @pointerdown="onMove" @pointermove="onMove" @pointerleave="onLeave" @pointercancel="hideNow">
+    <svg
+      ref="svg"
+      class="sparkline"
+      :viewBox="`0 0 ${WIDTH} ${height}`"
+      :style="{ height: `${height}px`, color }"
+      preserveAspectRatio="none"
+      role="img"
+      :aria-label="description"
+      :tabindex="focusable ? 0 : undefined"
+      @pointerdown="onMove"
+      @pointermove="onMove"
+      @pointerleave="onLeave"
+      @pointercancel="hideNow"
+      v-on="keyboardEvents"
+    >
       <defs>
         <linearGradient :id="gradientId" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="currentColor" stop-opacity="0.35" />
@@ -136,6 +217,7 @@ onBeforeUnmount(hideNow)
         </g>
       </Transition>
     </svg>
+    <span v-if="markerStyle" class="sparkline__marker" :class="{ 'sparkline__marker--hollow': kind === 'dots' }" :style="markerStyle" aria-hidden="true" />
     <!-- In <body>: the tile lifts on hover (a transform), which would place a fixed tip from the tile, not the screen,
          and under the cards below it -->
     <Teleport to="body">
@@ -171,6 +253,37 @@ onBeforeUnmount(hideNow)
   .sparkline__column {
     transition: none;
   }
+}
+.sparkline:focus:not(:focus-visible) {
+  outline: none;
+}
+.sparkline:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+.sparkline__marker {
+  --marker-gap: var(--p-content-background);
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--marker-gap);
+  border-radius: 50%;
+  background: var(--spark-color);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+/* the glass themes' cards are see-through: a solid gap */
+html.theme-glass .sparkline__marker {
+  --marker-gap: var(--p-surface-0);
+}
+html.theme-glass.app-dark .sparkline__marker {
+  --marker-gap: var(--p-surface-900);
+}
+/* among dots of its own colour and size */
+.sparkline__marker--hollow {
+  border: 2px solid var(--spark-color);
+  background: var(--marker-gap);
 }
 .spark-enter-active {
   transition:
