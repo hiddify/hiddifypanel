@@ -20,6 +20,7 @@ class UnregisterParentApi(MethodView):
         else:
             logger.info(f"Parent {parent.unique_id} removed this node: switching to standalone")
             set_hconfig(ConfigEnum.parent_panel, "", commit=False)
+            hutils.node.child.drop_usage_for_parent()
         # The parent's row on this node (mode=parent) is what authenticates it; drop it too.
         if parent is not None and parent.id != 0 and parent.mode == ChildMode.parent:
             hutils.node.parent.delete_child_rows(parent)

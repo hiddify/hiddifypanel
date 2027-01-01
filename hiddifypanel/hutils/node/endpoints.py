@@ -182,6 +182,13 @@ def parent_hosts() -> list[PanelHost]:
     return _read_hosts(PARENT_HOSTS_KEY)
 
 
+def forget_node_hosts(node_unique_id: str) -> None:
+    try:
+        redis_client.delete(f"{NODE_HOSTS_KEY}:{node_unique_id}")
+    except Exception:  # noqa: BLE001
+        logger.warning("could not forget the domains of a removed node")
+
+
 def remember_node_hosts(node_unique_id: str, hosts: Iterable[PanelHost]) -> None:
     """The parent keeps the domains a node says it can be called on (the node knows which of its certificates are valid)."""
     try:

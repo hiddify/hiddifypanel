@@ -3113,7 +3113,7 @@
       "reachable": "Erreichbar",
       "refresh": "Aktualisieren",
       "remove": "Entfernen",
-      "removeMessage": "Der Node wird samt seinen Domains aus diesem Panel entfernt, und der Node wird wieder ein eigenständiges Panel (seine Verknüpfung zum übergeordneten Panel wird gelöscht). Um ihn später zu verbinden, fügen Sie ihn erneut hinzu.",
+      "removeMessage": "Der Node wird samt seinen Domains aus diesem Panel entfernt, und der Node wird wieder ein eigenständiges Panel (seine Verknüpfung zum übergeordneten Panel wird gelöscht). Um ihn später zu verbinden, fügen Sie ihn erneut hinzu. Auch sein Traffic-Verlauf wird aus den Diagrammen gelöscht; der Verbrauch der Benutzer selbst ändert sich nicht.",
       "removeTitle": "{name} entfernen?",
       "removed": "{name} entfernt",
       "removedNotUnlinked": "Der Node war nicht erreichbar, daher hat er dieses Panel weiterhin als übergeordnetes Panel. Löschen Sie die Verknüpfung in seinen Einstellungen, sonst versucht er weiter zu synchronisieren.",

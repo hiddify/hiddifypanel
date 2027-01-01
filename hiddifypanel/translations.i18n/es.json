@@ -3113,7 +3113,7 @@
       "reachable": "Accesible",
       "refresh": "Actualizar",
       "remove": "Quitar",
-      "removeMessage": "El nodo se quita de este panel junto con sus dominios, y vuelve a ser un panel independiente (se borra su vínculo con el panel principal). Para conectarlo más adelante, agréguelo de nuevo.",
+      "removeMessage": "El nodo se quita de este panel junto con sus dominios, y vuelve a ser un panel independiente (se borra su vínculo con el panel principal). Para conectarlo más adelante, agréguelo de nuevo. Su historial de tráfico también se elimina de los gráficos; el consumo de los usuarios no cambia.",
       "removeTitle": "¿Quitar {name}?",
       "removed": "{name} quitado",
       "removedNotUnlinked": "No se pudo comunicar con el nodo, por lo que todavía tiene este panel como su panel principal. Borre el vínculo con el panel principal en sus ajustes, o seguirá intentando sincronizar.",

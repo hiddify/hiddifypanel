@@ -764,6 +764,7 @@ function confirmRemove(node: PanelNode) {
       try {
         const unlinked = await nodesApi.remove(node.id)
         nodes.value = nodes.value.filter((row) => row.id !== node.id)
+        nodeProblems.value = nodeProblems.value.filter((p) => p.id !== node.id)
         if (unlinked) toast.add({ severity: 'success', summary: t('nodes.removed', { name: node.name }), life: 3000 })
         else toast.add({ severity: 'warn', summary: t('nodes.removed', { name: node.name }), detail: t('nodes.removedNotUnlinked'), life: 9000 })
       } catch (err) {

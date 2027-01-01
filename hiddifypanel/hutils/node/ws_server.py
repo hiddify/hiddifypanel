@@ -104,13 +104,18 @@ def _open(cursor: object) -> tuple[Any, dict[str, Any]]:
     return feed, welcome
 
 
-def _heard_from(unique_id: str) -> None:
-    from hiddifypanel.models import Child
+def _heard_from(unique_id: str) -> bool:
+    """Whether it is still a node of this panel: one removed while connected (perhaps unreachable from here, so nobody told
+    it) must not get the users any longer."""
+    from hiddifypanel.models import Child, ChildMode
 
-    _mark_connected(unique_id, True)
     node = Child.by_unique_id(unique_id)
-    if node is not None:
-        node.mark_node_to_parent(commit=True)
+    if node is None or node.mode != ChildMode.remote:
+        _mark_connected(unique_id, False)
+        return False
+    _mark_connected(unique_id, True)
+    node.mark_node_to_parent(commit=True)
+    return True
 
 
 #: The channel name of the streamed transport's sessions (live/transport/stream.py).
@@ -165,7 +170,9 @@ async def serve(flask_app: Any, unique_id: str, name: str, sock: Connection) -> 
             if now - sock.last_heard > ws_proto.SILENT:
                 raise Gone  # a connection that looks open but carries nothing (the node's network went away)
             if now - heard > CONNECTED_TTL / 3:  # "seen" only while it talks
-                await in_app(flask_app, _heard_from, unique_id)
+                if not await in_app(flask_app, _heard_from, unique_id):
+                    logger.info(f"{tag} was removed from this panel: closing its connection")
+                    raise Gone
                 heard = now
             while (message := sock.poll()) is not None:
                 kind = message["type"]

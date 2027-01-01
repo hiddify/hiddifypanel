@@ -88,6 +88,8 @@ def run_once(lock_key: str, ttl: int, func: Callable[..., Any], *args: Any, **kw
 
 
 def update_local_usage_not_lock():
+    if hutils.node.child.is_registering():
+        return dict(BUSY)  # before the cores' counters are read: they keep the usage for the next run
     # The cores' counters are reset by this read: from here on, the usage exists only in ``usages`` until it is saved.
     res = user_driver.get_users_usage(reset=True)
     usages = [uinfo for uinfo in res.values() if uinfo and uinfo.usage > 0]

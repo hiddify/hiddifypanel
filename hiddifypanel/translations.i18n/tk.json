@@ -3113,7 +3113,7 @@
       "reachable": "Ýetip bolýar",
       "refresh": "Täzele",
       "remove": "Aýyr",
-      "removeMessage": "Düwün bu panelden domenleri bilen bilelikde aýrylýar we düwün ýene özbaşdak panel bolýar (esasy panele baglanyşygy arassalanýar). Soň birikdirmek üçin ony täzeden goşuň.",
+      "removeMessage": "Düwün bu panelden domenleri bilen bilelikde aýrylýar we düwün ýene özbaşdak panel bolýar (esasy panele baglanyşygy arassalanýar). Soň birikdirmek üçin ony täzeden goşuň. Onuň trafik taryhy hem diagrammalardan pozulýar; ulanyjylaryň öz sarp edişi üýtgemeýär.",
       "removeTitle": "{name} aýyrylsynmy?",
       "removed": "{name} aýryldy",
       "removedNotUnlinked": "Düwüne ýetip bolmady, şonuň üçin ol henizem bu paneli esasy paneli hökmünde saklaýar. Esasy panele baglanyşygy onuň sazlamalarynda arassalaň, ýogsam ol sinhronlaşdyrmaga synanyşmagyny dowam etdirer.",

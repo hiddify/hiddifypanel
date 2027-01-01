@@ -3113,7 +3113,7 @@
       "reachable": "Əlçatandır",
       "refresh": "Yenilə",
       "remove": "Sil",
-      "removeMessage": "Node bu paneldən domenləri ilə birlikdə silinir və node yenidən müstəqil panel olur (ana panelə bağlantısı təmizlənir). Sonra qoşmaq üçün onu yenidən əlavə edin.",
+      "removeMessage": "Node bu paneldən domenləri ilə birlikdə silinir və node yenidən müstəqil panel olur (ana panelə bağlantısı təmizlənir). Sonra qoşmaq üçün onu yenidən əlavə edin. Onun trafik tarixçəsi də qrafiklərdən silinir; istifadəçilərin öz istifadəsi dəyişmir.",
       "removeTitle": "{name} silinsin?",
       "removed": "{name} silindi",
       "removedNotUnlinked": "Node-a çatmaq mümkün olmadı, ona görə o, bu paneli hələ də ana panel kimi saxlayır. Onun ayarlarında ana panelə bağlantını təmizləyin, əks halda sinxronizasiya etməyə çalışmağa davam edəcək.",

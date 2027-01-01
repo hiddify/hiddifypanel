@@ -2402,7 +2402,7 @@
             "reachable": "Acessível",
             "refresh": "Atualizar",
             "remove": "Remover",
-            "removeMessage": "O nó é removido deste painel junto com seus domínios e volta a ser um painel independente (o link do pai é apagado). Para conectá-lo depois, adicione-o novamente.",
+            "removeMessage": "O nó é removido deste painel junto com seus domínios e volta a ser um painel independente (o link do pai é apagado). Para conectá-lo depois, adicione-o novamente. O histórico de tráfego dele também é apagado dos gráficos; o consumo dos usuários não muda.",
             "removeTitle": "Remover {name}?",
             "removed": "{name} removido",
             "removedNotUnlinked": "Não foi possível acessar o nó, então ele ainda tem este painel como pai. Limpe o link do pai nas configurações dele, ou ele continuará tentando sincronizar.",
