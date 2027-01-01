@@ -136,6 +136,7 @@ onBeforeUnmount(onBlur)
         :color="accent"
         :height="34"
         :labels="sparkLabels"
+        :name="label"
         :formatter="sparkFormatter ?? ((value: number) => String(value))"
         class="tile__spark"
       />

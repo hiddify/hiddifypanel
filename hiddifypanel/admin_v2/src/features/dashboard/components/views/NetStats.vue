@@ -64,7 +64,7 @@ const split = (text: string) => {
       <p class="ns__now" dir="ltr">
         {{ split(rate(card.now))[0] }}<small>{{ split(rate(card.now))[1] }}</small>
       </p>
-      <Sparkline :values="card.values" :color="card.color" :height="38" :labels="labels" :formatter="rate" class="ns__spark" />
+      <Sparkline :values="card.values" :color="card.color" :height="38" :labels="labels" :formatter="rate" :name="card.label" class="ns__spark" />
       <dl class="ns__rows">
         <div v-for="row in card.rows" :key="row.key" class="ns__row">
           <dt>{{ row.label }}</dt>

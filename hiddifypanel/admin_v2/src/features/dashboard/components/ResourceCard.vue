@@ -63,6 +63,7 @@ const expanded = ref(props.defaultExpanded)
       :values="sparkline"
       :color="accent"
       :height="38"
+      :name="title"
       class="resource__spark"
     />
     <div class="resource__detail" :class="{ 'resource__detail--open': expanded }">
@@ -140,8 +141,10 @@ const expanded = ref(props.defaultExpanded)
 .resource__toggle {
   align-self: flex-start;
 }
-.resource__spark {
-  margin-top: -0.25rem;
+/* the card cuts off what leaves it: room for the marker on the first and the last point */
+.resource .resource__spark {
+  width: auto;
+  margin: -0.25rem 0.6rem 0.4rem;
 }
 .resource__detail {
   max-height: 0;
