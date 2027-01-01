@@ -253,6 +253,11 @@ def _source_address(version: Literal[4, 6]) -> ipaddress.IPv4Address | ipaddress
         return None
 
 
+def has_route(version: Literal[4, 6]) -> bool:
+    """Whether this machine can send to the internet over this IP version (also behind NAT; no network request)."""
+    return _source_address(version) is not None
+
+
 def _known_external_ip(version: Literal[4, 6], local_key: str) -> tuple[str, float, bool]:
     """The last answer about the address the internet sees, its age in seconds and whether the last lookup worked.
     Only for the same local addresses: after the server's IP changes, the answer about the old one is not used."""
