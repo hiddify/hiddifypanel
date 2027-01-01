@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { countryName } from '@/shared/utils/country'
 import FlagIcon from '@/shared/components/FlagIcon.vue'
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Tag from 'primevue/tag'
 import Dialog from 'primevue/dialog'
+import NodeRenameForm from './NodeRenameForm.vue'
 import NodeContactError from '@/features/nodes/components/NodeContactError.vue'
 import ProgressSpinner from 'primevue/progressspinner'
 import DataTable from 'primevue/datatable'
@@ -25,8 +26,6 @@ import SpeedGauge from './views/SpeedGauge.vue'
 import NetStats from './views/NetStats.vue'
 import { CHART_TYPES, LINE_TYPES, useChartStyle } from '../composables/useChartStyle'
 import { formatBytes } from '@/shared/utils/format-metrics'
-import Button from 'primevue/button'
-import InputText from 'primevue/inputtext'
 import Popover from 'primevue/popover'
 import { useToast } from 'primevue/usetoast'
 import { apiErrorMessage } from '@/core/api/client'
@@ -82,53 +81,66 @@ const tableRows = computed(() =>
   })),
 )
 
-/** Renaming from the dashboard: the pencil after a name opens a small popover (super admins, not on a node's panel). */
+/** Renaming from the dashboard: the pencil after a name opens a small popover, or a dialog on a touch screen (super admins, not on a node's panel). */
 const canRename = computed(() => isSuperAdmin.value && !isChildPanel.value)
-const renameInput = ref<{ $el: HTMLInputElement } | null>(null)
-const renameTarget = ref<{ id: number; title: string; name: string; block: RenameBlock | null; version: string | null } | null>(null)
+const renameForm = ref<InstanceType<typeof NodeRenameForm> | null>(null)
+const renameTarget = ref<{ id: number; title: string; name: string; block: RenameBlock | null; version: string | null; saving: boolean } | null>(null)
 const renameValue = ref('')
-const renaming = ref(false)
 
 /** A node that can't take a new name now (it would only change here, see nodeRenameBlock): the popover says why */
 const { pop: renamePop, open: openPop, hide: hidePop, onShow: onRenameShow, onHide: onRenameHide } = useCardPopover({
   card: '.node-list__item',
-  onPlaced: () => focusRename(),
+  onPlaced: () => renameForm.value?.focus(),
 })
+/**
+ * With a touch screen the name is typed in a dialog in the middle of the space the keyboard leaves free. In the
+ * popover under the pencil it was behind the keyboard for the last card: iOS moves the page up to show the field,
+ * then puts it back, as the page has nothing left to scroll.
+ */
+const renameDialog = ref(false)
+const renameDialogForm = ref<InstanceType<typeof NodeRenameForm> | null>(null)
+/** Selects the name too. Still inside the tap (iOS opens the keyboard only then), but after the dialog noted the pencil to give the focus back to */
+function focusDialog() {
+  void nextTick(() => renameDialogForm.value?.focus())
+}
+function hideRename() {
+  renameDialog.value = false
+  hidePop()
+}
 
 function openRename(event: Event, row: { id: number; title: string; name: string; ok: boolean; panelVersion: string | null }) {
   // this server is renamed here only: nothing to reach
   const block = row.id === 0 ? null : nodeRenameBlock(row.ok, row.panelVersion)
-  renameTarget.value = { id: row.id, title: row.title, name: row.name, block, version: row.panelVersion }
+  renameTarget.value = { id: row.id, title: row.title, name: row.name, block, version: row.panelVersion, saving: false }
   renameValue.value = editableNodeName(row.id, row.name)
-  openPop(event)
+  if (!block && window.matchMedia('(pointer: coarse)').matches) {
+    hidePop()
+    renameDialog.value = true
+  } else openPop(event)
 }
 
-function focusRename() {
-  if (!renameTarget.value || renameTarget.value.block) return
-  renameInput.value?.$el.focus()
-  renameInput.value?.$el.select()
-}
 async function saveRename() {
   const target = renameTarget.value
-  if (!target || target.block || renaming.value) return
+  if (!target || target.block || target.saving) return
   const name = renameValue.value.trim()
   // this server may go back to its default name (empty); a node needs one
   if ((!name && target.id !== 0) || name === editableNodeName(target.id, target.name)) {
-    hidePop()
+    hideRename()
     return
   }
-  renaming.value = true
+  target.saving = true
   try {
     const res = await nodesApi.rename(target.id, name)
     const shown = name || t('dashboard.thisServer')
     if (res.synced_to_node) toast.add({ severity: 'success', summary: t('nodes.renamed', { name: shown }), life: 3000 })
     else toast.add({ severity: 'warn', summary: t('nodes.renamedHereOnly', { name: shown }), detail: t('nodes.renamedHereOnlyDetail'), life: 7000 })
-    hidePop()
+    // a slow node: another one may be open by now
+    if (renameTarget.value === target) hideRename()
     emit('renamed')
   } catch (err) {
     toast.add({ severity: 'error', summary: t('common.saveFailed'), detail: apiErrorMessage(err), life: 6000 })
   } finally {
-    renaming.value = false
+    target.saving = false
   }
 }
 
@@ -747,29 +759,7 @@ const largestFolder = computed(() => diskDetail.value?.top_folders[0]?.size_gb ?
       </template>
     </Dialog>
     <Popover ref="renamePop" class="card-popover node-rename" @show="onRenameShow" @hide="onRenameHide">
-      <form v-if="renameTarget && !renameTarget.block" class="node-rename__form" @submit.prevent="saveRename">
-        <label class="node-rename__label" for="node-rename-input">{{ t('nodes.rename') }}</label>
-        <div class="node-rename__row">
-          <InputText
-            id="node-rename-input"
-            ref="renameInput"
-            v-model="renameValue"
-            size="small"
-            maxlength="100"
-            :placeholder="renameTarget.id === 0 ? t('dashboard.thisServer') : ''"
-            @keydown.esc="renamePop?.hide()"
-          />
-          <Button
-            type="submit"
-            icon="pi pi-check"
-            size="small"
-            :loading="renaming"
-            :disabled="renameTarget.id !== 0 && !renameValue.trim()"
-            :aria-label="t('common.save')"
-          />
-        </div>
-        <small v-if="renameTarget.id === 0" class="node-rename__hint">{{ t('dashboard.renameThisServerHint', { name: t('dashboard.thisServer') }) }}</small>
-      </form>
+      <NodeRenameForm v-if="renameTarget && !renameTarget.block" ref="renameForm" v-model="renameValue" :own="renameTarget.id === 0" :saving="renameTarget.saving" @save="saveRename" @cancel="hidePop()" />
       <div v-else-if="renameTarget" class="card-popover__notice" role="status">
         <strong v-if="renameTarget.block === 'checking'"><i class="pi pi-spin pi-spinner" />{{ t('dashboard.renameCheckingTitle') }}</strong>
         <strong v-else><i class="pi pi-info-circle" />{{ t('dashboard.renameOfflineTitle') }}</strong>
@@ -778,6 +768,9 @@ const largestFolder = computed(() => diskDetail.value?.top_folders[0]?.size_gb ?
         <p v-else>{{ t('dashboard.renameOffline', { name: renameTarget.title }) }}</p>
       </div>
     </Popover>
+    <Dialog v-model:visible="renameDialog" modal dismissable-mask :draggable="false" :pt="{ mask: { class: 'node-rename-mask' } }" :header="`${t('nodes.rename')} · ${renameTarget?.title ?? ''}`" class="node-rename-dialog" @show="focusDialog">
+      <NodeRenameForm v-if="renameTarget" ref="renameDialogForm" v-model="renameValue" in-dialog :own="renameTarget.id === 0" :saving="renameTarget.saving" @save="saveRename" @cancel="hideRename" />
+    </Dialog>
     <NodeIpInfo v-model:visible="ipInfoOpen" :node="ipInfoNode" />
   </DashCard>
 </template>
@@ -1083,7 +1076,7 @@ const largestFolder = computed(() => diskDetail.value?.top_folders[0]?.size_gb ?
     animation: none;
   }
 }
-/* The pencil after a name: renames the server or node in a small popover */
+/* The pencil after a name: renames the server or node (a small popover, or a dialog on a touch screen) */
 .node-cell__edit {
   display: inline-flex;
   align-items: center;
@@ -1105,29 +1098,24 @@ const largestFolder = computed(() => diskDetail.value?.top_folders[0]?.size_gb ?
   color: var(--p-primary-color);
   background: var(--p-content-hover-background);
 }
-.node-rename__form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  width: min(15rem, 80vw);
+/* The keyboard with its bar takes the lower 44% of an upright phone: the dialog is in the middle of the rest from the
+   start, so nothing moves when the keyboard comes. Sideways there is hardly any room left: at the top. */
+:global(.p-dialog-mask.node-rename-mask) {
+  padding-bottom: 44vh;
 }
-.node-rename__label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--p-text-muted-color);
+@media (orientation: landscape) and (max-height: 500px) {
+  :global(.p-dialog-mask.node-rename-mask) {
+    align-items: flex-start !important;
+    padding-block: max(var(--safe-top), 0.5rem) 0;
+  }
 }
-.node-rename__row {
-  display: flex;
-  gap: 0.4rem;
+:global(.node-rename-dialog) {
+  width: min(24rem, calc(100vw - 2rem));
 }
-.node-rename__row :deep(input) {
-  flex: 1;
+/* a long name without spaces must not push the close button out */
+:global(.node-rename-dialog .p-dialog-title) {
   min-width: 0;
-}
-.node-rename__hint {
-  color: var(--p-text-muted-color);
-  font-size: 0.7rem;
-  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 /* One line: the name, then the machine's host name, small and grey; every row is as tall and the name in its middle */
 .node-cell__title {
