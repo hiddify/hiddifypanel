@@ -26,6 +26,11 @@ from hiddifypanel.proxy_v3.tls_store_sync import import_legacy_certificates, mig
 MAX_DB_VERSION = 218
 
 
+def _v220(child_id):
+    """Hysteria2 WebRTC (hiddify-core 6.4): nothing to change here, but an upgraded panel only gets new built-in proxies
+    from the preset sync, which runs after a migration (_migrate_all)."""
+
+
 def _v219(child_id):
     """SSTP, IKEv2 and MASQUE (hiddify-core 6.2's VPN server endpoints): off. The preset sync adds their proxies."""
     for key in (ConfigEnum.sstp_enable, ConfigEnum.ikev2_enable, ConfigEnum.masque_enable):

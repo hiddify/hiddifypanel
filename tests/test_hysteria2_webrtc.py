@@ -146,3 +146,10 @@ def test_the_panel_says_which_core_it_needs(core, categories, blocked):
     with patch("hiddifypanel.proxy_v3.context_vars.server_platform_var.get_server_platform_var", return_value=SimpleNamespace(hiddifycore_version=TemplateVersion(core))):
         labels = [b["label"] for b in row._core_server_blocks()]
     assert labels == (["Hiddify Core 6.4.0+"] if blocked else [])
+
+
+def test_an_upgraded_panel_gets_it():
+    """The presets are only synced after a migration: without a version above 219 (the one before it) it would be missing."""
+    from hiddifypanel.panel import init_db
+
+    assert init_db.latest_db_version() >= 220
