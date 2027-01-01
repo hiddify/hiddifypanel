@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.exc import OperationalError
 
 from hiddifypanel.database import db
+from hiddifypanel.hutils.network import net
 from hiddifypanel.models.external_model.outbound import OutboundModel
 from hiddifypanel.models.outbound import (
     BUILTIN_MODES,
@@ -856,6 +857,8 @@ class OutboundVar(BaseModel):
     custom: bool
     #: Tor / Psiphon: run by hiddify-core itself, which also opens a local SOCKS inbound (host / port) for xray.
     native: bool = False
+    #: Tor: options hiddify-core passes to the Tor program.
+    torrc: dict[str, str] = Field(default_factory=dict)
     #: Which core runs it: ``singbox`` (Tor / Psiphon / hiddify-core JSON) or ``xray`` (xray JSON); the other core uses a SOCKS bridge to host:port.
     runs_in: str = ""
     #: The admin's own entries (custom JSON modes), as parsed JSON objects.
@@ -997,6 +1000,13 @@ def _tags(row: Outbound, warp_available: bool) -> tuple[str, str]:
 
 
 NATIVE_MODES = (OutboundMode.tor, OutboundMode.psiphon)
+
+
+def _torrc(mode: OutboundMode) -> dict[str, str]:
+    """Tor connects to its relays over IPv4 when it may: on an IPv6-only server it never connects, so its IPv4 is turned off."""
+    if mode != OutboundMode.tor or net.has_route(4) or not net.has_route(6):
+        return {}
+    return {"ClientUseIPv6": "1", "ClientUseIPv4": "0"}
 
 
 def tor_available() -> bool:
@@ -1203,6 +1213,7 @@ def build_outbounds_var(child_id: int = 0, hconfig: Any = None) -> OutboundsVar:
                 singbox_tag=singbox_tag,
                 custom=row.mode in ENDPOINT_MODES,
                 native=row.mode in NATIVE_MODES,
+                torrc=_torrc(row.mode),
                 runs_in=runs_in,
                 raw=raw,
                 # Tor / Psiphon: always their local port from the defaults file.

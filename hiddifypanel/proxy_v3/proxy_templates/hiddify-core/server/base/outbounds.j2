@@ -17,6 +17,9 @@
 {
     "tag": "{{ o.singbox_tag }}",
     "type": "{{ o.mode }}",
+    {% if o.torrc %}
+    "torrc": {{ o.torrc|tojson }},
+    {% endif %}
     "data_directory": "/opt/hiddify-manager/data/hiddify-core/{{ o.mode }}"
 },
 {% endfor %}
