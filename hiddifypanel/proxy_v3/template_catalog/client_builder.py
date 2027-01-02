@@ -18,12 +18,12 @@ from .inbound_builder import (
 )
 from .paths import preset_shell_slug
 from .preset_slots import TRANSPORT_DISPLAY_NAME, V2RAY_GATEWAY_PROTOS
-from .proxy_matrix import VPN_ENDPOINT_PROTOS, VPN_SNI_L3, ProxyCombination
+from .proxy_matrix import VPN_ENDPOINT_PROTOS, VPN_SNI_L3, ProxyCombination, is_hysteria2_webrtc
 from .template_defaults import default_sublink_link_template
 
 CLIENT_CORES = ("xray", "singbox", "hiddify-core", "clash", "sublink")
 
-from .snell_version import with_snell_version
+from .preset_variant import with_variant
 
 _HIDDIFY_CLIENT_ROOT = "hiddify-core"
 
@@ -490,6 +490,9 @@ def supports_clash_preset(combo: ProxyCombination) -> bool:
         return False
     if combo.proto == "v2ray":
         return False
+    if is_hysteria2_webrtc(combo):
+        # No release of Mihomo knows this obfs yet, and it refuses the whole config then
+        return False
     if proto in _CLASH_V2RAY_PROTOS:
         if _raw_transport(combo.transport) in _CLASH_UNSUPPORTED_TRANSPORTS:
             return False
@@ -593,7 +596,7 @@ def build_all_client_configs(combo: ProxyCombination, server_core: str) -> list[
             configs.append(_builtin_client_core_entry("xray", outbound))
         except ValueError:
             pass
-    elif (combo.proto or "").lower() == "hysteria2":
+    elif (combo.proto or "").lower() == "hysteria2" and not is_hysteria2_webrtc(combo):
         # Xray has Hysteria 2 too (the "hysteria" outbound, version 2), not only the share link
         configs.append(_builtin_client_core_entry("xray", load_template_slug(preset_shell_slug("xray", "client", "outbound_hysteria2"), normalize=False)))
     elif _is_plain_ss2022(combo):
@@ -612,14 +615,14 @@ def build_all_client_configs(combo: ProxyCombination, server_core: str) -> list[
     ):
         try:
             outbound, _slugs = build_hiddify_client_outbound(combo)
-            configs.append(_builtin_client_core_entry("hiddify-core", with_snell_version(outbound, combo)))
+            configs.append(_builtin_client_core_entry("hiddify-core", with_variant(outbound, combo)))
         except ValueError:
             if combo.proto == "mieru":
                 configs.append(_builtin_client_core_entry("hiddify-core", "{% block outbounds %}\n{% endblock %}\n"))
 
     try:
         link, _slugs = build_sublink_client(combo)
-        configs.append(_builtin_client_core_entry("sublink", with_snell_version(link, combo)))
+        configs.append(_builtin_client_core_entry("sublink", with_variant(link, combo)))
     except (ValueError, FileNotFoundError):
         pass
 

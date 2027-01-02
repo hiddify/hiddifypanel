@@ -5,7 +5,7 @@ from .paths import preset_shell_slug
 from .proxy_matrix import VPN_ENDPOINT_PROTOS, VPN_SNI_L3, ProxyCombination
 
 # Map legacy matrix names to on-disk fragment basenames.
-from .snell_version import with_snell_version
+from .preset_variant import with_variant
 
 PROTO_SLUG: dict[str, str] = {
     "shadowsocks": "ss",
@@ -320,7 +320,7 @@ def build_hiddify_inbound_template(combo: ProxyCombination, *, l7_gateway: bool 
         return build_hiddify_endpoint(combo.proto, per_domain=combo.l3 == VPN_SNI_L3)
     if _is_standalone_hiddify_server(combo):
         content, slugs = build_hiddify_standalone_inbound(combo)
-        return with_snell_version(content, combo), slugs
+        return with_variant(content, combo), slugs
     proto = _inbound_proto_file(combo)
     transport = _transport_file(combo.transport)
     if not proto or not transport:

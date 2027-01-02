@@ -1,4 +1,8 @@
 {# https://v2.hysteria.network/docs/developers/URI-Scheme/ #}
+{% set webrtc = hysteria2_webrtc|default(false) %}
+{# In a browser the link is there to be copied; another app would import it as a config that never connects #}
+{{ skip("Hysteria2 WebRTC needs the Hiddify app 6.4+") if webrtc and not ctx.platform.is_browser and (not ctx.platform.is_hiddify or ctx.platform.hiddify.version < "6.4.0") }}
+{% set obfs = "webrtc" if webrtc else ("salamander" if ctx.hconfig.hysteria_obfs_enable else "") %}
 {% set sni = ctx.shared_cert.server_name %}
 {% set insecure = not ctx.shared_cert.is_trusted %}
 
@@ -13,8 +17,8 @@
     query_params={
       'sni': sni or '',
       'insecure': '1' if insecure else '',
-      'obfs': 'salamander' if ctx.hconfig.hysteria_obfs_enable else '',
-      'obfs-password': ctx.hconfig.proxy_path if ctx.hconfig.hysteria_obfs_enable else '',
+      'obfs': obfs,
+      'obfs-password': ctx.hconfig.proxy_path if obfs else '',
     },
   ) %}
   {% set uri.fragment %}{%- include 'sublink/tag' -%}{% endset %}

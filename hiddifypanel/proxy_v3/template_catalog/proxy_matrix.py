@@ -12,6 +12,10 @@ WIREGUARD_ENDPOINT_L3 = "wg_endpoint"
 #: ``l3`` of the SSTP and MASQUE rows behind the SNI gateway.
 VPN_SNI_L3 = "sni"
 
+#: ``l3`` of Hysteria2 with the obfuscation ``webrtc``: a proxy of its own beside the plain one, as an inbound has one
+#: obfuscation and most clients do not know this one.
+HYSTERIA2_WEBRTC_L3 = "h3_webrtc"
+
 #: Not created for now: a hiddify-core WireGuard endpoint has no per-user accounting (usage, limits), which the
 #: wg-quick WireGuard rows have. The templates and builders stay; turn this on to get the preset again.
 WIREGUARD_ENDPOINT_ENABLED = False
@@ -85,6 +89,8 @@ EXTRA_PROXY_ROWS: list[dict[str, Any]] = [
     {"l3": ProxyL3.h3_quic, "transport": "custom", "cdn": "relay", "proto": "tuic", "name": "TUIC Relay"},
     {"l3": ProxyL3.h3_quic, "transport": "custom", "cdn": "direct", "proto": "hysteria2", "name": "Hysteria2"},
     {"l3": ProxyL3.h3_quic, "transport": "custom", "cdn": "relay", "proto": "hysteria2", "name": "Hysteria2 Relay"},
+    {"l3": HYSTERIA2_WEBRTC_L3, "transport": "custom", "cdn": "direct", "proto": "hysteria2", "name": "Hysteria2 WebRTC"},
+    {"l3": HYSTERIA2_WEBRTC_L3, "transport": "custom", "cdn": "relay", "proto": "hysteria2", "name": "Hysteria2 WebRTC Relay"},
     {"l3": ProxyL3.h3_quic, "transport": "custom", "cdn": "direct", "proto": "hysteria", "name": "Hysteria"},
     {"l3": ProxyL3.h3_quic, "transport": "custom", "cdn": "relay", "proto": "hysteria", "name": "Hysteria Relay"},
     {"l3": ProxyL3.custom, "transport": ProxyTransport.custom, "cdn": ProxyCDN.direct, "proto": ProxyProto.dnstt, "name": "DNSTT"},
@@ -142,6 +148,10 @@ L3_LAYERS: list[str | ProxyL3] = [
 
 def is_wireguard_endpoint(combo: "ProxyCombination") -> bool:
     return str(combo.proto).lower() == "wireguard" and str(combo.l3) == WIREGUARD_ENDPOINT_L3
+
+
+def is_hysteria2_webrtc(combo: "ProxyCombination") -> bool:
+    return str(combo.proto).lower() == "hysteria2" and str(combo.l3) == HYSTERIA2_WEBRTC_L3
 
 
 @dataclass

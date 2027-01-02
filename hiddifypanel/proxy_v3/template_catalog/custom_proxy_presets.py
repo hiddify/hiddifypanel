@@ -42,7 +42,7 @@ from .inbound_builder import (
     supports_xray_preset,
 )
 from .preset_slots import H3_PROTOS, PresetSlot, iter_grouped_preset_slots, preset_display_name, preset_slug_name, preset_tag_name, tls_layer_for_xhttp_alpn
-from .proxy_matrix import VPN_ENDPOINT_PROTOS, VPN_SNI_L3, is_wireguard_endpoint
+from .proxy_matrix import VPN_ENDPOINT_PROTOS, VPN_SNI_L3, is_hysteria2_webrtc, is_wireguard_endpoint
 
 V2RAY_GATEWAY_PROTOS = frozenset({"vless", "vmess", "trojan"})
 
@@ -611,6 +611,8 @@ def _build_categories(slot: PresetSlot) -> tuple[str, ...]:
 
     if carries_reality:
         categories.append("reality")
+    if is_hysteria2_webrtc(primary):
+        categories.append("webrtc")
     return tuple(dict.fromkeys(str(t) for t in categories if t))
 
 
