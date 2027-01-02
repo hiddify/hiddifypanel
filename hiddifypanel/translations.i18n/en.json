@@ -6017,6 +6017,10 @@
             "label": "🎛️ Common Proxy Core",
             "xray": "XRay"
         },
+        "sub_encrypt_enable": {
+            "description": "The Hiddify app (6.2 or newer) gets its subscription encrypted: it connects as usual, but the configs cannot be seen, edited or copied in it. Other apps, older versions and the links on the user's page are not encrypted.",
+            "label": "🔐 Encrypt Subscriptions for the Hiddify App"
+        },
         "config_health_enable": {
             "description": "Test every config of the subscription from the server after a start and every 6 hours, and warn the admins (Telegram) when configs stop working. Each check connects through every config to the server: some hosting providers take that for a flood. “Check now” on the dashboard always works.",
             "label": "🩺 Automatic config health checks"

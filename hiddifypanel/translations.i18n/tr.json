@@ -6007,6 +6007,10 @@
       "label": "🎛️ Yaygın Proxy Çekirdeği",
       "xray": "XRay"
     },
+    "sub_encrypt_enable": {
+      "description": "Hiddify uygulaması (6.2 veya üzeri) aboneliği şifreli alır: her zamanki gibi bağlanır, ancak yapılandırmalar uygulamada görülemez, düzenlenemez veya kopyalanamaz. Diğer uygulamalar, eski sürümler ve kullanıcı sayfasındaki bağlantılar şifrelenmez.",
+      "label": "🔐 Hiddify uygulaması için aboneliği şifrele"
+    },
     "config_health_enable": {
       "description": "Aboneliğin her yapılandırmasını başlangıçtan sonra ve her 6 saatte bir sunucudan test eder, yapılandırmalar çalışmayı bıraktığında yöneticileri uyarır (Telegram). Her denetim sunucuya her yapılandırma üzerinden bağlanır: bazı barındırma sağlayıcıları bunu saldırı sanır. Gösterge panelindeki “Şimdi denetle” her zaman çalışır.",
       "label": "🩺 Otomatik yapılandırma sağlık denetimleri"

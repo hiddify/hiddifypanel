@@ -23,12 +23,14 @@ from hiddifypanel.proxy_v3.template_catalog.custom_proxy_presets import (
 )
 from hiddifypanel.proxy_v3.tls_store_sync import import_legacy_certificates, migrate_certs_to_data_cert
 
-MAX_DB_VERSION = 218
+MAX_DB_VERSION = 220
 
 
 def _v220(child_id):
-    """Hysteria2 WebRTC (hiddify-core 6.4): nothing to change here, but an upgraded panel only gets new built-in proxies
-    from the preset sync, which runs after a migration (_migrate_all)."""
+    """Subscriptions encrypted for the Hiddify app: off. An admin turns it on."""
+    if child_id != 0:
+        return
+    add_config_if_not_exist(ConfigEnum.sub_encrypt_enable, False)
 
 
 def _v219(child_id):

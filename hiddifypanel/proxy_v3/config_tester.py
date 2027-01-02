@@ -31,6 +31,7 @@ from urllib.parse import unquote
 
 import requests
 
+from hiddifypanel.hutils import config_encryption
 from hiddifypanel.proxy_v3.config_tester_types import (
     App,
     DoneEvent,
@@ -125,12 +126,16 @@ def fetch(url: str, user_agent: str, verify: bool = True) -> tuple[str, FetchedH
     """The subscription text and what was asked / answered (so the page can show the user agent really sent).
     ``verify=False``: no certificate check (the server fetching its own page by its IP, which no certificate names)."""
     ua = user_agent.strip() or default_user_agent()
+    # This panel's own subscription may be encrypted for the app the tester asks as
+    token = config_encryption.new_plain_token(FETCH_TIMEOUT * 2)
     try:
-        res = requests.get(url, headers={"User-Agent": ua}, timeout=FETCH_TIMEOUT, stream=True, verify=verify)
+        res = requests.get(url, headers={"User-Agent": ua, config_encryption.PLAIN_HEADER: token}, timeout=FETCH_TIMEOUT, stream=True, verify=verify)
         res.raise_for_status()
         body = res.raw.read(MAX_BODY + 1, decode_content=True)
     except Exception as e:  # requests, urllib3 and the network all have their own errors: all of them are "could not fetch"
         raise TesterError(f"Could not fetch the subscription: {e}") from None
+    finally:
+        config_encryption.drop_plain_token(token)
     if len(body) > MAX_BODY:
         raise TesterError("The subscription is too large")
     info = FetchedHttp(user_agent=ua, status=res.status_code, content_type=res.headers.get("Content-Type", ""), bytes=len(body))

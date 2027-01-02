@@ -6007,6 +6007,10 @@
       "label": "🎛️ Veelgebruikte proxycore",
       "xray": "XRay"
     },
+    "sub_encrypt_enable": {
+      "description": "De Hiddify-app (6.2 of nieuwer) krijgt het abonnement versleuteld: hij verbindt zoals altijd, maar de configuraties kunnen er niet in worden bekeken, bewerkt of gekopieerd. Andere apps, oudere versies en de links op de gebruikerspagina worden niet versleuteld.",
+      "label": "🔐 Abonnement versleutelen voor de Hiddify-app"
+    },
     "config_health_enable": {
       "description": "Test elke configuratie van het abonnement vanaf de server na een start en elke 6 uur, en waarschuw de beheerders (Telegram) wanneer configuraties niet meer werken. Elke controle verbindt via elke configuratie met de server: sommige hostingproviders zien dat voor een flood aan. “Nu controleren” op het dashboard werkt altijd.",
       "label": "🩺 Automatische controle van de configuratiestatus"

@@ -6007,6 +6007,10 @@
       "label": "🎛️ Ümumi proksi nüvəsi",
       "xray": "XRay"
     },
+    "sub_encrypt_enable": {
+      "description": "Hiddify tətbiqi (6.2 və ya daha yeni) abunəliyi şifrələnmiş alır: həmişəki kimi qoşulur, lakin konfiqurasiyaları orada görmək, redaktə etmək və ya kopyalamaq olmur. Digər tətbiqlər, köhnə versiyalar və istifadəçi səhifəsindəki keçidlər şifrələnmir.",
+      "label": "🔐 Hiddify tətbiqi üçün abunəliyi şifrələ"
+    },
     "config_health_enable": {
       "description": "Abunəlik hər konfiqurasiyasını başladıqdan sonra və hər 6 saatdan bir serverdən test edin və konfiqurasiyalar işləməyi dayandıqda adminləri xəbərdar edin (Telegram). Hər yoxlama serverə hər konfiqurasiya ilə qoşulur: bəzi hostinq provayderləri bunu flood hesab edir. İdarə panelindəki “İndi yoxla” həmişə işləyir.",
       "label": "🩺 Avtomatik konfiqurasiya sağlamlığı yoxlamaları"

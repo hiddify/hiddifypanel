@@ -15,6 +15,7 @@ from hiddifypanel.hutils import domain_label
 from hiddifypanel import g, hutils
 from hiddifypanel.auth import admin_session_is_exist, login_required
 from hiddifypanel.cache import STATIC, cache
+from hiddifypanel.hutils import config_encryption
 from hiddifypanel.models import *
 from hiddifypanel.admin_overrides import user_hconfig
 from hiddifypanel.panel import hiddify
@@ -195,8 +196,7 @@ class UserView(FlaskView):
             return add_headers("", c, "application/json")
 
         data = self._render_core_config("xray", c, pretty=True)
-
-        return add_headers(data, c, "application/json")
+        return subscription_response(data, c, "application/json")
 
     @route("/singbox/")
     @route("/singbox")
@@ -370,7 +370,7 @@ class UserView(FlaskView):
         c = get_common_data(g.account.uuid, mode, filter_domain=domain)
         text = self._render_core_config("clash", c, pretty=False)
         proxies_only = _clash_proxies_yaml(text)
-        return add_headers(proxies_only, c)
+        return subscription_response(proxies_only, c)
 
     @route("/clash/<typ>.yml", methods=["GET", "HEAD"])
     @route("/clash/<meta_or_normal>/<typ>.yml", methods=["GET", "HEAD"])
@@ -385,7 +385,7 @@ class UserView(FlaskView):
             return add_headers("", c)
 
         resp = self._render_core_config("clash", c, pretty=False)
-        return add_headers(resp, c)
+        return subscription_response(resp, c)
 
     @route("/full-singbox.json", methods=["GET", "HEAD"])
     @login_required(roles={Role.user})
@@ -398,7 +398,7 @@ class UserView(FlaskView):
         # HiddifyNext / sing-box clients use the hiddify-core client shell.
         core = "singbox" if g.user_agent["app"][:2] == "SF" else "hiddify-core"
         data = self._render_core_config(core, c, pretty=True)
-        return add_headers(data, c, "application/json")
+        return subscription_response(data, c, "application/json")
 
     @route("/all.txt", methods=["GET", "HEAD"])
     @login_required(roles={Role.user})
@@ -408,13 +408,11 @@ class UserView(FlaskView):
         base64 = base64 or request.args.get("base64", "").lower() == "true"
         c = get_common_data(g.account.uuid, mode)
         if request.method == "HEAD":
-            resp = ""
-        else:
-            resp = self._render_core_config("sublink", c, pretty=False)
-
+            return add_headers("", c)
+        resp = self._render_core_config("sublink", c, pretty=False)
         if base64:
             resp = hutils.encode.do_base_64(resp)
-        return add_headers(resp, c)
+        return subscription_response(resp, c)
 
     def _render_core_config(self, core: str, common: dict, *, pretty: bool) -> str:
         db_domain: Domain = common["db_domain"]
@@ -550,6 +548,17 @@ def add_headers(res, c, mimetype="text/plain"):
     resp.headers["profile-title"] = "base64:" + hutils.encode.do_base_64(c["profile_title"])
 
     return resp
+
+
+def subscription_response(text: str, c, mimetype="text/plain"):
+    """A subscription: encrypted when the setting is on and the client is a Hiddify app that can open it."""
+    if (
+        hconfig(ConfigEnum.sub_encrypt_enable)
+        and config_encryption.app_opens_it(g.user_agent)
+        and not config_encryption.is_plain_token(request.headers.get(config_encryption.PLAIN_HEADER))
+    ):
+        return add_headers(config_encryption.encrypt_for_app(text), c)
+    return add_headers(text, c, mimetype)
 
 
 @cache.cache(ttl=300, modes=STATIC)
