@@ -6007,6 +6007,10 @@
       "label": "🎛️ Gemeinsamer Proxy-Core",
       "xray": "XRay"
     },
+    "sub_encrypt_enable": {
+      "description": "Die Hiddify-App (ab 6.2) erhält ihr Abo verschlüsselt: Sie verbindet sich wie gewohnt, aber die Konfigurationen lassen sich darin nicht ansehen, bearbeiten oder kopieren. Andere Apps, ältere Versionen und die Links auf der Benutzerseite werden nicht verschlüsselt.",
+      "label": "🔐 Abos für die Hiddify-App verschlüsseln"
+    },
     "config_health_enable": {
       "description": "Jede Konfiguration des Abos nach einem Start und alle 6 Stunden vom Server aus testen und die Admins (Telegram) warnen, wenn Konfigurationen nicht mehr funktionieren. Jede Prüfung verbindet sich über jede Konfiguration mit dem Server: Manche Hosting-Anbieter halten das für eine Flut. „Jetzt prüfen“ im Dashboard funktioniert immer.",
       "label": "🩺 Automatische Prüfung des Konfigurationsstatus"

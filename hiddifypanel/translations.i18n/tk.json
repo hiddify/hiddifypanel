@@ -6007,6 +6007,10 @@
       "label": "🎛️ Umumy proksi ýadrosy",
       "xray": "XRay"
     },
+    "sub_encrypt_enable": {
+      "description": "Hiddify programmasy (6.2 ýa-da täzeräk) abunany şifrlenen görnüşde alýar: hemişeki ýaly birigýär, ýöne onda konfigleri görüp, üýtgedip ýa-da göçürip bolmaýar. Beýleki programmalar, köne wersiýalar we ulanyjynyň sahypasyndaky salgylar şifrlenmeýär.",
+      "label": "🔐 Hiddify programmasy üçin abunany şifrle"
+    },
     "config_health_enable": {
       "description": "Abunanyň her konfigini başlandan soň we her 6 sagatdan serwerden synaň we konfigler işlemeýän bolanda adminlere (Telegram) duýduryş beriň. Her barlag serwere her konfig arkaly birigýär: käbir hosting üpjünçileri muny flud hasaplaýar. Dolandyryş panelindäki “Häzir barla” hemişe işleýär.",
       "label": "🩺 Awtomatiki konfig saglyk barlaglary"

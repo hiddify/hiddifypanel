@@ -6007,6 +6007,10 @@
       "label": "🎛️ Núcleo del proxy común",
       "xray": "XRay"
     },
+    "sub_encrypt_enable": {
+      "description": "La app Hiddify (6.2 o posterior) recibe la suscripción cifrada: se conecta como siempre, pero en ella no se pueden ver, editar ni copiar las configuraciones. Las demás apps, las versiones anteriores y los enlaces de la página del usuario no se cifran.",
+      "label": "🔐 Cifrar la suscripción para la app Hiddify"
+    },
     "config_health_enable": {
       "description": "Prueba cada configuración de la suscripción desde el servidor después de un inicio y cada 6 horas, y avisa a los administradores (por Telegram) cuando las configuraciones dejan de funcionar. Cada comprobación se conecta al servidor a través de todas las configuraciones: algunos proveedores de alojamiento lo toman por una inundación. «Comprobar ahora» en el panel de control siempre funciona.",
       "label": "🩺 Comprobaciones automáticas del estado de las configuraciones"

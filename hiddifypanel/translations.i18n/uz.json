@@ -6007,6 +6007,10 @@
       "label": "🎛️ Umumiy proksi yadrosi",
       "xray": "XRay"
     },
+    "sub_encrypt_enable": {
+      "description": "Hiddify ilovasi (6.2 yoki yangiroq) obunani shifrlangan holda oladi: odatdagidek ulanadi, lekin unda konfiguratsiyalarni koʻrish, tahrirlash yoki nusxalash mumkin emas. Boshqa ilovalar, eski versiyalar va foydalanuvchi sahifasidagi havolalar shifrlanmaydi.",
+      "label": "🔐 Hiddify ilovasi uchun obunani shifrlash"
+    },
     "config_health_enable": {
       "description": "Obunaning har bir konfiguratsiyasini ishga tushgandan keyin va har 6 soatda serverdan tekshiradi hamda konfiguratsiyalar ishlamay qolganda adminlarni ogohlantiradi (Telegram). Har bir tekshiruv serverga barcha konfiguratsiyalar orqali ulanadi: ayrim hosting provayderlar buni hujum deb hisoblaydi. Boshqaruv panelidagi «Hozir tekshirish» doim ishlaydi.",
       "label": "🩺 Konfiguratsiya salomatligini avtomatik tekshirish"

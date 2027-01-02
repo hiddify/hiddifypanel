@@ -26,6 +26,13 @@ from hiddifypanel.proxy_v3.tls_store_sync import import_legacy_certificates, mig
 MAX_DB_VERSION = 218
 
 
+def _v220(child_id):
+    """Subscriptions encrypted for the Hiddify app: off. An admin turns it on."""
+    if child_id != 0:
+        return
+    add_config_if_not_exist(ConfigEnum.sub_encrypt_enable, False)
+
+
 def _v219(child_id):
     """SSTP, IKEv2 and MASQUE (hiddify-core 6.2's VPN server endpoints): off. The preset sync adds their proxies."""
     for key in (ConfigEnum.sstp_enable, ConfigEnum.ikev2_enable, ConfigEnum.masque_enable):

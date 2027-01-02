@@ -6007,6 +6007,10 @@
       "label": "🎛️ Core del proxy comune",
       "xray": "XRay"
     },
+    "sub_encrypt_enable": {
+      "description": "L'app Hiddify (6.2 o successiva) riceve l'abbonamento cifrato: si connette come sempre, ma al suo interno le configurazioni non si possono vedere, modificare o copiare. Le altre app, le versioni precedenti e i link della pagina dell'utente non vengono cifrati.",
+      "label": "🔐 Cifra l'abbonamento per l'app Hiddify"
+    },
     "config_health_enable": {
       "description": "Testa ogni configurazione dell'abbonamento dal server dopo un avvio e ogni 6 ore, e avvisa gli amministratori (Telegram) quando le configurazioni smettono di funzionare. Ogni controllo si connette al server attraverso ogni configurazione: alcuni provider di hosting lo scambiano per un flood. «Controlla ora» nella dashboard funziona sempre.",
       "label": "🩺 Controlli automatici dello stato delle configurazioni"

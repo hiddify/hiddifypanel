@@ -6001,6 +6001,10 @@
             "label": "🎛️ Cœur du proxy courant",
             "xray": "XRay"
         },
+        "sub_encrypt_enable": {
+            "description": "L'application Hiddify (6.2 ou plus récente) reçoit son abonnement chiffré : elle se connecte comme d'habitude, mais les configurations ne peuvent pas y être vues, modifiées ou copiées. Les autres applications, les anciennes versions et les liens de la page de l'utilisateur ne sont pas chiffrés.",
+            "label": "🔐 Chiffrer l'abonnement pour l'application Hiddify"
+        },
         "config_health_enable": {
             "description": "Teste chaque configuration de l'abonnement depuis le serveur après un démarrage puis toutes les 6 heures, et avertit les administrateurs (Telegram) quand des configurations cessent de fonctionner. Chaque vérification se connecte au serveur via toutes les configurations : certains hébergeurs prennent cela pour une attaque par saturation. « Vérifier maintenant » sur le tableau de bord fonctionne toujours.",
             "label": "🩺 Vérifications automatiques de l'état des configurations"
