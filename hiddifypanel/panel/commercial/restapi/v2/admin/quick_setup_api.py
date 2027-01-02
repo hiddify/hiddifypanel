@@ -33,7 +33,10 @@ def needs_quick_setup() -> bool:
 
 
 def _default_sslip() -> str:
-    return f"{hutils.network.get_ip_str(4)}.sslip.io"
+    """The sslip.io domain the first setup made ("" when no address of this server is known)."""
+    from hiddifypanel.panel.init_db import _default_domains
+
+    return (_default_domains() or [""])[-1]
 
 
 def _is_ip(name: str) -> bool:

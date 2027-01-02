@@ -27,14 +27,24 @@ IP_PROFILE = "shortlived"
 ZEROSSL_RESTRICTED = (".ir", ".ru", ".cn", ".by", ".cu", ".kp", ".sy", "amazonaws.com", "azurewebsites.net", "cloudapp.net")
 
 
-class IssueError(Exception):
-    """Issuing failed. ``rate_limited``: every CA tried refused because of its rate limits (``retry_after``: seconds)."""
+NOT_READY = "HAProxy does not answer ACME challenges: its API socket is not reachable (apply the configs so HAProxy gets the ACME map)"
 
-    def __init__(self, message: str, *, rate_limited: bool = False, retry_after: int | None = None, timed_out: bool = False):
+
+class IssueError(Exception):
+    """Issuing failed. ``rate_limited``: every CA tried refused because of its rate limits (``retry_after``: seconds).
+    ``not_ready``: this server could not answer a CA now (HAProxy is down), so none was asked to check it."""
+
+    def __init__(self, message: str, *, rate_limited: bool = False, retry_after: int | None = None, timed_out: bool = False, not_ready: bool = False):
         super().__init__(message)
         self.rate_limited = rate_limited
         self.retry_after = retry_after
         self.timed_out = timed_out
+        self.not_ready = not_ready
+
+    @property
+    def retry_soon(self) -> bool:
+        """Not a CA's fault: no back-off, the next renewal tries again."""
+        return self.timed_out or self.not_ready
 
 
 @dataclass
@@ -149,7 +159,7 @@ def _order(acme: client.Acme, host: str | list[str], log: list[str], deadline: f
             tokens.append(token)
             if not challenges.add(token, validation):
                 # Answering now would only cost a failed validation at the CA (they count toward its limits)
-                raise IssueError("HAProxy does not answer ACME challenges: its API socket is not reachable (apply the configs so HAProxy gets the ACME map)")
+                raise IssueError(NOT_READY, not_ready=True)
             logger.debug(f"ACME {host}: challenge {challb.chall.path} local check: {_self_check(challb.chall.path, validation)}")
             acme.client.answer_challenge(challb, response)
         log.append(f"{acme.ca}: challenges answered")
@@ -175,6 +185,8 @@ def issue_ips(ips: list[str], deadline: float | None = None, *, rsa_key: bool = 
         raise IssueError("no IP address to issue a certificate for")
     if len(hosts) > MAX_IPS:
         raise IssueError(f"{len(hosts)} IP addresses: Let's Encrypt allows {MAX_IPS} in one certificate")
+    if not challenges.ready():  # before a CA makes an order for nothing
+        raise IssueError(NOT_READY, not_ready=True)
     log: list[str] = []
     label = ", ".join(hosts)
     for attempt in (1, 2):  # a second time only with a fresh account, when the CA did not know the stored one
@@ -186,6 +198,8 @@ def issue_ips(ips: list[str], deadline: float | None = None, *, rsa_key: bool = 
             cert_pem, key_pem = _order(acme, hosts, log, deadline, rsa_key=rsa_key)
             return Issued(cert_pem, key_pem, client.LETSENCRYPT, log)
         except Exception as e:
+            if isinstance(e, IssueError) and e.not_ready:
+                raise
             code = e.code if isinstance(e, messages.Error) else None
             if attempt == 1 and code in ("accountDoesNotExist", "unauthorized") and "account" in str(e).lower():
                 client.forget(client.LETSENCRYPT)
@@ -207,6 +221,8 @@ def issue(host: str, deadline: float | None = None, *, rsa_key: bool = False) ->
         raise IssueError(f"no ACME certificate for {host!r} (wildcards come from the CDN)")
     if len(host) > MAX_NAME:
         raise IssueError(f"{host} is longer than {MAX_NAME} characters: no ACME certificate")
+    if not challenges.ready():  # before a CA makes an order for nothing
+        raise IssueError(NOT_READY, not_ready=True)
     log: list[str] = []
     if warning := check_dns(host):
         logger.warning(f"ACME {host}: {warning}")
@@ -225,6 +241,8 @@ def issue(host: str, deadline: float | None = None, *, rsa_key: bool = False) ->
                 logger.info(f"ACME {host}: issued by {ca}")
                 return Issued(cert_pem, key_pem, ca, log)
             except Exception as e:
+                if isinstance(e, IssueError) and e.not_ready and not errors:
+                    raise  # another CA could not check this server either; after a CA's refusal, that one counts
                 code = e.code if isinstance(e, messages.Error) else None
                 if attempt == 1 and code in ("accountDoesNotExist", "unauthorized") and "account" in str(e).lower():
                     client.forget(ca)

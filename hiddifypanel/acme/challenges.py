@@ -30,6 +30,11 @@ def _redis():
     return redis_client
 
 
+def ready() -> bool:
+    """Whether HAProxy can take a challenge now."""
+    return haproxy_api.show_map(MAP) is not None
+
+
 def add(token: str, key_authorization: str) -> bool:
     """Serve ``key_authorization`` at ``/.well-known/acme-challenge/<token>``. False when HAProxy did not take it now
     (the minute sync retries; the order would then likely fail and be retried later)."""

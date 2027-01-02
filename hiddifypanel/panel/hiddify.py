@@ -844,14 +844,15 @@ def all_configs_for_cli():
     def_user = User.query.filter(User.name == "default").first() if User.query.count() == 1 else None
 
     configs["chconfigs"][0]["first_setup"] = def_user is not None and Domain.query.filter(Domain.domain.contains("sslip.io")).limit(1).count() > 0
-    server_ip = hutils.network.get_ip_str(4)
+    server_ip = hutils.network.get_server_ip_str()
     owner = AdminUser.get_super_admin()
     configs["api_key"] = owner.uuid
     configs["api_path"] = hconfig(ConfigEnum.proxy_path_admin)
-    configs["admin_path"] = get_account_panel_link(owner, server_ip, is_https=False, prefere_path_only=True)
+    configs["admin_path"] = get_account_panel_link(owner, server_ip or "", is_https=False, prefere_path_only=True)
     configs["panel_links"] = []
-    configs["panel_links"].append(get_account_panel_link(owner, server_ip, is_https=False))
-    configs["panel_links"].append(get_account_panel_link(owner, server_ip))
+    if server_ip:
+        configs["panel_links"].append(get_account_panel_link(owner, server_ip, is_https=False))
+        configs["panel_links"].append(get_account_panel_link(owner, server_ip))
 
     domains = Domain.get_domains()
     for d in domains:

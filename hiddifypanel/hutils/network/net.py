@@ -357,6 +357,11 @@ def get_ip_str(version: Literal[4, 6]) -> str | None:
     return str(ip) if ip else None
 
 
+def get_server_ip_str() -> str | None:
+    """The address to open this server by: its IPv4, or its IPv6 on a server without one."""
+    return get_ip_str(4) or get_ip_str(6)
+
+
 def get_ip(version: Literal[4, 6]) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
     """The server's main address: the public one it goes out with, another one it has, or the one the internet sees."""
     key, local = _local_ips(version)

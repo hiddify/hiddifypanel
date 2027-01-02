@@ -71,14 +71,16 @@ def update_usage():
 
 
 def admin_links():
-    server_ip = hutils.network.get_ip_str(4)
+    server_ip = hutils.network.get_server_ip_str()
     owner = AdminUser.get_super_admin()
 
-    admin_links = f"Not Secure (do not use it - only if others not work):\n   {hiddify.get_account_panel_link(owner, server_ip, is_https=True)}\n"
+    admin_links = ""
+    if server_ip:
+        admin_links += f"Not Secure (do not use it - only if others not work):\n   {hiddify.get_account_panel_link(owner, server_ip, is_https=True)}\n"
 
     domains = Domain.get_domains()
     admin_links += "Secure:\n"
-    if not any([d for d in domains if "sslip.io" not in d.domain]):
+    if server_ip and not any([d for d in domains if "sslip.io" not in d.domain]):
         admin_links += f"   (not signed) {hiddify.get_account_panel_link(owner, server_ip)}\n"
 
     for d in domains:
@@ -109,8 +111,7 @@ def remove_old_backups(dst_dir: str):
 def admin_path():
     admin = AdminUser.get_super_admin()
     # WTF is the owner and server_id?
-    domain = Domain.get_domains()[0]
-    print(hiddify.get_account_panel_link(admin, domain, prefere_path_only=True))
+    print(hiddify.get_account_panel_link(admin, "", prefere_path_only=True))
 
 
 def panel_workers():
